@@ -1,0 +1,39 @@
+# Secrets — defense in depth (sub-.gitignores also cover .env; the DB password lives in .env)
+.env
+.env.*
+!.env.example
+**/.env
+!**/.env.example
+# Firebase service-account keys (pending real creds — never commit)
+*serviceAccount*.json
+*firebase*adminsdk*.json
+
+# Local Postgres cluster (data cluster + logs, 11 MB+) — never version DB data files
+.local-pg/
+
+# graphify generated knowledge graph
+graphify-out/
+
+# Dependencies / build output (belt-and-suspenders over the sub-.gitignores)
+node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# Logs
+*.log
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.sw?
+
+# Claude Code local overrides (keep shared .claude/settings.json tracked)
+.claude/settings.local.json
+
+# Project docs (proposal .docx + assets) — excluded from the code repo by request
+docs/

@@ -1,0 +1,42 @@
+import 'vuetify/styles'
+import { createVuetify } from 'vuetify'
+import * as components from 'vuetify/components'
+import * as directives from 'vuetify/directives'
+import { aliases, mdi } from 'vuetify/iconsets/mdi'
+import '@mdi/font/css/materialdesignicons.css'
+
+export default createVuetify({
+  components,
+  directives,
+  icons: {
+    defaultSet: 'mdi',
+    aliases,
+    sets: { mdi },
+  },
+  defaults: {
+    VBtn: { rounded: 0 },
+    VCard: { rounded: 0, flat: true },
+    VTextField: { variant: 'plain', color: 'primary' },
+    VSelect: { variant: 'plain', color: 'primary' },
+  },
+  theme: {
+    defaultTheme: 'apothecary',
+    themes: {
+      apothecary: {
+        dark: false,
+        colors: {
+          primary:    '#1F3A2E', // forest ink
+          secondary:  '#E8DFCF', // aged paper
+          accent:     '#C8732A', // apothecary amber
+          background: '#F4EFE6', // bone
+          surface:    '#FBF7EE', // cream
+          'on-surface': '#1A1714',
+          error:      '#B23A3A',
+          info:       '#3A5A7A',
+          success:    '#3F6B4A',
+          warning:    '#C8732A',
+        },
+      },
+    },
+  },
+})
