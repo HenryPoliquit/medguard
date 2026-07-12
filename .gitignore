@@ -14,6 +14,9 @@
 # graphify generated knowledge graph
 graphify-out/
 
+# Regenerable RxNorm enrichment cache (rewritten on every db:enrich run)
+medguard-api/db/data/rxnorm-cache.json
+
 # Dependencies / build output (belt-and-suspenders over the sub-.gitignores)
 node_modules/
 dist/
@@ -35,5 +38,8 @@ Thumbs.db
 # Claude Code local overrides (keep shared .claude/settings.json tracked)
 .claude/settings.local.json
 
-# Project docs (proposal .docx + assets) — excluded from the code repo by request
-docs/
+# Project docs (proposal .docx + assets) — excluded from the code repo by request.
+# Use docs/* (not docs/) so the audit subtree below can be re-included — git can't
+# un-ignore a path whose parent directory is excluded wholesale.
+# ...but keep the written audit reports version-controlled
+!docs/audit/

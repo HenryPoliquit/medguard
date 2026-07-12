@@ -31,7 +31,10 @@ function loadCache() {
   }
 }
 function saveCache(cache) {
-  fs.writeFileSync(CACHE_FILE, JSON.stringify(cache), 'utf8');
+  // Write-then-rename so a crash mid-write can't truncate the live cache.
+  const tmp = `${CACHE_FILE}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(cache), 'utf8');
+  fs.renameSync(tmp, CACHE_FILE);
 }
 
 // Returns parsed JSON on HTTP 2xx, or undefined on a transient failure
@@ -92,7 +95,9 @@ async function main() {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+    ssl: process.env.DB_SSL === 'true'
+      ? { rejectUnauthorized: process.env.DB_SSL_INSECURE !== 'true' }
+      : false,
   });
 
   const cache = loadCache();

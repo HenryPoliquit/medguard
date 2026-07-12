@@ -1,36 +1,45 @@
-# MedGuard database (legacy backend)
+# MedGuard database
 
-> **Legacy.** The MedGuard frontend is now Supabase-native — see
-> [`../../supabase`](../../supabase). This `medguard` schema belongs to the original
-> Fastify backend and is retained for self-hosted Postgres setups only.
+PostgreSQL. Everything lives in the `medguard` schema. Connection settings come from
+`medguard-api/.env` (see `.env.example`). `psql` must be on your PATH — the import uses
+client-side `\copy`.
 
-PostgreSQL. Everything lives in the `medguard` schema.
-
-## Create and seed
+## Create and load
 
 ```sh
 # 1. Create the database (once)
 createdb medguard            # or: psql -U postgres -c "CREATE DATABASE medguard;"
 
-# 2. Apply schema, then seed (run from medguard-api/)
-psql -d medguard -f db/schema.sql
-psql -d medguard -f db/seed.sql
+# 2. Schema -> DDInter import -> demo seed, in that order (run from medguard-api/)
+npm run db:setup
+
+# 3. Optional: enrich drugs with RxNorm brand/generic names + ATC class tags (resumable)
+npm run db:enrich
 ```
 
-Both files are idempotent — safe to re-run. `schema.sql` uses `IF NOT EXISTS`
-guards; `seed.sql` uses explicit IDs with `ON CONFLICT … DO UPDATE` and realigns
-the identity sequences at the end.
+`db:setup` (`db/setup.js`) runs three steps in order: `schema.sql`, then the DDInter import
+(`import-ddinter.js`), then `seed.sql`. The order matters — the seed's medication ledgers
+reference drugs loaded by the import. Each step is individually idempotent, so re-running is
+safe; the steps are not wrapped in a single transaction, so if the import fails, just re-run.
 
-Connection settings come from `medguard-api/.env` (see `.env.example`).
+## What gets loaded
 
-## What gets seeded
-
-- **1 user** — `admin@medguard.local` / `medguard123` (bcrypt-hashed).
-- **20 drugs** and a **23-row interaction matrix** with clinical guidance.
-- **3 sample patients** (`JDC2003`, `KCK1995`, `RDI1988`) with medication ledgers.
+- **~1,916 drugs / ~138k interactions** from the **DDInter 2.0** CSVs
+  (`db/data/ddinter/*.csv`), imported via `\copy` into a staging table and normalized.
+- **3 sample patients** (`JDC2003`, `KCK1995`, `RDI1988`) with medication ledgers, from
+  `seed.sql`. No user accounts are seeded — authentication is handled by Firebase Auth, not the
+  database.
+- (Optional) brand/generic names and ATC `drug_classes` rows from RxNorm/RxClass via
+  `db:enrich`.
 
 ## Tables
 
-`users`, `patients`, `patient_medications`, `drugs`, `drug_interactions`,
-`clinical_guidance`. See [`../../docs/data-model.md`](../../docs/data-model.md)
-for the full column reference and the severity derivation rule.
+`drugs`, `interactions`, `drug_classes`, `patients`, `patient_medications` (plus the
+`patient_sex` enum).
+
+## Severity — single source of truth
+
+Each interaction row's `severity` is derived **once at import time** from
+`src/util/severity.js` `severityFromLevel()` (Major → `critical`; Moderate/Minor/Unknown →
+`caution`; a pair with no row = `compatible`). The import's SQL `CASE` is *generated* from that
+same function — never reintroduce severity logic elsewhere.
