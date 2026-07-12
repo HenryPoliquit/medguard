@@ -1,6 +1,7 @@
 # MedGuard API — Cloud Run image.
 # Cloud Run sets PORT; server.js already reads process.env.PORT and binds 0.0.0.0.
-FROM node:20-slim
+# Pinned to a specific patch tag for reproducible builds — bump deliberately.
+FROM node:20.18.1-slim
 
 WORKDIR /app
 
@@ -12,5 +13,8 @@ COPY . .
 
 ENV NODE_ENV=production
 EXPOSE 8080
+
+# Drop root — the official node image ships a non-root "node" user.
+USER node
 
 CMD ["node", "server.js"]
