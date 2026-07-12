@@ -99,4 +99,23 @@ describe('patient store', () => {
     await expect(store.fetchPatientByCode('NOPE')).rejects.toThrow('Patient not found')
     expect(store.patient).toBe(null)
   })
+
+  it('addMedication posts to the ledger then refetches the patient', async () => {
+    api.get.mockResolvedValue({ data: { code: 'JDC2003', name: 'Juan', medications: [] } })
+    api.post.mockResolvedValue({ data: [] })
+    const store = usePatientStore()
+    await store.fetchPatientByCode('JDC2003')
+    api.get.mockClear()
+    await store.addMedication({ drug: 'Warfarin', dosage: '5mg' })
+    expect(api.post).toHaveBeenCalledWith('/api/patients/JDC2003/medications', {
+      drug: 'Warfarin', dosage: '5mg', frequency: undefined, prescriber: undefined,
+    })
+    expect(api.get).toHaveBeenCalledWith('/api/patients/JDC2003') // refetched after write
+  })
+
+  it('addMedication is a no-op when no patient is loaded', async () => {
+    const store = usePatientStore()
+    await store.addMedication({ drug: 'Warfarin', dosage: '5mg' })
+    expect(api.post).not.toHaveBeenCalled()
+  })
 })

@@ -5,6 +5,14 @@ import { auth } from './firebase'
 // envelope, throwing on non-2xx so callers can try/catch.
 const BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
 
+// A prod build with no API base silently hits localhost (and fails as mixed content
+// on HTTPS). Surface the misconfiguration loudly instead of failing mysteriously.
+if (!import.meta.env.VITE_API_BASE_URL) {
+  const msg = 'VITE_API_BASE_URL is not set; falling back to http://localhost:3000'
+  if (import.meta.env.PROD) console.error(`[api] ${msg} — this is almost certainly wrong in production.`)
+  else console.warn(`[api] ${msg}`)
+}
+
 async function authHeaders() {
   const user = auth.currentUser
   if (!user) return {}

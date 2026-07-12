@@ -268,10 +268,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onUnmounted, computed, watch } from 'vue'
 import { useInteractionsStore, usePatientStore } from '@/stores/store.js'
 import { decodeQrFile } from '@/util/qr'
 import PatientSearch from '@/components/PatientSearch.vue'
+
+// Named so App.vue's <keep-alive :exclude> can drop this view (see onUnmounted below).
+defineOptions({ name: 'Dashboard' })
 
 const interactionsStore = useInteractionsStore()
 const patientStore = usePatientStore()
@@ -408,7 +411,12 @@ const addMedication = async () => {
   }
 }
 
-onMounted(() => { interactionsStore.fetchDrugs().catch(() => {}) })
+// Clear the loaded patient (and last interaction result) when leaving the dashboard
+// so a previous patient's PII isn't left on a shared counter terminal.
+onUnmounted(() => {
+  patientStore.clearPatient()
+  interactionsStore.interactions = []
+})
 </script>
 
 <style scoped>
