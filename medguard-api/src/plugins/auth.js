@@ -9,6 +9,10 @@ const admin = require('firebase-admin');
 // Prod: provide GOOGLE_APPLICATION_CREDENTIALS (service-account JSON) so
 //       applicationDefault() can supply real credentials.
 async function authPlugin(fastify) {
+  // The Auth emulator accepts unsigned tokens — never trust it in production.
+  if (process.env.NODE_ENV === 'production' && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    throw new Error('FIREBASE_AUTH_EMULATOR_HOST must not be set in production (it accepts forged tokens).');
+  }
   if (!admin.apps.length) {
     const projectId = process.env.FIREBASE_PROJECT_ID || 'medguard-dev';
     const useDefaultCreds = !!process.env.GOOGLE_APPLICATION_CREDENTIALS;

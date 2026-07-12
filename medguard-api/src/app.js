@@ -1,5 +1,7 @@
 const fastify = require('fastify')({ logger: true });
 const cors = require('@fastify/cors');
+const helmet = require('@fastify/helmet');
+const rateLimit = require('@fastify/rate-limit');
 const config = require('./config');
 const dbConnector = require('./db');
 const authPlugin = require('./plugins/auth');
@@ -20,6 +22,11 @@ fastify.register(cors, {
   origin: corsOrigin,
   methods: ['GET', 'POST', 'PUT', 'DELETE']
 });
+
+// Security headers + a global rate limit. The rate limit also blunts patient-code
+// enumeration on the /api/patients routes (see docs/audit/security.md).
+fastify.register(helmet);
+fastify.register(rateLimit, { max: 100, timeWindow: '1 minute' });
 
 // Infrastructure plugins
 fastify.register(dbConnector);
