@@ -39,7 +39,6 @@ Categorical features shipped: **brand↔generic resolution** and **drug-class (A
 ## Conventions & gotchas
 
 - Local Postgres password is in `medguard-api/.env` (gitignored). An **old leaked password must be rotated** on any shared/deployed DB.
-- Not currently a git repository; deletions are permanent.
 - Firebase project + service account, GCP/Cloud Run deploy, and the chat LLM provider are **pending real credentials/decisions** — ask before wiring them.
 - When adding a data surface, extend the service layer, not the routes — keep the single-source-of-truth invariant.
 

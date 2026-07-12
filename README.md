@@ -2,69 +2,93 @@
 
 > The careful pharmacist's second set of eyes.
 
-MedGuard is a web application for pharmacists at the dispensing counter. It pulls up a
-patient's record, shows their medication history, and — before a new drug is added to the
-regimen — cross-checks it against everything the patient is already taking, flagging
-dangerous combinations with a clear, color-coded severity rating.
+MedGuard is a drug-interaction reference tool for pharmacists at the dispensing counter. It
+pulls up a patient's record, shows their medication history, and — before a new drug is added
+to the regimen — cross-checks it against everything the patient is already taking, flagging
+combinations with a color-coded severity rating.
 
-![MedGuard dashboard](./docs/assets/dashboard.png)
+**Every severity value is a fixed lookup against published data (DDInter 2.0), never
+model-generated clinical advice.** That invariant is enforced at every layer and surfaced in
+the UI.
 
-**Stack:** Vue 3 SPA on **Vercel** → **Supabase** (Auth + Postgres + RLS + an interaction
-RPC). The frontend talks to Supabase directly via `@supabase/supabase-js`; there is no
-API server in the request path.
+## Stack
+
+- **Frontend** (`medguard/`) — Vue 3 + Vuetify SPA (Vite, Pinia), deployed to **Vercel**. Talks
+  to the API over REST, attaching a Firebase ID token.
+- **Backend** (`medguard-api/`) — **Fastify 5** + node-postgres REST API and an MCP server,
+  deploy target **Cloud Run** (`Dockerfile`).
+- **Database** — local **PostgreSQL** (db `medguard`, schema `medguard`).
+- **Auth** — **Firebase Auth**; the API's Admin SDK verifies ID tokens (dev uses the Auth
+  emulator).
+- **Data** — the **DDInter 2.0** dataset (~1,916 drugs / ~138k interactions), optionally
+  enriched with brand/generic names and ATC drug-class tags from RxNorm/RxClass.
+
+Node **20+** required.
 
 ## Repository layout
 
 | Path | What |
 |------|------|
-| [`medguard/`](./medguard) | Frontend SPA — Vue 3, Vite, Vuetify, Pinia, supabase-js |
-| [`supabase/`](./supabase) | Supabase data layer — schema, RLS, grants, `check_interactions` RPC, seed |
-| [`docs/`](./docs) | Full documentation (see below) |
-| [`medguard-api/`](./medguard-api) | **Legacy** Fastify + Postgres REST backend (no longer used) |
+| [`medguard/`](./medguard) | Frontend SPA — Vue 3, Vite, Vuetify, Pinia, Firebase Auth |
+| [`medguard-api/`](./medguard-api) | Fastify 5 REST API + MCP server, Postgres, `db/` import pipeline |
+| [`docs/`](./docs) | Project proposal (`.docx`) and the [`audit/`](./docs/audit) reports |
 
 ## Quick start
 
-1. **Supabase** — create a project, then in the SQL Editor run
-   [`supabase/setup.sql`](./supabase/setup.sql) and [`supabase/seed.sql`](./supabase/seed.sql).
-   Add an auth user `admin@medguard.local` / `medguard123` (Auto Confirm on). Copy the
-   Project URL + anon key.
-2. **Frontend**
-   ```sh
-   cd medguard
-   cp .env.example .env        # set VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY
-   npm install && npm run dev  # http://localhost:5173
-   ```
+Requires PostgreSQL and `psql` on your PATH, plus the DDInter CSVs under
+`medguard-api/db/data/ddinter/` (already in the repo).
 
-Sign in with the seeded account, then search a sample patient: `JDC2003`, `KCK1995`, or
-`RDI1988`.
+**1. Database + API**
 
-Full instructions: [docs/setup.md](./docs/setup.md) · Deploy: [docs/deployment.md](./docs/deployment.md).
+```sh
+cd medguard-api
+cp .env.example .env          # set DB_* (and FIREBASE_* / emulator for auth)
+createdb medguard             # or: psql -U postgres -c "CREATE DATABASE medguard;"
+npm install
+npm run db:setup              # schema -> DDInter import -> demo seed (order matters)
+npm run db:enrich             # optional: RxNorm brand/generic + ATC tags (resumable)
+npm start                     # http://localhost:3000
+```
 
-## Documentation
+**2. Frontend**
 
-- [Overview](./docs/overview.md) — purpose, problem, features
-- [User guide](./docs/user-guide.md) — for pharmacists
-- [Architecture](./docs/architecture.md) — Supabase-native design & request flow
-- [Data model](./docs/data-model.md) — tables, columns, severity rule
-- [Setup](./docs/setup.md) — run the SPA against Supabase locally
-- [Deployment](./docs/deployment.md) — Supabase + Vercel
-- [API reference](./docs/api-reference.md) — the legacy Fastify API
+```sh
+cd medguard
+cp .env.example .env          # set VITE_API_BASE_URL + VITE_FIREBASE_* (+ emulator URL)
+npm install && npm run dev    # http://localhost:5173
+```
+
+**3. Local auth (dev)** — the SPA signs in via Firebase. For fully local dev, run the Auth
+emulator (needs Java) and point both apps at it:
+
+```sh
+firebase emulators:start --only auth --project medguard-dev
+# API reads FIREBASE_AUTH_EMULATOR_HOST; frontend reads VITE_AUTH_EMULATOR_URL
+```
+
+Create a user in the emulator UI, sign in, then search a sample patient: `JDC2003`, `KCK1995`,
+or `RDI1988`.
 
 ## Tests
 
 ```sh
-cd medguard && npm test       # Vitest (supabase client mocked)
-cd medguard-api && npm test   # legacy backend — node --test (mocked pg)
+cd medguard-api && npm test   # node --test (unit + MCP; DB integration auto-skips without a DB)
+cd medguard && npm test       # Vitest (Firebase + api mocked)
 ```
 
-## Security note
+## Security notes
 
-The anon/publishable Supabase key is safe in the browser (RLS enforces access); never ship
-the `service_role` key. A real Postgres password was previously committed in
-`medguard-api/.env` — **rotate it.** `.env` files are gitignored; configure secrets from
-`.env.example`.
+- `.env` files are gitignored; configure secrets from `.env.example`. **Rotate `DB_PASSWORD`**
+  on any shared/deployed DB — a weak local password is present and an older one was noted as
+  leaked.
+- Firebase **web** API keys are public by design (the SPA ships one); this is not a secret.
+- The API enforces auth on every route, sets security headers (helmet) and a rate limit, and
+  requires an explicit `CORS_ORIGIN` in production.
+- See [`docs/audit/`](./docs/audit) for the full security review and open items (notably the
+  patient-authorization model).
 
 ## Disclaimer
 
-The bundled interaction dataset is illustrative demo data, **not** a validated clinical
-reference. Do not use MedGuard for real dispensing decisions.
+MedGuard is a reference aid. Severity ratings are fixed lookups against DDInter 2.0, not
+clinical advice, and do not replace a pharmacist's professional judgment. Validate against
+current references before any real dispensing decision.
