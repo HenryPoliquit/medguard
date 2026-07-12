@@ -10,6 +10,14 @@ const searchSchema = {
   },
 };
 
+const nameParams = {
+  params: {
+    type: 'object',
+    required: ['name'],
+    properties: { name: { type: 'string', minLength: 1, maxLength: 200 } },
+  },
+};
+
 async function routes(fastify) {
   // GET /api/drugs?q=&limit= — search drugs by name / generic / brand.
   fastify.get('/api/drugs', {
@@ -28,6 +36,7 @@ async function routes(fastify) {
 
   // GET /api/drugs/:name — full drug profile incl. brand/generic + class tags.
   fastify.get('/api/drugs/:name', {
+    schema: nameParams,
     preHandler: [fastify.authenticate],
   }, async (request, reply) => {
     try {

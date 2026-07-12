@@ -14,7 +14,21 @@ const checkSchema = {
   },
 };
 
-const severityValues = ['critical', 'caution', 'compatible'];
+// Only these two are ever stored on a row. "compatible" is the absence of a row,
+// so it is not a valid filter value (see docs/audit/backend.md).
+const severityValues = ['critical', 'caution'];
+
+const drugParams = {
+  params: {
+    type: 'object',
+    required: ['drug'],
+    properties: { drug: { type: 'string', minLength: 1, maxLength: 200 } },
+  },
+  querystring: {
+    type: 'object',
+    properties: { severity: { type: 'string' } },
+  },
+};
 
 async function routes(fastify) {
   // POST /api/interactions/check — every known interaction among the supplied
@@ -36,6 +50,7 @@ async function routes(fastify) {
   // GET /api/interactions/:drug?severity= — all interactions for one drug,
   // optionally filtered by severity level.
   fastify.get('/api/interactions/:drug', {
+    schema: drugParams,
     preHandler: [fastify.authenticate],
   }, async (request, reply) => {
     try {

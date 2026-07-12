@@ -50,30 +50,32 @@ async function checkInteractions(pg, drugNames) {
 }
 
 // The single interaction between exactly two drugs, or null (= compatible).
-// Matches each side on drug_name or generic_name so brand/generic inputs resolve.
+// Resolves each side to canonical drug_ids first (name / generic / brand,
+// case-insensitively) so brand inputs resolve exactly like checkInteractions.
 async function checkPair(pg, drugA, drugB) {
+  const idsA = await resolveDrugIds(pg, [drugA]);
+  const idsB = await resolveDrugIds(pg, [drugB]);
+  if (!idsA.length || !idsB.length) return null;
   const res = await pg.query(
     `SELECT ${INTERACTION_COLS}
        FROM medguard.interactions i
        JOIN medguard.drugs d1 ON i.drug_id_1 = d1.drug_id
        JOIN medguard.drugs d2 ON i.drug_id_2 = d2.drug_id
-      WHERE (
-              (lower(d1.drug_name) = lower($1) OR lower(d1.generic_name) = lower($1))
-          AND (lower(d2.drug_name) = lower($2) OR lower(d2.generic_name) = lower($2))
-            )
-         OR (
-              (lower(d1.drug_name) = lower($2) OR lower(d1.generic_name) = lower($2))
-          AND (lower(d2.drug_name) = lower($1) OR lower(d2.generic_name) = lower($1))
-            )
+      WHERE (i.drug_id_1 = ANY($1) AND i.drug_id_2 = ANY($2))
+         OR (i.drug_id_1 = ANY($2) AND i.drug_id_2 = ANY($1))
       LIMIT 1`,
-    [drugA, drugB]
+    [idsA, idsB]
   );
   return res.rows[0] || null;
 }
 
 // All interactions involving a drug, optionally filtered by severity level.
+// Resolves the name to canonical drug_ids first (name / generic / brand),
+// consistent with checkInteractions/checkPair.
 async function listForDrug(pg, name, severity) {
-  const params = [name];
+  const ids = await resolveDrugIds(pg, [name]);
+  if (!ids.length) return [];
+  const params = [ids];
   let filter = '';
   if (severity) {
     params.push(severity);
@@ -84,7 +86,7 @@ async function listForDrug(pg, name, severity) {
        FROM medguard.interactions i
        JOIN medguard.drugs d1 ON i.drug_id_1 = d1.drug_id
        JOIN medguard.drugs d2 ON i.drug_id_2 = d2.drug_id
-      WHERE (lower(d1.drug_name) = lower($1) OR lower(d2.drug_name) = lower($1))${filter}
+      WHERE (i.drug_id_1 = ANY($1) OR i.drug_id_2 = ANY($1))${filter}
       ORDER BY i.severity, d1.drug_name, d2.drug_name`,
     params
   );

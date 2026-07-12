@@ -1,8 +1,17 @@
 const { getClass } = require('../services/classes');
 
+const atcParams = {
+  params: {
+    type: 'object',
+    required: ['atc'],
+    properties: { atc: { type: 'string', minLength: 1, maxLength: 20 } },
+  },
+};
+
 async function routes(fastify) {
   // GET /api/classes/:atc — drugs tagged with an ATC code or prefix.
   fastify.get('/api/classes/:atc', {
+    schema: atcParams,
     preHandler: [fastify.authenticate],
   }, async (request, reply) => {
     try {

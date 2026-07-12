@@ -65,10 +65,11 @@ function buildMcpServer(pg) {
     'listInteractionsBySeverity',
     {
       description:
-        'List all interactions for a drug, optionally filtered to a severity level (critical/caution/compatible).',
+        'List all interactions for a drug, optionally filtered to a severity level (critical/caution). ' +
+        'Drugs with no stored interaction are simply absent (compatible).',
       inputSchema: {
-        drug: z.string().describe('Drug name'),
-        level: z.enum(['critical', 'caution', 'compatible']).optional().describe('Severity filter'),
+        drug: z.string().describe('Drug name, generic, or brand'),
+        level: z.enum(['critical', 'caution']).optional().describe('Severity filter'),
       },
     },
     async ({ drug, level }) => {
