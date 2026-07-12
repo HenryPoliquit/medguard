@@ -22,7 +22,9 @@ before(async () => {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+    ssl: process.env.DB_SSL === 'true'
+      ? { rejectUnauthorized: process.env.DB_SSL_INSECURE !== 'true' }
+      : false,
   });
   try {
     const { rows } = await pool.query('SELECT count(*)::int AS n FROM medguard.interactions');
@@ -66,6 +68,13 @@ test('listForDrug filters by severity', async (t) => {
   const crit = await interactions.listForDrug(pg, 'Warfarin', 'critical');
   assert.ok(crit.length > 0);
   assert.ok(crit.every((r) => r.severity === 'critical'));
+});
+
+test('checkPair resolves case-insensitively (shares resolveDrugIds with checkInteractions)', async (t) => {
+  if (!guard(t)) return;
+  const row = await interactions.checkPair(pg, 'warfarin', 'ACETYLSALICYLIC ACID');
+  assert.ok(row, 'expected a Warfarin/aspirin interaction row');
+  assert.equal(row.severity, 'critical');
 });
 
 test('getDrug returns a drug profile', async (t) => {

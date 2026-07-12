@@ -60,6 +60,13 @@ test('interactions/:drug rejects an invalid severity filter', async () => {
   assert.equal(res.statusCode, 400);
 });
 
+test('interactions/:drug rejects the removed "compatible" filter', async () => {
+  // 'compatible' is the absence of a row, never a stored value — no longer a valid filter.
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'GET', url: '/api/interactions/Warfarin?severity=compatible', headers: AUTH });
+  assert.equal(res.statusCode, 400);
+});
+
 test('classes/:atc returns 404 when empty', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
   const res = await app.inject({ method: 'GET', url: '/api/classes/C10AA', headers: AUTH });
@@ -76,6 +83,31 @@ test('patients/:code returns 404 when not found', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
   const res = await app.inject({ method: 'GET', url: '/api/patients/NOPE', headers: AUTH });
   assert.equal(res.statusCode, 404);
+});
+
+test('patients medications: adds via a transaction with a case-insensitive drug match', async () => {
+  const seen = [];
+  const query = async (text) => {
+    seen.push(text);
+    if (text.includes('CROSS JOIN')) return { rows: [{ patient_id: 1, drug_id: 2 }], rowCount: 1 };
+    if (text.includes('INSERT INTO medguard.patient_medications')) return { rows: [], rowCount: 1 };
+    if (text.includes('FROM medguard.patient_medications pm')) return { rows: [{ name: 'Warfarin', dosage: '5mg' }], rowCount: 1 };
+    return { rows: [], rowCount: 0 }; // BEGIN / COMMIT
+  };
+  const pool = { connect: async () => ({ query, release() {} }) };
+  const app = buildApp(query, pool);
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/patients/JDC2003/medications',
+    headers: AUTH,
+    payload: { drug: 'warfarin', dosage: '5mg' },
+  });
+  assert.equal(res.statusCode, 201);
+  // the drug lookup is case-insensitive (and brand/generic-aware)…
+  assert.ok(seen.some((t) => t.includes('CROSS JOIN') && t.includes('lower(d.drug_name)')));
+  // …and the lookup+insert ran inside a transaction.
+  assert.ok(seen.some((t) => t.trim().startsWith('BEGIN')));
+  assert.ok(seen.some((t) => t.trim().startsWith('COMMIT')));
 });
 
 test('patients/:code returns patient with medications', async () => {

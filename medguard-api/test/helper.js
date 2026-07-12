@@ -22,9 +22,9 @@ const fakeAuth = fp(async function (app) {
 
 // Builds a Fastify app with a mock `pg` decorator so route tests run without a
 // live database. `query` is an async (text, params) => { rows, rowCount }.
-function buildApp(query) {
+function buildApp(query, pool = {}) {
   const app = Fastify();
-  app.decorate('pg', { query, pool: {} });
+  app.decorate('pg', { query, pool });
   app.register(fakeAuth);
   app.register(authRoutes);
   app.register(drugsRoutes);
