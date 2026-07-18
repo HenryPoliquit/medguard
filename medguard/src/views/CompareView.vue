@@ -6,8 +6,8 @@
         title="Is it the same medicine?"
         size="display"
         rule
-        lede="Brands can look different but hold the same medicine. Type one name to see what’s
-              in it, or two to check whether they’re the same thing."
+        lede="Different brands can hold the same medicine. Enter a brand name such as Panadol or
+              Advil to see what’s really in it, or enter two to check whether they’re the same."
       />
 
       <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="mt-6" />
@@ -15,42 +15,42 @@
       <div class="compare-inputs mt-8">
         <div class="cmp-field">
           <label class="field-label" for="compare-a">
-            <span class="field-no">A</span> A medicine
+            <span class="field-no">A</span> Brand or drug name
           </label>
-          <v-autocomplete
+          <v-combobox
             id="compare-a"
             v-model="nameA"
             :items="itemsA"
             :loading="loadingA"
             no-filter
-            auto-select-first
             variant="plain"
             hide-details
             class="editorial-input"
-            placeholder="e.g. Panadol, or paracetamol"
+            placeholder="Click to browse, or type e.g. Panadol"
             @update:search="onSearchA"
-          ></v-autocomplete>
+            @update:focused="(f) => f && loadInitialA()"
+          ></v-combobox>
         </div>
 
         <div class="cmp-vs" aria-hidden="true">vs</div>
 
         <div class="cmp-field">
           <label class="field-label" for="compare-b">
-            <span class="field-no">B</span> Another medicine <span class="opt">(optional)</span>
+            <span class="field-no">B</span> Another brand or drug name <span class="opt">(optional)</span>
           </label>
-          <v-autocomplete
+          <v-combobox
             id="compare-b"
             v-model="nameB"
             :items="itemsB"
             :loading="loadingB"
             no-filter
-            auto-select-first
             variant="plain"
             hide-details
             class="editorial-input"
-            placeholder="e.g. Biogesic"
+            placeholder="Click to browse, or type e.g. Biogesic"
             @update:search="onSearchB"
-          ></v-autocomplete>
+            @update:focused="(f) => f && loadInitialB()"
+          ></v-combobox>
         </div>
       </div>
 
@@ -67,9 +67,21 @@
         </div>
       </div>
 
+      <!-- Examples so it's obvious there's data and how to start -->
+      <div v-if="!profiles.length && !loadingA && !loadingB" class="examples">
+        <span class="mono-line examples-label">Not sure where to start? Try</span>
+        <button
+          v-for="ex in examples"
+          :key="ex"
+          type="button"
+          class="example-chip"
+          @click="tryExample(ex)"
+        >{{ ex }}</button>
+      </div>
+
       <!-- Identity cards -->
       <div v-if="profiles.length" class="cmp-results">
-        <article v-for="p in profiles" :key="p.drugName" class="med-card">
+        <article v-for="(p, i) in profiles" :key="i" class="med-card">
           <div class="med-card-head">
             <span class="label-eyebrow">You looked up</span>
             <h2 class="med-name">{{ p.drugName }}</h2>
@@ -90,9 +102,6 @@
         </article>
       </div>
 
-      <p v-if="!profiles.length" class="empty-hint mono-line">
-        Start typing a medicine name above to see what it is.
-      </p>
     </div>
   </div>
 </template>
@@ -105,39 +114,70 @@ import { usePublicDrugSearch } from '@/composables/usePublicDrugSearch'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 
-// One typeahead per input; each keeps its own suggestion list.
-const { items: itemsA, onSearch: onSearchA } = usePublicDrugSearch()
-const { items: itemsB, onSearch: onSearchB } = usePublicDrugSearch()
+// The combobox model is a suggestion object when one is picked, or a plain string
+// when the user types freely. Resolve either to a name to look up.
+const nameOf = (v) => (v && typeof v === 'object' ? v.value : v)
 
-const nameA = ref(null)
-const nameB = ref(null)
-const profileA = ref(null)
-const profileB = ref(null)
-const loadingA = ref(false)
-const loadingB = ref(false)
-const errorA = ref('')
-const errorB = ref('')
+// Per-input state: the suggestion search plus the resolved profile. The lookup is
+// debounced off the typed/selected value, so free text resolves on a brief pause
+// without pressing Enter, and a sequence guard stops a slow earlier response (e.g. a
+// half-typed name) from clobbering a newer one.
+function useDrugLookup() {
+  const { items, onSearch, loadInitial } = usePublicDrugSearch()
+  const value = ref(null)
+  const profile = ref(null)
+  const loading = ref(false)
+  const error = ref('')
+  let timer = null
+  let seq = 0
 
-async function loadProfile(name, profileRef, loadingRef, errorRef) {
-  errorRef.value = ''
-  if (!name) {
-    profileRef.value = null
-    return
+  watch(value, (v) => {
+    clearTimeout(timer)
+    error.value = ''
+    const name = nameOf(v)
+    if (!name) {
+      profile.value = null
+      return
+    }
+    timer = setTimeout(() => lookup(name), 300)
+  })
+
+  async function lookup(name) {
+    const mine = ++seq
+    loading.value = true
+    try {
+      const { data } = await api.get(`/api/public/drugs/${encodeURIComponent(name)}`)
+      if (mine === seq) { profile.value = data; error.value = '' }
+    } catch {
+      if (mine === seq) {
+        profile.value = null
+        error.value = 'We couldn’t find that medicine. Check the spelling, or pick one from the list.'
+      }
+    } finally {
+      if (mine === seq) loading.value = false
+    }
   }
-  loadingRef.value = true
-  try {
-    const { data } = await api.get(`/api/public/drugs/${encodeURIComponent(name)}`)
-    profileRef.value = data
-  } catch (e) {
-    profileRef.value = null
-    errorRef.value = e.message || 'Could not look that up.'
-  } finally {
-    loadingRef.value = false
-  }
+
+  return { value, profile, loading, error, items, onSearch, loadInitial }
 }
 
-watch(nameA, (n) => loadProfile(n, profileA, loadingA, errorA))
-watch(nameB, (n) => loadProfile(n, profileB, loadingB, errorB))
+const {
+  value: nameA, profile: profileA, loading: loadingA, error: errorA,
+  items: itemsA, onSearch: onSearchA, loadInitial: loadInitialA,
+} = useDrugLookup()
+const {
+  value: nameB, profile: profileB, loading: loadingB, error: errorB,
+  items: itemsB, onSearch: onSearchB, loadInitial: loadInitialB,
+} = useDrugLookup()
+
+// Recognisable brand names (confirmed to resolve) so a first-time visitor can see
+// the tool work with one click instead of guessing what to type.
+const examples = ['Panadol', 'Advil', 'Zovirax', 'Lipitor', 'Glucophage']
+
+// Fill the first box from an example chip; the watcher does the lookup.
+function tryExample(name) {
+  nameA.value = name
+}
 
 const profiles = computed(() => [profileA.value, profileB.value].filter(Boolean))
 
@@ -279,5 +319,24 @@ const verdict = computed(() => {
 }
 .med-dl dd.muted { font-size: 0.8rem; color: var(--ink-mute); }
 
-.empty-hint { margin-top: 28px; color: var(--ink-mute); font-size: 0.8rem; }
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+.examples-label { color: var(--ink-mute); font-size: 0.74rem; margin-right: 2px; }
+.example-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: var(--paper-warm);
+  border: 1px solid var(--ink);
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.example-chip:hover { background: var(--ink); color: var(--paper-warm); }
 </style>
