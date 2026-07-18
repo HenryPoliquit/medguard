@@ -18,6 +18,9 @@ export default createVuetify({
     VCard: { rounded: 0, flat: true },
     VTextField: { variant: 'plain', color: 'primary' },
     VSelect: { variant: 'plain', color: 'primary' },
+    // Autocompletes search on demand, so the list is empty until the user types.
+    // Replace Vuetify's bare "No data available" with a hint.
+    VAutocomplete: { color: 'primary', noDataText: 'Type to search…' },
   },
   theme: {
     defaultTheme: 'apothecary',

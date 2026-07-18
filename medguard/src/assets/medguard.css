@@ -18,6 +18,44 @@
   --rule-strong:  #1A171455;
   --crimson:      #8B2A2A;
   --moss:         #3F6B4A;
+
+  /* Type scale — one documented ladder, used across every view instead of
+     re-picking clamp() values per component. */
+  --step-display: clamp(2.4rem, 6vw, 4.4rem);
+  --step-title:   clamp(1.8rem, 3.6vw, 2.6rem);
+  --step-lead:    clamp(1.4rem, 3vw, 2rem);
+  --step-heading: 1.65rem;
+  --step-body:    1rem;
+  --step-small:   0.82rem;
+  --step-mono:    0.72rem;
+}
+
+/* ---------- Editorial page container ---------- */
+/* Replaces the per-view .*-wrap { max-width; margin; padding } blocks. */
+.editorial-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+}
+@media (max-width: 560px) { .editorial-container { padding: 40px 20px 72px; } }
+.editorial-container--narrow { max-width: 760px; }
+
+/* ---------- Quality floor ---------- */
+/* Visible keyboard focus everywhere interactive. */
+:where(a, button, input, textarea, select, [tabindex], .alt-card):focus-visible,
+.v-btn:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* Honour a reader's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- Type system ---------- */
@@ -274,4 +312,41 @@ body {
   font-size: 0.72rem;
   letter-spacing: 0.18em;
   color: var(--amber);
+}
+
+/* ---------- Long-form prose (About / Privacy / Terms) ---------- */
+.editorial-prose { max-width: 68ch; }
+.editorial-prose h2 {
+  font-family: 'Fraunces', serif;
+  font-size: var(--step-heading);
+  font-weight: 450;
+  letter-spacing: -0.02em;
+  margin: 44px 0 12px;
+  color: var(--ink);
+}
+.editorial-prose h2:first-of-type { margin-top: 8px; }
+.editorial-prose p,
+.editorial-prose li {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.editorial-prose p { margin: 0 0 14px; }
+.editorial-prose ul { margin: 0 0 16px; padding-left: 20px; }
+.editorial-prose li { margin-bottom: 6px; }
+.editorial-prose li::marker { color: var(--amber); }
+.editorial-prose a {
+  color: var(--amber);
+  text-decoration: none;
+  border-bottom: 1px solid var(--amber);
+}
+.editorial-prose strong { color: var(--ink); }
+.editorial-prose .prose-note {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  color: var(--ink-mute);
+  font-size: 0.92rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  margin-top: 32px;
 }

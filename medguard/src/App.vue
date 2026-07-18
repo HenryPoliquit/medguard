@@ -4,7 +4,7 @@
     <v-main class="paper-bg">
       <router-view v-slot="{ Component }">
         <transition name="page" mode="out-in">
-          <keep-alive :exclude="['Dashboard']">
+          <keep-alive :exclude="['DashboardView']">
             <component :is="Component" />
           </keep-alive>
         </transition>

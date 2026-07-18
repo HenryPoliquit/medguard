@@ -11,11 +11,12 @@
     </div>
 
     <div class="search-row">
-      <label class="field-label">
+      <label class="field-label" for="patient-code">
         <span class="field-no">Rx</span> Patient identifier
       </label>
       <div class="search-input-wrap">
         <v-text-field
+          id="patient-code"
           v-model="patientCode"
           variant="plain"
           hide-details
@@ -57,6 +58,8 @@
         type="file"
         accept="image/*"
         class="d-none"
+        tabindex="-1"
+        aria-hidden="true"
         @change="onFileChange"
       />
     </div>

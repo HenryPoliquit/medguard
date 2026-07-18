@@ -1,5 +1,5 @@
 <template>
-  <div class="dash-wrap">
+  <div class="editorial-container dash-wrap">
     <!-- Page header -->
     <header class="dash-head ink-rise">
       <div>
@@ -21,10 +21,10 @@
           @scan-qr="handleQRScan"
           @upload-qr="handleQRUpload"
         />
-        <div v-if="errorMessage" class="error-strip mono-line ink-rise">
+        <div v-if="errorMessage" class="error-strip mono-line ink-rise" role="alert">
           ⚠ {{ errorMessage }}
         </div>
-        <div v-if="feedback && !patientStore.patient" class="error-strip notice-strip mono-line ink-rise">
+        <div v-if="feedback && !patientStore.patient" class="error-strip notice-strip mono-line ink-rise" role="status">
           {{ feedback }}
         </div>
       </div>
@@ -33,7 +33,7 @@
       <div v-if="!patientStore.patient" class="dash-col empty-col ink-rise delay-2">
         <div class="empty-card">
           <div class="empty-stamp">AWAITING INTAKE</div>
-          <div class="empty-figure">⌖</div>
+          <div class="empty-figure" aria-hidden="true">⌖</div>
           <p class="empty-text">
             No patient currently <em>on the counter.</em><br />
             Enter an identifier or present a QR to retrieve a record.
@@ -54,12 +54,16 @@
           <div class="mono-line patient-tag">PT—{{ patientStore.patient.nationalId || '—' }}</div>
         </div>
 
-        <nav class="tab-nav">
+        <nav class="tab-nav" role="tablist" aria-label="Patient sections">
           <button
             v-for="tab in tabs"
+            :id="`tab-${tab.key}`"
             :key="tab.key"
             class="tab-btn"
             :class="{ 'active-btn': activeTab === tab.key }"
+            role="tab"
+            :aria-selected="activeTab === tab.key"
+            :aria-controls="`panel-${tab.key}`"
             @click="activeTab = tab.key"
           >
             {{ tab.label }}
@@ -70,14 +74,20 @@
       <!-- Content -->
       <article class="patient-main">
         <!-- Profile -->
-        <div v-if="activeTab === 'profile'" class="content-block">
+        <div
+          v-if="activeTab === 'profile'"
+          id="panel-profile"
+          class="content-block"
+          role="tabpanel"
+          aria-labelledby="tab-profile"
+        >
           <div class="block-head">
             <span class="section-no">§ 02</span>
             <span class="label-eyebrow">Patient profile</span>
           </div>
           <h2 class="block-title">{{ patientStore.patient.name }}</h2>
           <p class="block-lede">
-            On record since the patient's most recent intake. All fields below have been
+            On record since the patient’s most recent intake. All fields below have been
             verified against the national registry.
           </p>
 
@@ -93,7 +103,13 @@
         </div>
 
         <!-- Medication history -->
-        <div v-if="activeTab === 'medication'" class="content-block">
+        <div
+          v-if="activeTab === 'medication'"
+          id="panel-medication"
+          class="content-block"
+          role="tabpanel"
+          aria-labelledby="tab-medication"
+        >
           <div class="block-head">
             <span class="section-no">§ 03</span>
             <span class="label-eyebrow">Medication ledger</span>
@@ -104,12 +120,12 @@
             <table v-if="patientStore.patient.medications && patientStore.patient.medications.length" class="ledger-table">
               <thead>
                 <tr>
-                  <th>Medication</th>
-                  <th>Dosage</th>
-                  <th>Frequency</th>
-                  <th>Start</th>
-                  <th>End</th>
-                  <th>Prescriber</th>
+                  <th scope="col">Medication</th>
+                  <th scope="col">Dosage</th>
+                  <th scope="col">Frequency</th>
+                  <th scope="col">Start</th>
+                  <th scope="col">End</th>
+                  <th scope="col">Prescriber</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,14 +144,20 @@
               </tbody>
             </table>
             <div v-else class="empty-inline">
-              <v-icon size="32" color="primary">mdi-pill-off</v-icon>
+              <v-icon size="32" color="primary" aria-hidden="true">mdi-pill-off</v-icon>
               <p class="mt-2 mono-line">No medication on record.</p>
             </div>
           </div>
         </div>
 
         <!-- Interaction -->
-        <div v-if="activeTab === 'interaction'" class="content-block">
+        <div
+          v-if="activeTab === 'interaction'"
+          id="panel-interaction"
+          class="content-block"
+          role="tabpanel"
+          aria-labelledby="tab-interaction"
+        >
           <div class="block-head">
             <span class="section-no">§ 04</span>
             <span class="label-eyebrow">Interaction analysis</span>
@@ -147,11 +169,11 @@
             <div class="sub-block">
               <div class="sub-head">
                 <span class="label-eyebrow">Active regimen</span>
-                <span class="mono-line">{{ getCurrentMedications().length }} on record</span>
+                <span class="mono-line">{{ currentMedications.length }} on record</span>
               </div>
-              <div v-if="getCurrentMedications().length" class="chip-row">
+              <div v-if="currentMedications.length" class="chip-row">
                 <v-chip
-                  v-for="(med, i) in getCurrentMedications()"
+                  v-for="(med, i) in currentMedications"
                   :key="i"
                   class="ma-1"
                 >
@@ -163,91 +185,114 @@
 
             <!-- Compatibility -->
             <div class="sub-block">
-              <div class="sub-head">
-                <span class="label-eyebrow">Cross-check with another drug</span>
-              </div>
+              <label class="field-label" for="cross-check-drug">
+                <span class="field-no">Rx</span> Cross-check with another drug
+              </label>
 
               <v-autocomplete
+                id="cross-check-drug"
                 v-model="selectedDrug"
                 :items="availableDrugs"
+                :loading="interactionsStore.loading"
                 no-filter
-                @update:search="onDrugSearch"
                 variant="plain"
                 hide-details
                 auto-select-first
                 class="editorial-input drug-select"
                 placeholder="Type a drug, generic, or brand name…"
+                @update:search="onDrugSearch"
               ></v-autocomplete>
 
-              <p class="reference-note mono-line">
-                Reference lookup against published DDInter 2.0 data — not generated clinical advice.
-              </p>
+              <ReferenceNote variant="line" />
 
-              <div v-if="selectedDrug && drugInteractionsByMedication.length > 0" class="results-stack">
-                <h3 class="results-title">Potential interactions detected.</h3>
+              <!-- Live status while a check is in flight or after a failure -->
+              <div v-if="interactionsStore.loading" class="checking-note mono-line" role="status">
+                <v-progress-circular indeterminate size="16" width="2" color="primary" class="me-2" />
+                Cross-checking against the active regimen…
+              </div>
+              <div v-else-if="interactionsStore.error" class="error-strip mono-line mt-3" role="alert">
+                ⚠ Interaction check failed: {{ interactionsStore.error }}
+              </div>
 
-                <div v-for="(group, gi) in drugInteractionsByMedication" :key="gi" class="result-group">
-                  <div class="result-group-head">
-                    <span class="font-display">{{ group.medicationName }}</span>
-                    <span class="mono-line">{{ group.dosage }}</span>
-                  </div>
+              <template v-else-if="selectedDrug">
+                <div v-if="drugInteractionsByMedication.length > 0" class="results-stack">
+                  <h3 class="results-title">Potential interactions detected.</h3>
 
-                  <div
-                    v-for="(interaction, idx) in group.interactions"
-                    :key="idx"
-                    class="severity-block"
-                    :class="severityClass(interaction)"
-                  >
-                    <div class="severity-head">
-                      <v-icon :color="interaction.severity === 'critical' ? 'error' : (interaction.severity === 'caution' ? 'warning' : 'success')">
-                        {{ interaction.severity === 'critical' ? 'mdi-alert-octagon' : (interaction.severity === 'caution' ? 'mdi-alert' : 'mdi-check-decagram') }}
-                      </v-icon>
-                      <h4>{{ group.medicationName }} <span class="amp">+</span> {{ selectedDrug }}</h4>
-                      <span class="severity-tag mono-line">{{ interaction.severity.toUpperCase() }}</span>
+                  <div v-for="(group, gi) in drugInteractionsByMedication" :key="gi" class="result-group">
+                    <div class="result-group-head">
+                      <span class="font-display">{{ group.medicationName }}</span>
+                      <span class="mono-line">{{ group.dosage }}</span>
                     </div>
-                    <div v-if="interaction.class_name_1 || interaction.class_name_2" class="class-tags">
-                      <span v-if="interaction.class_name_1" class="class-tag mono-line">
-                        {{ interaction.drug_1 }} · {{ interaction.class_atc_1 }} {{ interaction.class_name_1 }}
-                      </span>
-                      <span v-if="interaction.class_name_2" class="class-tag mono-line">
-                        {{ interaction.drug_2 }} · {{ interaction.class_atc_2 }} {{ interaction.class_name_2 }}
-                      </span>
-                    </div>
-                    <dl class="severity-detail">
-                      <div><dt>Severity</dt><dd>{{ interaction.severity }}</dd></div>
-                      <div><dt>DDInter level</dt><dd>{{ interaction.level }}</dd></div>
-                      <div v-if="interaction.mechanism"><dt>Mechanism</dt><dd><em>{{ interaction.mechanism }}</em></dd></div>
-                      <div><dt>Source</dt><dd class="mono-line">DDInter 2.0</dd></div>
-                    </dl>
+                    <SeverityBlock
+                      v-for="(interaction, idx) in group.interactions"
+                      :key="idx"
+                      :interaction="interaction"
+                      :left="group.medicationName"
+                      :right="selectedDrug"
+                    />
                   </div>
                 </div>
-              </div>
 
-              <div v-else-if="selectedDrug && getCurrentMedications().length > 0" class="cleared-note">
-                <v-icon size="24" color="success">mdi-check-decagram</v-icon>
-                <span>No interactions detected with current regimen.</span>
-              </div>
+                <div v-else-if="currentMedications.length > 0" class="cleared-note">
+                  <v-icon size="24" color="success" aria-hidden="true">mdi-check-decagram</v-icon>
+                  <span>No interactions detected with current regimen.</span>
+                </div>
 
-              <div v-else-if="selectedDrug && getCurrentMedications().length === 0" class="cleared-note muted">
-                <v-icon size="24" color="info">mdi-information-outline</v-icon>
-                <span>No active regimen to cross-check against.</span>
-              </div>
+                <div v-else class="cleared-note muted">
+                  <v-icon size="24" color="info" aria-hidden="true">mdi-information-outline</v-icon>
+                  <span>No active regimen to cross-check against.</span>
+                </div>
+              </template>
 
               <!-- Add to regimen — shown whenever the candidate is cleared -->
               <div v-if="canAdd" class="add-med-block">
                 <span class="label-eyebrow">→ Cleared for addition</span>
                 <h3 class="results-title mt-2">Add to regimen.</h3>
-                <div class="add-med-row">
-                  <v-text-field
-                    v-model="newMedicationDosage"
-                    variant="plain"
-                    hide-details
-                    class="editorial-input"
-                    placeholder="Dosage (e.g. 500mg twice daily)"
-                  ></v-text-field>
+                <div class="add-med-fields">
+                  <div>
+                    <label class="field-label" for="add-dosage">
+                      <span class="field-no">Rx</span> Dosage
+                    </label>
+                    <v-text-field
+                      id="add-dosage"
+                      v-model="newMedication.dosage"
+                      variant="plain"
+                      hide-details
+                      class="editorial-input"
+                      placeholder="e.g. 500mg"
+                    ></v-text-field>
+                  </div>
+                  <div>
+                    <label class="field-label" for="add-frequency">
+                      <span class="field-no">Rx</span> Frequency
+                    </label>
+                    <v-text-field
+                      id="add-frequency"
+                      v-model="newMedication.frequency"
+                      variant="plain"
+                      hide-details
+                      class="editorial-input"
+                      placeholder="e.g. Twice daily"
+                    ></v-text-field>
+                  </div>
+                  <div class="add-med-full">
+                    <label class="field-label" for="add-prescriber">
+                      <span class="field-no">Rx</span> Prescriber
+                    </label>
+                    <v-text-field
+                      id="add-prescriber"
+                      v-model="newMedication.prescriber"
+                      variant="plain"
+                      hide-details
+                      class="editorial-input"
+                      placeholder="e.g. Dr. Santos"
+                    ></v-text-field>
+                  </div>
+                </div>
+                <div class="add-med-actions">
                   <v-btn
                     class="btn-amber"
-                    :disabled="!newMedicationDosage"
+                    :disabled="!newMedication.dosage"
                     @click="addMedication"
                   >
                     Inscribe →
@@ -255,8 +300,8 @@
                 </div>
               </div>
 
-              <div v-if="feedback" class="cleared-note mt-4">
-                <v-icon size="24" color="success">mdi-feather</v-icon>
+              <div v-if="feedback" class="cleared-note mt-4" role="status">
+                <v-icon size="24" color="success" aria-hidden="true">mdi-feather</v-icon>
                 <span>{{ feedback }}</span>
               </div>
             </div>
@@ -268,22 +313,28 @@
 </template>
 
 <script setup>
-import { ref, onUnmounted, computed, watch } from 'vue'
+import { ref, reactive, onUnmounted, computed, watch } from 'vue'
 import { useInteractionsStore, usePatientStore } from '@/stores/store.js'
+import { useDrugSearch } from '@/composables/useDrugSearch'
+import { useEditorialDate } from '@/composables/useEditorialDate'
 import { decodeQrFile } from '@/util/qr'
 import PatientSearch from '@/components/PatientSearch.vue'
+import SeverityBlock from '@/components/SeverityBlock.vue'
+import ReferenceNote from '@/components/ReferenceNote.vue'
 
 // Named so App.vue's <keep-alive :exclude> can drop this view (see onUnmounted below).
-defineOptions({ name: 'Dashboard' })
+defineOptions({ name: 'DashboardView' })
 
 const interactionsStore = useInteractionsStore()
 const patientStore = usePatientStore()
+const { items: availableDrugs, onSearch: onDrugSearch } = useDrugSearch()
+
 const loading = ref(false)
 const errorMessage = ref('')
 const feedback = ref('')
 const activeTab = ref('profile')
 const selectedDrug = ref(null)
-const newMedicationDosage = ref('')
+const newMedication = reactive({ dosage: '', frequency: '', prescriber: '' })
 
 const tabs = [
   { key: 'profile', label: 'Profile' },
@@ -291,50 +342,43 @@ const tabs = [
   { key: 'interaction', label: 'Interaction analysis' },
 ]
 
-const today = new Date().toLocaleDateString('en-GB', {
-  day: '2-digit', month: 'short', year: 'numeric',
-}).toUpperCase()
-
+const { short: today } = useEditorialDate()
 const sessionId = '#' + Math.floor(1000 + Math.random() * 8999)
 
 const initials = computed(() => {
   const name = patientStore.patient?.name || '?'
-  return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+  return name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 })
 
-const getCurrentMedications = () => {
-  if (!patientStore.patient || !patientStore.patient.medications) return []
-  return patientStore.patient.medications.filter(med => !med.endDate)
-}
-
-const availableDrugs = computed(() => interactionsStore.drugs)
+const currentMedications = computed(() =>
+  (patientStore.patient?.medications || []).filter((med) => !med.endDate),
+)
 
 // Re-check interactions whenever the candidate drug changes: ask the server for
-// interactions among the candidate + the active regimen.
+// interactions among the candidate + the active regimen. Errors surface inline in
+// the interaction panel via interactionsStore.error.
 watch(selectedDrug, async (drug) => {
   feedback.value = ''
   if (!drug) {
     interactionsStore.interactions = []
     return
   }
-  const activeNames = getCurrentMedications().map(m => m.name)
+  const activeNames = currentMedications.value.map((m) => m.name)
   try {
     await interactionsStore.checkInteractions([drug, ...activeNames])
-  } catch (error) {
-    errorMessage.value = `Interaction check failed: ${error.message}`
+  } catch {
+    /* surfaced inline via interactionsStore.error */
   }
 })
 
 const drugInteractionsByMedication = computed(() => {
   if (!selectedDrug.value || !interactionsStore.interactions) return []
-  const currentMeds = getCurrentMedications()
-  if (!currentMeds.length) return []
   const result = []
-  currentMeds.forEach(medication => {
+  currentMedications.value.forEach((medication) => {
     const medicationName = medication.name
-    const interactions = interactionsStore.interactions.filter(i =>
+    const interactions = interactionsStore.interactions.filter((i) =>
       (i.drug_1 === selectedDrug.value && i.drug_2 === medicationName) ||
-      (i.drug_2 === selectedDrug.value && i.drug_1 === medicationName)
+      (i.drug_2 === selectedDrug.value && i.drug_1 === medicationName),
     )
     if (interactions.length > 0) {
       result.push({ medicationName, dosage: medication.dosage, interactions })
@@ -343,18 +387,12 @@ const drugInteractionsByMedication = computed(() => {
   return result
 })
 
-const severityClass = (interaction) => {
-  if (interaction.severity === 'critical') return 'danger'
-  if (interaction.severity === 'caution') return 'warn'
-  return ''
-}
-
-// True when nothing blocks adding the candidate: no critical/caution findings
-// against the active regimen (covers both "all compatible" and "no interactions").
+// True when nothing blocks adding the candidate: a drug is picked, the check has
+// settled, and no critical/caution finding stands against the active regimen.
 const canAdd = computed(() => {
-  if (!selectedDrug.value) return false
-  const all = drugInteractionsByMedication.value.flatMap(g => g.interactions)
-  return all.every(i => i.severity === 'compatible')
+  if (!selectedDrug.value || interactionsStore.loading || interactionsStore.error) return false
+  const all = drugInteractionsByMedication.value.flatMap((g) => g.interactions)
+  return all.every((i) => i.severity === 'compatible')
 })
 
 const handleSearch = async (code) => {
@@ -371,17 +409,8 @@ const handleSearch = async (code) => {
   }
 }
 
-// Debounced server-side drug search feeding the cross-check autocomplete.
-let searchTimer = null
-const onDrugSearch = (q) => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => {
-    if (q && q.trim()) interactionsStore.searchDrugs(q)
-  }, 200)
-}
-
 const handleQRScan = () => {
-  feedback.value = 'Live camera scanning is not yet available — upload a QR image instead.'
+  feedback.value = 'Live camera scanning is not yet available. Upload a QR image instead.'
 }
 
 const handleQRUpload = async (file) => {
@@ -396,14 +425,19 @@ const handleQRUpload = async (file) => {
 }
 
 const addMedication = async () => {
-  if (!patientStore.patient || !selectedDrug.value || !newMedicationDosage.value) return
+  if (!patientStore.patient || !selectedDrug.value || !newMedication.dosage) return
   try {
     await patientStore.addMedication({
       drug: selectedDrug.value,
-      dosage: newMedicationDosage.value,
+      dosage: newMedication.dosage,
+      // Let the backend apply its defaults when a field is left blank.
+      frequency: newMedication.frequency || undefined,
+      prescriber: newMedication.prescriber || undefined,
     })
-    feedback.value = `${selectedDrug.value} added to ${patientStore.patient.name}'s ledger.`
-    newMedicationDosage.value = ''
+    feedback.value = `${selectedDrug.value} added to ${patientStore.patient.name}’s ledger.`
+    newMedication.dosage = ''
+    newMedication.frequency = ''
+    newMedication.prescriber = ''
     selectedDrug.value = null
     activeTab.value = 'medication'
   } catch (error) {
@@ -420,11 +454,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.dash-wrap {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 48px 32px 96px;
-}
+.dash-wrap { max-width: 1240px; }
 
 /* Header */
 .dash-head {
@@ -437,7 +467,7 @@ onUnmounted(() => {
 .dash-title {
   font-family: 'Fraunces', serif;
   font-variation-settings: "opsz" 144, "SOFT" 70, "WONK" 1;
-  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  font-size: var(--step-display);
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 1;
@@ -467,6 +497,12 @@ onUnmounted(() => {
   border-color: var(--amber);
   background: #FBF1E2;
   color: var(--amber);
+}
+.checking-note {
+  display: flex; align-items: center;
+  margin-top: 14px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
 }
 
 /* Empty */
@@ -506,25 +542,6 @@ onUnmounted(() => {
   margin: 0;
 }
 .empty-text em { color: var(--amber); }
-.reference-note {
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  color: var(--ink-mute);
-  margin: 10px 0 0;
-}
-.class-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 4px;
-}
-.class-tag {
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-soft);
-  border: 1px solid var(--ink-mute);
-  padding: 2px 7px;
-}
 
 /* Patient panel */
 .patient-panel {
@@ -592,7 +609,7 @@ onUnmounted(() => {
 .block-title {
   font-family: 'Fraunces', serif;
   font-variation-settings: "opsz" 144, "SOFT" 50;
-  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  font-size: var(--step-title);
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 1.05;
@@ -661,6 +678,19 @@ onUnmounted(() => {
   display: flex; justify-content: space-between; align-items: baseline;
   margin-bottom: 14px;
 }
+.field-label {
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  margin-bottom: 4px;
+}
+.field-no {
+  color: var(--amber); border: 1px solid var(--amber);
+  padding: 1px 5px; font-size: 0.62rem;
+}
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-dose { color: var(--ink-mute); }
 
@@ -689,44 +719,6 @@ onUnmounted(() => {
   font-size: 1.3rem;
   letter-spacing: -0.015em;
 }
-.severity-head {
-  display: flex; align-items: center; gap: 10px;
-  margin-bottom: 10px;
-}
-.severity-head h4 {
-  font-family: 'Fraunces', serif;
-  font-size: 1.1rem;
-  font-weight: 450;
-  margin: 0;
-  flex: 1;
-}
-.severity-head .amp { color: var(--amber); font-style: italic; }
-.severity-tag {
-  font-size: 0.62rem;
-  letter-spacing: 0.2em;
-  padding: 2px 8px;
-  border: 1px solid currentColor;
-}
-.severity-block.danger .severity-tag { color: var(--crimson); }
-.severity-block.warn .severity-tag { color: var(--amber); }
-.severity-block:not(.warn):not(.danger) .severity-tag { color: var(--moss); }
-
-.severity-detail { margin: 0; display: grid; gap: 8px; }
-.severity-detail > div { display: grid; grid-template-columns: 110px 1fr; gap: 14px; }
-.severity-detail dt {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
-  padding-top: 3px;
-}
-.severity-detail dd {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--ink);
-}
 
 .add-med-block {
   margin-top: 22px;
@@ -734,13 +726,15 @@ onUnmounted(() => {
   background: #EEF3EC;
   padding: 22px 24px;
 }
-.add-med-row {
+.add-med-fields {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 16px;
-  align-items: end;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
   margin-top: 12px;
 }
+@media (max-width: 480px) { .add-med-fields { grid-template-columns: 1fr; } }
+.add-med-full { grid-column: 1 / -1; }
+.add-med-actions { margin-top: 18px; }
 
 .cleared-note {
   display: flex; align-items: center; gap: 10px;

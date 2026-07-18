@@ -39,11 +39,14 @@
 
         <v-form @submit.prevent="login" ref="form" class="mt-8">
           <div class="field-block">
-            <label class="field-label">
+            <label class="field-label" for="login-email">
               <span class="field-no">01</span> Email address
             </label>
             <v-text-field
+              id="login-email"
               v-model="email"
+              type="email"
+              autocomplete="email"
               variant="plain"
               hide-details
               class="editorial-input"
@@ -54,14 +57,16 @@
           </div>
 
           <div class="field-block">
-            <label class="field-label">
+            <label class="field-label" for="login-password">
               <span class="field-no">02</span> Pass-phrase
               <button type="button" class="reveal" @click="showPassword = !showPassword">
                 {{ showPassword ? 'hide' : 'reveal' }}
               </button>
             </label>
             <v-text-field
+              id="login-password"
               v-model="password"
+              autocomplete="current-password"
               variant="plain"
               hide-details
               class="editorial-input"
@@ -94,7 +99,7 @@
 
           <div class="form-foot mt-6">
             <span class="mono-line">Not on the register?</span>
-            <a href="#" class="form-link" @click.prevent>Request access</a>
+            <a :href="requestAccessHref" class="form-link">Request access</a>
           </div>
         </v-form>
       </section>
@@ -107,7 +112,10 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
 import { validateEmail, validatePassword } from '@/util/validation'
+import { site } from '@/config/site'
 import medguardLogo from '@/assets/images/medguard-logo.svg'
+
+const requestAccessHref = `mailto:${site.contactEmail}?subject=${encodeURIComponent('MedGuard: request access')}`
 
 const email = ref('')
 const password = ref('')

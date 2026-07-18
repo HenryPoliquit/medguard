@@ -1,5 +1,5 @@
 <template>
-  <div class="home-wrap">
+  <div class="editorial-container home-wrap">
     <!-- Masthead -->
     <header class="masthead">
       <div class="masthead-meta ink-rise">
@@ -18,8 +18,8 @@
 
       <p class="masthead-tagline ink-rise delay-3">
         A quiet, careful instrument for those who dispense.<br />
-        Patient records, medication histories, and interaction analysis —
-        kept like specimens, read like a journal.
+        Patient records, medication histories, and interaction analysis,
+        kept like specimens and read like a journal.
       </p>
     </header>
 
@@ -29,7 +29,7 @@
         <div class="label-eyebrow mb-3">§ 01 — Premise</div>
         <p class="hero-lead">
           MedGuard is the careful pharmacist's <span class="underline-grow">second set of eyes.</span>
-          Built for clinics, retail counters, and after-hours dispensing — quiet enough
+          Built for clinics, retail counters, and after-hours dispensing: quiet enough
           to disappear, precise enough to catch what mustn't be missed.
         </p>
 
@@ -51,7 +51,7 @@
           <img :src="logoImage" alt="MedGuard mark" class="figure-img" />
           <figcaption>
             <span class="label-eyebrow d-block mb-1">Fig. 1</span>
-            The MedGuard mark — a shield, a pill, a promise.
+            The MedGuard mark: a shield, a pill, a promise.
           </figcaption>
         </figure>
       </aside>
@@ -79,23 +79,21 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
 import { useAuthStore } from '@/stores/store'
 import { useRouter } from 'vue-router'
+import { useEditorialDate } from '@/composables/useEditorialDate'
 import logoImage from '@/assets/images/medguard-logo.svg'
 
 const authStore = useAuthStore()
 const router = useRouter()
 
-const today = new Date().toLocaleDateString('en-GB', {
-  day: '2-digit', month: 'long', year: 'numeric',
-}).toUpperCase()
+const { long: today } = useEditorialDate()
 
 const columns = [
   {
     tag: 'On the patient',
     title: 'Histories, kept whole.',
-    body: 'Every patient arrives carrying a record. We assemble it once — name, age, address, national identifier — and keep it within arm\'s reach. Searchable by code, or scanned in a single glance.',
+    body: 'Every patient arrives carrying a record. We assemble it once (name, age, address, national identifier) and keep it within arm\'s reach. Searchable by code, or scanned in a single glance.',
     foot: 'Profile · Identity · Contact',
   },
   {
@@ -107,7 +105,7 @@ const columns = [
   {
     tag: 'On vigilance',
     title: 'The interactions that matter.',
-    body: 'Before a new drug joins the regimen, MedGuard cross-references the patient\'s active list — surfacing contraindications, toxicities, and the quiet incompatibilities a busy counter might miss.',
+    body: 'Before a new drug joins the regimen, MedGuard cross-references the patient\'s active list and surfaces the contraindications, toxicities, and quiet incompatibilities a busy counter might miss.',
     foot: 'Cross-checked · Color-coded · Cautious',
   },
 ]
@@ -118,11 +116,7 @@ function handleGetStarted() {
 </script>
 
 <style scoped>
-.home-wrap {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 56px 32px 96px;
-}
+/* Layout comes from .editorial-container; keep the mobile masthead tuning below. */
 
 /* Masthead */
 .masthead { text-align: center; padding-bottom: 32px; }
