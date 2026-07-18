@@ -35,7 +35,11 @@ async function routes(fastify) {
     try {
       const { q, limit } = request.query;
       const rows = await searchDrugs(fastify.pg, q, limit);
-      const data = rows.map((r) => ({ drug_name: r.drug_name, generic_name: r.generic_name }));
+      const data = rows.map((r) => ({
+        drug_name: r.drug_name,
+        generic_name: r.generic_name,
+        matched_brand: r.matched_brand || null,
+      }));
       return { success: true, data, count: data.length };
     } catch (err) {
       fastify.log.error(err);

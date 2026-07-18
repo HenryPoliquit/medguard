@@ -15,7 +15,13 @@ async function searchDrugs(pg, q, limit = 50) {
   }
   const like = `%${q.trim()}%`;
   const res = await pg.query(
-    `SELECT drug_id, drug_name, generic_name
+    // matched_brand: the brand a query hit, but only when the drug/generic name
+    // didn't already match — so a brand search ("The Itch Eraser") can be shown as
+    // the brand, while a generic search still shows the generic.
+    `SELECT drug_id, drug_name, generic_name,
+            CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
+                 ELSE (SELECT b FROM unnest(brand_names) b WHERE b ILIKE $1 ORDER BY b LIMIT 1)
+            END AS matched_brand
        FROM medguard.drugs
       WHERE drug_name ILIKE $1
          OR generic_name ILIKE $1

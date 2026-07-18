@@ -14,10 +14,23 @@ const chatRoutes = require('./routes/chat');
 const mcpRoutes = require('./routes/mcp');
 const publicRoutes = require('./routes/public');
 
-// CORS: '*' for any origin (dev), or a comma-separated allowlist.
-const corsOrigin = config.cors.origin === '*'
+// CORS. In production, honor the explicit allowlist (config throws if unset).
+// In development, also accept any localhost/127.0.0.1 origin so the Vite dev
+// server or preview works whatever port it lands on, without editing .env.
+const isProd = process.env.NODE_ENV === 'production';
+const allowList = config.cors.origin === '*'
   ? '*'
   : config.cors.origin.split(',').map((o) => o.trim());
+
+function corsOrigin(origin, cb) {
+  // No Origin header = same-origin, curl, or server-to-server: allow.
+  if (!origin || allowList === '*') return cb(null, true);
+  if (allowList.includes(origin)) return cb(null, true);
+  if (!isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    return cb(null, true);
+  }
+  return cb(null, false);
+}
 
 fastify.register(cors, {
   origin: corsOrigin,
