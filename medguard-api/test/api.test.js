@@ -123,3 +123,39 @@ test('patients/:code returns patient with medications', async () => {
   assert.equal(body.data.name, 'Juan Dela Cruz');
   assert.equal(body.data.medications.length, 1);
 });
+
+test('public drugs search works WITHOUT a token', async () => {
+  const rows = [{ drug_id: 1, drug_name: 'Paracetamol', generic_name: 'acetaminophen' }];
+  const app = buildApp(async () => ({ rows, rowCount: rows.length }));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs?q=para' }); // no auth header
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.data[0].drug_name, 'Paracetamol');
+  assert.equal(body.data[0].drug_id, undefined); // minimal shape, no internal id leaked
+});
+
+test('public drug profile exposes identity only — no interaction/severity fields', async () => {
+  const drugRow = {
+    drug_id: 1, drug_name: 'Panadol', ddinter_id: 'DDInter1', generic_name: 'acetaminophen',
+    brand_names: ['Tylenol', 'Biogesic'], class_atc: 'N02BE01', class_name: 'Analgesics',
+  };
+  const app = buildApp(async (text) => {
+    if (text.includes('FROM medguard.drug_classes')) return { rows: [], rowCount: 0 };
+    return { rows: [drugRow], rowCount: 1 };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Panadol' });
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.data.genericName, 'acetaminophen');
+  assert.deepEqual(body.data.brandNames, ['Tylenol', 'Biogesic']);
+  // The public boundary: no interaction/severity data, no internal ids.
+  for (const k of ['severity', 'level', 'mechanism', 'drug_id', 'ddinter_id']) {
+    assert.equal(k in body.data, false, `public profile must not expose ${k}`);
+  }
+});
+
+test('public drug profile returns 404 when unresolved', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Nonexistent' });
+  assert.equal(res.statusCode, 404);
+});

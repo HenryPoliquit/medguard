@@ -12,6 +12,7 @@ const interactionsRoutes = require('./routes/interactions');
 const classesRoutes = require('./routes/classes');
 const chatRoutes = require('./routes/chat');
 const mcpRoutes = require('./routes/mcp');
+const publicRoutes = require('./routes/public');
 
 // CORS: '*' for any origin (dev), or a comma-separated allowlist.
 const corsOrigin = config.cors.origin === '*'
@@ -34,6 +35,7 @@ fastify.register(authPlugin);
 
 // Routes
 fastify.register(authRoutes);
+fastify.register(publicRoutes); // unauthenticated: general-public "Compare medicines" view
 fastify.register(drugsRoutes);
 fastify.register(patientsRoutes);
 fastify.register(interactionsRoutes);

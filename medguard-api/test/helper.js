@@ -6,6 +6,7 @@ const patientsRoutes = require('../src/routes/patients');
 const interactionsRoutes = require('../src/routes/interactions');
 const classesRoutes = require('../src/routes/classes');
 const chatRoutes = require('../src/routes/chat');
+const publicRoutes = require('../src/routes/public');
 
 // Fake auth plugin: same shape as the real Firebase plugin (401 without a Bearer
 // token, otherwise attaches request.user) but without contacting Firebase, so
@@ -32,6 +33,7 @@ function buildApp(query, pool = {}) {
   app.register(interactionsRoutes);
   app.register(classesRoutes);
   app.register(chatRoutes);
+  app.register(publicRoutes);
   return app;
 }
 

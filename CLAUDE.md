@@ -4,7 +4,7 @@ Pharmacist-facing **drug-interaction reference tool**. Core framing (a hard requ
 
 ## Repository layout
 
-- `medguard/` — Vue 3 + Vuetify SPA (Vite). Hand-built **"Apothecary Editorial"** design — **do not restyle** (`src/assets/medguard.css`, `src/plugins/vuetify.js`, scoped styles).
+- `medguard/` — Vue 3 + Vuetify SPA (Vite). Hand-built **"Apothecary Editorial"** design; **preserve its identity** (don't swap it for generic defaults). Design tokens in `src/assets/medguard.css` + theme in `src/plugins/vuetify.js` (keep the two in sync). Reuse via `src/config/{site,severity}.js`, `src/composables/`, and shared editorial components (`EditorialHeader`, `ReferenceNote`, `SeverityBlock`) rather than duplicating values/markup.
 - `medguard-api/` — Fastify 5 + node-postgres REST API + MCP server. Deploy target: **Cloud Run** (`Dockerfile`).
 - `docs/` — `MedGuard_Project_Proposal.docx` + the sample template + `assets/` screenshots.
 
@@ -29,10 +29,10 @@ Local auth (dev): `firebase emulators:start --only auth --project medguard-dev` 
 
 1. **Data** — `db/schema.sql` (`drugs`, `interactions`, `drug_classes`, `patients`, `patient_medications`). Import via Postgres `\copy` in `db/import-ddinter.js` (no CSV dependency).
 2. **Severity — single source of truth**: `src/util/severity.js` `severityFromLevel()` (Major→critical; Moderate/Minor/Unknown→caution; absence→compatible). The import's SQL `CASE` is *generated* from it. Do **not** reintroduce severity logic anywhere else.
-3. **Services** (`src/services/{drugs,interactions,classes}.js`) own all SQL and are the ONE source of truth. REST routes (`src/routes/*`), MCP tools (`src/mcp/server.js`, `POST /mcp`), and the chat endpoint all call these — never duplicate their logic.
+3. **Services** (`src/services/{drugs,interactions,classes}.js`) own all SQL and are the ONE source of truth. REST routes (`src/routes/*`), MCP tools (`src/mcp/server.js`, `POST /mcp`), and the chat endpoint all call these — never duplicate their logic. The **public** routes (`src/routes/public.js`, `GET /api/public/drugs[/:name]`) are the ONLY unauthenticated data endpoints: they serve drug identity only (name/generic/brand/class via the drugs service, `getPublicDrug`), never the interactions/patients tables, and carry a stricter per-route rate limit. Keep them interaction-free.
 4. **Auth** — `src/plugins/auth.js` verifies Firebase ID tokens.
 5. **Chat** (`POST /api/chat`) — **deferred**, returns `501`. Will call the MCP tools and answer only from their output; LLM provider not yet chosen.
-6. **Frontend** — Pinia stores call `src/util/api.js` (fetch + Firebase token). Interaction lookups resolve brand/generic/case via the backend.
+6. **Frontend** — Pinia stores (`src/stores/store.js`) call `src/util/api.js` (fetch + Firebase token); interaction lookups resolve brand/generic/case via the backend. Routes (`src/router`): public `/`, `/login`, `/compare`, `/about`, `/contact`, `/privacy`, `/terms`; auth-gated `/dashboard`, `/ask` (each route sets the browser `<title>`). `/compare` (`views/CompareView.vue`) is the **general-public** brand-comparison view: it calls the unauthenticated `/api/public/drugs` (via `composables/usePublicDrugSearch.js`) and shows identity only (generic/class/equivalent brands + a same-medicine/same-class/different verdict), never interactions. Reuse layer: `src/config/site.js` (metadata, nav, footer links, `DISCLAIMER` + `PUBLIC_DISCLAIMER`), `src/config/severity.js` (severity **display** map — icon/label/colour; mirrors but never re-derives the backend severity *value*), `src/composables/{useEditorialDate,useDrugSearch,usePublicDrugSearch}.js`. SEO: `public/sitemap.xml` + `public/robots.txt`.
 
 Categorical features shipped: **brand↔generic resolution** and **drug-class (ATC) tags** (from RxNorm/RxClass).
 
