@@ -7,15 +7,10 @@ export const site = {
   description:
     'MedGuard cross-references a patient’s active medications against published '
     + 'interaction data so pharmacists can catch what a busy counter might miss.',
-  volume: 'Vol. I',
-  issue: 'Issue I',
-  ledgerNo: 'No. 01',
-  mark: 'MG—01',
   establishedYear: 2026,
   legalEntity: 'MedGuard',
   // Change this in one place; the Contact page and footer both read it.
   contactEmail: 'contact@medguard.app',
-  typefaces: 'Fraunces · Inter Tight · JetBrains Mono',
   dataSources: 'DDInter 2.0, enriched with RxNorm/RxClass',
 }
 
@@ -38,7 +33,7 @@ export const PUBLIC_DISCLAIMER =
 export const navLinks = [
   { label: 'Index', to: '/' },
   { label: 'Compare', to: '/compare' },
-  { label: 'Ledger', to: '/dashboard', auth: true },
+  { label: 'Check', to: '/check', auth: true },
   { label: 'Ask', to: '/ask', auth: true },
   { label: 'About', to: '/about' },
   { label: 'Contact', to: '/contact' },

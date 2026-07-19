@@ -6,23 +6,23 @@
     class="px-6 px-md-10 nav-bar"
   >
     <router-link to="/" class="d-flex align-center text-decoration-none nav-mark">
-      <span class="mono-tag">{{ site.mark }}</span>
+      <span class="nav-rx" aria-hidden="true">℞</span>
       <span class="ms-3 font-display nav-title">{{ site.name }}</span>
     </router-link>
 
     <v-spacer></v-spacer>
 
     <nav class="d-none d-md-flex align-center nav-links" aria-label="Primary">
-      <template v-for="(link, i) in visibleLinks" :key="link.label">
+      <template v-for="link in visibleLinks" :key="link.label">
         <button
           v-if="link.action === 'logout'"
           class="nav-link nav-link--btn"
           @click="handleLogout"
         >
-          <span class="num">{{ pad(i) }}</span> {{ link.label }}
+          {{ link.label }}
         </button>
         <router-link v-else :to="link.to" class="nav-link">
-          <span class="num">{{ pad(i) }}</span> {{ link.label }}
+          {{ link.label }}
         </router-link>
       </template>
     </nav>
@@ -66,12 +66,10 @@ const router = useRouter()
 const drawer = ref(false)
 
 // Show a link when it has no auth requirement, or its requirement matches the
-// current session. Numbering is derived from the visible order so it stays
-// consistent whatever the auth state.
+// current session.
 const visibleLinks = computed(() =>
   navLinks.filter((l) => l.auth === undefined || l.auth === authStore.isAuthenticated),
 )
-const pad = (i) => String(i + 1).padStart(2, '0')
 
 const handleLogout = async () => {
   await authStore.logout()
@@ -94,19 +92,19 @@ const handleLogout = async () => {
   letter-spacing: -0.02em;
   font-variation-settings: "opsz" 144, "SOFT" 60, "WONK" 1;
 }
-.mono-tag {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
+.nav-rx {
+  font-family: 'Fraunces', serif;
+  font-size: 1.5rem;
+  line-height: 1;
   color: var(--amber);
-  border: 1px solid var(--amber);
-  padding: 3px 7px;
+  font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
-.nav-links { gap: 26px; }
+.nav-links { gap: 30px; }
 .nav-link {
   font-family: 'Inter Tight', sans-serif;
-  font-size: 0.84rem;
-  letter-spacing: 0.04em;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink);
   text-decoration: none;
   background: none;
@@ -114,15 +112,8 @@ const handleLogout = async () => {
   cursor: pointer;
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
   padding: 6px 0;
   position: relative;
-}
-.nav-link .num {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.62rem;
-  color: var(--ink-mute);
-  letter-spacing: 0.16em;
 }
 .nav-link::after {
   content: "";
@@ -134,6 +125,5 @@ const handleLogout = async () => {
   transition: transform 0.35s cubic-bezier(.7,.1,.2,1);
 }
 .nav-link:hover::after { transform: scaleX(1); transform-origin: left; }
-.nav-link:hover .num { color: var(--amber); }
 .router-link-active::after { transform: scaleX(1); background: var(--ink); }
 </style>

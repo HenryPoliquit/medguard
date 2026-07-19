@@ -1,8 +1,8 @@
 <template>
   <div class="paper-bg">
-    <div class="editorial-container editorial-container--narrow">
+    <div class="editorial-container cmp-page">
       <EditorialHeader
-        eyebrow="§ For everyone"
+        eyebrow="For everyone"
         title="Is it the same medicine?"
         size="display"
         rule
@@ -10,98 +10,121 @@
               Advil to see what’s really in it, or enter two to check whether they’re the same."
       />
 
-      <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="mt-6" />
+      <div class="cmp-worktable">
+        <!-- Bench: the controls -->
+        <div class="cmp-bench">
+          <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="cmp-note" />
 
-      <div class="compare-inputs mt-8">
-        <div class="cmp-field">
-          <label class="field-label" for="compare-a">
-            <span class="field-no">A</span> Brand or drug name
-          </label>
-          <v-combobox
-            id="compare-a"
-            v-model="nameA"
-            :items="itemsA"
-            :loading="loadingA"
-            no-filter
-            variant="plain"
-            hide-details
-            class="editorial-input"
-            placeholder="Click to browse, or type e.g. Panadol"
-            @update:search="onSearchA"
-            @update:focused="(f) => f && loadInitialA()"
-          ></v-combobox>
-        </div>
-
-        <div class="cmp-vs" aria-hidden="true">vs</div>
-
-        <div class="cmp-field">
-          <label class="field-label" for="compare-b">
-            <span class="field-no">B</span> Another brand or drug name <span class="opt">(optional)</span>
-          </label>
-          <v-combobox
-            id="compare-b"
-            v-model="nameB"
-            :items="itemsB"
-            :loading="loadingB"
-            no-filter
-            variant="plain"
-            hide-details
-            class="editorial-input"
-            placeholder="Click to browse, or type e.g. Biogesic"
-            @update:search="onSearchB"
-            @update:focused="(f) => f && loadInitialB()"
-          ></v-combobox>
-        </div>
-      </div>
-
-      <div v-if="errorA || errorB" class="error-strip mono-line" role="alert">
-        ⚠ {{ errorA || errorB }}
-      </div>
-
-      <!-- Verdict (only when two medicines are chosen) -->
-      <div v-if="verdict" class="verdict" :class="verdict.blockClass" role="status">
-        <span class="verdict-glyph" aria-hidden="true">{{ verdict.glyph }}</span>
-        <div>
-          <div class="verdict-label">{{ verdict.label }}</div>
-          <div class="verdict-detail">{{ verdict.detail }}</div>
-        </div>
-      </div>
-
-      <!-- Examples so it's obvious there's data and how to start -->
-      <div v-if="!profiles.length && !loadingA && !loadingB" class="examples">
-        <span class="mono-line examples-label">Not sure where to start? Try</span>
-        <button
-          v-for="ex in examples"
-          :key="ex"
-          type="button"
-          class="example-chip"
-          @click="tryExample(ex)"
-        >{{ ex }}</button>
-      </div>
-
-      <!-- Identity cards -->
-      <div v-if="profiles.length" class="cmp-results">
-        <article v-for="(p, i) in profiles" :key="i" class="med-card">
-          <div class="med-card-head">
-            <span class="label-eyebrow">You looked up</span>
-            <h2 class="med-name">{{ p.drugName }}</h2>
+          <div class="cmp-field">
+            <label class="field-label" for="compare-a">
+              <span class="field-no">A</span> Brand or drug name
+            </label>
+            <v-combobox
+              id="compare-a"
+              v-model="nameA"
+              :items="optionsA"
+              :loading="loadingA"
+              no-filter
+              variant="plain"
+              hide-details
+              class="editorial-input"
+              placeholder="Click to browse, or type e.g. Panadol"
+              :item-props="(item) => ({ subtitle: item.subtitle })"
+              @update:search="onSearchA"
+              @update:focused="(f) => f && loadInitialA()"
+            ></v-combobox>
           </div>
-          <dl class="med-dl">
-            <div><dt>Active ingredient</dt><dd>{{ p.genericName || 'Not recorded' }}</dd></div>
-            <div><dt>Drug class</dt><dd>{{ p.className || 'Not recorded' }}</dd></div>
-            <div>
-              <dt>Also sold as</dt>
-              <dd>
-                <template v-if="p.brandNames && p.brandNames.length">
-                  <span v-for="b in p.brandNames" :key="b" class="brand-chip mono-line">{{ b }}</span>
-                </template>
-                <span v-else class="muted">No other brands on record</span>
-              </dd>
-            </div>
-          </dl>
-        </article>
-      </div>
 
+          <div class="cmp-vs" aria-hidden="true">vs</div>
+
+          <div class="cmp-field">
+            <label class="field-label" for="compare-b">
+              <span class="field-no">B</span> Another brand or drug name <span class="opt">(optional)</span>
+            </label>
+            <v-combobox
+              id="compare-b"
+              v-model="nameB"
+              :items="optionsB"
+              :loading="loadingB"
+              no-filter
+              variant="plain"
+              hide-details
+              class="editorial-input"
+              placeholder="Click to browse, or type e.g. Biogesic"
+              :item-props="(item) => ({ subtitle: item.subtitle })"
+              @update:search="onSearchB"
+              @update:focused="(f) => f && loadInitialB()"
+            ></v-combobox>
+          </div>
+
+          <div v-if="errorA || errorB" class="error-strip mono-line" role="alert">
+            ⚠ {{ errorA || errorB }}
+          </div>
+
+          <!-- Examples so it's obvious there's data and how to start -->
+          <div class="examples">
+            <span class="mono-line examples-label">Not sure where to start? Try</span>
+            <div class="example-chips">
+              <button
+                v-for="ex in examples"
+                :key="ex"
+                type="button"
+                class="example-chip"
+                @click="tryExample(ex)"
+              >{{ ex }}</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Readout: the findings -->
+        <div class="cmp-readout">
+          <!-- Verdict (only when two medicines are chosen) -->
+          <div v-if="verdict" class="verdict" :class="verdict.blockClass" role="status">
+            <span class="verdict-glyph" aria-hidden="true">{{ verdict.glyph }}</span>
+            <div>
+              <div class="verdict-label">{{ verdict.label }}</div>
+              <div class="verdict-detail">{{ verdict.detail }}</div>
+            </div>
+          </div>
+
+          <!-- Identity cards -->
+          <div v-if="profiles.length" class="cmp-results">
+            <article v-for="(p, i) in profiles" :key="i" class="med-card">
+              <div class="med-card-head">
+                <span class="label-eyebrow">You looked up</span>
+                <h2 class="med-name">{{ p.drugName }}</h2>
+                <span v-if="p.className" class="class-badge mono-line">{{ p.className }}</span>
+              </div>
+
+              <!-- The answer: what this brand actually is. -->
+              <div class="med-ingredient">
+                <span class="ingredient-label mono-line">Active ingredient</span>
+                <div class="ingredient-name">{{ p.genericName || 'Not recorded' }}</div>
+              </div>
+
+              <div class="med-brands">
+                <span class="brands-label mono-line">Also sold as</span>
+                <div class="brand-list">
+                  <template v-if="p.brandNames && p.brandNames.length">
+                    <span v-for="b in p.brandNames" :key="b" class="brand-chip mono-line">{{ b }}</span>
+                  </template>
+                  <span v-else class="muted">No other brands on record</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Placeholder so the readout reads as a waiting specimen tray, not dead space -->
+          <div v-else class="readout-empty">
+            <div class="readout-stamp">No medicine yet</div>
+            <div class="readout-glyph" aria-hidden="true">℞</div>
+            <p class="readout-text">
+              Enter a medicine on the left to see its <em>active ingredient</em>,
+              its drug class, and the other brands it’s sold under.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -170,6 +193,10 @@ const {
   items: itemsB, onSearch: onSearchB, loadInitial: loadInitialB,
 } = useDrugLookup()
 
+// Hide the medicine chosen in the other field so the same one can't be picked twice.
+const optionsA = computed(() => itemsA.value.filter((i) => i.value !== nameOf(nameB.value)))
+const optionsB = computed(() => itemsB.value.filter((i) => i.value !== nameOf(nameA.value)))
+
 // Recognisable brand names (confirmed to resolve) so a first-time visitor can see
 // the tool work with one click instead of guessing what to type.
 const examples = ['Panadol', 'Advil', 'Zovirax', 'Lipitor', 'Glucophage']
@@ -202,34 +229,51 @@ const verdict = computed(() => {
 </script>
 
 <style scoped>
-.compare-inputs {
+/* Worktable: controls on the bench (left), findings on the readout (right).
+   Collapses to a single stacked column on narrow screens. */
+.cmp-worktable {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 20px;
-  align-items: end;
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: 56px;
+  margin-top: 40px;
+  align-items: start;
 }
-@media (max-width: 620px) { .compare-inputs { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .cmp-worktable { grid-template-columns: 1fr; gap: 36px; margin-top: 32px; }
+}
+
+.cmp-bench { display: flex; flex-direction: column; }
+.cmp-note { margin-bottom: 28px; }
+.cmp-field { margin-bottom: 4px; }
 .cmp-vs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   font-family: 'Fraunces', serif;
   font-style: italic;
   color: var(--ink-mute);
-  padding-bottom: 8px;
+  margin: 18px 0;
 }
-@media (max-width: 620px) { .cmp-vs { justify-self: center; padding: 4px 0; } }
+.cmp-vs::before, .cmp-vs::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
 .field-label {
   display: flex; align-items: baseline; gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-soft);
   margin-bottom: 4px;
 }
 .field-no {
   color: var(--amber); border: 1px solid var(--amber);
-  padding: 1px 6px; font-size: 0.62rem;
+  padding: 1px 7px; font-size: 0.72rem; font-weight: 600;
 }
-.opt { text-transform: none; letter-spacing: 0.02em; color: var(--ink-mute); }
+.opt { color: var(--ink-mute); font-weight: 400; }
 
 .error-strip {
   margin-top: 16px;
@@ -240,6 +284,9 @@ const verdict = computed(() => {
   font-size: 0.8rem;
 }
 
+/* Readout: keep the first finding flush with the top of the bench. */
+.cmp-readout > :first-child { margin-top: 0; }
+
 /* Verdict */
 .verdict {
   display: flex;
@@ -249,7 +296,8 @@ const verdict = computed(() => {
   border: 1px solid var(--ink);
   border-left-width: 4px;
   background: var(--paper-warm);
-  padding: 20px 24px;
+  box-shadow: var(--shadow-soft);
+  padding: 22px 26px;
 }
 .verdict-glyph {
   font-family: 'Fraunces', serif;
@@ -264,26 +312,36 @@ const verdict = computed(() => {
   color: var(--ink);
 }
 .verdict-detail { color: var(--ink-soft); font-size: 0.95rem; margin-top: 2px; }
-.verdict.v-same { border-left-color: var(--moss); }
+/* Same 3-tier colour language as interaction severity: green / amber / neutral,
+   carried by the = / ≈ / ≠ glyph so it never relies on colour alone. */
+.verdict.v-same { border-left-color: var(--moss); background: #EEF3EC; }
 .verdict.v-same .verdict-glyph { color: var(--moss); }
-.verdict.v-class { border-left-color: var(--amber); }
+.verdict.v-class { border-left-color: var(--amber); background: #FBF1E2; }
 .verdict.v-class .verdict-glyph { color: var(--amber); }
-.verdict.v-diff { border-left-color: var(--ink-mute); }
+.verdict.v-diff { border-left-color: var(--ink-mute); background: var(--paper-deep); }
 
-/* Cards */
+/* Cards — one result fills the readout, two split it evenly (auto-fit collapses
+   the empty track so a single card never floats at half width). */
 .cmp-results {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 20px;
   margin-top: 28px;
 }
-@media (max-width: 620px) { .cmp-results { grid-template-columns: 1fr; } }
 .med-card {
-  border: 1px solid var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--amber);
   background: var(--paper-warm);
-  padding: 22px 24px;
+  box-shadow: var(--shadow-soft);
+  padding: 24px 26px 26px;
 }
-.med-card-head { border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin-bottom: 12px; }
+.med-card-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.med-card-head .label-eyebrow { flex-basis: 100%; }
 .med-name {
   font-family: 'Fraunces', serif;
   font-size: 1.6rem;
@@ -293,40 +351,62 @@ const verdict = computed(() => {
   margin: 4px 0 0;
   color: var(--ink);
 }
-.med-dl { margin: 0; display: grid; gap: 14px; }
-.med-dl > div { display: grid; gap: 4px; }
-.med-dl dt {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.64rem;
-  letter-spacing: 0.16em;
+/* Drug-class shown as a category badge, drug-reference style. */
+.class-badge {
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--forest);
+  border: 1px solid var(--moss);
+  background: #EEF3EC;
+  padding: 3px 10px;
+  align-self: center;
+}
+
+/* The active ingredient is the answer, so it reads as the card's hero. */
+.med-ingredient { margin-bottom: 18px; }
+.ingredient-label,
+.brands-label {
+  display: block;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-mute);
+  margin-bottom: 6px;
 }
-.med-dl dd {
-  margin: 0;
+.ingredient-name {
   font-family: 'Fraunces', serif;
-  font-size: 1.1rem;
+  font-size: 1.7rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   color: var(--ink);
 }
-.med-dl dd.muted, .brand-chip { font-family: 'JetBrains Mono', monospace; }
+.brand-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .brand-chip {
   display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   border: 1px solid var(--ink-mute);
   padding: 2px 8px;
-  margin: 0 6px 6px 0;
   color: var(--ink-soft);
 }
-.med-dl dd.muted { font-size: 0.8rem; color: var(--ink-mute); }
+.brand-list .muted {
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.85rem;
+  color: var(--ink-mute);
+}
 
 .examples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
   margin-top: 28px;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
 }
-.examples-label { color: var(--ink-mute); font-size: 0.74rem; margin-right: 2px; }
+.examples-label { display: block; color: var(--ink-mute); font-size: 0.74rem; margin-bottom: 10px; }
+.example-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .example-chip {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.76rem;
@@ -339,4 +419,49 @@ const verdict = computed(() => {
   transition: background 0.2s ease, color 0.2s ease;
 }
 .example-chip:hover { background: var(--ink); color: var(--paper-warm); }
+
+/* Empty readout — a waiting specimen tray rather than blank space */
+.readout-empty {
+  border: 1px dashed var(--rule-strong);
+  background: var(--paper-warm);
+  padding: 48px 32px;
+  text-align: center;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  position: relative;
+}
+@media (max-width: 900px) { .readout-empty { min-height: 200px; padding: 36px 24px; } }
+.readout-stamp {
+  position: absolute;
+  top: 18px; left: 18px;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+  padding: 3px 9px;
+  transform: rotate(-3deg);
+}
+.readout-glyph {
+  font-family: 'Fraunces', serif;
+  font-size: 3.4rem;
+  line-height: 1;
+  color: var(--ink);
+}
+.readout-text {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  max-width: 40ch;
+  margin: 0;
+}
+.readout-text em { color: var(--amber); font-style: italic; }
 </style>

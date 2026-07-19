@@ -17,7 +17,7 @@
 
 <script setup>
 // Shared masthead-style header: eyebrow + display title (+ optional meta line and
-// lede). Used by Chat, About, Contact, Privacy, Terms, and the Dashboard header.
+// lede). Used by the interaction checker, Compare, Chat, About, Contact, Privacy, Terms.
 defineProps({
   eyebrow: { type: String, default: '' },
   title: { type: String, default: '' },

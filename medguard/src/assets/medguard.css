@@ -28,6 +28,10 @@
   --step-body:    1rem;
   --step-small:   0.82rem;
   --step-mono:    0.72rem;
+
+  /* Warm elevation — depth without greyness, so surfaces lift off the paper. */
+  --shadow-soft: 0 2px 4px rgba(26, 23, 20, 0.04), 0 10px 26px rgba(26, 23, 20, 0.07);
+  --shadow-lift: 0 4px 8px rgba(26, 23, 20, 0.06), 0 18px 40px rgba(26, 23, 20, 0.10);
 }
 
 /* ---------- Editorial page container ---------- */
@@ -78,13 +82,27 @@ body {
   font-family: 'JetBrains Mono', ui-monospace, monospace !important;
   font-feature-settings: "ss02", "ss03";
 }
+/* Refined eyebrow: Inter, restrained uppercase (small accent), not mono-heavy. */
 .label-eyebrow {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.08em;
   color: var(--ink-mute);
-  font-weight: 500;
+  font-weight: 600;
+}
+/* Small utility/meta line — Inter, sentence case. Mono is reserved for data tokens. */
+.mono-line {
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+/* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
+.data-token {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-feature-settings: "ss02", "ss03";
+  letter-spacing: 0.02em;
 }
 
 /* ---------- Paper backdrop with grain ---------- */
@@ -94,7 +112,7 @@ body {
   background-image:
     radial-gradient(circle at 18% 12%, rgba(200, 115, 42, 0.06) 0, transparent 38%),
     radial-gradient(circle at 82% 88%, rgba(31, 58, 46, 0.08) 0, transparent 42%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   background-size: auto, auto, 180px 180px;
   position: relative;
 }
@@ -119,10 +137,10 @@ body {
 /* ---------- Buttons ---------- */
 .v-btn {
   font-family: 'Inter Tight', sans-serif !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase;
-  font-weight: 500;
-  font-size: 0.78rem !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  font-weight: 600;
+  font-size: 0.92rem !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
@@ -186,8 +204,8 @@ body {
   padding-bottom: 4px;
 }
 .editorial-input .v-field__input {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.95rem;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 1rem;
   padding-top: 14px !important;
 }
 .editorial-input .v-label { color: var(--ink-mute) !important; opacity: 1 !important; }
@@ -196,15 +214,8 @@ body {
 .paper-card {
   background: var(--paper-warm);
   border: 1px solid var(--ink);
+  box-shadow: var(--shadow-soft);
   position: relative;
-}
-.paper-card::after {
-  content: "";
-  position: absolute;
-  inset: 6px -6px -6px 6px;
-  border: 1px solid var(--ink);
-  z-index: -1;
-  pointer-events: none;
 }
 
 .specimen-card {
@@ -251,14 +262,19 @@ body {
 }
 
 /* ---------- Interaction severity blocks ---------- */
+/* Filled, color-tiered cards (green/amber/red) in the manner of a clinical
+   interaction checker — the tint + solid badge reinforce a severity that is still
+   carried by icon shape + text label, never colour alone. Sharp geometry kept. */
 .severity-block {
-  border-left: 3px solid var(--moss);
-  padding: 16px 20px;
-  background: var(--paper-warm);
-  border-top: 1px solid var(--rule);
+  border: 1px solid var(--moss);
+  border-left: 4px solid var(--moss);
+  padding: 18px 22px;
+  background: #EEF3EC; /* moss tint = compatible */
+  box-shadow: var(--shadow-soft);
 }
-.severity-block.warn   { border-left-color: var(--amber); background: #FBF1E2; }
-.severity-block.danger { border-left-color: var(--crimson); background: #F6E5E2; }
+.severity-block + .severity-block { margin-top: 12px; }
+.severity-block.warn   { border-color: var(--amber);   border-left-color: var(--amber);   background: #FBF1E2; }
+.severity-block.danger { border-color: var(--crimson); border-left-color: var(--crimson); background: #F6E5E2; }
 
 /* ---------- Animations ---------- */
 @keyframes ink-rise {

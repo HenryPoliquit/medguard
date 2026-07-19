@@ -8,14 +8,18 @@ export function usePublicDrugSearch(delay = 200) {
   const items = ref([])
   let timer = null
 
-  // { title, value } so the dropdown can show the brand the user typed
-  // ("The Itch Eraser (Diphenhydramine)") while the value stays the drug the
-  // profile lookup resolves. When the match was the drug/generic name, show that.
+  // { title, value, subtitle }: title is the brand the user typed (or the drug
+  // name); value is the canonical drug the profile lookup resolves; subtitle is the
+  // active ingredient, shown as a second line to tell look-alike names apart —
+  // omitted when it would just repeat the title (name already is the generic).
   function toItems(rows) {
-    return rows.map((d) => ({
-      title: d.matched_brand ? `${d.matched_brand} (${d.drug_name})` : d.drug_name,
-      value: d.drug_name,
-    }))
+    return rows.map((d) => {
+      const title = d.matched_brand || d.drug_name
+      const ingredient = d.generic_name || d.drug_name
+      const subtitle =
+        ingredient && ingredient.toLowerCase() !== title.toLowerCase() ? ingredient : null
+      return { title, value: d.drug_name, subtitle }
+    })
   }
 
   function onSearch(q) {

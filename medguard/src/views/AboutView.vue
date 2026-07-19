@@ -2,24 +2,22 @@
   <div class="paper-bg">
     <div class="editorial-container editorial-container--narrow ink-rise">
       <EditorialHeader
-        eyebrow="§ About the ledger"
-        :meta="today"
+        eyebrow="About MedGuard"
         title="A second set of eyes at the counter."
         size="display"
         rule
-        lede="MedGuard is a reference tool for pharmacists. It reads a patient’s active
-              medications, checks a candidate drug against published interaction data, and
-              shows what it finds, plainly, and always traced to its source."
+        lede="MedGuard is a reference tool for pharmacists. Enter the medicines in hand and it
+              cross-checks them against published interaction data, showing what it finds, plainly,
+              and always traced to its source."
       />
 
       <div class="editorial-prose mt-10">
         <h2>What it does</h2>
         <p>
-          Before a new drug joins a regimen, MedGuard cross-references the patient’s active
-          list and surfaces the interactions on record: the contraindications, the toxicities,
-          and the quieter incompatibilities a busy counter can miss. Patients can be found by
-          code or by scanning a QR label, and every medication is kept with its dosage,
-          frequency, and prescriber.
+          Enter the medicines a patient is taking, plus any new candidate, and MedGuard
+          cross-references every pair against the interactions on record: the contraindications,
+          the toxicities, and the quieter incompatibilities a busy counter can miss. Brand and
+          generic names both resolve to the same drug, and each carries its ATC class.
         </p>
 
         <h2>How a lookup works</h2>
@@ -67,15 +65,12 @@
 <script setup>
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
-import { useEditorialDate } from '@/composables/useEditorialDate'
-
-const { long: today } = useEditorialDate()
 
 const steps = [
-  { no: '01', text: 'Pull up the patient record by code, or by scanning their QR label.' },
-  { no: '02', text: 'Read the active regimen: every current medication, with its dosage.' },
-  { no: '03', text: 'Cross-check a candidate drug against that regimen, resolving brand or generic names.' },
-  { no: '04', text: 'Show each interaction with its severity, mechanism, and DDInter source.' },
+  { no: '1', text: 'Add the medicines to check, by brand or generic name.' },
+  { no: '2', text: 'Each name resolves to its canonical drug, with its ATC class.' },
+  { no: '3', text: 'Cross-check every pair against the DDInter interaction set.' },
+  { no: '4', text: 'Show each interaction with its severity, mechanism, and DDInter source.' },
 ]
 </script>
 

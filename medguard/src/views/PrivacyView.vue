@@ -2,46 +2,46 @@
   <div class="paper-bg">
     <div class="editorial-container editorial-container--narrow ink-rise">
       <EditorialHeader
-        eyebrow="§ Privacy"
+        eyebrow="Privacy"
         :meta="`Last revised ${today}`"
         title="How MedGuard handles data."
         size="display"
         rule
-        lede="Patient and medication records are sensitive. This page sets out what MedGuard
-              collects, why, and the care taken with it under the Data Privacy Act of 2012
-              (Republic Act No. 10173)."
+        lede="MedGuard holds no patient records. This page sets out the little data it does
+              handle, and why, under the Data Privacy Act of 2012 (Republic Act No. 10173)."
       />
 
       <div class="editorial-prose mt-10">
         <h2>What this covers</h2>
         <p>
-          MedGuard is a pharmacist-facing reference tool. Two kinds of information pass through
-          it: patient records (name, age, address, contact number, national identifier) and the
-          medication ledger tied to each patient. During development, every record is synthetic
-          demo data; no real patient information is used.
+          MedGuard is a pharmacist-facing reference tool over public drug-interaction data. It
+          does not collect or store patient names, medications, or any health record. The only
+          personal data it handles is a pharmacist’s sign-in account (an email address), managed
+          by Firebase Authentication. The medicines typed into a check are used to run that
+          lookup and are not stored.
         </p>
 
         <h2>Lawful basis and minimisation</h2>
         <p>
-          Where MedGuard is used with real records, processing rests on a lawful basis under RA
-          10173 and is kept to the minimum needed to check interactions. A transient lookup is
-          preferred to storing identifiable data whenever it will do the job. Fields that a task
-          doesn’t need are not collected for it.
+          Personal data is kept to the minimum needed to run: an authenticated account for
+          access control, and nothing more. Interaction lookups are transient, preferred to
+          storing identifiable data, and the reference dataset itself carries no personal
+          information.
         </p>
 
         <h2>Security</h2>
         <ul>
-          <li>Every API route requires a verified sign-in; unauthenticated requests are refused.</li>
+          <li>Every data API route requires a verified sign-in; unauthenticated requests are refused.</li>
           <li>Traffic runs over HTTPS, with standard security headers and request rate limiting.</li>
           <li>Database credentials are rotated before any shared or deployed environment.</li>
-          <li>Interaction data is read-only reference data; it holds no patient information.</li>
+          <li>Interaction and drug data is read-only public reference data; it holds no personal information.</li>
         </ul>
 
         <h2>Retention</h2>
         <p>
-          Demo records live only as long as the demonstration needs them and are reproducible
-          from seed scripts. A deployment handling real data would set a retention period in
-          keeping with RA 10173 and delete records once that period lapses.
+          There are no patient records to retain. Sign-in accounts are held only for as long as
+          access is needed and are managed through Firebase. A deployment that later chose to
+          store clinical records would set a retention period in keeping with RA 10173.
         </p>
 
         <h2>Consent and responsibility</h2>

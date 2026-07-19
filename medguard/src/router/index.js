@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
-import Dashboard from '../views/Dashboard.vue'
+import InteractionsView from '../views/InteractionsView.vue'
 import ChatView from '../views/ChatView.vue'
 import { useAuthStore } from '../stores/store'
 import { site } from '../config/site'
@@ -13,7 +13,7 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
-      meta: { title: `${site.name} — Pharmaceutical Ledger` },
+      meta: { title: `${site.name} — Drug-interaction reference` },
     },
     {
       path: '/login',
@@ -22,10 +22,10 @@ const router = createRouter({
       meta: { requiresGuest: true, title: `Sign in — ${site.name}` },
     },
     {
-      path: '/dashboard',
-      name: 'dashboard',
-      component: Dashboard,
-      meta: { requiresAuth: true, title: `The Counter — ${site.name}` },
+      path: '/check',
+      name: 'check',
+      component: InteractionsView,
+      meta: { requiresAuth: true, title: `Interaction check — ${site.name}` },
     },
     {
       path: '/ask',

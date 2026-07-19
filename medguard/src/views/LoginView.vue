@@ -4,14 +4,13 @@
       <!-- Left: identity panel -->
       <aside class="login-aside">
         <div class="aside-top">
-          <span class="label-eyebrow">§ Restricted access</span>
-          <span class="mono-line">Form 12—B</span>
+          <span class="label-eyebrow">Pharmacist access</span>
         </div>
 
         <div class="aside-mark">
           <img :src="medguardLogo" alt="MedGuard" class="aside-logo" />
           <div class="font-display aside-name">MedGuard</div>
-          <div class="aside-sub">Pharmaceutical Ledger</div>
+          <div class="aside-sub">Drug-interaction reference</div>
         </div>
 
         <div class="aside-quote">
@@ -19,11 +18,6 @@
             <span class="quote-mark">“</span>The pharmacist's first duty is attention.
             The second, memory.<span class="quote-mark">”</span>
           </p>
-          <div class="mono-line mt-3">— House motto, 1908</div>
-        </div>
-
-        <div class="aside-bottom">
-          <div class="mono-line">SEAL ✦ MG—01</div>
         </div>
       </aside>
 
@@ -31,16 +25,15 @@
       <section class="login-form-panel">
         <div class="form-meta">
           <span class="label-eyebrow">Sign in</span>
-          <span class="mono-line">No. 0001 / 0001</span>
         </div>
 
         <h1 class="form-title">Welcome back, <em>Pharmacist.</em></h1>
-        <p class="form-sub">Present your credentials below to enter the ledger.</p>
+        <p class="form-sub">Sign in to open the interaction checker.</p>
 
         <v-form @submit.prevent="login" ref="form" class="mt-8">
           <div class="field-block">
             <label class="field-label" for="login-email">
-              <span class="field-no">01</span> Email address
+              Email address
             </label>
             <v-text-field
               id="login-email"
@@ -58,7 +51,7 @@
 
           <div class="field-block">
             <label class="field-label" for="login-password">
-              <span class="field-no">02</span> Pass-phrase
+              Password
               <button type="button" class="reveal" @click="showPassword = !showPassword">
                 {{ showPassword ? 'hide' : 'reveal' }}
               </button>
@@ -94,11 +87,11 @@
             size="x-large"
             :loading="loading"
           >
-            Sign in to the ledger →
+            Sign in →
           </v-btn>
 
           <div class="form-foot mt-6">
-            <span class="mono-line">Not on the register?</span>
+            <span class="mono-line">Need access?</span>
             <a :href="requestAccessHref" class="form-link">Request access</a>
           </div>
         </v-form>
@@ -145,9 +138,9 @@ const login = async () => {
   loading.value = true
   try {
     await authStore.login({ email: email.value, password: password.value })
-    router.push('/dashboard')
+    router.push('/check')
   } catch (error) {
-    errorMessage.value = error.message || 'Invalid email or pass-phrase.'
+    errorMessage.value = error.message || 'Invalid email or password.'
   } finally {
     loading.value = false
   }
@@ -168,14 +161,8 @@ const login = async () => {
   grid-template-columns: 0.85fr 1fr;
   border: 1px solid var(--ink);
   background: var(--paper-warm);
+  box-shadow: var(--shadow-lift);
   position: relative;
-}
-.login-card::after {
-  content: "";
-  position: absolute;
-  inset: 8px -8px -8px 8px;
-  border: 1px solid var(--ink);
-  z-index: -1;
 }
 @media (max-width: 860px) { .login-card { grid-template-columns: 1fr; } }
 
@@ -275,29 +262,22 @@ const login = async () => {
 .field-block { margin-bottom: 28px; }
 .field-label {
   display: flex; align-items: baseline; gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-soft);
   margin-bottom: 4px;
-}
-.field-no {
-  color: var(--amber);
-  border: 1px solid var(--amber);
-  padding: 1px 5px;
-  font-size: 0.62rem;
 }
 .reveal {
   margin-left: auto;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.78rem;
   background: none; border: none;
   color: var(--forest);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
-  letter-spacing: 0.1em;
 }
 
 .error-note { border-color: var(--crimson) !important; }

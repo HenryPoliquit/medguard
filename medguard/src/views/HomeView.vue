@@ -2,13 +2,7 @@
   <div class="editorial-container home-wrap">
     <!-- Masthead -->
     <header class="masthead">
-      <div class="masthead-meta ink-rise">
-        <span class="label-eyebrow">Vol. I — Issue I</span>
-        <span class="meta-dot">·</span>
-        <span class="label-eyebrow">{{ today }}</span>
-        <span class="meta-dot">·</span>
-        <span class="label-eyebrow">Pharmaceutical Ledger</span>
-      </div>
+      <div class="masthead-kicker label-eyebrow ink-rise">Drug-interaction reference</div>
 
       <h1 class="masthead-title ink-rise delay-1">
         Med<span class="amber">·</span>Guard
@@ -18,7 +12,7 @@
 
       <p class="masthead-tagline ink-rise delay-3">
         A quiet, careful instrument for those who dispense.<br />
-        Patient records, medication histories, and interaction analysis,
+        Drug-interaction lookups, brand and generic resolution, and grounded enquiry,
         kept like specimens and read like a journal.
       </p>
     </header>
@@ -26,7 +20,7 @@
     <!-- Hero spread -->
     <section class="hero-spread">
       <div class="hero-left ink-rise delay-3">
-        <div class="label-eyebrow mb-3">§ 01 — Premise</div>
+        <div class="label-eyebrow mb-3">Premise</div>
         <p class="hero-lead">
           MedGuard is the careful pharmacist's <span class="underline-grow">second set of eyes.</span>
           Built for clinics, retail counters, and after-hours dispensing: quiet enough
@@ -35,7 +29,7 @@
 
         <div class="hero-cta-row mt-8">
           <v-btn class="btn-ink px-8 py-5" @click="handleGetStarted">
-            {{ authStore.isAuthenticated ? 'Open the Ledger →' : 'Sign in to begin →' }}
+            {{ authStore.isAuthenticated ? 'Open the checker →' : 'Sign in to begin →' }}
           </v-btn>
           <span class="hero-cta-meta">
             <span class="dot"></span>{{ authStore.isAuthenticated ? 'Authenticated' : 'Restricted access' }}
@@ -45,12 +39,9 @@
 
       <aside class="hero-right ink-rise delay-4">
         <figure class="figure-card stamp">
-          <div class="figure-stamp">
-            <span class="font-mono">Rx · 001</span>
-          </div>
+          <div class="figure-stamp"><span>℞</span></div>
           <img :src="logoImage" alt="MedGuard mark" class="figure-img" />
           <figcaption>
-            <span class="label-eyebrow d-block mb-1">Fig. 1</span>
             The MedGuard mark: a shield, a pill, a promise.
           </figcaption>
         </figure>
@@ -59,75 +50,66 @@
 
     <!-- Three columns of editorial features -->
     <section class="columns ink-rise delay-5">
-      <article v-for="(col, i) in columns" :key="col.title" class="column">
+      <article v-for="col in columns" :key="col.title" class="column">
         <div class="column-head">
-          <span class="section-no">§ 0{{ i + 2 }}</span>
           <span class="label-eyebrow">{{ col.tag }}</span>
         </div>
         <h2 class="column-title">{{ col.title }}</h2>
         <p class="column-body">{{ col.body }}</p>
-        <div class="column-foot mono-line">— {{ col.foot }}</div>
+        <div class="column-foot mono-line">{{ col.foot }}</div>
       </article>
     </section>
-
-    <!-- Closing rule -->
-    <div class="closing-row">
-      <span class="mono-line">§ Continued overleaf</span>
-      <span class="mono-line">→ {{ authStore.isAuthenticated ? '/dashboard' : '/login' }}</span>
-    </div>
   </div>
 </template>
 
 <script setup>
 import { useAuthStore } from '@/stores/store'
 import { useRouter } from 'vue-router'
-import { useEditorialDate } from '@/composables/useEditorialDate'
 import logoImage from '@/assets/images/medguard-logo.svg'
 
 const authStore = useAuthStore()
 const router = useRouter()
 
-const { long: today } = useEditorialDate()
-
 const columns = [
   {
-    tag: 'On the patient',
-    title: 'Histories, kept whole.',
-    body: 'Every patient arrives carrying a record. We assemble it once (name, age, address, national identifier) and keep it within arm\'s reach. Searchable by code, or scanned in a single glance.',
-    foot: 'Profile · Identity · Contact',
+    tag: 'On interactions',
+    title: 'The pairs that matter.',
+    body: 'Add the medicines in hand and MedGuard cross-references them against published data, surfacing the contraindications, toxicities, and quiet incompatibilities a busy counter might miss.',
+    foot: 'Cross-checked · Ranked · Cautious',
   },
   {
-    tag: 'On medications',
-    title: 'A ledger of every dose.',
-    body: 'Each medication is recorded with its dosage, frequency, and prescriber. Past and present, side by side, in the typewritten hand of a clinical record.',
-    foot: 'Active · Discontinued · Dated',
+    tag: 'On names',
+    title: 'One medicine, every name.',
+    body: 'Brand or generic, MedGuard resolves them to the same record. Panadol and paracetamol, Advil and ibuprofen, all land on the interaction that counts, with the drug\'s class alongside.',
+    foot: 'Brand · Generic · Class',
   },
   {
-    tag: 'On vigilance',
-    title: 'The interactions that matter.',
-    body: 'Before a new drug joins the regimen, MedGuard cross-references the patient\'s active list and surfaces the contraindications, toxicities, and quiet incompatibilities a busy counter might miss.',
-    foot: 'Cross-checked · Color-coded · Cautious',
+    tag: 'On evidence',
+    title: 'Severity, never guessed.',
+    body: 'Every severity is a fixed lookup against published DDInter data, read back unchanged, never a figure a model invented. A returned value can always be traced to its source.',
+    foot: 'Fixed · Sourced · Auditable',
   },
 ]
 
 function handleGetStarted() {
-  router.push(authStore.isAuthenticated ? '/dashboard' : '/login')
+  router.push(authStore.isAuthenticated ? '/check' : '/login')
 }
 </script>
 
 <style scoped>
 /* Layout comes from .editorial-container; keep the mobile masthead tuning below. */
 
+/* The tilted Fig.1 stamp card's rotated bounding box pokes a few px past the
+   viewport on mobile — clip it here so the page never scrolls sideways. */
+.home-wrap { overflow-x: clip; }
+
 /* Masthead */
 .masthead { text-align: center; padding-bottom: 32px; }
-.masthead-meta {
-  display: inline-flex; align-items: center; gap: 12px;
-  border: 1px solid var(--ink);
-  padding: 6px 16px;
-  margin-bottom: 28px;
-  background: var(--paper-warm);
+.masthead-kicker {
+  display: block;
+  margin-bottom: 24px;
+  color: var(--amber);
 }
-.meta-dot { color: var(--ink-mute); }
 .masthead-title {
   font-family: 'Fraunces', serif;
   font-variation-settings: "opsz" 144, "SOFT" 80, "WONK" 1;
@@ -187,11 +169,10 @@ function handleGetStarted() {
 }
 .hero-cta-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .hero-cta-meta {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.8rem;
   color: var(--ink-mute);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   display: inline-flex; align-items: center; gap: 8px;
 }
 .hero-cta-meta .dot {
@@ -202,6 +183,7 @@ function handleGetStarted() {
 .figure-card {
   border: 1px solid var(--ink);
   background: var(--paper-warm);
+  box-shadow: var(--shadow-lift);
   padding: 28px;
   position: relative;
 }
@@ -210,10 +192,10 @@ function handleGetStarted() {
   top: 16px; right: 16px;
   border: 1px solid var(--amber);
   color: var(--amber);
-  padding: 4px 10px;
-  font-size: 0.66rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fraunces', serif;
+  font-size: 1.05rem;
 }
 .figure-img {
   display: block;
@@ -245,15 +227,22 @@ function handleGetStarted() {
   padding: 36px 32px;
   border-right: 1px solid var(--rule);
   position: relative;
+  transition: background 0.25s ease;
 }
+.column:hover { background: var(--paper-warm); }
 .column:last-child { border-right: none; }
 @media (max-width: 900px) {
   .column { border-right: none; border-bottom: 1px solid var(--rule); }
   .column:last-child { border-bottom: none; }
 }
 .column-head {
-  display: flex; gap: 14px; align-items: baseline;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
   margin-bottom: 18px;
+}
+.column-head::before {
+  content: "";
+  width: 28px; height: 3px;
+  background: var(--amber);
 }
 .column-title {
   font-family: 'Fraunces', serif;

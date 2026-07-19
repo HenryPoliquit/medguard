@@ -2,7 +2,7 @@
   <div class="paper-bg chat-page">
     <div class="editorial-container editorial-container--narrow">
       <EditorialHeader
-        eyebrow="→ Ask a question"
+        eyebrow="Ask a question"
         title="Interaction enquiry."
         size="display"
         lede="Ask in plain language. Answers are composed only from MedGuard’s published
@@ -12,7 +12,7 @@
       <div class="ask-row mt-8">
         <div class="ask-field">
           <label class="field-label" for="enquiry">
-            <span class="field-no">?</span> Your question
+            Your question
           </label>
           <v-textarea
             id="enquiry"
@@ -83,16 +83,12 @@ async function ask() {
 .ask-field { flex: 1; }
 .field-label {
   display: flex; align-items: baseline; gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-soft);
   margin-bottom: 4px;
-}
-.field-no {
-  color: var(--amber); border: 1px solid var(--amber);
-  padding: 1px 6px; font-size: 0.62rem;
 }
 .answer-block {
   margin-top: 32px;

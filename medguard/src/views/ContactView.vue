@@ -2,9 +2,8 @@
   <div class="paper-bg">
     <div class="editorial-container editorial-container--narrow ink-rise">
       <EditorialHeader
-        eyebrow="§ Correspondence"
-        meta="Form 30—C"
-        title="Write to the ledger."
+        eyebrow="Contact"
+        title="Get in touch."
         size="display"
         rule
         lede="Have a question about coverage, a drug that didn’t resolve, or how MedGuard fits
@@ -14,7 +13,7 @@
       <div class="contact-grid mt-10">
         <!-- Direct details -->
         <aside class="contact-aside">
-          <div class="label-eyebrow mb-2">By post</div>
+          <div class="label-eyebrow mb-2">Email</div>
           <a :href="`mailto:${site.contactEmail}`" class="contact-email">{{ site.contactEmail }}</a>
 
           <div class="label-eyebrow mt-8 mb-2">Elsewhere</div>
@@ -41,7 +40,7 @@
           <form @submit.prevent="send">
             <div class="field-block">
               <label class="field-label" for="contact-name">
-                <span class="field-no">01</span> Your name
+                Your name
               </label>
               <v-text-field
                 id="contact-name"
@@ -55,7 +54,7 @@
 
             <div class="field-block">
               <label class="field-label" for="contact-subject">
-                <span class="field-no">02</span> Subject
+                Subject
               </label>
               <v-text-field
                 id="contact-subject"
@@ -69,7 +68,7 @@
 
             <div class="field-block">
               <label class="field-label" for="contact-message">
-                <span class="field-no">03</span> Message
+                Message
               </label>
               <v-textarea
                 id="contact-message"
@@ -156,16 +155,12 @@ function send() {
 .field-block { margin-bottom: 26px; }
 .field-label {
   display: flex; align-items: baseline; gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-soft);
   margin-bottom: 4px;
-}
-.field-no {
-  color: var(--amber); border: 1px solid var(--amber);
-  padding: 1px 5px; font-size: 0.62rem;
 }
 .contact-hint { color: var(--ink-mute); font-size: 0.68rem; line-height: 1.5; }
 </style>

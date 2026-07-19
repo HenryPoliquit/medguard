@@ -2,7 +2,7 @@
   <div class="paper-bg">
     <div class="editorial-container editorial-container--narrow ink-rise">
       <EditorialHeader
-        eyebrow="§ Terms"
+        eyebrow="Terms"
         :meta="`Last revised ${today}`"
         title="Terms of use."
         size="display"

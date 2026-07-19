@@ -6,6 +6,9 @@
       <span class="severity-tag mono-line">{{ display.label }}</span>
     </div>
 
+    <!-- Plain-language line (drug-reference style): what this severity means. -->
+    <p class="severity-note">{{ display.note }}</p>
+
     <div v-if="interaction.class_name_1 || interaction.class_name_2" class="class-tags">
       <span v-if="interaction.class_name_1" class="class-tag mono-line">
         {{ interaction.drug_1 }} · {{ interaction.class_atc_1 }} {{ interaction.class_name_1 }}
@@ -56,15 +59,27 @@ const display = computed(() => severityFor(props.interaction.severity))
 }
 .severity-pair .amp { color: var(--amber); font-style: italic; }
 .severity-tag {
-  font-size: 0.62rem;
-  letter-spacing: 0.2em;
-  padding: 2px 8px;
-  border: 1px solid currentColor;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  color: var(--paper-warm);
+  background: var(--moss);
   white-space: nowrap;
 }
-.severity-block.danger .severity-tag { color: var(--crimson); }
-.severity-block.warn .severity-tag { color: var(--amber); }
-.severity-block:not(.warn):not(.danger) .severity-tag { color: var(--moss); }
+.severity-block.danger .severity-tag { background: var(--crimson); }
+.severity-block.warn .severity-tag { background: var(--amber); }
+.severity-block:not(.warn):not(.danger) .severity-tag { background: var(--moss); }
+
+.severity-note {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin: 0 0 10px;
+}
 
 .class-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .class-tag {
@@ -78,9 +93,10 @@ const display = computed(() => severityFor(props.interaction.severity))
 .severity-detail { margin: 0; display: grid; gap: 8px; }
 .severity-detail > div { display: grid; grid-template-columns: 110px 1fr; gap: 14px; }
 .severity-detail dt {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.16em;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-mute);
   padding-top: 3px;
