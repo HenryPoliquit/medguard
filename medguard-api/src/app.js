@@ -7,7 +7,6 @@ const dbConnector = require('./db');
 const authPlugin = require('./plugins/auth');
 const authRoutes = require('./routes/auth');
 const drugsRoutes = require('./routes/drugs');
-const patientsRoutes = require('./routes/patients');
 const interactionsRoutes = require('./routes/interactions');
 const classesRoutes = require('./routes/classes');
 const chatRoutes = require('./routes/chat');
@@ -37,8 +36,8 @@ fastify.register(cors, {
   methods: ['GET', 'POST', 'PUT', 'DELETE']
 });
 
-// Security headers + a global rate limit. The rate limit also blunts patient-code
-// enumeration on the /api/patients routes (see docs/audit/security.md).
+// Security headers + a global rate limit (see docs/audit/security.md). The public
+// drug routes carry a stricter per-route limit on top of this.
 fastify.register(helmet);
 fastify.register(rateLimit, { max: 100, timeWindow: '1 minute' });
 
@@ -50,7 +49,6 @@ fastify.register(authPlugin);
 fastify.register(authRoutes);
 fastify.register(publicRoutes); // unauthenticated: general-public "Compare medicines" view
 fastify.register(drugsRoutes);
-fastify.register(patientsRoutes);
 fastify.register(interactionsRoutes);
 fastify.register(classesRoutes);
 fastify.register(chatRoutes);

@@ -79,51 +79,6 @@ test('chat endpoint is scaffolded but returns 501', async () => {
   assert.equal(res.statusCode, 501);
 });
 
-test('patients/:code returns 404 when not found', async () => {
-  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
-  const res = await app.inject({ method: 'GET', url: '/api/patients/NOPE', headers: AUTH });
-  assert.equal(res.statusCode, 404);
-});
-
-test('patients medications: adds via a transaction with a case-insensitive drug match', async () => {
-  const seen = [];
-  const query = async (text) => {
-    seen.push(text);
-    if (text.includes('CROSS JOIN')) return { rows: [{ patient_id: 1, drug_id: 2 }], rowCount: 1 };
-    if (text.includes('INSERT INTO medguard.patient_medications')) return { rows: [], rowCount: 1 };
-    if (text.includes('FROM medguard.patient_medications pm')) return { rows: [{ name: 'Warfarin', dosage: '5mg' }], rowCount: 1 };
-    return { rows: [], rowCount: 0 }; // BEGIN / COMMIT
-  };
-  const pool = { connect: async () => ({ query, release() {} }) };
-  const app = buildApp(query, pool);
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/patients/JDC2003/medications',
-    headers: AUTH,
-    payload: { drug: 'warfarin', dosage: '5mg' },
-  });
-  assert.equal(res.statusCode, 201);
-  // the drug lookup is case-insensitive (and brand/generic-aware)…
-  assert.ok(seen.some((t) => t.includes('CROSS JOIN') && t.includes('lower(d.drug_name)')));
-  // …and the lookup+insert ran inside a transaction.
-  assert.ok(seen.some((t) => t.trim().startsWith('BEGIN')));
-  assert.ok(seen.some((t) => t.trim().startsWith('COMMIT')));
-});
-
-test('patients/:code returns patient with medications', async () => {
-  const patientRow = { code: 'JDC2003', name: 'Juan Dela Cruz', age: 21, sex: 'Male', dateOfBirth: 'July 21, 2003', address: 'x', contactNumber: '09', nationalId: 'PHL' };
-  const medRows = [{ name: 'Warfarin', dosage: '5mg', frequency: 'od', startDate: '11-02-2024', endDate: null, prescriber: 'Dr. Santos' }];
-  const app = buildApp(async (text) => {
-    if (text.includes('patient_medications')) return { rows: medRows, rowCount: 1 };
-    return { rows: [patientRow], rowCount: 1 };
-  });
-  const res = await app.inject({ method: 'GET', url: '/api/patients/JDC2003', headers: AUTH });
-  assert.equal(res.statusCode, 200);
-  const body = JSON.parse(res.payload);
-  assert.equal(body.data.name, 'Juan Dela Cruz');
-  assert.equal(body.data.medications.length, 1);
-});
-
 test('public drugs search works WITHOUT a token', async () => {
   const rows = [{ drug_id: 1, drug_name: 'Paracetamol', generic_name: 'acetaminophen' }];
   const app = buildApp(async () => ({ rows, rowCount: rows.length }));

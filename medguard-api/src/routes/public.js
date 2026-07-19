@@ -2,9 +2,9 @@ const { searchDrugs, getPublicDrug } = require('../services/drugs');
 
 // Public, UNAUTHENTICATED endpoints for the general-public "Compare medicines" view.
 // They serve drug IDENTITY only (name / generic / brand / class) by calling the drugs
-// service, which never touches the interactions or patients tables. Interaction and
-// severity data stay pharmacist-only. Each route sets a stricter per-route rate limit
-// than the global default, since it is open to the internet.
+// service, which never touches the interactions table. Interaction and severity data
+// stay pharmacist-only. Each route sets a stricter per-route rate limit than the global
+// default, since it is open to the internet.
 const publicRateLimit = { rateLimit: { max: 30, timeWindow: '1 minute' } };
 
 const searchSchema = {

@@ -2,7 +2,6 @@ const Fastify = require('fastify');
 const fp = require('fastify-plugin');
 const authRoutes = require('../src/routes/auth');
 const drugsRoutes = require('../src/routes/drugs');
-const patientsRoutes = require('../src/routes/patients');
 const interactionsRoutes = require('../src/routes/interactions');
 const classesRoutes = require('../src/routes/classes');
 const chatRoutes = require('../src/routes/chat');
@@ -29,7 +28,6 @@ function buildApp(query, pool = {}) {
   app.register(fakeAuth);
   app.register(authRoutes);
   app.register(drugsRoutes);
-  app.register(patientsRoutes);
   app.register(interactionsRoutes);
   app.register(classesRoutes);
   app.register(chatRoutes);
