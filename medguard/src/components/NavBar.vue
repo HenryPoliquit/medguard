@@ -86,14 +86,14 @@ const handleLogout = async () => {
 }
 .nav-mark { color: var(--ink); }
 .nav-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variation-settings: "opsz" 144, "SOFT" 60, "WONK" 1;
 }
 .nav-rx {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.5rem;
   line-height: 1;
   color: var(--amber);
@@ -101,7 +101,7 @@ const handleLogout = async () => {
 }
 .nav-links { gap: 30px; }
 .nav-link {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 500;
   letter-spacing: 0;

@@ -51,7 +51,7 @@ const display = computed(() => severityFor(props.interaction.severity))
   margin-bottom: 10px;
 }
 .severity-pair {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.1rem;
   font-weight: 450;
   margin: 0;
@@ -73,7 +73,7 @@ const display = computed(() => severityFor(props.interaction.severity))
 .severity-block:not(.warn):not(.danger) .severity-tag { background: var(--moss); }
 
 .severity-note {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 0.95rem;
   line-height: 1.45;
@@ -93,7 +93,7 @@ const display = computed(() => severityFor(props.interaction.severity))
 .severity-detail { margin: 0; display: grid; gap: 8px; }
 .severity-detail > div { display: grid; grid-template-columns: 110px 1fr; gap: 14px; }
 .severity-detail dt {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.06em;

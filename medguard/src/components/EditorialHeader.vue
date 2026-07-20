@@ -58,7 +58,7 @@ defineProps({
   font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
 .eh-lede {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   color: var(--ink-soft);
   font-size: 1.05rem;

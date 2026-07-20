@@ -1,5 +1,5 @@
 <template>
-  <div class="paper-bg chat-page">
+  <div class="chat-page">
     <div class="editorial-container editorial-container--narrow">
       <EditorialHeader
         eyebrow="Ask a question"
@@ -17,7 +17,6 @@
           <v-textarea
             id="enquiry"
             v-model="question"
-            variant="plain"
             rows="2"
             auto-grow
             hide-details
@@ -25,7 +24,7 @@
             placeholder="e.g. Does warfarin interact with aspirin?"
           ></v-textarea>
         </div>
-        <v-btn class="btn-amber" :disabled="!question || loading" @click="ask">
+        <v-btn class="btn-ink" size="x-large" :disabled="!question || loading" @click="ask">
           {{ loading ? 'Asking…' : 'Ask →' }}
         </v-btn>
       </div>
@@ -81,18 +80,9 @@ async function ask() {
   padding-bottom: 8px;
 }
 .ask-field { flex: 1; }
-.field-label {
-  display: flex; align-items: baseline; gap: 10px;
-  font-family: 'Inter Tight', sans-serif;
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-soft);
-  margin-bottom: 4px;
-}
 .answer-block {
   margin-top: 32px;
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.1rem;
   line-height: 1.6;
   color: var(--ink);
@@ -102,7 +92,7 @@ async function ask() {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   color: var(--ink-soft);
 }
 </style>

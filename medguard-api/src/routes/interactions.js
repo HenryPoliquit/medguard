@@ -37,14 +37,9 @@ async function routes(fastify) {
   fastify.post('/api/interactions/check', {
     schema: checkSchema,
     preHandler: [fastify.authenticate],
-  }, async (request, reply) => {
-    try {
-      const data = await checkInteractions(fastify.pg, request.body.drugs);
-      return { success: true, data, count: data.length };
-    } catch (err) {
-      fastify.log.error(err);
-      return reply.code(500).send({ success: false, error: 'Internal Server Error' });
-    }
+  }, async (request) => {
+    const data = await checkInteractions(fastify.pg, request.body.drugs);
+    return { success: true, data, count: data.length };
   });
 
   // GET /api/interactions/:drug?severity= — all interactions for one drug,
@@ -53,17 +48,12 @@ async function routes(fastify) {
     schema: drugParams,
     preHandler: [fastify.authenticate],
   }, async (request, reply) => {
-    try {
-      const { severity } = request.query;
-      if (severity && !severityValues.includes(severity)) {
-        return reply.code(400).send({ success: false, error: `severity must be one of ${severityValues.join(', ')}` });
-      }
-      const data = await listForDrug(fastify.pg, request.params.drug, severity);
-      return { success: true, data, count: data.length };
-    } catch (err) {
-      fastify.log.error(err);
-      return reply.code(500).send({ success: false, error: 'Internal Server Error' });
+    const { severity } = request.query;
+    if (severity && !severityValues.includes(severity)) {
+      return reply.code(400).send({ success: false, error: `severity must be one of ${severityValues.join(', ')}` });
     }
+    const data = await listForDrug(fastify.pg, request.params.drug, severity);
+    return { success: true, data, count: data.length };
   });
 }
 

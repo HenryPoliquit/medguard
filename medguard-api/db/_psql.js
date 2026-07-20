@@ -57,4 +57,4 @@ function psqlScript(sql, label = 'script') {
   if (code !== 0) process.exit(code);
 }
 
-module.exports = { psqlFile, psqlScript, conn };
+module.exports = { psqlFile, psqlScript };

@@ -12,6 +12,7 @@
 const path = require('path');
 const fs = require('fs');
 const { Pool } = require('pg');
+const { poolConfig } = require('../src/config/db');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const CACHE_FILE = path.join(__dirname, 'data', 'rxnorm-cache.json');
@@ -89,16 +90,7 @@ async function resolveDrug(name) {
 }
 
 async function main() {
-  const pool = new Pool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    ssl: process.env.DB_SSL === 'true'
-      ? { rejectUnauthorized: process.env.DB_SSL_INSECURE !== 'true' }
-      : false,
-  });
+  const pool = new Pool(poolConfig());
 
   const cache = loadCache();
   const { rows } = await pool.query(

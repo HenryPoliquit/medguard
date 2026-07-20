@@ -19,6 +19,17 @@
   --crimson:      #8B2A2A;
   --moss:         #3F6B4A;
 
+  /* Severity / verdict tints — the filled backgrounds behind the moss / amber /
+     crimson states. One definition so every tinted surface stays in sync. */
+  --tint-moss:    #EEF3EC;
+  --tint-amber:   #FBF1E2;
+  --tint-crimson: #F6E5E2;
+
+  /* Type families — change a face here, not in fifty scoped blocks. */
+  --font-display: 'Fraunces', 'Times New Roman', serif;
+  --font-body:    'Inter Tight', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+
   /* Type scale — one documented ladder, used across every view instead of
      re-picking clamp() values per component. */
   --step-display: clamp(2.4rem, 6vw, 4.4rem);
@@ -46,7 +57,7 @@
 
 /* ---------- Quality floor ---------- */
 /* Visible keyboard focus everywhere interactive. */
-:where(a, button, input, textarea, select, [tabindex], .alt-card):focus-visible,
+:where(a, button, input, textarea, select, [tabindex]):focus-visible,
 .v-btn:focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 2px;
@@ -65,26 +76,26 @@
 /* ---------- Type system ---------- */
 .v-application,
 body {
-  font-family: 'Inter Tight', system-ui, sans-serif !important;
+  font-family: var(--font-body) !important;
   font-feature-settings: "ss01", "cv11";
   color: var(--ink);
   letter-spacing: -0.005em;
 }
 
 .font-display {
-  font-family: 'Fraunces', 'Times New Roman', serif !important;
+  font-family: var(--font-display) !important;
   font-variation-settings: "opsz" 144, "SOFT" 50, "WONK" 1;
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 0.95;
 }
 .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+  font-family: var(--font-mono) !important;
   font-feature-settings: "ss02", "ss03";
 }
 /* Refined eyebrow: Inter, restrained uppercase (small accent), not mono-heavy. */
 .label-eyebrow {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -93,20 +104,19 @@ body {
 }
 /* Small utility/meta line — Inter, sentence case. Mono is reserved for data tokens. */
 .mono-line {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.8rem;
   letter-spacing: 0.01em;
   color: var(--ink-soft);
 }
 /* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
 .data-token {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-feature-settings: "ss02", "ss03";
   letter-spacing: 0.02em;
 }
 
 /* ---------- Paper backdrop with grain ---------- */
-.gradient-view-background,
 .paper-bg {
   background-color: var(--paper);
   background-image:
@@ -136,7 +146,7 @@ body {
 
 /* ---------- Buttons ---------- */
 .v-btn {
-  font-family: 'Inter Tight', sans-serif !important;
+  font-family: var(--font-body) !important;
   letter-spacing: 0.01em !important;
   text-transform: none !important;
   font-weight: 600;
@@ -188,7 +198,7 @@ body {
 }
 .active-btn::before {
   content: "→ ";
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
 }
 
 /* ---------- Inputs ---------- */
@@ -204,11 +214,32 @@ body {
   padding-bottom: 4px;
 }
 .editorial-input .v-field__input {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
   padding-top: 14px !important;
 }
 .editorial-input .v-label { color: var(--ink-mute) !important; opacity: 1 !important; }
+
+/* Form field label — shared by the Login / Contact / Chat / Compare fields. */
+.field-label {
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+/* Inline error strip — shared by the interaction checker and Compare views.
+   Pair with .mono-line for the meta typography. */
+.error-strip {
+  border: 1px solid var(--crimson);
+  background: var(--tint-crimson);
+  color: var(--crimson);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+}
 
 /* ---------- Cards ---------- */
 .paper-card {
@@ -218,42 +249,10 @@ body {
   position: relative;
 }
 
-.specimen-card {
-  background: var(--paper-warm);
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-}
-
-/* ---------- Tables ---------- */
-.ledger-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.82rem;
-}
-.ledger-table thead th {
-  background: var(--ink) !important;
-  color: var(--paper-warm) !important;
-  text-align: left;
-  padding: 10px 14px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-size: 0.66rem;
-  border: none;
-}
-.ledger-table tbody td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: top;
-}
-.ledger-table tbody tr:hover td { background: var(--paper-deep); }
-.ledger-table tbody tr:last-child td { border-bottom: 1px solid var(--ink); }
-
 /* ---------- Chips ---------- */
 .v-chip {
   border-radius: 0 !important;
-  font-family: 'JetBrains Mono', monospace !important;
+  font-family: var(--font-mono) !important;
   letter-spacing: 0.04em;
   font-size: 0.74rem !important;
   border: 1px solid var(--ink) !important;
@@ -269,12 +268,12 @@ body {
   border: 1px solid var(--moss);
   border-left: 4px solid var(--moss);
   padding: 18px 22px;
-  background: #EEF3EC; /* moss tint = compatible */
+  background: var(--tint-moss); /* moss tint = compatible */
   box-shadow: var(--shadow-soft);
 }
 .severity-block + .severity-block { margin-top: 12px; }
-.severity-block.warn   { border-color: var(--amber);   border-left-color: var(--amber);   background: #FBF1E2; }
-.severity-block.danger { border-color: var(--crimson); border-left-color: var(--crimson); background: #F6E5E2; }
+.severity-block.warn   { border-color: var(--amber);   border-left-color: var(--amber);   background: var(--tint-amber); }
+.severity-block.danger { border-color: var(--crimson); border-left-color: var(--crimson); background: var(--tint-crimson); }
 
 /* ---------- Animations ---------- */
 @keyframes ink-rise {
@@ -313,27 +312,13 @@ body {
 .page-enter-active, .page-leave-active { transition: opacity 0.4s ease; }
 .page-enter-from, .page-leave-to       { opacity: 0; }
 
-/* ---------- Scrollbar ---------- */
-.scrollable-content { max-height: 60vh; overflow-y: auto; scrollbar-width: thin; }
-.scrollable-content::-webkit-scrollbar { width: 6px; }
-.scrollable-content::-webkit-scrollbar-thumb { background: var(--ink); }
-.scrollable-content::-webkit-scrollbar-track { background: transparent; }
-
 /* ---------- Selection ---------- */
 ::selection { background: var(--amber); color: var(--paper-warm); }
-
-/* ---------- Section number badge ---------- */
-.section-no {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
-  color: var(--amber);
-}
 
 /* ---------- Long-form prose (About / Privacy / Terms) ---------- */
 .editorial-prose { max-width: 68ch; }
 .editorial-prose h2 {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: var(--step-heading);
   font-weight: 450;
   letter-spacing: -0.02em;
@@ -358,7 +343,7 @@ body {
 }
 .editorial-prose strong { color: var(--ink); }
 .editorial-prose .prose-note {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   color: var(--ink-mute);
   font-size: 0.92rem;

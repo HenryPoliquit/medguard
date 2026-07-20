@@ -1,14 +1,19 @@
 import { ref } from 'vue'
 import { api } from '@/util/api'
+import { debounce } from '@/util/debounce'
 
-// Debounced, self-contained drug typeahead for the authenticated interaction
-// checker. Call once per input — each call keeps its own `items` list, so several
-// medicine-slot dropdowns never share results. Mirrors usePublicDrugSearch but
-// hits the authenticated /api/drugs (name / generic / brand resolution).
-export function useDrugSearch(delay = 200) {
+// Debounced, self-contained drug typeahead. Call once per input — each call keeps
+// its own `items` list, so several dropdowns never share results. Point it at the
+// authenticated /api/drugs (default) or the public /api/public/drugs endpoint; both
+// return the same name / generic / brand shape.
+export function useDrugSearch({
+  endpoint = '/api/drugs',
+  limit = 25,
+  initialLimit = 50,
+  delay = 200,
+} = {}) {
   const items = ref([])
   const loading = ref(false)
-  let timer = null
 
   // { title, value, subtitle }: title is the brand a query hit (or the drug name);
   // value stays the canonical drug name the interactions table is keyed on; subtitle
@@ -24,35 +29,37 @@ export function useDrugSearch(delay = 200) {
     })
   }
 
+  async function fetchItems(url) {
+    loading.value = true
+    try {
+      const { data } = await api.get(url)
+      items.value = toItems(data)
+    } catch {
+      items.value = []
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const runSearch = debounce(
+    (q) => fetchItems(`${endpoint}?q=${encodeURIComponent(q)}&limit=${limit}`),
+    delay,
+  )
+
   function onSearch(q) {
-    clearTimeout(timer)
-    if (!q || !q.trim()) return
-    timer = setTimeout(async () => {
-      loading.value = true
-      try {
-        const { data } = await api.get(`/api/drugs?q=${encodeURIComponent(q.trim())}&limit=25`)
-        items.value = toItems(data)
-      } catch {
-        items.value = []
-      } finally {
-        loading.value = false
-      }
-    }, delay)
+    if (!q || !q.trim()) {
+      runSearch.cancel()
+      items.value = []
+      return
+    }
+    runSearch(q.trim())
   }
 
   // Populate the list on focus so the field browses all choices before the user
   // types. An empty query returns the alphabetical list (capped by the backend).
-  async function loadInitial(limit = 50) {
+  async function loadInitial() {
     if (items.value.length) return
-    loading.value = true
-    try {
-      const { data } = await api.get(`/api/drugs?limit=${limit}`)
-      items.value = toItems(data)
-    } catch {
-      /* leave empty; typing will still search */
-    } finally {
-      loading.value = false
-    }
+    await fetchItems(`${endpoint}?limit=${initialLimit}`)
   }
 
   return { items, loading, onSearch, loadInitial }

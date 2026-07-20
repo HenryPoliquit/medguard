@@ -1,5 +1,6 @@
 const Fastify = require('fastify');
 const fp = require('fastify-plugin');
+const errorHandler = require('../src/plugins/errorHandler');
 const authRoutes = require('../src/routes/auth');
 const drugsRoutes = require('../src/routes/drugs');
 const interactionsRoutes = require('../src/routes/interactions');
@@ -25,6 +26,7 @@ const fakeAuth = fp(async function (app) {
 function buildApp(query, pool = {}) {
   const app = Fastify();
   app.decorate('pg', { query, pool });
+  app.register(errorHandler);
   app.register(fakeAuth);
   app.register(authRoutes);
   app.register(drugsRoutes);

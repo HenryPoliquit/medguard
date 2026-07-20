@@ -14,14 +14,9 @@ async function routes(fastify) {
     schema: atcParams,
     preHandler: [fastify.authenticate],
   }, async (request, reply) => {
-    try {
-      const result = await getClass(fastify.pg, request.params.atc);
-      if (!result) return reply.code(404).send({ success: false, error: 'Class not found' });
-      return { success: true, data: result };
-    } catch (err) {
-      fastify.log.error(err);
-      return reply.code(500).send({ success: false, error: 'Internal Server Error' });
-    }
+    const result = await getClass(fastify.pg, request.params.atc);
+    if (!result) return reply.code(404).send({ success: false, error: 'Class not found' });
+    return { success: true, data: result };
   });
 }
 

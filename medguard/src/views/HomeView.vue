@@ -28,7 +28,7 @@
         </p>
 
         <div class="hero-cta-row mt-8">
-          <v-btn class="btn-ink px-8 py-5" @click="handleGetStarted">
+          <v-btn class="btn-ink" size="x-large" @click="handleGetStarted">
             {{ authStore.isAuthenticated ? 'Open the checker →' : 'Sign in to begin →' }}
           </v-btn>
           <span class="hero-cta-meta">
@@ -111,7 +111,7 @@ function handleGetStarted() {
   color: var(--amber);
 }
 .masthead-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-variation-settings: "opsz" 144, "SOFT" 80, "WONK" 1;
   font-weight: 350;
   font-size: clamp(4rem, 14vw, 11rem);
@@ -138,7 +138,7 @@ function handleGetStarted() {
 .masthead-rule::before { left: -4px; }
 .masthead-rule::after  { right: -4px; }
 .masthead-tagline {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 1.15rem;
   color: var(--ink-soft);
@@ -160,7 +160,7 @@ function handleGetStarted() {
 @media (max-width: 900px) { .hero-spread { grid-template-columns: 1fr; gap: 40px; } }
 
 .hero-lead {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: clamp(1.5rem, 3vw, 2.2rem);
   line-height: 1.3;
   color: var(--ink);
@@ -169,7 +169,7 @@ function handleGetStarted() {
 }
 .hero-cta-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .hero-cta-meta {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.8rem;
   color: var(--ink-mute);
   letter-spacing: 0;
@@ -194,7 +194,7 @@ function handleGetStarted() {
   color: var(--amber);
   width: 30px; height: 30px;
   display: flex; align-items: center; justify-content: center;
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.05rem;
 }
 .figure-img {
@@ -205,7 +205,7 @@ function handleGetStarted() {
   mix-blend-mode: multiply;
 }
 .figure-card figcaption {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 0.92rem;
   color: var(--ink-soft);
@@ -245,7 +245,7 @@ function handleGetStarted() {
   background: var(--amber);
 }
 .column-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.65rem;
   font-weight: 450;
   letter-spacing: -0.02em;

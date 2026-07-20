@@ -9,6 +9,7 @@ if (isProd && !process.env.CORS_ORIGIN) {
 }
 
 module.exports = {
+  isProd,
   server: {
     port: process.env.PORT || 3000,
     host: process.env.HOST || '0.0.0.0'

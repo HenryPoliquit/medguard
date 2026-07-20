@@ -1,5 +1,5 @@
 <template>
-  <div class="paper-bg">
+  <div>
     <div class="editorial-container editorial-container--narrow ink-rise">
       <EditorialHeader
         eyebrow="Contact"
@@ -45,7 +45,6 @@
               <v-text-field
                 id="contact-name"
                 v-model="name"
-                variant="plain"
                 hide-details
                 class="editorial-input"
                 placeholder="Jane Dela Cruz, RPh"
@@ -59,7 +58,6 @@
               <v-text-field
                 id="contact-subject"
                 v-model="subject"
-                variant="plain"
                 hide-details
                 class="editorial-input"
                 placeholder="e.g. A brand name that didn’t resolve"
@@ -73,7 +71,6 @@
               <v-textarea
                 id="contact-message"
                 v-model="message"
-                variant="plain"
                 rows="5"
                 auto-grow
                 hide-details
@@ -134,7 +131,7 @@ function send() {
   .contact-aside { border-right: none; border-bottom: 1px solid var(--rule); padding-right: 0; padding-bottom: 28px; }
 }
 .contact-email {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.95rem;
   color: var(--ink);
   text-decoration: none;
@@ -144,7 +141,7 @@ function send() {
 .contact-links a {
   display: inline-flex;
   align-items: center;
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.92rem;
   color: var(--ink);
   text-decoration: none;
@@ -153,14 +150,5 @@ function send() {
 .contact-note { color: var(--ink-mute); font-size: 0.7rem; line-height: 1.5; }
 
 .field-block { margin-bottom: 26px; }
-.field-label {
-  display: flex; align-items: baseline; gap: 10px;
-  font-family: 'Inter Tight', sans-serif;
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-soft);
-  margin-bottom: 4px;
-}
 .contact-hint { color: var(--ink-mute); font-size: 0.68rem; line-height: 1.5; }
 </style>

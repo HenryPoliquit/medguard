@@ -78,21 +78,21 @@ const year = new Date().getFullYear()
   .footer-row { grid-template-columns: 1fr; gap: 24px; }
 }
 .footer-mark {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 2rem;
   letter-spacing: -0.02em;
   color: var(--paper-warm);
   line-height: 1;
 }
 .mono-line {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.82rem;
   color: rgba(244, 239, 230, 0.65);
   letter-spacing: 0.01em;
 }
 .footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .footer-link {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.9rem;
   color: var(--paper-deep);
   text-decoration: none;

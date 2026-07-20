@@ -1,5 +1,5 @@
 <template>
-  <div class="paper-bg">
+  <div>
     <div class="editorial-container editorial-container--narrow ink-rise">
       <EditorialHeader
         eyebrow="About MedGuard"

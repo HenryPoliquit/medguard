@@ -5,6 +5,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const { Pool } = require('pg');
+const { poolConfig } = require('../src/config/db');
 require('dotenv').config();
 
 const drugs = require('../src/services/drugs');
@@ -16,16 +17,7 @@ let pg = null;
 
 before(async () => {
   if (!process.env.DB_NAME) return;
-  pool = new Pool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    ssl: process.env.DB_SSL === 'true'
-      ? { rejectUnauthorized: process.env.DB_SSL_INSECURE !== 'true' }
-      : false,
-  });
+  pool = new Pool(poolConfig());
   try {
     const { rows } = await pool.query('SELECT count(*)::int AS n FROM medguard.interactions');
     available = rows[0].n > 0;

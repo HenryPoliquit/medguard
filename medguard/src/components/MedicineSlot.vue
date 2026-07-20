@@ -14,22 +14,16 @@
 
     <div class="slot-field">
       <v-icon class="slot-icon" aria-hidden="true">mdi-magnify</v-icon>
-      <v-autocomplete
+      <DrugSearchField
         v-model="model"
         :items="visibleItems"
         :loading="loading"
         :aria-label="`Medicine ${letter}`"
-        no-filter
-        auto-select-first
-        variant="plain"
-        hide-details
-        menu-icon="mdi-chevron-down"
-        class="editorial-input slot-input"
         :placeholder="placeholder"
-        :item-props="(item) => ({ subtitle: item.subtitle })"
-        @update:search="onSearch"
-        @update:focused="(f) => f && loadInitial()"
-      ></v-autocomplete>
+        class="slot-input"
+        @search="onSearch"
+        @focus="loadInitial"
+      />
     </div>
   </div>
 </template>
@@ -37,6 +31,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useDrugSearch } from '@/composables/useDrugSearch'
+import DrugSearchField from '@/components/DrugSearchField.vue'
 
 // v-model carries the canonical drug name (a string) once one is picked.
 const model = defineModel({ default: null })
@@ -80,13 +75,13 @@ const visibleItems = computed(() => items.value.filter((i) => !props.exclude.inc
   display: flex; align-items: center; justify-content: center;
   background: var(--forest);
   color: var(--paper-warm);
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.74rem;
   font-weight: 600;
   border-radius: 50%;
 }
 .slot-label {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--ink-soft);
@@ -109,7 +104,7 @@ const visibleItems = computed(() => items.value.filter((i) => !props.exclude.inc
 .slot-input { flex: 1; }
 .slot-input :deep(.v-field) { border-bottom: none !important; padding-bottom: 0; }
 .slot-input :deep(.v-field__input) {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
   padding-top: 0 !important;
   min-height: 44px;

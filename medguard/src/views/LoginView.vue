@@ -40,7 +40,6 @@
               v-model="email"
               type="email"
               autocomplete="email"
-              variant="plain"
               hide-details
               class="editorial-input"
               placeholder="name@institution.org"
@@ -60,7 +59,6 @@
               id="login-password"
               v-model="password"
               autocomplete="current-password"
-              variant="plain"
               hide-details
               class="editorial-input"
               :type="showPassword ? 'text' : 'password'"
@@ -196,7 +194,7 @@ const login = async () => {
   margin-bottom: 18px;
 }
 .aside-name {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 3rem;
   font-variation-settings: "opsz" 144, "SOFT" 90, "WONK" 1;
   letter-spacing: -0.03em;
@@ -204,7 +202,7 @@ const login = async () => {
   color: var(--paper-warm);
 }
 .aside-sub {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 0.95rem;
   color: var(--amber-soft);
@@ -216,7 +214,7 @@ const login = async () => {
   margin-top: 24px;
 }
 .quote-text {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 1rem;
   line-height: 1.5;
@@ -237,7 +235,7 @@ const login = async () => {
   padding-bottom: 12px;
 }
 .form-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-variation-settings: "opsz" 144, "SOFT" 60;
   font-size: clamp(2rem, 4vw, 3.2rem);
   font-weight: 400;
@@ -252,7 +250,7 @@ const login = async () => {
   font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
 .form-sub {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   color: var(--ink-soft);
   font-size: 1.05rem;
@@ -260,18 +258,9 @@ const login = async () => {
 }
 
 .field-block { margin-bottom: 28px; }
-.field-label {
-  display: flex; align-items: baseline; gap: 10px;
-  font-family: 'Inter Tight', sans-serif;
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-soft);
-  margin-bottom: 4px;
-}
 .reveal {
   margin-left: auto;
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.78rem;
   background: none; border: none;
   color: var(--forest);
@@ -287,7 +276,7 @@ const login = async () => {
   border-top: 1px solid var(--rule); padding-top: 14px;
 }
 .form-link {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   color: var(--amber);
   text-decoration: none;

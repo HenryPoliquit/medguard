@@ -68,5 +68,12 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
   }
 
-  return { interactions, loading, error, checkInteractions }
+  // Reset the last check — the store owns its state, so views ask for a clear
+  // rather than mutating `interactions` directly.
+  function clear() {
+    interactions.value = []
+    error.value = null
+  }
+
+  return { interactions, loading, error, checkInteractions, clear }
 })

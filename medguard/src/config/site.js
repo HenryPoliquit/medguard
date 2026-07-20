@@ -4,14 +4,10 @@
 export const site = {
   name: 'MedGuard',
   tagline: 'A pharmacist-facing drug-interaction reference tool.',
-  description:
-    'MedGuard cross-references a patient’s active medications against published '
-    + 'interaction data so pharmacists can catch what a busy counter might miss.',
   establishedYear: 2026,
   legalEntity: 'MedGuard',
   // Change this in one place; the Contact page and footer both read it.
   contactEmail: 'contact@medguard.app',
-  dataSources: 'DDInter 2.0, enriched with RxNorm/RxClass',
 }
 
 // The single framing sentence that must appear wherever severity is shown. Keeping

@@ -1,5 +1,5 @@
 <template>
-  <div class="paper-bg">
+  <div>
     <div class="editorial-container check-page">
       <EditorialHeader
         eyebrow="Interaction analysis"
@@ -51,13 +51,9 @@
             ⚠ Interaction check failed: {{ interactionsStore.error }}
           </div>
 
-          <div v-else-if="drugs.length < 2" class="readout-empty">
-            <div class="readout-stamp">No medicines yet</div>
-            <div class="readout-glyph" aria-hidden="true">℞</div>
-            <p class="readout-text">
-              Add <em>two or more</em> medicines on the left to cross-check them for interactions.
-            </p>
-          </div>
+          <EditorialEmptyState v-else-if="drugs.length < 2" stamp="No medicines yet">
+            Add <em>two or more</em> medicines on the left to cross-check them for interactions.
+          </EditorialEmptyState>
 
           <div v-else-if="interactionsStore.loading" class="checking-note mono-line" role="status">
             <v-progress-circular indeterminate size="16" width="2" color="primary" class="me-2" />
@@ -65,7 +61,7 @@
           </div>
 
           <template v-else-if="results.length">
-            <div class="results-summary" role="status">
+            <div class="results-summary paper-card" role="status">
               <div class="results-summary-head">
                 <h3 class="results-title">
                   {{ summary.total }} interaction{{ summary.total === 1 ? '' : 's' }} found
@@ -132,6 +128,7 @@ import EditorialHeader from '@/components/EditorialHeader.vue'
 import SeverityBlock from '@/components/SeverityBlock.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import MedicineSlot from '@/components/MedicineSlot.vue'
+import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
 
 // Named so App.vue's <keep-alive :exclude> drops it on leave (clears the slots).
 defineOptions({ name: 'InteractionsView' })
@@ -165,10 +162,12 @@ const drugs = computed(() => {
 })
 // Re-check only when the distinct set changes (not when an empty slot is added).
 // Needs ≥2 drugs for a pair; errors surface inline via interactionsStore.error.
-watch(() => drugs.value.join(''), async () => {
+// Join on a delimiter that can't appear in a drug name, so ['ab','c'] and
+// ['a','bc'] produce distinct keys and a re-check is never skipped.
+watch(() => drugs.value.join('\u0001'), async () => {
   const list = drugs.value
   if (list.length < 2) {
-    interactionsStore.interactions = []
+    interactionsStore.clear()
     return
   }
   try {
@@ -197,7 +196,7 @@ const cautionResults = computed(() =>
 
 // Don't leave the last check's drug list on a shared counter terminal.
 onUnmounted(() => {
-  interactionsStore.interactions = []
+  interactionsStore.clear()
 })
 </script>
 
@@ -228,7 +227,7 @@ onUnmounted(() => {
   background: none;
   border: 1px dashed var(--rule-strong);
   color: var(--ink-soft);
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.88rem;
   font-weight: 500;
   padding: 9px 16px;
@@ -243,7 +242,7 @@ onUnmounted(() => {
 .add-slot:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .slot-note {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.82rem;
   color: var(--ink-mute);
   margin: 12px 0 0;
@@ -253,63 +252,11 @@ onUnmounted(() => {
 /* Readout keeps its first finding flush with the top of the bench. */
 .check-readout > :first-child { margin-top: 0; }
 
-.error-strip {
-  border: 1px solid var(--crimson);
-  background: #F6E5E2;
-  color: var(--crimson);
-  padding: 10px 14px;
-  font-size: 0.8rem;
-}
 .checking-note {
   display: flex; align-items: center;
   font-size: 0.78rem;
   color: var(--ink-soft);
 }
-
-/* Empty readout — a waiting specimen tray rather than blank space */
-.readout-empty {
-  border: 1px dashed var(--rule-strong);
-  background: var(--paper-warm);
-  padding: 48px 32px;
-  text-align: center;
-  min-height: 280px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  position: relative;
-}
-@media (max-width: 900px) { .readout-empty { min-height: 200px; padding: 36px 24px; } }
-.readout-stamp {
-  position: absolute;
-  top: 18px; left: 18px;
-  font-family: 'Inter Tight', sans-serif;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--amber);
-  border: 1px solid var(--amber);
-  padding: 3px 9px;
-  transform: rotate(-3deg);
-}
-.readout-glyph {
-  font-family: 'Fraunces', serif;
-  font-size: 3.4rem;
-  line-height: 1;
-  color: var(--ink);
-}
-.readout-text {
-  font-family: 'Fraunces', serif;
-  font-style: italic;
-  font-size: 1.05rem;
-  line-height: 1.5;
-  color: var(--ink-soft);
-  max-width: 40ch;
-  margin: 0;
-}
-.readout-text em { color: var(--amber); font-style: italic; }
 
 /* Cautions fold into a native disclosure below the criticals. */
 .caution-fold { margin-top: 18px; }
@@ -317,7 +264,7 @@ onUnmounted(() => {
   cursor: pointer;
   list-style: none;
   display: flex; align-items: center; gap: 8px;
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--ink-soft);
@@ -333,10 +280,7 @@ onUnmounted(() => {
 
 /* Summary header — counts by severity, scannable at a glance. */
 .results-summary {
-  border: 1px solid var(--ink);
   border-top: 3px solid var(--ink);
-  background: var(--paper-warm);
-  box-shadow: var(--shadow-soft);
   padding: 18px 22px;
   margin-bottom: 22px;
 }
@@ -345,7 +289,7 @@ onUnmounted(() => {
   gap: 16px; flex-wrap: wrap;
 }
 .results-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 450;
   margin: 0;
@@ -354,7 +298,7 @@ onUnmounted(() => {
 .results-summary-head .mono-line { font-size: 0.72rem; color: var(--ink-mute); }
 .severity-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .count-chip {
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -370,19 +314,19 @@ onUnmounted(() => {
   display: flex; align-items: center; gap: 16px;
   border: 1px solid var(--moss);
   border-left: 4px solid var(--moss);
-  background: #EEF3EC;
+  background: var(--tint-moss);
   box-shadow: var(--shadow-soft);
   padding: 20px 24px;
 }
 .cleared-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 450;
   color: var(--forest);
   line-height: 1.1;
 }
 .cleared-sub {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   color: var(--ink-soft);
   font-size: 0.98rem;

@@ -1,19 +1,9 @@
 const { Pool } = require('pg');
 const fastifyPlugin = require('fastify-plugin');
+const { poolConfig } = require('../config/db');
 
 async function dbConnector(fastify, options) {
-  const pool = new Pool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    // Validate the DB cert by default; DB_SSL_INSECURE=true is an explicit
-    // escape hatch for self-signed dev certs only.
-    ssl: process.env.DB_SSL === 'true'
-      ? { rejectUnauthorized: process.env.DB_SSL_INSECURE !== 'true' }
-      : false
-  });
+  const pool = new Pool(poolConfig());
 
   // Test the connection
   try {

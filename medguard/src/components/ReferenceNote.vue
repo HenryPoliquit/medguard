@@ -33,12 +33,12 @@ defineProps({
   gap: 12px;
   align-items: flex-start;
   border-left: 3px solid var(--amber);
-  background: #FBF1E2;
+  background: var(--tint-amber);
   padding: 14px 18px;
 }
 .reference-block p {
   margin: 0;
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.9rem;
   line-height: 1.55;
   color: var(--ink-soft);
