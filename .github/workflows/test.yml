@@ -1,0 +1,66 @@
+name: Tests
+
+# All three suites run without a database or network: medguard-api's
+# test/integration.test.js auto-skips when DB_NAME is unset, medguard-mcp stubs its
+# REST client and stands up a fake API in-process, and the frontend mocks Firebase and
+# the API client. So CI needs nothing beyond Node — no services, no secrets.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    name: API (node:test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medguard-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # Fastify 5 floor, matches package.json engines
+          cache: npm
+          cache-dependency-path: medguard-api/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  mcp:
+    name: MCP server (node:test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medguard-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: medguard-mcp/package-lock.json
+      - run: npm ci
+      # Tool tests stub the REST client; the HTTP tests stand up a fake MedGuard API
+      # in-process. No database, no upstream, no secrets.
+      - run: npm test
+
+  spa:
+    name: SPA (vitest + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medguard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: medguard/package-lock.json
+      - run: npm ci
+      - run: npm test
+      # eslint directly, not `npm run lint` — that script hardcodes --fix, which
+      # would silently rewrite files instead of failing the build.
+      - run: npx eslint .
+      # Catches a template or import error the unit tests never load.
+      - run: npm run build
