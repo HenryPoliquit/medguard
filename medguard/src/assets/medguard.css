@@ -241,6 +241,20 @@ body {
   font-size: 0.8rem;
 }
 
+/* Amber sibling of .error-strip, for a state that is a caution rather than a
+   failure — e.g. a drug name the reference data doesn't contain, which was
+   therefore never cross-checked. Amber carries the state on the border; the text
+   stays --ink-soft because --amber on --tint-amber is only ~3.5:1 (fails AA),
+   which is also why .reference-block sets its copy this way. */
+.warn-strip {
+  border: 1px solid var(--amber);
+  border-left: 3px solid var(--amber);
+  background: var(--tint-amber);
+  color: var(--ink-soft);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+}
+
 /* ---------- Cards ---------- */
 .paper-card {
   background: var(--paper-warm);

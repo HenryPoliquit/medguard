@@ -40,6 +40,11 @@ export const useAuthStore = defineStore('auth', () => {
 
 export const useInteractionsStore = defineStore('interactions', () => {
   const interactions = ref([]) // result of the last check
+  // Names the backend could not resolve to a drug. Held separately because an
+  // empty `interactions` only means "no interaction found" when this is empty too —
+  // otherwise part of the input was never looked up, and showing an all-clear
+  // would turn a typo into false reassurance.
+  const unresolved = ref([])
   const loading = ref(false)
   const error = ref(null)
 
@@ -52,14 +57,16 @@ export const useInteractionsStore = defineStore('interactions', () => {
   async function checkInteractions(drugNames) {
     if (!drugNames || !drugNames.length) {
       interactions.value = []
+      unresolved.value = []
       return []
     }
     loading.value = true
     error.value = null
     try {
-      const { data } = await api.post('/api/interactions/check', { drugs: drugNames })
-      interactions.value = data
-      return data
+      const res = await api.post('/api/interactions/check', { drugs: drugNames })
+      interactions.value = res.data
+      unresolved.value = res.unresolved || []
+      return res.data
     } catch (e) {
       error.value = e.message
       throw e
@@ -72,8 +79,9 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // rather than mutating `interactions` directly.
   function clear() {
     interactions.value = []
+    unresolved.value = []
     error.value = null
   }
 
-  return { interactions, loading, error, checkInteractions, clear }
+  return { interactions, unresolved, loading, error, checkInteractions, clear }
 })

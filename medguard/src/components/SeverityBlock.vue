@@ -21,7 +21,8 @@
     <dl class="severity-detail">
       <div><dt>Severity</dt><dd>{{ display.label }}</dd></div>
       <div><dt>DDInter level</dt><dd>{{ interaction.level }}</dd></div>
-      <div v-if="interaction.mechanism"><dt>Mechanism</dt><dd><em>{{ interaction.mechanism }}</em></dd></div>
+      <!-- No Mechanism row: DDInter's bulk export carries no per-pair mechanism, so
+           the API no longer returns the field. Re-add if that data is ever sourced. -->
       <div><dt>Source</dt><dd class="mono-line">DDInter 2.0</dd></div>
     </dl>
   </div>

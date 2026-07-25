@@ -47,7 +47,7 @@ describe('auth store', () => {
 
 describe('interactions store', () => {
   it('checkInteractions stores returned rows', async () => {
-    api.post.mockResolvedValue({ data: [{ drug_1: 'A', drug_2: 'B', severity: 'critical' }] })
+    api.post.mockResolvedValue({ data: [{ drug_1: 'A', drug_2: 'B', severity: 'critical' }], unresolved: [] })
     const store = useInteractionsStore()
     const result = await store.checkInteractions(['A', 'B'])
     expect(result).toHaveLength(1)
@@ -59,5 +59,31 @@ describe('interactions store', () => {
     const store = useInteractionsStore()
     expect(await store.checkInteractions([])).toEqual([])
     expect(api.post).not.toHaveBeenCalled()
+  })
+
+  // The view keys its all-clear panel off this, so a dropped `unresolved` would turn
+  // a drug the dataset never matched into a green "no interactions found".
+  it('keeps the names the backend could not resolve', async () => {
+    api.post.mockResolvedValue({ data: [], unresolved: ['Notadrug'] })
+    const store = useInteractionsStore()
+    await store.checkInteractions(['Warfarin', 'Notadrug'])
+    expect(store.interactions).toEqual([])
+    expect(store.unresolved).toEqual(['Notadrug'])
+  })
+
+  it('clear() drops unresolved names along with the results', async () => {
+    api.post.mockResolvedValue({ data: [], unresolved: ['Notadrug'] })
+    const store = useInteractionsStore()
+    await store.checkInteractions(['Warfarin', 'Notadrug'])
+    store.clear()
+    expect(store.unresolved).toEqual([])
+    expect(store.interactions).toEqual([])
+  })
+
+  it('treats a response without unresolved as none', async () => {
+    api.post.mockResolvedValue({ data: [] })
+    const store = useInteractionsStore()
+    await store.checkInteractions(['A', 'B'])
+    expect(store.unresolved).toEqual([])
   })
 })

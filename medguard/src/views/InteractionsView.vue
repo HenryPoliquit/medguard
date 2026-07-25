@@ -47,6 +47,20 @@
 
         <!-- Readout: the findings -->
         <div class="check-readout">
+          <!-- A name the reference data doesn't contain was never cross-checked. Say
+               so before any finding below, and never let the all-clear panel stand in
+               for it — an unrecognised drug is not a compatible one. -->
+          <div
+            v-if="interactionsStore.unresolved.length"
+            class="warn-strip mono-line unresolved-strip"
+            role="alert"
+          >
+            ⚠ Not in the reference data: {{ interactionsStore.unresolved.join(', ') }}.
+            {{ interactionsStore.unresolved.length === 1 ? 'It was' : 'They were' }} not
+            cross-checked, which is not the same as being safe. Check the spelling, or pick
+            from the list.
+          </div>
+
           <div v-if="interactionsStore.error" class="error-strip mono-line" role="alert">
             ⚠ Interaction check failed: {{ interactionsStore.error }}
           </div>
@@ -105,7 +119,9 @@
             </details>
           </template>
 
-          <div v-else class="cleared-panel" role="status">
+          <!-- All-clear only when every name actually resolved; otherwise the strip
+               above is the whole answer and a green panel would contradict it. -->
+          <div v-else-if="!interactionsStore.unresolved.length" class="cleared-panel" role="status">
             <v-icon size="34" color="success" aria-hidden="true">mdi-check-decagram</v-icon>
             <div>
               <div class="cleared-title">No interactions found.</div>
@@ -251,6 +267,9 @@ onUnmounted(() => {
 
 /* Readout keeps its first finding flush with the top of the bench. */
 .check-readout > :first-child { margin-top: 0; }
+
+/* Unresolved-name caution sits above the findings it qualifies. */
+.unresolved-strip { margin-bottom: 18px; line-height: 1.5; }
 
 .checking-note {
   display: flex; align-items: center;

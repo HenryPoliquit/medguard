@@ -7,6 +7,37 @@ import { debounce } from '@/util/debounce'
 // when the user types freely. Resolve either to a name to look up.
 export const nameOf = (v) => (v && typeof v === 'object' ? v.value : v)
 
+// Compare's verdict for two identity profiles: same active ingredient = the same
+// medicine, else the same class = related, else different. Returns null until both
+// sides are loaded. Pure and exported so it can be tested without mounting the view.
+//
+// This compares IDENTITY only and says nothing about whether two medicines are safe
+// together — that is interaction data, which the public view never receives. The
+// glyph carries the answer alongside the label so it never relies on colour.
+export function verdictFor(a, b) {
+  if (!a || !b) return null
+  const gen = (p) => (p.genericName || '').toLowerCase()
+  const cls = (p) => (p.className || '').toLowerCase()
+
+  if (gen(a) && gen(a) === gen(b)) {
+    return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: `Both are ${a.genericName}.` }
+  }
+  if (cls(a) && cls(a) === cls(b)) {
+    return {
+      blockClass: 'v-class',
+      glyph: '≈',
+      label: 'Same drug class',
+      detail: `Different active ingredients, both in ${a.className}.`,
+    }
+  }
+  return {
+    blockClass: 'v-diff',
+    glyph: '≠',
+    label: 'Different medicines',
+    detail: 'Different active ingredients and drug classes.',
+  }
+}
+
 // One public "Compare medicines" field: the drug-name typeahead (public endpoint)
 // plus the resolved identity profile. The lookup is debounced off the typed/selected
 // value, so free text resolves on a brief pause without pressing Enter, and a

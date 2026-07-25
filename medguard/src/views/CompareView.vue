@@ -120,7 +120,7 @@
 <script setup>
 import { computed } from 'vue'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
-import { usePublicDrugProfile, nameOf } from '@/composables/usePublicDrugProfile'
+import { usePublicDrugProfile, nameOf, verdictFor } from '@/composables/usePublicDrugProfile'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
@@ -151,23 +151,8 @@ function tryExample(name) {
 const profiles = computed(() => [profileA.value, profileB.value].filter(Boolean))
 
 // Same active ingredient = same medicine; else same class = related; else different.
-// Glyph + text carry the answer so it reads without relying on colour.
-const verdict = computed(() => {
-  const a = profileA.value
-  const b = profileB.value
-  if (!a || !b) return null
-  const genA = (a.genericName || '').toLowerCase()
-  const genB = (b.genericName || '').toLowerCase()
-  if (genA && genB && genA === genB) {
-    return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: `Both are ${a.genericName}.` }
-  }
-  const clsA = (a.className || '').toLowerCase()
-  const clsB = (b.className || '').toLowerCase()
-  if (clsA && clsB && clsA === clsB) {
-    return { blockClass: 'v-class', glyph: '≈', label: 'Same drug class', detail: `Different active ingredients, both in ${a.className}.` }
-  }
-  return { blockClass: 'v-diff', glyph: '≠', label: 'Different medicines', detail: 'Different active ingredients and drug classes.' }
-})
+// The decision itself lives in verdictFor (pure, unit-tested); this only reacts to it.
+const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 </script>
 
 <style scoped>
