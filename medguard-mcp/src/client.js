@@ -1,0 +1,83 @@
+// Thin fetch wrapper over the MedGuard REST API.
+//
+// Same shape as the SPA's client (medguard/src/util/api.js): unwrap the
+// { success, data, ... } envelope, throw on non-2xx. Two differences:
+//
+//   1. The bearer token is supplied per instance rather than read from Firebase.
+//      This server holds NO credential of its own — over HTTP the token is the
+//      caller's, forwarded verbatim, so the MCP layer is a pure protocol adapter
+//      and every request is attributed to whoever made it.
+//   2. A 404 is not always an error. `GET /api/interactions/:drug` answers 404 for
+//      a drug the dataset doesn't contain, and that IS the "not in the reference
+//      data" finding the tools must relay — not a failure. NotFoundError carries
+//      that case so callers can tell it apart from a transport problem.
+//
+// This file performs no interpretation of the data it fetches. Severity values are
+// passed through exactly as the API returned them; nothing here computes, defaults,
+// or re-maps one. That is the point of the split.
+
+class NotFoundError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'NotFoundError';
+  }
+}
+
+function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
+  if (!baseUrl) throw new Error('MEDGUARD_API_URL is required');
+  const base = baseUrl.replace(/\/+$/, '');
+
+  async function request(path, { method = 'GET', body } = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    // No token = no Authorization header. Let the API decide; never invent a
+    // credential, and never fall back to one belonging to somebody else.
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    let res;
+    try {
+      res = await fetchImpl(`${base}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (err) {
+      throw new Error(`Could not reach the MedGuard API at ${base}: ${err.message}`);
+    }
+
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 404) throw new NotFoundError(json.error || 'Not found');
+    if (!res.ok) throw new Error(json.error || `MedGuard API request failed (${res.status})`);
+    return json;
+  }
+
+  const qs = (params) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+    }
+    const s = q.toString();
+    return s ? `?${s}` : '';
+  };
+
+  return {
+    // GET /api/drugs — search by name / generic / brand.
+    searchDrugs: (q, limit) => request(`/api/drugs${qs({ q, limit })}`),
+
+    // GET /api/drugs/:name — full profile incl. class tags. Throws NotFoundError.
+    getDrug: (name) => request(`/api/drugs/${encodeURIComponent(name)}`),
+
+    // POST /api/interactions/check — every interaction among the supplied names.
+    // The envelope carries `unresolved`, which callers MUST surface: it names the
+    // drugs that were never looked up, and dropping it turns a typo into an all-clear.
+    checkInteractions: (drugs) => request('/api/interactions/check', { method: 'POST', body: { drugs } }),
+
+    // GET /api/interactions/:drug — one PAGE of what a drug interacts with, plus
+    // `total` and `counts` for the whole set. Paging happens server-side precisely so
+    // this layer never holds — or forwards to a model — hundreds of rows nobody asked
+    // for. Throws NotFoundError when the drug is absent from the reference data.
+    listForDrug: (drug, { severity, limit, offset } = {}) =>
+      request(`/api/interactions/${encodeURIComponent(drug)}${qs({ severity, limit, offset })}`),
+  };
+}
+
+export { createClient, NotFoundError };

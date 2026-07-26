@@ -1,0 +1,35 @@
+{
+  "name": "medguard-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for the MedGuard drug-interaction reference API. Exposes fixed-lookup interaction and drug-identity tools to MCP clients.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "medguard-mcp": "bin/stdio.js"
+  },
+  "main": "src/server.js",
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node bin/http.js",
+    "start:stdio": "node bin/stdio.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "drug-interactions",
+    "pharmacy",
+    "ddinter"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.4.3"
+  }
+}
