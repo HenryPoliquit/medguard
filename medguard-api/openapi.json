@@ -1,0 +1,1382 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MedGuard API",
+    "version": "1.0.0",
+    "description": "Drug-interaction reference API.\n\n**Every severity value is a fixed lookup against published DDInter 2.0 data, never model-generated clinical advice.** Severity is derived once at import time and read back unchanged; no endpoint computes one.\n\nMedGuard stores **no patient data** — the schema is drugs, interactions, and drug classes.\n\n### Two negatives that are not the same\nAn empty interaction result means *no known interaction*. A name returned in `unresolved` — or a 404 from `/api/interactions/{drug}` — means **no lookup happened**. Never present the second as safety.\n\n### Auth\nSend `Authorization: Bearer <token>`. Reference-data routes accept a Firebase ID token or the long-lived `MEDGUARD_SERVICE_KEY`; `/api/auth/me` and `/api/chat` accept Firebase tokens only. The `/api/public/*` routes need no credential."
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Firebase ID token, or MEDGUARD_SERVICE_KEY on the reference-data routes."
+      }
+    },
+    "schemas": {}
+  },
+  "paths": {
+    "/api/auth/me": {
+      "get": {
+        "summary": "Who am I",
+        "tags": [
+          "Auth"
+        ],
+        "description": "Verifies the Firebase ID token and echoes the caller's claims. Firebase tokens only — the service key is not accepted here, since this answers a question about a user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "uid": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/drugs": {
+      "get": {
+        "summary": "Search drugs (no auth)",
+        "tags": [
+          "Public"
+        ],
+        "description": "Unauthenticated typeahead over drug, generic, and brand names. Identity only — this endpoint never touches the interactions table. Rate limited to 30/min.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "description": "Substring match on name, generic, or brand"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug_name": {
+                            "type": "string"
+                          },
+                          "generic_name": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "matched_brand": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Rows in this response"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — 30 requests/minute per client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Rate limited — 30 requests/minute per client"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/drugs/{name}": {
+      "get": {
+        "summary": "Get one drug identity (no auth)",
+        "tags": [
+          "Public"
+        ],
+        "description": "What a medicine actually is: active ingredient, drug class, and the other brands it is sold as. Identity only — it does NOT say whether two medicines are safe together.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "name",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "drugName": {
+                          "type": "string"
+                        },
+                        "genericName": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Active ingredient"
+                        },
+                        "brandNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "className": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "classAtc": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not found"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — 30 requests/minute per client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Rate limited — 30 requests/minute per client"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drugs": {
+      "get": {
+        "summary": "Search drugs",
+        "tags": [
+          "Drugs"
+        ],
+        "description": "Substring search over drug name, generic name, and brand names. Omit `q` to list alphabetically. Identity only — no interaction data.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "description": "Substring match on name, generic, or brand"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3000,
+              "default": 50
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug_id": {
+                            "type": "integer"
+                          },
+                          "drug_name": {
+                            "type": "string"
+                          },
+                          "generic_name": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "matched_brand": {
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "description": "The brand the query hit, when it was not the drug/generic name"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Rows in this response"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drugs/{name}": {
+      "get": {
+        "summary": "Get one drug profile",
+        "tags": [
+          "Drugs"
+        ],
+        "description": "Resolves a name, generic, or brand to one drug and returns its identity and ATC class tags. No interaction data.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "name",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "drug_id": {
+                          "type": "integer"
+                        },
+                        "drug_name": {
+                          "type": "string"
+                        },
+                        "ddinter_id": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "DDInter concept id, e.g. DDInter1951"
+                        },
+                        "generic_name": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "brand_names": {
+                          "type": [
+                            "null",
+                            "array"
+                          ],
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "class_atc": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "class_name": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "classes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "atc_code": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "class_name": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not found"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/interactions/check": {
+      "post": {
+        "summary": "Cross-check a set of drugs",
+        "tags": [
+          "Interactions"
+        ],
+        "description": "Every known interaction among the supplied names, each with its fixed-lookup severity. A pair that is absent has no known interaction. **Names listed in `unresolved` were never looked up** — the set is not fully checked, and that is not a finding of compatibility.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "drugs"
+                ],
+                "properties": {
+                  "drugs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minItems": 1,
+                    "maxItems": 25
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug_1": {
+                            "type": "string"
+                          },
+                          "drug_2": {
+                            "type": "string"
+                          },
+                          "class_atc_1": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_name_1": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_atc_2": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_name_2": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "critical",
+                              "caution"
+                            ],
+                            "description": "Fixed lookup from the DDInter level — never model-generated"
+                          },
+                          "level": {
+                            "type": "string",
+                            "description": "Raw DDInter level: Major | Moderate | Minor | Unknown"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Rows in this response"
+                    },
+                    "unresolved": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Supplied names that matched no drug, in the spelling given"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/interactions/{drug}": {
+      "get": {
+        "summary": "List what one drug interacts with (paged)",
+        "tags": [
+          "Interactions"
+        ],
+        "description": "One page of interactions for a single drug, most-severe-first, plus `total` and `counts` for the whole matching set — so \"how many, and how bad?\" costs one small request. Each row names only the OTHER drug. A drug absent from the dataset is a 404, not an empty list: an empty list means \"nothing on record for a known drug\".",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "severity",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 20
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "drug",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug": {
+                            "type": "string",
+                            "description": "The other drug in the pair"
+                          },
+                          "class_atc": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_name": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "critical",
+                              "caution"
+                            ]
+                          },
+                          "level": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Rows in this response"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Rows matching in total, across all pages"
+                    },
+                    "counts": {
+                      "type": "object",
+                      "description": "Totals for the whole matching set, not just this page",
+                      "properties": {
+                        "critical": {
+                          "type": "integer"
+                        },
+                        "caution": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid severity filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Invalid severity filter"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not found"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/{atc}": {
+      "get": {
+        "summary": "List drugs in an ATC class",
+        "tags": [
+          "Drugs"
+        ],
+        "description": "Drugs tagged with an exact ATC code or any code starting with the given prefix. Class tags are best-effort, from RxClass.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "in": "path",
+            "name": "atc",
+            "required": true,
+            "description": "Exact ATC code or a prefix, e.g. C10 for lipid agents"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "atc_code": {
+                          "type": "string"
+                        },
+                        "class_name": {
+                          "type": "string"
+                        },
+                        "drugs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drug_id": {
+                                "type": "integer"
+                              },
+                              "drug_name": {
+                                "type": "string"
+                              },
+                              "generic_name": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "atc_code": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not found"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "summary": "Natural-language enquiry (not implemented)",
+        "tags": [
+          "Agent"
+        ],
+        "description": "Will proxy to a Google ADK agent that answers only from the MCP tools' output. Returns 501 until that agent is built.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "The pharmacist's question"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not implemented yet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Liveness and database reachability",
+        "tags": [
+          "System"
+        ],
+        "description": "No auth. Returns 503 when the database is unreachable, so Cloud Run stops routing traffic to this instance.",
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "db": {
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Healthy"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "db": {
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Database unreachable"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Drugs",
+      "description": "Drug identity, search, and ATC classes"
+    },
+    {
+      "name": "Interactions",
+      "description": "Fixed-lookup interaction severity"
+    },
+    {
+      "name": "Public",
+      "description": "Unauthenticated identity lookups — never interaction data"
+    },
+    {
+      "name": "Auth",
+      "description": "Firebase token introspection"
+    },
+    {
+      "name": "Agent",
+      "description": "Natural-language enquiry (pending)"
+    },
+    {
+      "name": "System",
+      "description": "Operational endpoints"
+    }
+  ]
+}
