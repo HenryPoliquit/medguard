@@ -25,4 +25,4 @@ function severityFromLevel(level) {
   return 'caution';
 }
 
-module.exports = { severityFromLevel };
+export { severityFromLevel };

@@ -9,11 +9,16 @@
 // Usage:  node db/enrich-rxnorm.js [--limit N]
 // Requires: DB_* in .env, network access. Node 18+ (global fetch).
 
-const path = require('path');
-const fs = require('fs');
-const { Pool } = require('pg');
-const { poolConfig } = require('../src/config/db');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import dotenv from 'dotenv';
+import { poolConfig } from '../src/config/db.js';
+
+const { Pool } = pg; // pg is CommonJS — no named ESM exports
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const CACHE_FILE = path.join(__dirname, 'data', 'rxnorm-cache.json');
 const RXNAV = 'https://rxnav.nlm.nih.gov/REST';

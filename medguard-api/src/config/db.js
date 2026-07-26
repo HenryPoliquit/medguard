@@ -16,4 +16,4 @@ function poolConfig() {
   };
 }
 
-module.exports = { poolConfig };
+export { poolConfig };

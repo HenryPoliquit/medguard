@@ -7,9 +7,12 @@
 //   node db/enrich-rxnorm.js
 //
 // Usage:  npm run db:setup   (reads DB_* from .env)
-const path = require('path');
-const { psqlFile } = require('./_psql');
-const { run: importDdinter } = require('./import-ddinter');
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { psqlFile } from './_psql.js';
+import { run as importDdinter } from './import-ddinter.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 console.log('== 1/2  schema ==');
 psqlFile(path.join(__dirname, 'schema.sql'));

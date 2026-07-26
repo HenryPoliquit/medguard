@@ -25,4 +25,4 @@ async function getClass(pg, atc) {
   };
 }
 
-module.exports = { getClass };
+export { getClass };

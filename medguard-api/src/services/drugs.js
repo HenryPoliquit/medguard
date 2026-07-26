@@ -71,4 +71,4 @@ async function getPublicDrug(pg, name) {
   };
 }
 
-module.exports = { searchDrugs, getDrug, getPublicDrug };
+export { searchDrugs, getDrug, getPublicDrug };

@@ -1,6 +1,10 @@
-const { Pool } = require('pg');
-const fastifyPlugin = require('fastify-plugin');
-const { poolConfig } = require('../config/db');
+// pg is CommonJS and does not expose named ESM exports — `import { Pool }` resolves
+// to undefined. Default-import the namespace and destructure.
+import pg from 'pg';
+
+const { Pool } = pg;
+import fastifyPlugin from 'fastify-plugin';
+import { poolConfig } from '../config/db.js';
 
 async function dbConnector(fastify, options) {
   const pool = new Pool(poolConfig());
@@ -26,4 +30,4 @@ async function dbConnector(fastify, options) {
   });
 }
 
-module.exports = fastifyPlugin(dbConnector); 
+export default fastifyPlugin(dbConnector); 

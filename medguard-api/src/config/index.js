@@ -1,4 +1,4 @@
-require('dotenv').config();
+import 'dotenv/config';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -8,7 +8,7 @@ if (isProd && !process.env.CORS_ORIGIN) {
   throw new Error('CORS_ORIGIN must be set in production (refusing to default to "*").');
 }
 
-module.exports = {
+export default {
   isProd,
   server: {
     port: process.env.PORT || 3000,
