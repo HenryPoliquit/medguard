@@ -1,5 +1,5 @@
-const app = require('./src/app');
-const config = require('./src/config');
+import app from './src/app.js';
+import config from './src/config/index.js';
 
 const start = async () => {
   try {

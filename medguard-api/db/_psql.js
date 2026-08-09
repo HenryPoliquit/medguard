@@ -1,11 +1,17 @@
 // Shared psql runner. Reads DB_* from .env and shells out to psql with
 // PGPASSWORD set (no interactive prompt, no new dependency). Used by the
 // schema/seed/import scripts so there is one place that knows the connection.
-const path = require('path');
-const os = require('os');
-const fs = require('fs');
-const { spawnSync } = require('child_process');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+import path from 'node:path';
+import os from 'node:os';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+// ESM has no __dirname. These scripts are run from anywhere (npm run db:setup, or
+// directly), so the .env path must stay relative to this file, not the cwd.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 function conn() {
   const need = (n) => {
@@ -57,4 +63,4 @@ function psqlScript(sql, label = 'script') {
   if (code !== 0) process.exit(code);
 }
 
-module.exports = { psqlFile, psqlScript, conn };
+export { psqlFile, psqlScript };

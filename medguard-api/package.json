@@ -2,6 +2,7 @@
   "name": "medguard-api",
   "version": "1.0.0",
   "description": "API for MedGuard drug interactions",
+  "type": "module",
   "main": "server.js",
   "engines": {
     "node": ">=20"
@@ -12,13 +13,15 @@
     "test": "node --test",
     "db:setup": "node db/setup.js",
     "db:import": "node db/import-ddinter.js",
-    "db:enrich": "node db/enrich-rxnorm.js"
+    "db:enrich": "node db/enrich-rxnorm.js",
+    "openapi": "node scripts/openapi.js"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",
     "@fastify/helmet": "^13.1.0",
     "@fastify/rate-limit": "^11.1.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@fastify/swagger": "^9.8.1",
+    "@fastify/swagger-ui": "^6.1.0",
     "dotenv": "^16.4.7",
     "fastify": "^5.2.0",
     "fastify-plugin": "^5.0.1",

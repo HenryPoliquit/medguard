@@ -1,6 +1,6 @@
-const { test } = require('node:test');
-const assert = require('node:assert');
-const { buildApp, AUTH } = require('./helper');
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { buildApp, AUTH } from './helper.js';
 
 test('protected route rejects requests without a token', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
@@ -26,21 +26,52 @@ test('drugs search passes through service rows', async () => {
   assert.equal(body.data[0].drug_name, 'Warfarin');
 });
 
+// checkInteractions runs two queries: first resolves names->drug_ids (reporting
+// which supplied name each row answered), then the interactions query. Build a mock
+// that branches on which one is being asked, resolving only `resolvable` names.
+function interactionsMock(rows, resolvable, { tally = null } = {}) {
+  return async (text, params) => {
+    if (text.includes('matched_query')) {
+      const asked = params[0];
+      const hits = asked
+        .filter((n) => resolvable.includes(n))
+        .map((n, i) => ({ drug_id: i + 1, matched_query: n }));
+      return { rows: hits, rowCount: hits.length };
+    }
+    // listForDrug runs a severity tally before fetching the page; branch on it so a
+    // test can make `total` differ from the rows returned.
+    if (text.includes('count(*)::int')) {
+      const t = tally || [{ severity: 'critical', n: rows.length }];
+      return { rows: t, rowCount: t.length };
+    }
+    return { rows, rowCount: rows.length };
+  };
+}
+
+// Shaped as the service actually projects it: both sides with their ATC class (the
+// SPA renders all of it), and no `mechanism` — that column is NULL for every row in
+// the dataset and is no longer selected.
+const CHECK_ROWS = [
+  {
+    drug_1: 'Warfarin', drug_2: 'Acetylsalicylic acid',
+    class_atc_1: 'B01AA', class_name_1: 'Vitamin K antagonists',
+    class_atc_2: 'A01AD', class_name_2: 'Other agents for local oral treatment',
+    severity: 'critical', level: 'Major',
+  },
+  {
+    drug_1: 'Warfarin', drug_2: 'Simvastatin',
+    class_atc_1: 'B01AA', class_name_1: 'Vitamin K antagonists',
+    class_atc_2: 'C10AA', class_name_2: 'Statins',
+    severity: 'caution', level: 'Minor',
+  },
+];
+
 test('interactions/check returns the stored-severity rows', async () => {
   // Severity is derived once at import time and stored; the route/service just
   // returns it. Absence of a pair (not returned here) means compatible.
-  const rows = [
-    { drug_1: 'Warfarin', drug_2: 'Acetylsalicylic acid', severity: 'critical', level: 'Major', mechanism: null },
-    { drug_1: 'Warfarin', drug_2: 'Simvastatin', severity: 'caution', level: 'Minor', mechanism: null },
-  ];
-  // checkInteractions runs two queries: first resolves names->drug_ids, then the
-  // interactions query. Branch the mock on which one is being asked.
-  const app = buildApp(async (text) => {
-    if (text.includes('drug_id FROM medguard.drugs')) {
-      return { rows: [{ drug_id: 1 }, { drug_id: 2 }, { drug_id: 3 }], rowCount: 3 };
-    }
-    return { rows, rowCount: rows.length };
-  });
+  const app = buildApp(
+    interactionsMock(CHECK_ROWS, ['warfarin', 'acetylsalicylic acid', 'simvastatin'])
+  );
   const res = await app.inject({
     method: 'POST',
     url: '/api/interactions/check',
@@ -52,6 +83,80 @@ test('interactions/check returns the stored-severity rows', async () => {
   assert.equal(body.count, 2);
   assert.equal(body.data[0].severity, 'critical');
   assert.equal(body.data[1].severity, 'caution');
+  // Everything resolved, so an empty `unresolved` is what makes the absence of a
+  // pair readable as "compatible".
+  assert.deepEqual(body.unresolved, []);
+});
+
+test('interactions/check reports names it could not resolve', async () => {
+  // The safety-critical case: a drug the dataset has never heard of must be named
+  // back to the caller, never silently dropped so the result reads as an all-clear.
+  const app = buildApp(interactionsMock(CHECK_ROWS, ['warfarin', 'acetylsalicylic acid']));
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/interactions/check',
+    headers: AUTH,
+    payload: { drugs: ['Warfarin', 'Acetylsalicylic acid', 'Notadrug'] },
+  });
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  // Reported in the spelling the caller supplied, not lower-cased.
+  assert.deepEqual(body.unresolved, ['Notadrug']);
+});
+
+test('interactions/check caps the drug list', async () => {
+  // Unbounded input would go straight into an = ANY($1) array.
+  const app = buildApp(interactionsMock([], []));
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/interactions/check',
+    headers: AUTH,
+    payload: { drugs: Array.from({ length: 26 }, (_, i) => `Drug${i}`) },
+  });
+  assert.equal(res.statusCode, 400);
+});
+
+test('interactions/:drug 404s for a drug absent from the reference data', async () => {
+  // An empty list must mean "nothing on record for a known drug" — an unknown drug
+  // is a different answer and gets a different status.
+  const app = buildApp(interactionsMock([], []));
+  const res = await app.inject({ method: 'GET', url: '/api/interactions/Notadrug', headers: AUTH });
+  assert.equal(res.statusCode, 404);
+  assert.match(JSON.parse(res.payload).error, /not found in the reference data/i);
+});
+
+// The single-drug list can be enormous (Warfarin: 864). The envelope has to let a
+// caller learn the size and severity split without pulling a single row, and has to
+// make clear that `data` is one page — otherwise a consumer reads 20 as "all".
+test('interactions/:drug returns a page plus totals for the whole set', async () => {
+  const page = [
+    { drug: 'Amiodarone', class_atc: 'C01BD', class_name: 'Antiarrhythmics', severity: 'critical', level: 'Major' },
+  ];
+  const app = buildApp(interactionsMock(page, ['warfarin'], {
+    tally: [{ severity: 'critical', n: 133 }, { severity: 'caution', n: 731 }],
+  }));
+  const res = await app.inject({ method: 'GET', url: '/api/interactions/Warfarin?limit=1', headers: AUTH });
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.count, 1, 'count is this page');
+  assert.equal(body.total, 864, 'total is everything matching');
+  assert.deepEqual(body.counts, { critical: 133, caution: 731 });
+  assert.equal(body.limit, 1);
+  assert.equal(body.offset, 0);
+  // The row names the OTHER drug only — the queried one is implicit, and repeating it
+  // on every row was ~37% of the old payload.
+  assert.equal(body.data[0].drug, 'Amiodarone');
+  assert.equal('drug_1' in body.data[0], false);
+  assert.equal('mechanism' in body.data[0], false);
+});
+
+test('interactions/:drug defaults to a bounded page and caps limit', async () => {
+  const app = buildApp(interactionsMock([], ['warfarin']));
+  const def = await app.inject({ method: 'GET', url: '/api/interactions/Warfarin', headers: AUTH });
+  assert.equal(JSON.parse(def.payload).limit, 20, 'unbounded by default is what caused the problem');
+
+  const over = await app.inject({ method: 'GET', url: '/api/interactions/Warfarin?limit=500', headers: AUTH });
+  assert.equal(over.statusCode, 400, 'limit is capped at 200');
 });
 
 test('interactions/:drug rejects an invalid severity filter', async () => {
@@ -79,47 +184,38 @@ test('chat endpoint is scaffolded but returns 501', async () => {
   assert.equal(res.statusCode, 501);
 });
 
-test('patients/:code returns 404 when not found', async () => {
-  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
-  const res = await app.inject({ method: 'GET', url: '/api/patients/NOPE', headers: AUTH });
-  assert.equal(res.statusCode, 404);
-});
-
-test('patients medications: adds via a transaction with a case-insensitive drug match', async () => {
-  const seen = [];
-  const query = async (text) => {
-    seen.push(text);
-    if (text.includes('CROSS JOIN')) return { rows: [{ patient_id: 1, drug_id: 2 }], rowCount: 1 };
-    if (text.includes('INSERT INTO medguard.patient_medications')) return { rows: [], rowCount: 1 };
-    if (text.includes('FROM medguard.patient_medications pm')) return { rows: [{ name: 'Warfarin', dosage: '5mg' }], rowCount: 1 };
-    return { rows: [], rowCount: 0 }; // BEGIN / COMMIT
-  };
-  const pool = { connect: async () => ({ query, release() {} }) };
-  const app = buildApp(query, pool);
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/patients/JDC2003/medications',
-    headers: AUTH,
-    payload: { drug: 'warfarin', dosage: '5mg' },
-  });
-  assert.equal(res.statusCode, 201);
-  // the drug lookup is case-insensitive (and brand/generic-aware)…
-  assert.ok(seen.some((t) => t.includes('CROSS JOIN') && t.includes('lower(d.drug_name)')));
-  // …and the lookup+insert ran inside a transaction.
-  assert.ok(seen.some((t) => t.trim().startsWith('BEGIN')));
-  assert.ok(seen.some((t) => t.trim().startsWith('COMMIT')));
-});
-
-test('patients/:code returns patient with medications', async () => {
-  const patientRow = { code: 'JDC2003', name: 'Juan Dela Cruz', age: 21, sex: 'Male', dateOfBirth: 'July 21, 2003', address: 'x', contactNumber: '09', nationalId: 'PHL' };
-  const medRows = [{ name: 'Warfarin', dosage: '5mg', frequency: 'od', startDate: '11-02-2024', endDate: null, prescriber: 'Dr. Santos' }];
-  const app = buildApp(async (text) => {
-    if (text.includes('patient_medications')) return { rows: medRows, rowCount: 1 };
-    return { rows: [patientRow], rowCount: 1 };
-  });
-  const res = await app.inject({ method: 'GET', url: '/api/patients/JDC2003', headers: AUTH });
+test('public drugs search works WITHOUT a token', async () => {
+  const rows = [{ drug_id: 1, drug_name: 'Paracetamol', generic_name: 'acetaminophen' }];
+  const app = buildApp(async () => ({ rows, rowCount: rows.length }));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs?q=para' }); // no auth header
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
-  assert.equal(body.data.name, 'Juan Dela Cruz');
-  assert.equal(body.data.medications.length, 1);
+  assert.equal(body.data[0].drug_name, 'Paracetamol');
+  assert.equal(body.data[0].drug_id, undefined); // minimal shape, no internal id leaked
+});
+
+test('public drug profile exposes identity only — no interaction/severity fields', async () => {
+  const drugRow = {
+    drug_id: 1, drug_name: 'Panadol', ddinter_id: 'DDInter1', generic_name: 'acetaminophen',
+    brand_names: ['Tylenol', 'Biogesic'], class_atc: 'N02BE01', class_name: 'Analgesics',
+  };
+  const app = buildApp(async (text) => {
+    if (text.includes('FROM medguard.drug_classes')) return { rows: [], rowCount: 0 };
+    return { rows: [drugRow], rowCount: 1 };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Panadol' });
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.data.genericName, 'acetaminophen');
+  assert.deepEqual(body.data.brandNames, ['Tylenol', 'Biogesic']);
+  // The public boundary: no interaction/severity data, no internal ids.
+  for (const k of ['severity', 'level', 'mechanism', 'drug_id', 'ddinter_id']) {
+    assert.equal(k in body.data, false, `public profile must not expose ${k}`);
+  }
+});
+
+test('public drug profile returns 404 when unresolved', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Nonexistent' });
+  assert.equal(res.statusCode, 404);
 });

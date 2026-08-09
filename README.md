@@ -2,26 +2,41 @@
 
 > The careful pharmacist's second set of eyes.
 
-MedGuard is a drug-interaction reference tool for pharmacists at the dispensing counter. It
-pulls up a patient's record, shows their medication history, and — before a new drug is added
-to the regimen — cross-checks it against everything the patient is already taking, flagging
-combinations with a color-coded severity rating.
+MedGuard is a drug-interaction reference tool for pharmacists at the dispensing counter. Add the
+medicines in hand and it cross-checks every pair against published interaction data, ranking the
+findings by severity. A separate, deliberately restricted public view lets anyone check whether two
+brand names are the same medicine.
 
 **Every severity value is a fixed lookup against published data (DDInter 2.0), never
 model-generated clinical advice.** That invariant is enforced at every layer and surfaced in
 the UI.
 
+MedGuard holds **no patient data**. It is a drug-interaction reference, not a records system.
+
+## What it does
+
+| Route | Who | What |
+|-------|-----|------|
+| `/check` | pharmacists (auth) | Add 2–10 medicines; every pair is cross-checked and ranked by severity. Criticals always shown, cautions folded. |
+| `/compare` | general public | Enter one or two brand names to see the active ingredient, drug class, and other brands it's sold as. **Identity only — never interactions.** |
+| `/ask` | pharmacists (auth) | Natural-language enquiry, answered only from the reference lookups. Backed by a Google ADK agent — see [Agent layer](#agent-layer). Currently returns `501`. |
+| `/`, `/about`, `/contact`, `/privacy`, `/terms` | public | Content pages. |
+
 ## Stack
 
 - **Frontend** (`medguard/`) — Vue 3 + Vuetify SPA (Vite, Pinia), deployed to **Vercel**. Talks
   to the API over REST, attaching a Firebase ID token.
-- **Backend** (`medguard-api/`) — **Fastify 5** + node-postgres REST API and an MCP server,
-  deploy target **Cloud Run** (`Dockerfile`).
+- **Backend** (`medguard-api/`) — **Fastify 5** + node-postgres REST API. Owns the database and the
+  service layer. Deploy target **Cloud Run** (`Dockerfile`).
+- **MCP server** (`medguard-mcp/`) — a **standalone deployable**: exposes MedGuard's lookups as MCP
+  tools, reading the REST API. No database handle, no credentials of its own.
+- **Agent** (`medguard-agent/`) — **Google ADK** (Python), reaching data only through the MCP
+  server. *Planned; not yet built.*
 - **Database** — local **PostgreSQL** (db `medguard`, schema `medguard`).
 - **Auth** — **Firebase Auth**; the API's Admin SDK verifies ID tokens (dev uses the Auth
   emulator).
-- **Data** — the **DDInter 2.0** dataset (~1,916 drugs / ~138k interactions), optionally
-  enriched with brand/generic names and ATC drug-class tags from RxNorm/RxClass.
+- **Data** — the **DDInter 2.0** dataset (1,916 drugs / 138,628 interactions), optionally
+  enriched with brand/generic names and ATC drug-class tags from RxNorm/RxClass (96.6% resolved).
 
 Node **20+** required.
 
@@ -30,8 +45,10 @@ Node **20+** required.
 | Path | What |
 |------|------|
 | [`medguard/`](./medguard) | Frontend SPA — Vue 3, Vite, Vuetify, Pinia, Firebase Auth |
-| [`medguard-api/`](./medguard-api) | Fastify 5 REST API + MCP server, Postgres, `db/` import pipeline |
-| [`docs/`](./docs) | Project proposal (`.docx`) and the [`audit/`](./docs/audit) reports |
+| [`medguard-api/`](./medguard-api) | Fastify 5 REST API, Postgres, `db/` import pipeline |
+| [`medguard-mcp/`](./medguard-mcp) | Standalone MCP server over the REST API — HTTP + stdio |
+| `medguard-agent/` | Google ADK agent for `/ask` (planned) |
+| `docs/` | Project proposal (`.docx`, gitignored) and the [`audit/`](./docs/audit) reports |
 
 ## Quick start
 
@@ -45,7 +62,7 @@ cd medguard-api
 cp .env.example .env          # set DB_* (and FIREBASE_* / emulator for auth)
 createdb medguard             # or: psql -U postgres -c "CREATE DATABASE medguard;"
 npm install
-npm run db:setup              # schema -> DDInter import -> demo seed (order matters)
+npm run db:setup              # schema -> DDInter import (order matters)
 npm run db:enrich             # optional: RxNorm brand/generic + ATC tags (resumable)
 npm start                     # http://localhost:3000
 ```
@@ -66,15 +83,61 @@ firebase emulators:start --only auth --project medguard-dev
 # API reads FIREBASE_AUTH_EMULATOR_HOST; frontend reads VITE_AUTH_EMULATOR_URL
 ```
 
-Create a user in the emulator UI, sign in, then search a sample patient: `JDC2003`, `KCK1995`,
-or `RDI1988`.
+Create a user in the emulator UI, sign in, then open `/check` and add two medicines — `Warfarin`
+and `Acetylsalicylic acid` return a critical interaction. `/compare` needs no sign-in; try
+`Panadol`.
+
+## MCP and the agent layer
+
+The MCP server is a **separate product** ([`medguard-mcp/`](./medguard-mcp)) — independently
+deployable and versionable, usable by any MCP client, not just MedGuard's own agent.
+
+```
+ADK agent ──Bearer──▶ medguard-mcp ──same Bearer──▶ medguard-api ──▶ services ──▶ Postgres
+Claude Desktop ─────▶ medguard-mcp (stdio) ──env token──▶     ▲
+Vue SPA ──Firebase ID token───────────────────────────────────┘
+```
+
+`medguard-mcp` gets **no database access and no SQL** — it reads the REST API and relays the
+answer. So neither it nor the agent behind it can invent a severity; the guarantee comes from the
+topology, not from discipline.
+
+`POST /api/chat` (and the `/ask` view behind it) returns `501` until the agent is built. When it is,
+Fastify stays the single front door: `/api/chat` proxies to the agent so the SPA sees one origin and
+one auth model.
+
+| Tool | Returns |
+|------|---------|
+| `checkInteraction` | The interaction between exactly two drugs |
+| `checkInteractions` | A whole 2–25 drug regimen cross-checked in one call |
+| `listInteractionsBySeverity` | Everything one drug interacts with, optionally filtered |
+| `getDrugInfo` | One drug's generic/brand names and ATC class — no interaction data |
+| `searchDrugs` | Partial or misspelled name → canonical names; identity only |
+
+All five are read-only lookups, annotated `readOnlyHint`. They distinguish *"no known interaction"*
+(a finding from the data) from *"not in the reference data"* (no lookup happened) from an
+unreachable API (a failure), and none may be presented as any of the others — a model relays
+whichever word it is handed.
+
+**Auth is pass-through.** `medguard-mcp` holds no credentials: it forwards the caller's
+`Authorization` header to the API, so every upstream call is attributed to whoever made the MCP
+request. The API accepts a Firebase ID token or a long-lived `MEDGUARD_SERVICE_KEY`. That key is
+static because ADK builds its toolset synchronously and cannot refresh MCP headers, so a 1-hour
+token would go stale — see [`docs/audit/infra-docs.md`](./docs/audit/infra-docs.md).
+
+Verified over real HTTP (`medguard-mcp/test/http.test.js`) and cross-checked against the Python MCP
+client that ADK uses, through both hops against the live database.
 
 ## Tests
 
 ```sh
-cd medguard-api && npm test   # node --test (unit + MCP; DB integration auto-skips without a DB)
+cd medguard-api && npm test   # node --test (DB integration auto-skips without a DB)
+cd medguard-mcp && npm test   # node --test (tools stubbed + real-HTTP against a fake API)
 cd medguard && npm test       # Vitest (Firebase + api mocked)
 ```
+
+Both run in CI on every push and PR ([`.github/workflows/test.yml`](./.github/workflows/test.yml)) —
+no database or secrets needed.
 
 ## Security notes
 
@@ -82,10 +145,14 @@ cd medguard && npm test       # Vitest (Firebase + api mocked)
   on any shared/deployed DB — a weak local password is present and an older one was noted as
   leaked.
 - Firebase **web** API keys are public by design (the SPA ships one); this is not a secret.
-- The API enforces auth on every route, sets security headers (helmet) and a rate limit, and
-  requires an explicit `CORS_ORIGIN` in production.
-- See [`docs/audit/`](./docs/audit) for the full security review and open items (notably the
-  patient-authorization model).
+- Every route except `/api/public/*` and `/health` requires a verified Firebase ID token. The API
+  sets security headers (helmet), rate-limits globally and more strictly on the public routes,
+  trusts the proxy so those limits key on the real client IP, and requires an explicit
+  `CORS_ORIGIN` in production.
+- The public routes serve drug **identity only** and never touch the interactions table.
+- `npm audit` currently reports advisories in transitive dependencies of both packages; see
+  [`docs/audit/infra-docs.md`](./docs/audit/infra-docs.md) before deploying.
+- See [`docs/audit/`](./docs/audit) for the full review and open items.
 
 ## Disclaimer
 

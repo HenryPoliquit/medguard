@@ -1,9 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
-import Dashboard from '../views/Dashboard.vue'
+import InteractionsView from '../views/InteractionsView.vue'
 import ChatView from '../views/ChatView.vue'
 import { useAuthStore } from '../stores/store'
+import { site } from '../config/site'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -11,49 +12,80 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: HomeView
+      component: HomeView,
+      meta: { title: `${site.name} — Drug-interaction reference` },
     },
     {
       path: '/login',
       name: 'login',
       component: LoginView,
-      meta: {
-        requiresGuest: true
-      }
+      meta: { requiresGuest: true, title: `Sign in — ${site.name}` },
     },
     {
-      path: '/dashboard',
-      name: 'dashboard',
-      component: Dashboard,
-      meta: {
-        requiresAuth: true
-      }
+      path: '/check',
+      name: 'check',
+      component: InteractionsView,
+      meta: { requiresAuth: true, title: `Interaction check — ${site.name}` },
     },
     {
       path: '/ask',
       name: 'ask',
       component: ChatView,
-      meta: {
-        requiresAuth: true
-      }
-    }
-  ]
+      meta: { requiresAuth: true, title: `Ask — ${site.name}` },
+    },
+    // Public general-public "Compare medicines" view (no auth).
+    {
+      path: '/compare',
+      name: 'compare',
+      component: () => import('../views/CompareView.vue'),
+      meta: { title: `Compare medicines — ${site.name}` },
+    },
+    // Public content pages — lazy-loaded (low traffic, keeps the initial bundle small).
+    {
+      path: '/about',
+      name: 'about',
+      component: () => import('../views/AboutView.vue'),
+      meta: { title: `About — ${site.name}` },
+    },
+    {
+      path: '/contact',
+      name: 'contact',
+      component: () => import('../views/ContactView.vue'),
+      meta: { title: `Contact — ${site.name}` },
+    },
+    {
+      path: '/privacy',
+      name: 'privacy',
+      component: () => import('../views/PrivacyView.vue'),
+      meta: { title: `Privacy — ${site.name}` },
+    },
+    {
+      path: '/terms',
+      name: 'terms',
+      component: () => import('../views/TermsView.vue'),
+      meta: { title: `Terms — ${site.name}` },
+    },
+    // Unknown paths fall back to the index.
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
 })
 
 // Navigation guard
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
-  
-  // If route requires authentication and user is not authenticated, redirect to login
+
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'login' })
-  }
-  // If route requires guest access and user is authenticated, redirect to home
-  else if (to.meta.requiresGuest && authStore.isAuthenticated) {
+  } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
     next({ name: 'home' })
   } else {
     next()
   }
+})
+
+// Keep the browser tab title in step with the route.
+router.afterEach((to) => {
+  document.title = to.meta.title || `${site.name} — ${site.tagline}`
 })
 
 export default router

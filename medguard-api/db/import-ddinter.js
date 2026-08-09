@@ -13,11 +13,13 @@
 // Usage:  node db/import-ddinter.js   (requires the schema to exist first)
 // Idempotent: drugs upsert-on-conflict, interactions rebuilt each run.
 
-const path = require('path');
-const fs = require('fs');
-const { psqlScript } = require('./_psql');
-const { severityFromLevel } = require('../src/util/severity');
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { psqlScript } from './_psql.js';
+import { severityFromLevel } from '../src/util/severity.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data', 'ddinter');
 const CSV_FILES = ['A.csv', 'B.csv', 'D.csv', 'H.csv', 'L.csv'];
 const DDINTER_LEVELS = ['Major', 'Moderate', 'Minor', 'Unknown'];
@@ -113,6 +115,13 @@ function run() {
   console.log('DDInter import complete.');
 }
 
-if (require.main === module) run();
+// Run only when invoked directly, not when db/setup.js imports run(). ESM has no
+// `require.main`, so compare this module's URL with the entry script's — without the
+// guard, importing this file would trigger a full re-import of the dataset.
+//
+// argv[1] is undefined when Node is given code rather than a file (`node -e`, some
+// embedders), and pathToFileURL throws on undefined — so check before converting.
+const entry = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
+if (entry && import.meta.url === entry) run();
 
-module.exports = { run, buildSql };
+export { run };

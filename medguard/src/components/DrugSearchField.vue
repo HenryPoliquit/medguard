@@ -1,0 +1,37 @@
+<template>
+  <component
+    :is="freeText ? VCombobox : VAutocomplete"
+    v-model="model"
+    :items="items"
+    :loading="loading"
+    no-filter
+    auto-select-first
+    variant="plain"
+    hide-details
+    menu-icon="mdi-chevron-down"
+    class="editorial-input"
+    :item-props="(item) => ({ subtitle: item.subtitle })"
+    @update:search="$emit('search', $event)"
+    @update:focused="onFocused"
+  />
+</template>
+
+<script setup>
+import { VAutocomplete, VCombobox } from 'vuetify/components'
+
+// One editorial drug-name field. Both tool views need the same typeahead look and
+// the same search / focus wiring; they differ only in whether free text is allowed —
+// the checker restricts to the list (autocomplete), Compare lets you type any brand
+// and resolve it (combobox). Set `free-text` for the latter. Extra attrs (id,
+// aria-label, placeholder) fall through to the underlying field.
+const model = defineModel({ default: null })
+
+defineProps({
+  items: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
+  freeText: { type: Boolean, default: false },
+})
+
+const emit = defineEmits(['search', 'focus'])
+const onFocused = (focused) => { if (focused) emit('focus') }
+</script>

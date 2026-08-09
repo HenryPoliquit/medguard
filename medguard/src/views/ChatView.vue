@@ -1,44 +1,53 @@
 <template>
-  <div class="paper-bg chat-page">
-    <section class="chat-wrap">
-      <span class="label-eyebrow">→ Ask a question</span>
-      <h1 class="font-display chat-title">Interaction enquiry.</h1>
-      <p class="chat-lede">
-        Ask in plain language; answers are composed only from MedGuard's published
-        reference lookups. This is a professional reference tool for pharmacists —
-        <strong>not a source of generated clinical advice.</strong>
-      </p>
+  <div class="chat-page">
+    <div class="editorial-container editorial-container--narrow">
+      <EditorialHeader
+        eyebrow="Ask a question"
+        title="Interaction enquiry."
+        size="display"
+        lede="Ask in plain language. Answers are composed only from MedGuard’s published
+              reference lookups. This is a professional tool, not a source of generated clinical advice."
+      />
 
-      <div class="ask-row">
-        <v-textarea
-          v-model="question"
-          variant="plain"
-          rows="2"
-          auto-grow
-          hide-details
-          class="editorial-input"
-          placeholder="e.g. Does warfarin interact with aspirin?"
-        ></v-textarea>
-        <v-btn class="btn-amber" :disabled="!question || loading" @click="ask">
+      <div class="ask-row mt-8">
+        <div class="ask-field">
+          <label class="field-label" for="enquiry">
+            Your question
+          </label>
+          <v-textarea
+            id="enquiry"
+            v-model="question"
+            rows="2"
+            auto-grow
+            hide-details
+            class="editorial-input"
+            placeholder="e.g. Does warfarin interact with aspirin?"
+          ></v-textarea>
+        </div>
+        <v-btn class="btn-ink" size="x-large" :disabled="!question || loading" @click="ask">
           {{ loading ? 'Asking…' : 'Ask →' }}
         </v-btn>
       </div>
+
+      <ReferenceNote variant="block" class="mt-6" />
 
       <div v-if="answer" class="answer-block">
         <p>{{ answer }}</p>
       </div>
 
-      <div v-if="notice" class="notice-block">
-        <v-icon size="20" color="info">mdi-information-outline</v-icon>
+      <div v-if="notice" class="notice-block" role="status">
+        <v-icon size="20" color="info" aria-hidden="true">mdi-information-outline</v-icon>
         <span>{{ notice }}</span>
       </div>
-    </section>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import { api } from '@/util/api'
+import EditorialHeader from '@/components/EditorialHeader.vue'
+import ReferenceNote from '@/components/ReferenceNote.vue'
 
 const question = ref('')
 const answer = ref('')
@@ -63,33 +72,27 @@ async function ask() {
 
 <style scoped>
 .chat-page { min-height: calc(100vh - 84px); }
-.chat-wrap { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
-.chat-title {
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
-  letter-spacing: -0.02em;
-  margin: 8px 0 16px;
+.ask-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 8px;
 }
-.chat-lede {
-  font-family: 'Inter Tight', sans-serif;
-  color: var(--ink-soft);
-  max-width: 52ch;
-  margin-bottom: 32px;
-}
-.chat-lede strong { color: var(--crimson); }
-.ask-row { display: flex; gap: 16px; align-items: flex-end; border-bottom: 1px solid var(--ink); padding-bottom: 8px; }
-.ask-row .editorial-input { flex: 1; }
+.ask-field { flex: 1; }
 .answer-block {
   margin-top: 32px;
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.1rem;
+  line-height: 1.6;
   color: var(--ink);
 }
 .notice-block {
-  margin-top: 32px;
+  margin-top: 24px;
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: 'Inter Tight', sans-serif;
+  font-family: var(--font-body);
   color: var(--ink-soft);
 }
 </style>

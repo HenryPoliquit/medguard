@@ -1,56 +1,120 @@
-const fastify = require('fastify')({ logger: true });
-const cors = require('@fastify/cors');
-const helmet = require('@fastify/helmet');
-const rateLimit = require('@fastify/rate-limit');
-const config = require('./config');
-const dbConnector = require('./db');
-const authPlugin = require('./plugins/auth');
-const authRoutes = require('./routes/auth');
-const drugsRoutes = require('./routes/drugs');
-const patientsRoutes = require('./routes/patients');
-const interactionsRoutes = require('./routes/interactions');
-const classesRoutes = require('./routes/classes');
-const chatRoutes = require('./routes/chat');
-const mcpRoutes = require('./routes/mcp');
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import config from './config/index.js';
+import dbConnector from './db/index.js';
+import authPlugin from './plugins/auth.js';
+import errorHandler from './plugins/errorHandler.js';
+import authRoutes from './routes/auth.js';
+import drugsRoutes from './routes/drugs.js';
+import interactionsRoutes from './routes/interactions.js';
+import classesRoutes from './routes/classes.js';
+import chatRoutes from './routes/chat.js';
+import publicRoutes from './routes/public.js';
+import healthRoutes from './routes/health.js';
 
-// CORS: '*' for any origin (dev), or a comma-separated allowlist.
-const corsOrigin = config.cors.origin === '*'
+// trustProxy: on Cloud Run every request arrives from the load balancer, so without
+// this request.ip is the proxy's address for everyone — the rate limit below would
+// then bucket the whole internet into one shared counter (useless as a limit, and a
+// self-inflicted DoS on the public routes). With it, X-Forwarded-For is honoured.
+const fastify = Fastify({ logger: true, trustProxy: true });
+
+// CORS. In production, honor the explicit allowlist (config throws if unset).
+// In development, also accept any localhost/127.0.0.1 origin so the Vite dev
+// server or preview works whatever port it lands on, without editing .env.
+const allowList = config.cors.origin === '*'
   ? '*'
   : config.cors.origin.split(',').map((o) => o.trim());
+
+function corsOrigin(origin, cb) {
+  // No Origin header = same-origin, curl, or server-to-server: allow.
+  if (!origin || allowList === '*') return cb(null, true);
+  if (allowList.includes(origin)) return cb(null, true);
+  if (!config.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    return cb(null, true);
+  }
+  return cb(null, false);
+}
 
 fastify.register(cors, {
   origin: corsOrigin,
   methods: ['GET', 'POST', 'PUT', 'DELETE']
 });
 
-// Security headers + a global rate limit. The rate limit also blunts patient-code
-// enumeration on the /api/patients routes (see docs/audit/security.md).
-fastify.register(helmet);
+// Security headers + a global rate limit (see docs/audit/security.md). The public
+// drug routes carry a stricter per-route limit on top of this.
+// contentSecurityPolicy off: helmet's default CSP blocks the Swagger UI bundle at
+// /docs. Every other header stays on, and this API serves JSON, not a web origin.
+fastify.register(helmet, { contentSecurityPolicy: false });
 fastify.register(rateLimit, { max: 100, timeWindow: '1 minute' });
 
+// OpenAPI. The spec is GENERATED from the route schemas rather than hand-written, so it
+// cannot drift from the code — which matters here: README has gone stale twice already.
+// Response schemas are enforced by fast-json-stringify, so the documented shape and the
+// served shape are the same object.
+fastify.register(swagger, {
+  openapi: {
+    info: {
+      title: 'MedGuard API',
+      version: '1.0.0',
+      description:
+        'Drug-interaction reference API.\n\n'
+        + '**Every severity value is a fixed lookup against published DDInter 2.0 data, never '
+        + 'model-generated clinical advice.** Severity is derived once at import time and read '
+        + 'back unchanged; no endpoint computes one.\n\n'
+        + 'MedGuard stores **no patient data** — the schema is drugs, interactions, and drug '
+        + 'classes.\n\n'
+        + '### Two negatives that are not the same\n'
+        + 'An empty interaction result means *no known interaction*. A name returned in '
+        + '`unresolved` — or a 404 from `/api/interactions/{drug}` — means **no lookup happened**. '
+        + 'Never present the second as safety.\n\n'
+        + '### Auth\n'
+        + 'Send `Authorization: Bearer <token>`. Reference-data routes accept a Firebase ID token '
+        + 'or the long-lived `MEDGUARD_SERVICE_KEY`; `/api/auth/me` and `/api/chat` accept Firebase '
+        + 'tokens only. The `/api/public/*` routes need no credential.',
+    },
+    tags: [
+      { name: 'Drugs', description: 'Drug identity, search, and ATC classes' },
+      { name: 'Interactions', description: 'Fixed-lookup interaction severity' },
+      { name: 'Public', description: 'Unauthenticated identity lookups — never interaction data' },
+      { name: 'Auth', description: 'Firebase token introspection' },
+      { name: 'Agent', description: 'Natural-language enquiry (pending)' },
+      { name: 'System', description: 'Operational endpoints' },
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          description: 'Firebase ID token, or MEDGUARD_SERVICE_KEY on the reference-data routes.',
+        },
+      },
+    },
+  },
+});
+
+fastify.register(swaggerUi, {
+  routePrefix: '/docs',
+  uiConfig: { docExpansion: 'list', deepLinking: true },
+});
+
 // Infrastructure plugins
+fastify.register(errorHandler);
 fastify.register(dbConnector);
 fastify.register(authPlugin);
 
 // Routes
 fastify.register(authRoutes);
+fastify.register(publicRoutes); // unauthenticated: general-public "Compare medicines" view
 fastify.register(drugsRoutes);
-fastify.register(patientsRoutes);
 fastify.register(interactionsRoutes);
 fastify.register(classesRoutes);
 fastify.register(chatRoutes);
-fastify.register(mcpRoutes);
+fastify.register(healthRoutes);
 
-// Health check — verifies DB connectivity so Cloud Run doesn't route traffic to
-// an instance whose database is unreachable.
-fastify.get('/health', async (request, reply) => {
-  try {
-    await fastify.pg.query('SELECT 1');
-    return { status: 'ok', db: 'up', timestamp: new Date().toISOString() };
-  } catch (err) {
-    fastify.log.error(err);
-    return reply.code(503).send({ status: 'degraded', db: 'down', timestamp: new Date().toISOString() });
-  }
-});
-
-module.exports = fastify;
+// Register every route through `fastify.register`, never a direct fastify.get() here:
+// direct calls run before the swagger plugin loads, so they are missing from /docs.
+export default fastify;

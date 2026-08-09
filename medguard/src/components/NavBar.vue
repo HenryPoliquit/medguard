@@ -6,64 +6,70 @@
     class="px-6 px-md-10 nav-bar"
   >
     <router-link to="/" class="d-flex align-center text-decoration-none nav-mark">
-      <span class="mono-tag">MG—01</span>
-      <span class="ms-3 font-display nav-title">MedGuard</span>
+      <span class="nav-rx" aria-hidden="true">℞</span>
+      <span class="ms-3 font-display nav-title">{{ site.name }}</span>
     </router-link>
 
     <v-spacer></v-spacer>
 
-    <div class="d-none d-sm-flex align-center nav-links">
-      <router-link to="/" class="nav-link">
-        <span class="num">01</span> Index
-      </router-link>
-      <template v-if="authStore.isAuthenticated">
-        <router-link to="/dashboard" class="nav-link">
-          <span class="num">02</span> Ledger
-        </router-link>
-        <router-link to="/ask" class="nav-link">
-          <span class="num">03</span> Ask
-        </router-link>
-        <button class="nav-link nav-link--btn" @click="handleLogout">
-          <span class="num">04</span> Sign out
+    <nav class="d-none d-md-flex align-center nav-links" aria-label="Primary">
+      <template v-for="link in visibleLinks" :key="link.label">
+        <button
+          v-if="link.action === 'logout'"
+          class="nav-link nav-link--btn"
+          @click="handleLogout"
+        >
+          {{ link.label }}
         </button>
-      </template>
-      <template v-else>
-        <router-link to="/login" class="nav-link">
-          <span class="num">02</span> Sign in
+        <router-link v-else :to="link.to" class="nav-link">
+          {{ link.label }}
         </router-link>
       </template>
-    </div>
+    </nav>
 
     <v-app-bar-nav-icon
-      class="d-flex d-sm-none"
+      class="d-flex d-md-none"
       color="primary"
+      aria-label="Open navigation menu"
       @click="drawer = !drawer"
     ></v-app-bar-nav-icon>
   </v-app-bar>
 
   <v-navigation-drawer v-model="drawer" temporary location="right" color="surface">
-    <v-list class="pa-4">
-      <v-list-item to="/" title="Index" class="font-display text-h5"></v-list-item>
-      <template v-if="authStore.isAuthenticated">
-        <v-list-item to="/dashboard" title="Ledger" class="font-display text-h5"></v-list-item>
-        <v-list-item to="/ask" title="Ask" class="font-display text-h5"></v-list-item>
-        <v-list-item @click="handleLogout" title="Sign out" class="font-display text-h5"></v-list-item>
-      </template>
-      <template v-else>
-        <v-list-item to="/login" title="Sign in" class="font-display text-h5"></v-list-item>
+    <v-list class="pa-4" aria-label="Primary">
+      <template v-for="link in visibleLinks" :key="link.label">
+        <v-list-item
+          v-if="link.action === 'logout'"
+          :title="link.label"
+          class="font-display text-h5"
+          @click="handleLogout"
+        ></v-list-item>
+        <v-list-item
+          v-else
+          :to="link.to"
+          :title="link.label"
+          class="font-display text-h5"
+        ></v-list-item>
       </template>
     </v-list>
   </v-navigation-drawer>
 </template>
 
 <script setup>
-import { useAuthStore } from '@/stores/store'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ref } from 'vue'
+import { useAuthStore } from '@/stores/store'
+import { site, navLinks } from '@/config/site'
 
 const authStore = useAuthStore()
 const router = useRouter()
 const drawer = ref(false)
+
+// Show a link when it has no auth requirement, or its requirement matches the
+// current session.
+const visibleLinks = computed(() =>
+  navLinks.filter((l) => l.auth === undefined || l.auth === authStore.isAuthenticated),
+)
 
 const handleLogout = async () => {
   await authStore.logout()
@@ -80,25 +86,25 @@ const handleLogout = async () => {
 }
 .nav-mark { color: var(--ink); }
 .nav-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variation-settings: "opsz" 144, "SOFT" 60, "WONK" 1;
 }
-.mono-tag {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
+.nav-rx {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
   color: var(--amber);
-  border: 1px solid var(--amber);
-  padding: 3px 7px;
+  font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
-.nav-links { gap: 28px; }
+.nav-links { gap: 30px; }
 .nav-link {
-  font-family: 'Inter Tight', sans-serif;
-  font-size: 0.84rem;
-  letter-spacing: 0.04em;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink);
   text-decoration: none;
   background: none;
@@ -106,15 +112,8 @@ const handleLogout = async () => {
   cursor: pointer;
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
   padding: 6px 0;
   position: relative;
-}
-.nav-link .num {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.62rem;
-  color: var(--ink-mute);
-  letter-spacing: 0.16em;
 }
 .nav-link::after {
   content: "";
@@ -126,6 +125,5 @@ const handleLogout = async () => {
   transition: transform 0.35s cubic-bezier(.7,.1,.2,1);
 }
 .nav-link:hover::after { transform: scaleX(1); transform-origin: left; }
-.nav-link:hover .num { color: var(--amber); }
 .router-link-active::after { transform: scaleX(1); background: var(--ink); }
 </style>

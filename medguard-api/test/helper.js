@@ -1,11 +1,12 @@
-const Fastify = require('fastify');
-const fp = require('fastify-plugin');
-const authRoutes = require('../src/routes/auth');
-const drugsRoutes = require('../src/routes/drugs');
-const patientsRoutes = require('../src/routes/patients');
-const interactionsRoutes = require('../src/routes/interactions');
-const classesRoutes = require('../src/routes/classes');
-const chatRoutes = require('../src/routes/chat');
+import Fastify from 'fastify';
+import fp from 'fastify-plugin';
+import errorHandler from '../src/plugins/errorHandler.js';
+import authRoutes from '../src/routes/auth.js';
+import drugsRoutes from '../src/routes/drugs.js';
+import interactionsRoutes from '../src/routes/interactions.js';
+import classesRoutes from '../src/routes/classes.js';
+import chatRoutes from '../src/routes/chat.js';
+import publicRoutes from '../src/routes/public.js';
 
 // Fake auth plugin: same shape as the real Firebase plugin (401 without a Bearer
 // token, otherwise attaches request.user) but without contacting Firebase, so
@@ -18,6 +19,11 @@ const fakeAuth = fp(async function (app) {
     }
     request.user = { uid: 'test-uid', email: 'pharmacist@example.com', name: 'Test Pharmacist' };
   });
+  // The data routes use authenticateClient (Firebase OR the service key). Token
+  // validity isn't checked here either, so for route tests the two behave alike.
+  app.decorate('authenticateClient', async function (request, reply) {
+    return app.authenticate.call(this, request, reply);
+  });
 });
 
 // Builds a Fastify app with a mock `pg` decorator so route tests run without a
@@ -25,16 +31,17 @@ const fakeAuth = fp(async function (app) {
 function buildApp(query, pool = {}) {
   const app = Fastify();
   app.decorate('pg', { query, pool });
+  app.register(errorHandler);
   app.register(fakeAuth);
   app.register(authRoutes);
   app.register(drugsRoutes);
-  app.register(patientsRoutes);
   app.register(interactionsRoutes);
   app.register(classesRoutes);
   app.register(chatRoutes);
+  app.register(publicRoutes);
   return app;
 }
 
 const AUTH = { authorization: 'Bearer test-token' };
 
-module.exports = { buildApp, AUTH };
+export { buildApp, AUTH };

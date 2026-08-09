@@ -1,0 +1,7 @@
+# MedGuard — crawler rules. Auth-gated app routes are excluded.
+User-agent: *
+Allow: /
+Disallow: /check
+Disallow: /ask
+
+Sitemap: https://medguard.app/sitemap.xml

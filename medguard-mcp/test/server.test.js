@@ -1,0 +1,333 @@
+// Tool-level tests against a stubbed MedGuard REST client.
+//
+// These are the assertions that moved out of medguard-api when the MCP server became
+// its own package. They matter more here, not less: the tools now reach their data
+// across a network boundary, so every grounding rule has one more layer to survive.
+import { test } from 'node:test';
+import assert from 'node:assert';
+import {
+  stubClient, failingClient, connect, CRITICAL_ROW, CAUTION_ROW,
+} from './helper.js';
+
+const KNOWN = ['warfarin', 'acetylsalicylic acid', 'simvastatin'];
+
+test('exposes the five reference tools', async () => {
+  const client = await connect(stubClient({}));
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map((t) => t.name).sort(), [
+    'checkInteraction', 'checkInteractions', 'getDrugInfo', 'listInteractionsBySeverity', 'searchDrugs',
+  ]);
+  await client.close();
+});
+
+test('every tool is annotated read-only with a title', async () => {
+  const client = await connect(stubClient({}));
+  const { tools } = await client.listTools();
+  for (const t of tools) {
+    assert.equal(t.annotations?.readOnlyHint, true, `${t.name} must be readOnlyHint`);
+    assert.equal(t.annotations?.destructiveHint, false, `${t.name} must not be destructive`);
+    assert.ok(t.title, `${t.name} must have a title`); // top-level per the MCP schema
+  }
+  await client.close();
+});
+
+test('server instructions carry the grounding rule', async () => {
+  // Read them the way a real client does — off the initialize result. This is the
+  // text an agent's system prompt actually receives.
+  const client = await connect(stubClient({}));
+  const instructions = client.getInstructions();
+  assert.match(instructions, /not generated clinical advice/);
+  assert.match(instructions, /not in the reference data/);
+  await client.close();
+});
+
+// ---------- checkInteraction (pair) ----------
+
+test('checkInteraction reports the looked-up severity', async () => {
+  const client = await connect(stubClient({ rows: [CRITICAL_ROW], known: KNOWN }));
+  const res = await client.callTool({
+    name: 'checkInteraction',
+    arguments: { drugA: 'Warfarin', drugB: 'Acetylsalicylic acid' },
+  });
+  assert.match(res.content[0].text, /CRITICAL/);
+  assert.match(res.content[0].text, /DDInter level: Major/);
+  await client.close();
+});
+
+test('checkInteraction reports compatible when both drugs are known and no row exists', async () => {
+  const client = await connect(stubClient({ rows: [], known: ['a', 'b'] }));
+  const res = await client.callTool({ name: 'checkInteraction', arguments: { drugA: 'A', drugB: 'B' } });
+  assert.match(res.content[0].text, /compatible/i);
+  await client.close();
+});
+
+test('checkInteraction never calls an unrecognised drug compatible', async () => {
+  const client = await connect(stubClient({ rows: [], known: ['warfarin'] }));
+  const res = await client.callTool({
+    name: 'checkInteraction',
+    arguments: { drugA: 'Warfarin', drugB: 'Notadrug' },
+  });
+  const text = res.content[0].text;
+  assert.match(text, /not in the reference data/i);
+  assert.match(text, /Notadrug/);
+  assert.match(text, /NOT a finding of compatibility/);
+  assert.equal(/\bcompatible\b/i.test(text), false, 'must not describe an unknown drug as compatible');
+  assert.deepEqual(res.structuredContent.unresolved, ['Notadrug']);
+  await client.close();
+});
+
+test('checkInteraction asks the API for exactly the two drugs given', async () => {
+  // There is no pairwise REST endpoint; the pair tool rides on the regimen one.
+  const stub = stubClient({ rows: [CRITICAL_ROW], known: KNOWN });
+  const client = await connect(stub);
+  await client.callTool({
+    name: 'checkInteraction',
+    arguments: { drugA: 'Warfarin', drugB: 'Acetylsalicylic acid' },
+  });
+  assert.deepEqual(stub.calls[0], ['checkInteractions', ['Warfarin', 'Acetylsalicylic acid']]);
+  await client.close();
+});
+
+// ---------- checkInteractions (regimen) ----------
+
+test('checkInteractions summarises a regimen with criticals called out first', async () => {
+  const client = await connect(stubClient({ rows: [CRITICAL_ROW, CAUTION_ROW], known: KNOWN }));
+  const res = await client.callTool({
+    name: 'checkInteractions',
+    arguments: { drugs: ['Warfarin', 'Acetylsalicylic acid', 'Simvastatin'] },
+  });
+  const text = res.content[0].text;
+  assert.match(text, /Checked 3 of 3 drugs/);
+  assert.match(text, /1 critical, 1 caution/);
+  assert.ok(text.indexOf('CRITICAL:') < text.indexOf('CAUTION:'), 'criticals must come first');
+  assert.equal(res.structuredContent.criticalCount, 1);
+  assert.deepEqual(res.structuredContent.unresolved, []);
+  await client.close();
+});
+
+test('checkInteractions reports a clean regimen as compatible', async () => {
+  const client = await connect(stubClient({ rows: [], known: ['a', 'b'] }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['A', 'B'] } });
+  assert.match(res.content[0].text, /compatible/i);
+  await client.close();
+});
+
+test('checkInteractions never calls a partially-checked regimen compatible', async () => {
+  const client = await connect(stubClient({ rows: [CRITICAL_ROW], known: KNOWN }));
+  const res = await client.callTool({
+    name: 'checkInteractions',
+    arguments: { drugs: ['Warfarin', 'Acetylsalicylic acid', 'Notadrug'] },
+  });
+  const text = res.content[0].text;
+  assert.match(text, /Checked 2 of 3 drugs/);
+  assert.match(text, /not in the reference data/i);
+  assert.match(text, /Notadrug/);
+  assert.equal(/\bcompatible\b/i.test(text), false, 'a partially-checked regimen is not compatible');
+  await client.close();
+});
+
+test('checkInteractions rejects a single drug and an over-long list', async () => {
+  const client = await connect(stubClient({ known: KNOWN }));
+
+  const tooFew = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['OnlyOne'] } });
+  assert.equal(tooFew.isError, true);
+  assert.equal(/\bcompatible\b/i.test(tooFew.content[0].text), false);
+
+  const tooMany = await client.callTool({
+    name: 'checkInteractions',
+    arguments: { drugs: Array.from({ length: 26 }, (_, i) => `Drug${i}`) },
+  });
+  assert.equal(tooMany.isError, true);
+
+  await client.close();
+});
+
+// ---------- searchDrugs ----------
+
+test('searchDrugs maps a brand hit back to its canonical name', async () => {
+  const client = await connect(stubClient({
+    searchRows: [{ drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_brand: 'Panadol' }],
+  }));
+  const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'panad' } });
+  assert.match(res.content[0].text, /Panadol -> Acetaminophen/);
+  assert.equal(res.structuredContent.count, 1);
+  await client.close();
+});
+
+test('searchDrugs says so when nothing matches', async () => {
+  const client = await connect(stubClient({ searchRows: [] }));
+  const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'zzzz' } });
+  assert.match(res.content[0].text, /No drug in the reference data matches/);
+  await client.close();
+});
+
+test('searchDrugs defaults the limit rather than pulling the whole table', async () => {
+  const stub = stubClient({ searchRows: [] });
+  const client = await connect(stub);
+  await client.callTool({ name: 'searchDrugs', arguments: { q: 'war' } });
+  assert.deepEqual(stub.calls[0], ['searchDrugs', 'war', 10]);
+  await client.close();
+});
+
+// ---------- getDrugInfo ----------
+
+test('getDrugInfo renders identity and class tags', async () => {
+  const client = await connect(stubClient({
+    drug: {
+      drug_name: 'Panadol', generic_name: 'acetaminophen',
+      brand_names: ['Tylenol', 'Biogesic'],
+      classes: [{ atc_code: 'N02BE01', class_name: 'Analgesics' }],
+    },
+  }));
+  const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Panadol' } });
+  assert.match(res.content[0].text, /generic: acetaminophen/);
+  assert.match(res.content[0].text, /Analgesics \(N02BE01\)/);
+  await client.close();
+});
+
+test('getDrugInfo turns the API 404 into a plain not-found answer, not an error', async () => {
+  const client = await connect(stubClient({ drug: null }));
+  const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Notadrug' } });
+  assert.notEqual(res.isError, true, 'an absent drug is an answer, not a failure');
+  assert.match(res.content[0].text, /No drug found matching/);
+  await client.close();
+});
+
+// ---------- listInteractionsBySeverity ----------
+
+// Rows as the paged endpoint returns them: the OTHER drug only, the queried one implicit.
+const LIST_ROWS = [
+  { drug: 'Amiodarone', class_atc: 'C01BD', class_name: 'Antiarrhythmics', severity: 'critical', level: 'Major' },
+  { drug: 'Simvastatin', class_atc: 'C10AA', class_name: 'Statins', severity: 'caution', level: 'Minor' },
+];
+
+test('listInteractionsBySeverity leads with totals and the severity split', async () => {
+  const client = await connect(stubClient({ listRows: LIST_ROWS, known: KNOWN }));
+  const res = await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Warfarin' },
+  });
+  const text = res.content[0].text;
+  assert.match(text, /Warfarin: 2 interaction\(s\) on record/);
+  assert.match(text, /1 critical, 1 caution/);
+  assert.deepEqual(res.structuredContent.counts, { critical: 1, caution: 1 });
+  await client.close();
+});
+
+test('listInteractionsBySeverity filters by severity', async () => {
+  const client = await connect(stubClient({ listRows: LIST_ROWS, known: KNOWN }));
+  const res = await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Warfarin', level: 'critical' },
+  });
+  assert.match(res.content[0].text, /1 interaction\(s\) on record at severity critical/);
+  assert.equal(res.structuredContent.shown.length, 1);
+  await client.close();
+});
+
+// The load-bearing one. A capped page that doesn't say it is capped reads as the
+// complete list, and a model will reason from 20 rows as if they were all 864.
+test('a capped page announces the cap and how to get more', async () => {
+  const client = await connect(stubClient({
+    listRows: LIST_ROWS, known: KNOWN,
+    listTotal: 864, listCounts: { critical: 133, caution: 731 },
+  }));
+  const res = await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Warfarin', limit: 2 },
+  });
+  const text = res.content[0].text;
+  assert.match(text, /864 interaction\(s\) on record/);
+  assert.match(text, /133 critical, 731 caution/);
+  assert.match(text, /Showing 2 of 864/);
+  assert.match(text, /use offset 2 for more/);
+  await client.close();
+});
+
+test('structuredContent carries only the shown page, never the whole set', async () => {
+  const client = await connect(stubClient({
+    listRows: LIST_ROWS, known: KNOWN, listTotal: 864,
+  }));
+  const res = await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Warfarin', limit: 1 },
+  });
+  assert.equal(res.structuredContent.shown.length, 1);
+  assert.equal(res.structuredContent.total, 864);
+  // Both result fields are billable and clients disagree about which they read, so
+  // neither may balloon: the mirror must not grow past the page.
+  assert.ok(JSON.stringify(res.structuredContent).length < 500);
+  await client.close();
+});
+
+test('offset is passed through to the API for paging', async () => {
+  const stub = stubClient({ listRows: LIST_ROWS, known: KNOWN, listTotal: 864 });
+  const client = await connect(stub);
+  await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Warfarin', limit: 1, offset: 1 },
+  });
+  assert.deepEqual(stub.calls[0], ['listForDrug', 'Warfarin', { severity: undefined, limit: 1, offset: 1 }]);
+  await client.close();
+});
+
+test('the last page does not invite further paging', async () => {
+  const client = await connect(stubClient({ listRows: LIST_ROWS, known: KNOWN }));
+  const res = await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Warfarin' },
+  });
+  assert.doesNotMatch(res.content[0].text, /use offset/);
+  await client.close();
+});
+
+// The API answers 404 for an absent drug. That 404 IS the finding, so it must become
+// the not-in-reference-data message — surfacing it as an error would invite a model
+// to retry or hedge instead of reporting it.
+test('listInteractionsBySeverity turns the API 404 into the not-in-data answer', async () => {
+  const client = await connect(stubClient({ rows: [], known: ['warfarin'] }));
+  const res = await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Notadrug' },
+  });
+  assert.notEqual(res.isError, true);
+  assert.match(res.content[0].text, /not in the reference data/i);
+  assert.match(res.content[0].text, /NOT a finding/);
+  assert.equal(/\bcompatible\b/i.test(res.content[0].text), false);
+  assert.deepEqual(res.structuredContent.unresolved, ['Notadrug']);
+  await client.close();
+});
+
+test('a known drug with nothing on record reads as none, not as unknown', async () => {
+  const client = await connect(stubClient({ listRows: [], known: ['warfarin'] }));
+  const res = await client.callTool({
+    name: 'listInteractionsBySeverity',
+    arguments: { drug: 'Warfarin' },
+  });
+  assert.match(res.content[0].text, /no interactions on record/i);
+  assert.doesNotMatch(res.content[0].text, /not in the reference data/i);
+  await client.close();
+});
+
+// ---------- upstream failure ----------
+
+// The new failure mode this package introduces: the API is unreachable. A model handed
+// a bare empty result would summarise it as "nothing found" — for an interaction
+// checker that is the dangerous direction, so it has to read as a failure.
+test('an unreachable API is an error, never an absence of findings', async () => {
+  const client = await connect(failingClient());
+  for (const [name, args] of [
+    ['checkInteraction', { drugA: 'A', drugB: 'B' }],
+    ['checkInteractions', { drugs: ['A', 'B'] }],
+    ['searchDrugs', { q: 'a' }],
+    ['getDrugInfo', { name: 'A' }],
+    ['listInteractionsBySeverity', { drug: 'A' }],
+  ]) {
+    const res = await client.callTool({ name, arguments: args });
+    assert.equal(res.isError, true, `${name} must report an upstream failure as an error`);
+    const text = res.content[0].text;
+    assert.match(text, /No lookup was performed/i, `${name} must say no lookup happened`);
+    assert.equal(/\bcompatible\b/i.test(text), false, `${name} must not imply compatibility`);
+  }
+  await client.close();
+});

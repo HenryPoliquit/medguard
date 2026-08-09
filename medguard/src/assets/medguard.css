@@ -18,45 +18,111 @@
   --rule-strong:  #1A171455;
   --crimson:      #8B2A2A;
   --moss:         #3F6B4A;
+
+  /* Severity / verdict tints — the filled backgrounds behind the moss / amber /
+     crimson states. One definition so every tinted surface stays in sync. */
+  --tint-moss:    #EEF3EC;
+  --tint-amber:   #FBF1E2;
+  --tint-crimson: #F6E5E2;
+
+  /* Type families — change a face here, not in fifty scoped blocks. */
+  --font-display: 'Fraunces', 'Times New Roman', serif;
+  --font-body:    'Inter Tight', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+
+  /* Type scale — one documented ladder, used across every view instead of
+     re-picking clamp() values per component. */
+  --step-display: clamp(2.4rem, 6vw, 4.4rem);
+  --step-title:   clamp(1.8rem, 3.6vw, 2.6rem);
+  --step-lead:    clamp(1.4rem, 3vw, 2rem);
+  --step-heading: 1.65rem;
+  --step-body:    1rem;
+  --step-small:   0.82rem;
+  --step-mono:    0.72rem;
+
+  /* Warm elevation — depth without greyness, so surfaces lift off the paper. */
+  --shadow-soft: 0 2px 4px rgba(26, 23, 20, 0.04), 0 10px 26px rgba(26, 23, 20, 0.07);
+  --shadow-lift: 0 4px 8px rgba(26, 23, 20, 0.06), 0 18px 40px rgba(26, 23, 20, 0.10);
+}
+
+/* ---------- Editorial page container ---------- */
+/* Replaces the per-view .*-wrap { max-width; margin; padding } blocks. */
+.editorial-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+}
+@media (max-width: 560px) { .editorial-container { padding: 40px 20px 72px; } }
+.editorial-container--narrow { max-width: 760px; }
+
+/* ---------- Quality floor ---------- */
+/* Visible keyboard focus everywhere interactive. */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible,
+.v-btn:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* Honour a reader's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- Type system ---------- */
 .v-application,
 body {
-  font-family: 'Inter Tight', system-ui, sans-serif !important;
+  font-family: var(--font-body) !important;
   font-feature-settings: "ss01", "cv11";
   color: var(--ink);
   letter-spacing: -0.005em;
 }
 
 .font-display {
-  font-family: 'Fraunces', 'Times New Roman', serif !important;
+  font-family: var(--font-display) !important;
   font-variation-settings: "opsz" 144, "SOFT" 50, "WONK" 1;
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 0.95;
 }
 .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+  font-family: var(--font-mono) !important;
   font-feature-settings: "ss02", "ss03";
 }
+/* Refined eyebrow: Inter, restrained uppercase (small accent), not mono-heavy. */
 .label-eyebrow {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.08em;
   color: var(--ink-mute);
-  font-weight: 500;
+  font-weight: 600;
+}
+/* Small utility/meta line — Inter, sentence case. Mono is reserved for data tokens. */
+.mono-line {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+/* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
+.data-token {
+  font-family: var(--font-mono);
+  font-feature-settings: "ss02", "ss03";
+  letter-spacing: 0.02em;
 }
 
 /* ---------- Paper backdrop with grain ---------- */
-.gradient-view-background,
 .paper-bg {
   background-color: var(--paper);
   background-image:
     radial-gradient(circle at 18% 12%, rgba(200, 115, 42, 0.06) 0, transparent 38%),
     radial-gradient(circle at 82% 88%, rgba(31, 58, 46, 0.08) 0, transparent 42%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   background-size: auto, auto, 180px 180px;
   position: relative;
 }
@@ -80,11 +146,11 @@ body {
 
 /* ---------- Buttons ---------- */
 .v-btn {
-  font-family: 'Inter Tight', sans-serif !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase;
-  font-weight: 500;
-  font-size: 0.78rem !important;
+  font-family: var(--font-body) !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  font-weight: 600;
+  font-size: 0.92rem !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
@@ -132,7 +198,7 @@ body {
 }
 .active-btn::before {
   content: "→ ";
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
 }
 
 /* ---------- Inputs ---------- */
@@ -148,63 +214,59 @@ body {
   padding-bottom: 4px;
 }
 .editorial-input .v-field__input {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.95rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
   padding-top: 14px !important;
 }
 .editorial-input .v-label { color: var(--ink-mute) !important; opacity: 1 !important; }
+
+/* Form field label — shared by the Login / Contact / Chat / Compare fields. */
+.field-label {
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+/* Inline error strip — shared by the interaction checker and Compare views.
+   Pair with .mono-line for the meta typography. */
+.error-strip {
+  border: 1px solid var(--crimson);
+  background: var(--tint-crimson);
+  color: var(--crimson);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+}
+
+/* Amber sibling of .error-strip, for a state that is a caution rather than a
+   failure — e.g. a drug name the reference data doesn't contain, which was
+   therefore never cross-checked. Amber carries the state on the border; the text
+   stays --ink-soft because --amber on --tint-amber is only ~3.5:1 (fails AA),
+   which is also why .reference-block sets its copy this way. */
+.warn-strip {
+  border: 1px solid var(--amber);
+  border-left: 3px solid var(--amber);
+  background: var(--tint-amber);
+  color: var(--ink-soft);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+}
 
 /* ---------- Cards ---------- */
 .paper-card {
   background: var(--paper-warm);
   border: 1px solid var(--ink);
+  box-shadow: var(--shadow-soft);
   position: relative;
 }
-.paper-card::after {
-  content: "";
-  position: absolute;
-  inset: 6px -6px -6px 6px;
-  border: 1px solid var(--ink);
-  z-index: -1;
-  pointer-events: none;
-}
-
-.specimen-card {
-  background: var(--paper-warm);
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-}
-
-/* ---------- Tables ---------- */
-.ledger-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.82rem;
-}
-.ledger-table thead th {
-  background: var(--ink) !important;
-  color: var(--paper-warm) !important;
-  text-align: left;
-  padding: 10px 14px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-size: 0.66rem;
-  border: none;
-}
-.ledger-table tbody td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: top;
-}
-.ledger-table tbody tr:hover td { background: var(--paper-deep); }
-.ledger-table tbody tr:last-child td { border-bottom: 1px solid var(--ink); }
 
 /* ---------- Chips ---------- */
 .v-chip {
   border-radius: 0 !important;
-  font-family: 'JetBrains Mono', monospace !important;
+  font-family: var(--font-mono) !important;
   letter-spacing: 0.04em;
   font-size: 0.74rem !important;
   border: 1px solid var(--ink) !important;
@@ -213,14 +275,19 @@ body {
 }
 
 /* ---------- Interaction severity blocks ---------- */
+/* Filled, color-tiered cards (green/amber/red) in the manner of a clinical
+   interaction checker — the tint + solid badge reinforce a severity that is still
+   carried by icon shape + text label, never colour alone. Sharp geometry kept. */
 .severity-block {
-  border-left: 3px solid var(--moss);
-  padding: 16px 20px;
-  background: var(--paper-warm);
-  border-top: 1px solid var(--rule);
+  border: 1px solid var(--moss);
+  border-left: 4px solid var(--moss);
+  padding: 18px 22px;
+  background: var(--tint-moss); /* moss tint = compatible */
+  box-shadow: var(--shadow-soft);
 }
-.severity-block.warn   { border-left-color: var(--amber); background: #FBF1E2; }
-.severity-block.danger { border-left-color: var(--crimson); background: #F6E5E2; }
+.severity-block + .severity-block { margin-top: 12px; }
+.severity-block.warn   { border-color: var(--amber);   border-left-color: var(--amber);   background: var(--tint-amber); }
+.severity-block.danger { border-color: var(--crimson); border-left-color: var(--crimson); background: var(--tint-crimson); }
 
 /* ---------- Animations ---------- */
 @keyframes ink-rise {
@@ -259,19 +326,42 @@ body {
 .page-enter-active, .page-leave-active { transition: opacity 0.4s ease; }
 .page-enter-from, .page-leave-to       { opacity: 0; }
 
-/* ---------- Scrollbar ---------- */
-.scrollable-content { max-height: 60vh; overflow-y: auto; scrollbar-width: thin; }
-.scrollable-content::-webkit-scrollbar { width: 6px; }
-.scrollable-content::-webkit-scrollbar-thumb { background: var(--ink); }
-.scrollable-content::-webkit-scrollbar-track { background: transparent; }
-
 /* ---------- Selection ---------- */
 ::selection { background: var(--amber); color: var(--paper-warm); }
 
-/* ---------- Section number badge ---------- */
-.section-no {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
+/* ---------- Long-form prose (About / Privacy / Terms) ---------- */
+.editorial-prose { max-width: 68ch; }
+.editorial-prose h2 {
+  font-family: var(--font-display);
+  font-size: var(--step-heading);
+  font-weight: 450;
+  letter-spacing: -0.02em;
+  margin: 44px 0 12px;
+  color: var(--ink);
+}
+.editorial-prose h2:first-of-type { margin-top: 8px; }
+.editorial-prose p,
+.editorial-prose li {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.editorial-prose p { margin: 0 0 14px; }
+.editorial-prose ul { margin: 0 0 16px; padding-left: 20px; }
+.editorial-prose li { margin-bottom: 6px; }
+.editorial-prose li::marker { color: var(--amber); }
+.editorial-prose a {
   color: var(--amber);
+  text-decoration: none;
+  border-bottom: 1px solid var(--amber);
+}
+.editorial-prose strong { color: var(--ink); }
+.editorial-prose .prose-note {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--ink-mute);
+  font-size: 0.92rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  margin-top: 32px;
 }

@@ -4,14 +4,13 @@
       <!-- Left: identity panel -->
       <aside class="login-aside">
         <div class="aside-top">
-          <span class="label-eyebrow">§ Restricted access</span>
-          <span class="mono-line">Form 12—B</span>
+          <span class="label-eyebrow">Pharmacist access</span>
         </div>
 
         <div class="aside-mark">
           <img :src="medguardLogo" alt="MedGuard" class="aside-logo" />
           <div class="font-display aside-name">MedGuard</div>
-          <div class="aside-sub">Pharmaceutical Ledger</div>
+          <div class="aside-sub">Drug-interaction reference</div>
         </div>
 
         <div class="aside-quote">
@@ -19,11 +18,6 @@
             <span class="quote-mark">“</span>The pharmacist's first duty is attention.
             The second, memory.<span class="quote-mark">”</span>
           </p>
-          <div class="mono-line mt-3">— House motto, 1908</div>
-        </div>
-
-        <div class="aside-bottom">
-          <div class="mono-line">SEAL ✦ MG—01</div>
         </div>
       </aside>
 
@@ -31,20 +25,21 @@
       <section class="login-form-panel">
         <div class="form-meta">
           <span class="label-eyebrow">Sign in</span>
-          <span class="mono-line">No. 0001 / 0001</span>
         </div>
 
         <h1 class="form-title">Welcome back, <em>Pharmacist.</em></h1>
-        <p class="form-sub">Present your credentials below to enter the ledger.</p>
+        <p class="form-sub">Sign in to open the interaction checker.</p>
 
         <v-form @submit.prevent="login" ref="form" class="mt-8">
           <div class="field-block">
-            <label class="field-label">
-              <span class="field-no">01</span> Email address
+            <label class="field-label" for="login-email">
+              Email address
             </label>
             <v-text-field
+              id="login-email"
               v-model="email"
-              variant="plain"
+              type="email"
+              autocomplete="email"
               hide-details
               class="editorial-input"
               placeholder="name@institution.org"
@@ -54,15 +49,16 @@
           </div>
 
           <div class="field-block">
-            <label class="field-label">
-              <span class="field-no">02</span> Pass-phrase
+            <label class="field-label" for="login-password">
+              Password
               <button type="button" class="reveal" @click="showPassword = !showPassword">
                 {{ showPassword ? 'hide' : 'reveal' }}
               </button>
             </label>
             <v-text-field
+              id="login-password"
               v-model="password"
-              variant="plain"
+              autocomplete="current-password"
               hide-details
               class="editorial-input"
               :type="showPassword ? 'text' : 'password'"
@@ -89,12 +85,12 @@
             size="x-large"
             :loading="loading"
           >
-            Sign in to the ledger →
+            Sign in →
           </v-btn>
 
           <div class="form-foot mt-6">
-            <span class="mono-line">Not on the register?</span>
-            <a href="#" class="form-link" @click.prevent>Request access</a>
+            <span class="mono-line">Need access?</span>
+            <a :href="requestAccessHref" class="form-link">Request access</a>
           </div>
         </v-form>
       </section>
@@ -107,7 +103,10 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
 import { validateEmail, validatePassword } from '@/util/validation'
+import { site } from '@/config/site'
 import medguardLogo from '@/assets/images/medguard-logo.svg'
+
+const requestAccessHref = `mailto:${site.contactEmail}?subject=${encodeURIComponent('MedGuard: request access')}`
 
 const email = ref('')
 const password = ref('')
@@ -137,9 +136,9 @@ const login = async () => {
   loading.value = true
   try {
     await authStore.login({ email: email.value, password: password.value })
-    router.push('/dashboard')
+    router.push('/check')
   } catch (error) {
-    errorMessage.value = error.message || 'Invalid email or pass-phrase.'
+    errorMessage.value = error.message || 'Invalid email or password.'
   } finally {
     loading.value = false
   }
@@ -160,14 +159,8 @@ const login = async () => {
   grid-template-columns: 0.85fr 1fr;
   border: 1px solid var(--ink);
   background: var(--paper-warm);
+  box-shadow: var(--shadow-lift);
   position: relative;
-}
-.login-card::after {
-  content: "";
-  position: absolute;
-  inset: 8px -8px -8px 8px;
-  border: 1px solid var(--ink);
-  z-index: -1;
 }
 @media (max-width: 860px) { .login-card { grid-template-columns: 1fr; } }
 
@@ -201,7 +194,7 @@ const login = async () => {
   margin-bottom: 18px;
 }
 .aside-name {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-size: 3rem;
   font-variation-settings: "opsz" 144, "SOFT" 90, "WONK" 1;
   letter-spacing: -0.03em;
@@ -209,7 +202,7 @@ const login = async () => {
   color: var(--paper-warm);
 }
 .aside-sub {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 0.95rem;
   color: var(--amber-soft);
@@ -221,7 +214,7 @@ const login = async () => {
   margin-top: 24px;
 }
 .quote-text {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-size: 1rem;
   line-height: 1.5;
@@ -242,7 +235,7 @@ const login = async () => {
   padding-bottom: 12px;
 }
 .form-title {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-variation-settings: "opsz" 144, "SOFT" 60;
   font-size: clamp(2rem, 4vw, 3.2rem);
   font-weight: 400;
@@ -257,7 +250,7 @@ const login = async () => {
   font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
 .form-sub {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   color: var(--ink-soft);
   font-size: 1.05rem;
@@ -265,31 +258,15 @@ const login = async () => {
 }
 
 .field-block { margin-bottom: 28px; }
-.field-label {
-  display: flex; align-items: baseline; gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
-  margin-bottom: 4px;
-}
-.field-no {
-  color: var(--amber);
-  border: 1px solid var(--amber);
-  padding: 1px 5px;
-  font-size: 0.62rem;
-}
 .reveal {
   margin-left: auto;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
   background: none; border: none;
   color: var(--forest);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
-  letter-spacing: 0.1em;
 }
 
 .error-note { border-color: var(--crimson) !important; }
@@ -299,7 +276,7 @@ const login = async () => {
   border-top: 1px solid var(--rule); padding-top: 14px;
 }
 .form-link {
-  font-family: 'Fraunces', serif;
+  font-family: var(--font-display);
   font-style: italic;
   color: var(--amber);
   text-decoration: none;

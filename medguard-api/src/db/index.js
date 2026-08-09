@@ -1,19 +1,13 @@
-const { Pool } = require('pg');
-const fastifyPlugin = require('fastify-plugin');
+// pg is CommonJS and does not expose named ESM exports — `import { Pool }` resolves
+// to undefined. Default-import the namespace and destructure.
+import pg from 'pg';
+
+const { Pool } = pg;
+import fastifyPlugin from 'fastify-plugin';
+import { poolConfig } from '../config/db.js';
 
 async function dbConnector(fastify, options) {
-  const pool = new Pool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    // Validate the DB cert by default; DB_SSL_INSECURE=true is an explicit
-    // escape hatch for self-signed dev certs only.
-    ssl: process.env.DB_SSL === 'true'
-      ? { rejectUnauthorized: process.env.DB_SSL_INSECURE !== 'true' }
-      : false
-  });
+  const pool = new Pool(poolConfig());
 
   // Test the connection
   try {
@@ -36,4 +30,4 @@ async function dbConnector(fastify, options) {
   });
 }
 
-module.exports = fastifyPlugin(dbConnector); 
+export default fastifyPlugin(dbConnector); 

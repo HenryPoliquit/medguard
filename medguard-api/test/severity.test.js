@@ -1,6 +1,6 @@
-const { test } = require('node:test');
-const assert = require('node:assert');
-const { severityFromLevel } = require('../src/util/severity');
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { severityFromLevel } from '../src/util/severity.js';
 
 test('Major → critical', () => {
   assert.equal(severityFromLevel('Major'), 'critical');

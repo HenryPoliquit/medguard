@@ -16,8 +16,15 @@ export default createVuetify({
   defaults: {
     VBtn: { rounded: 0 },
     VCard: { rounded: 0, flat: true },
+    // Plain, borderless variant is the editorial default for every text input;
+    // set once here so the ~9 fields don't each repeat variant="plain".
     VTextField: { variant: 'plain', color: 'primary' },
     VSelect: { variant: 'plain', color: 'primary' },
+    VTextarea: { variant: 'plain', color: 'primary' },
+    VCombobox: { variant: 'plain', color: 'primary' },
+    // Autocompletes search on demand, so the list is empty until the user types.
+    // Replace Vuetify's bare "No data available" with a hint.
+    VAutocomplete: { variant: 'plain', color: 'primary', noDataText: 'Type to search…' },
   },
   theme: {
     defaultTheme: 'apothecary',
@@ -31,7 +38,7 @@ export default createVuetify({
           background: '#F4EFE6', // bone
           surface:    '#FBF7EE', // cream
           'on-surface': '#1A1714',
-          error:      '#B23A3A',
+          error:      '#8B2A2A', // matches --crimson, so v-alert danger reads like the severity blocks
           info:       '#3A5A7A',
           success:    '#3F6B4A',
           warning:    '#C8732A',
