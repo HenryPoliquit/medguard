@@ -3,12 +3,13 @@
     {{ text || DISCLAIMER }}
   </p>
   <aside v-else class="reference-block" role="note">
-    <v-icon size="20" color="warning" aria-hidden="true">mdi-shield-check-outline</v-icon>
+    <v-icon size="20" color="warning" aria-hidden="true">{{ mdiShieldCheckOutline }}</v-icon>
     <p>{{ text || DISCLAIMER }}</p>
   </aside>
 </template>
 
 <script setup>
+import { mdiShieldCheckOutline } from '@mdi/js'
 // A disclaimer note, quoted from one place so every surface says the same thing.
 // Defaults to the severity DISCLAIMER; pass `text` (e.g. PUBLIC_DISCLAIMER) to reuse
 // the styling for the public view. `line` = compact mono footnote; `block` = boxed note.

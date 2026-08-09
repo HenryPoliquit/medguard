@@ -4,7 +4,7 @@
 // on machines without the DB.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
-import 'dotenv/config';
+import '../src/config/env.js';
 // pg is CommonJS: `import { Pool } from 'pg'` resolves to undefined. Import the
 // namespace and destructure. Named `pgLib` because `pg` is the query-wrapper below.
 import pgLib from 'pg';

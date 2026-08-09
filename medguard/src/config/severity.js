@@ -1,3 +1,4 @@
+import { mdiAlert, mdiAlertOctagon, mdiCheckDecagram } from '@mdi/js'
 // DISPLAY mapping for interaction severity.
 //
 // The severity VALUE is decided once, server-side, by a fixed DDInter lookup
@@ -9,7 +10,7 @@
 export const severityDisplay = {
   critical: {
     label: 'Critical',
-    icon: 'mdi-alert-octagon', // octagon shape
+    icon: mdiAlertOctagon, // octagon shape
     color: 'error',
     blockClass: 'danger',
     rank: 0, // most severe first when ordering
@@ -17,7 +18,7 @@ export const severityDisplay = {
   },
   caution: {
     label: 'Caution',
-    icon: 'mdi-alert', // triangle shape
+    icon: mdiAlert, // triangle shape
     color: 'warning',
     blockClass: 'warn',
     rank: 1,
@@ -25,7 +26,7 @@ export const severityDisplay = {
   },
   compatible: {
     label: 'Compatible',
-    icon: 'mdi-check-decagram', // badge/check shape
+    icon: mdiCheckDecagram, // badge/check shape
     color: 'success',
     blockClass: '',
     rank: 2,
