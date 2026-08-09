@@ -17,5 +17,11 @@ export default {
   cors: {
     // Comma-separated list, or '*' for any origin (dev only).
     origin: process.env.CORS_ORIGIN || '*'
+  },
+  agent: {
+    // The medguard-agent service POST /api/chat proxies to. Unset means the enquiry
+    // layer is not deployed, and the route says so with a 501 rather than pretending.
+    url: process.env.MEDGUARD_AGENT_URL || null,
+    timeoutMs: Number(process.env.MEDGUARD_AGENT_TIMEOUT_MS || 60000)
   }
 };

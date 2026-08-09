@@ -60,9 +60,14 @@ async function ask() {
   loading.value = true
   try {
     const res = await api.post('/api/chat', { message: question.value })
-    answer.value = res.answer || ''
+    answer.value = res.data?.answer || ''
+    // An answer with no lookup behind it is the one thing this tool must never present
+    // as reference data, so say so rather than rendering it like any other result.
+    if (answer.value && !res.data?.grounded) {
+      notice.value = 'No reference lookup was performed for this answer. Treat it as unverified.'
+    }
   } catch (e) {
-    // Layer 4 (AI orchestration) is deferred; the endpoint returns 501 for now.
+    // 501 until MEDGUARD_AGENT_URL is configured; 502 if the agent is unreachable.
     notice.value = e.message || 'Chat is not available yet.'
   } finally {
     loading.value = false

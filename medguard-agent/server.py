@@ -1,0 +1,82 @@
+"""HTTP front for the MedGuard agent.
+
+`medguard-api` stays the single front door: the SPA calls POST /api/chat, Fastify
+authenticates the pharmacist and proxies here. This service is not meant to be exposed
+publicly, and it does no authentication of its own for the same reason medguard-mcp
+does none: the credential it needs is the service key it already carries to reach MCP.
+
+One endpoint, one turn, no history. `adk api_server` would also serve the agent, but
+its protocol needs a session created in a separate call before every run, and the
+report's grounding evaluation needs the tool calls back alongside the answer.
+"""
+
+import os
+import uuid
+
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+from pydantic import BaseModel
+
+from agent import root_agent
+
+APP_NAME = "medguard"
+
+app = FastAPI(title="MedGuard agent", version="1.0.0")
+_runner = None
+
+
+def runner() -> InMemoryRunner:
+    """Built lazily so importing this module (in tests) needs no model credential."""
+    global _runner
+    if _runner is None:
+        _runner = InMemoryRunner(agent=root_agent, app_name=APP_NAME)
+    return _runner
+
+
+class Ask(BaseModel):
+    message: str
+    user_id: str = "pharmacist"
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "model": os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-2.5-flash")}
+
+
+@app.post("/ask")
+async def ask(body: Ask):
+    question = body.message.strip()
+    if not question:
+        return JSONResponse(status_code=400, content={"error": "message must not be empty"})
+
+    run = runner()
+    session = await run.session_service.create_session(
+        app_name=APP_NAME, user_id=body.user_id, session_id=str(uuid.uuid4())
+    )
+
+    answer_parts: list[str] = []
+    # Every tool call is returned with the answer. The evaluation needs to show that a
+    # claim in the answer traces to a lookup, and an answer with no tool calls behind
+    # it is exactly the failure this whole architecture exists to prevent.
+    tool_calls: list[dict] = []
+
+    async for event in run.run_async(
+        user_id=body.user_id,
+        session_id=session.id,
+        new_message=types.Content(role="user", parts=[types.Part(text=question)]),
+    ):
+        content = getattr(event, "content", None)
+        for part in getattr(content, "parts", None) or []:
+            if getattr(part, "function_call", None):
+                call = part.function_call
+                tool_calls.append({"tool": call.name, "args": dict(call.args or {})})
+            elif getattr(part, "text", None):
+                answer_parts.append(part.text)
+
+    return {
+        "answer": "".join(answer_parts).strip(),
+        "tool_calls": tool_calls,
+        "grounded": bool(tool_calls),
+    }
