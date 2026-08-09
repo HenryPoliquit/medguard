@@ -21,11 +21,18 @@ async function searchDrugs(pg, q, limit = 50) {
     `SELECT drug_id, drug_name, generic_name,
             CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
                  ELSE (SELECT b FROM unnest(brand_names) b WHERE b ILIKE $1 ORDER BY b LIMIT 1)
-            END AS matched_brand
+            END AS matched_brand,
+            -- Kept separate from matched_brand on purpose: an INN is not a brand, and
+            -- showing "Paracetamol" to a pharmacist as a brand name would be a false
+            -- statement about the medicine.
+            CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
+                 ELSE (SELECT a FROM unnest(alt_names) a WHERE a ILIKE $1 ORDER BY a LIMIT 1)
+            END AS matched_alias
        FROM medguard.drugs
       WHERE drug_name ILIKE $1
          OR generic_name ILIKE $1
          OR EXISTS (SELECT 1 FROM unnest(brand_names) b WHERE b ILIKE $1)
+         OR EXISTS (SELECT 1 FROM unnest(alt_names)  a WHERE a ILIKE $1)
       ORDER BY (drug_name ILIKE $2) DESC, drug_name
       LIMIT $3`,
     [like, `${q.trim()}%`, limit]
@@ -42,6 +49,7 @@ async function getDrug(pg, name) {
       WHERE lower(drug_name) = lower($1)
          OR lower(generic_name) = lower($1)
          OR EXISTS (SELECT 1 FROM unnest(brand_names) b WHERE lower(b) = lower($1))
+         OR EXISTS (SELECT 1 FROM unnest(alt_names)  a WHERE lower(a) = lower($1))
       LIMIT 1`,
     [name]
   );
@@ -71,4 +79,72 @@ async function getPublicDrug(pg, name) {
   };
 }
 
-export { searchDrugs, getDrug, getPublicDrug };
+// Pull drug names out of free-typed prescription text.
+//
+// Deterministic: the text is split into word runs and every 1-to-3 word window is
+// matched exactly against the same four name columns the rest of the system resolves
+// on. No model is involved, which means this cannot invent a drug that is not in the
+// reference data, needs no credential, and is testable. "Amoxil 500mg TID" matches
+// because Amoxil is a brand name on file, not because anything guessed.
+//
+// What it deliberately does NOT do is report what it failed to understand. Every
+// unmatched word in a prescription is not a missed drug, and listing dosages and
+// abbreviations as "unresolved" would drown the real signal from the interaction check.
+// The pharmacist confirms the extracted list before it is checked, which is why the
+// route describes this as a convenience rather than a reading of the prescription.
+const MAX_NGRAM = 3;
+
+async function parsePrescription(pg, text) {
+  if (!text || !text.trim()) return [];
+
+  // Runs of letters, digits and internal hyphens. Splitting on everything else keeps
+  // dosages and punctuation from joining two drug names into one phrase.
+  const tokens = String(text)
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}-]+/u)
+    .filter(Boolean);
+
+  const candidates = new Map(); // ngram -> { start, end }
+  for (let i = 0; i < tokens.length; i++) {
+    for (let n = 1; n <= MAX_NGRAM && i + n <= tokens.length; n++) {
+      const gram = tokens.slice(i, i + n).join(' ');
+      if (gram.length < 3) continue; // "of", "b d" and the like can only be noise
+      if (!candidates.has(gram)) candidates.set(gram, { start: i, end: i + n });
+    }
+  }
+  if (!candidates.size) return [];
+
+  const res = await pg.query(
+    `SELECT DISTINCT d.drug_id, d.drug_name, g.gram
+       FROM unnest($1::text[]) AS g(gram)
+       JOIN medguard.drugs d
+         ON lower(d.drug_name) = g.gram
+         OR lower(d.generic_name) = g.gram
+         OR EXISTS (SELECT 1 FROM unnest(d.brand_names) b WHERE lower(b) = g.gram)
+         OR EXISTS (SELECT 1 FROM unnest(d.alt_names)  a WHERE lower(a) = g.gram)`,
+    [[...candidates.keys()]]
+  );
+
+  // Longest match wins, and a matched span is consumed. Without this, "acetylsalicylic
+  // acid" would also return the shorter "salicylic acid" sitting inside it.
+  const matches = res.rows
+    .map((r) => ({ ...r, ...candidates.get(r.gram) }))
+    .sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
+
+  const taken = new Set();
+  const out = [];
+  const seenDrugs = new Set();
+  for (const m of matches) {
+    let overlaps = false;
+    for (let i = m.start; i < m.end; i++) if (taken.has(i)) overlaps = true;
+    if (overlaps || seenDrugs.has(m.drug_id)) continue;
+    for (let i = m.start; i < m.end; i++) taken.add(i);
+    seenDrugs.add(m.drug_id);
+    out.push({ drug_name: m.drug_name, matched_text: m.gram, position: m.start });
+  }
+  return out.sort((a, b) => a.position - b.position).map(({ drug_name, matched_text }) => ({
+    drug_name, matched_text,
+  }));
+}
+
+export { searchDrugs, getDrug, getPublicDrug, parsePrescription };

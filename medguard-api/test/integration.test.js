@@ -173,3 +173,202 @@ test('searchDrugs resolves a brand name to its canonical drug (if any enriched)'
   const found = await drugs.searchDrugs(pg, rows[0].brand);
   assert.ok(found.some((d) => d.drug_name === rows[0].drug_name), `brand ${rows[0].brand} should resolve to ${rows[0].drug_name}`);
 });
+
+// ---------- INN / BAN aliases (db/seed-aliases.js) ----------
+
+test('an INN the source data lacks resolves to the drug it names', async (t) => {
+  if (!guard(t)) return;
+  // DDInter files this drug under its US name. A pharmacist outside the US types the
+  // INN, and before aliases existed that was reported as "not in the reference data".
+  const { interactions: rows, unresolved } =
+    await interactions.checkInteractions(pg, ['Paracetamol', 'Warfarin']);
+  assert.deepEqual(unresolved, [], 'Paracetamol must resolve');
+  assert.equal(rows.length, 1);
+});
+
+test('an alias is reported as an alias, never as a brand', async (t) => {
+  if (!guard(t)) return;
+  const [hit] = await drugs.searchDrugs(pg, 'Paracetamol', 5);
+  assert.equal(hit.drug_name, 'Acetaminophen');
+  assert.equal(hit.matched_alias, 'Paracetamol');
+  assert.equal(hit.matched_brand, null, 'an INN is not a brand name');
+});
+
+// ---------- therapeutic duplication ----------
+
+test('two drugs of the same class are reported as a duplication', async (t) => {
+  if (!guard(t)) return;
+  const { duplications } = await interactions.checkInteractions(pg, ['Simvastatin', 'Atorvastatin']);
+  assert.equal(duplications.length, 1);
+  assert.equal(duplications[0].atc_code, 'C10AA');
+  assert.deepEqual(duplications[0].drugs.sort(), ['Atorvastatin', 'Simvastatin']);
+});
+
+test('duplication finds two NSAIDs, and reports only the therapeutic class', async (t) => {
+  if (!guard(t)) return;
+  // Both drugs also share M02AA (topical) and G02CC (vaginal). Reporting those would
+  // bury the one finding that matters, so route-specific ATC groups are excluded.
+  const { duplications } = await interactions.checkInteractions(pg, ['Ibuprofen', 'Naproxen']);
+  assert.equal(duplications.length, 1);
+  assert.equal(duplications[0].atc_code, 'M01AE');
+});
+
+test('drugs of unrelated classes produce no duplication', async (t) => {
+  if (!guard(t)) return;
+  const { duplications } = await interactions.checkInteractions(pg, ['Warfarin', 'Metformin']);
+  assert.deepEqual(duplications, []);
+});
+
+test('a duplication carries no severity of any kind', async (t) => {
+  if (!guard(t)) return;
+  // Sharing a class is a classification, not a graded finding. If a severity ever
+  // appears on one of these rows, something has started rating them.
+  const { duplications } = await interactions.checkInteractions(pg, ['Omeprazole', 'Pantoprazole']);
+  assert.ok(duplications.length > 0);
+  for (const d of duplications) {
+    assert.ok(!('severity' in d) && !('level' in d));
+  }
+});
+
+// ---------- prescription parsing ----------
+
+test('prescription text yields the drugs it names', async (t) => {
+  if (!guard(t)) return;
+  const found = await drugs.parsePrescription(
+    pg, 'Warfarin 5mg OD\nSimvastatin 40mg nocte\nomeprazole 20mg BD'
+  );
+  assert.deepEqual(found.map((d) => d.drug_name), ['Warfarin', 'Simvastatin', 'Omeprazole']);
+});
+
+test('parsing resolves brands and aliases, not just canonical names', async (t) => {
+  if (!guard(t)) return;
+  const found = await drugs.parsePrescription(pg, 'pt takes coumadin and paracetamol daily');
+  assert.deepEqual(found.map((d) => d.drug_name).sort(), ['Acetaminophen', 'Warfarin']);
+});
+
+test('parsing prefers the longest name and does not also return the one inside it', async (t) => {
+  if (!guard(t)) return;
+  const found = await drugs.parsePrescription(pg, 'ACETYLSALICYLIC ACID 75MG');
+  assert.deepEqual(found.map((d) => d.drug_name), ['Acetylsalicylic acid']);
+});
+
+test('text with no medicine in it returns nothing rather than guessing', async (t) => {
+  if (!guard(t)) return;
+  assert.deepEqual(await drugs.parsePrescription(pg, 'Take 2 tablets twice daily with food'), []);
+  assert.deepEqual(await drugs.parsePrescription(pg, '   '), []);
+});
+
+test('a common drug resolves by brand name', async (t) => {
+  if (!guard(t)) return;
+  // Regression guard. Enrichment used to anchor on whatever concept a name search
+  // returned, and for Amoxicillin that is a PIN ("amoxicillin trihydrate") which has no
+  // brand relations at all, so the drug was stored with zero brands while its ingredient
+  // concept has twelve. The defect was invisible: every count was self-consistent and no
+  // test looked. This asserts the outcome rather than the mechanism.
+  const drug = await drugs.getDrug(pg, 'Amoxicillin');
+  assert.ok(drug, 'Amoxicillin must be in the dataset');
+  assert.ok(
+    (drug.brand_names || []).length > 0,
+    'Amoxicillin has brand names in RxNorm; zero here means enrichment anchored on the wrong concept'
+  );
+});
+
+test('brand coverage across the dataset stays above the level it was fixed to', async (t) => {
+  if (!guard(t)) return;
+  // A floor, not a target. Most drugs without brands genuinely have none in RxNorm, so
+  // this cannot reach 100%; it exists to catch a regression that silently drops a third
+  // of them again.
+  const { rows } = await pool.query(
+    `SELECT count(*) FILTER (WHERE brand_names IS NOT NULL)::int AS with_brands,
+            count(*)::int AS total
+       FROM medguard.drugs`
+  );
+  const share = rows[0].with_brands / rows[0].total;
+  assert.ok(share > 0.65, `brand coverage ${(share * 100).toFixed(1)}% is below the 65% floor`);
+});
+
+// ---------------------------------------------------------------------------
+// Data quality invariants.
+//
+// These assert properties of the LOADED DATA rather than of the code, which is a
+// different job from the tests above: a transform can be correct and still produce a
+// bad table if the source changes shape. They are the pipeline's validation stage and
+// run with every `npm test` that has a database. Each corresponds to a rule stated in
+// docs/report/appendices/data-provenance.md.
+// ---------------------------------------------------------------------------
+
+async function count(sql) {
+  const { rows } = await pool.query(sql);
+  return Number(rows[0].n);
+}
+
+test('every interaction references drugs that exist', async (t) => {
+  if (!guard(t)) return;
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.interactions i
+       LEFT JOIN medguard.drugs d1 ON i.drug_id_1 = d1.drug_id
+       LEFT JOIN medguard.drugs d2 ON i.drug_id_2 = d2.drug_id
+      WHERE d1.drug_id IS NULL OR d2.drug_id IS NULL`), 0);
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.drug_classes c
+       LEFT JOIN medguard.drugs d ON c.drug_id = d.drug_id
+      WHERE d.drug_id IS NULL`), 0);
+});
+
+test('pair direction is normalised, and no pair is stored twice', async (t) => {
+  if (!guard(t)) return;
+  // The import orders each pair by drug_id so A-B and B-A collapse. If either check
+  // fails, a lookup can return two rows for one pair that disagree with each other.
+  assert.equal(await count(
+    'SELECT count(*) AS n FROM medguard.interactions WHERE drug_id_1 > drug_id_2'), 0);
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.interactions a
+       JOIN medguard.interactions b
+         ON a.drug_id_1 = b.drug_id_2 AND a.drug_id_2 = b.drug_id_1`), 0);
+});
+
+test('severity is a function of level, everywhere', async (t) => {
+  if (!guard(t)) return;
+  // severity is derived from level and stored beside it, which is a deliberate
+  // denormalisation. This is the check that keeps the two consistent: one level must
+  // never map to two severities anywhere in the table.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM (
+       SELECT level FROM medguard.interactions
+        GROUP BY level HAVING count(DISTINCT severity) > 1) v`), 0);
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.interactions
+      WHERE level IS NULL OR severity IS NULL
+         OR severity NOT IN ('critical', 'caution')`), 0);
+});
+
+test('an ATC code always carries the same class name', async (t) => {
+  if (!guard(t)) return;
+  // class_name is stored per row rather than in its own table, so the same code
+  // appearing under two names would be a genuine inconsistency rather than a variant.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM (
+       SELECT atc_code FROM medguard.drug_classes
+        GROUP BY atc_code HAVING count(DISTINCT class_name) > 1) v`), 0);
+});
+
+test('the display class on a drug is one it actually has', async (t) => {
+  if (!guard(t)) return;
+  // drugs.class_atc duplicates one row of drug_classes for display. It must not drift
+  // into naming a class the drug does not carry.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.drugs d
+      WHERE d.class_atc IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM medguard.drug_classes c
+                         WHERE c.drug_id = d.drug_id AND c.atc_code = d.class_atc)`), 0);
+});
+
+test('drug names are unique even ignoring case', async (t) => {
+  if (!guard(t)) return;
+  // Resolution is case-insensitive, so two rows differing only in case would make a
+  // lookup non-deterministic.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM (
+       SELECT lower(drug_name) FROM medguard.drugs
+        GROUP BY 1 HAVING count(*) > 1) v`), 0);
+});

@@ -1,4 +1,4 @@
-import { searchDrugs, getDrug } from '../services/drugs.js';
+import { searchDrugs, getDrug, parsePrescription } from '../services/drugs.js';
 import {
   nameParams, searchSchema, nullableString,
   commonErrors, notFound, drugSearchRow, listResponse, objectResponse,
@@ -68,6 +68,48 @@ async function routes(fastify) {
     const drug = await getDrug(fastify.pg, request.params.name);
     if (!drug) return reply.code(404).send({ success: false, error: 'Drug not found' });
     return { success: true, data: drug };
+  });
+
+  // POST /api/drugs/parse — pull the drug names out of pasted prescription text, so a
+  // ten-item regimen does not have to be typed one search at a time.
+  //
+  // Matching is exact against the same names everything else resolves on, so nothing
+  // can be returned that is not already in the reference data. It reports what it
+  // recognised and stays silent about the rest: an unmatched word is far more often a
+  // dose or an abbreviation than a missed medicine, and listing those as unresolved
+  // would devalue the unresolved signal that the interaction check depends on.
+  fastify.post('/api/drugs/parse', {
+    schema: {
+      tags: ['Drugs'],
+      summary: 'Extract drug names from prescription text',
+      description:
+        'Finds drug, generic, brand and alternative names in free text by exact matching, '
+        + 'with no model involved. A convenience for filling the checker, not a reading of '
+        + 'the prescription: the returned list is for the pharmacist to confirm, and words '
+        + 'it did not recognise are not reported as missing drugs.',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['text'],
+        properties: {
+          text: { type: 'string', minLength: 1, maxLength: 4000 },
+        },
+      },
+      response: {
+        200: listResponse({
+          type: 'object',
+          properties: {
+            drug_name: { type: 'string', description: 'Canonical name, ready for the check' },
+            matched_text: { type: 'string', description: 'The words in the text that matched' },
+          },
+        }),
+        ...commonErrors,
+      },
+    },
+    preHandler: [fastify.authenticateClient],
+  }, async (request) => {
+    const rows = await parsePrescription(fastify.pg, request.body.text);
+    return { success: true, data: rows, count: rows.length };
   });
 }
 

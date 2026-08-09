@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { buildApp, AUTH } from './helper.js';
+import config from '../src/config/index.js';
 
 test('protected route rejects requests without a token', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
@@ -178,10 +179,66 @@ test('classes/:atc returns 404 when empty', async () => {
   assert.equal(res.statusCode, 404);
 });
 
-test('chat endpoint is scaffolded but returns 501', async () => {
+test('chat returns 501 when no agent is configured', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
   const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'hi' } });
   assert.equal(res.statusCode, 501);
+});
+
+// The proxy is exercised with a stubbed fetch: the agent is a separate service, and
+// what this route owns is the envelope, not the answer.
+async function withAgent(url, fetchImpl, fn) {
+  const realFetch = globalThis.fetch;
+  config.agent.url = url;
+  globalThis.fetch = fetchImpl;
+  try {
+    await fn();
+  } finally {
+    globalThis.fetch = realFetch;
+    config.agent.url = null;
+  }
+}
+
+test('chat proxies to the agent and returns the lookups behind the answer', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  await withAgent('http://agent.test', async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      answer: 'Warfarin + Aspirin: CRITICAL.',
+      tool_calls: [{ tool: 'checkInteraction', args: { drugA: 'Warfarin', drugB: 'Aspirin' } }],
+      grounded: true,
+    }),
+  }), async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'warfarin and aspirin?' },
+    });
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.payload);
+    assert.equal(body.success, true);
+    assert.match(body.data.answer, /CRITICAL/);
+    assert.equal(body.data.grounded, true);
+    assert.equal(body.data.tool_calls[0].tool, 'checkInteraction');
+  });
+});
+
+test('an unreachable agent is an error, never an answer', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  await withAgent('http://agent.test', async () => { throw new Error('ECONNREFUSED'); }, async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'warfarin and aspirin?' },
+    });
+    assert.equal(res.statusCode, 502);
+    const body = JSON.parse(res.payload);
+    assert.equal(body.success, false);
+    assert.match(body.error, /No lookup was performed/);
+  });
+});
+
+test('chat rejects an empty question before reaching the agent', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: '' } });
+  assert.equal(res.statusCode, 400);
 });
 
 test('public drugs search works WITHOUT a token', async () => {
@@ -218,4 +275,40 @@ test('public drug profile returns 404 when unresolved', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
   const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Nonexistent' });
   assert.equal(res.statusCode, 404);
+});
+
+test('drugs/parse returns what it recognised, and rejects an empty body', async () => {
+  const rows = [{ drug_id: 1, drug_name: 'Warfarin', gram: 'warfarin' }];
+  const app = buildApp(async () => ({ rows, rowCount: rows.length }));
+  const res = await app.inject({
+    method: 'POST', url: '/api/drugs/parse', headers: AUTH, payload: { text: 'Warfarin 5mg OD' },
+  });
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.data[0].drug_name, 'Warfarin');
+
+  const bad = await app.inject({
+    method: 'POST', url: '/api/drugs/parse', headers: AUTH, payload: { text: '' },
+  });
+  assert.equal(bad.statusCode, 400);
+});
+
+test('interactions/check carries duplications through the envelope', async () => {
+  // Two queries run: the name resolve, then the duplication group-by, then the pairs.
+  let call = 0;
+  const app = buildApp(async () => {
+    call += 1;
+    if (call === 1) return { rows: [{ drug_id: 1, matched_query: 'simvastatin' }, { drug_id: 2, matched_query: 'atorvastatin' }], rowCount: 2 };
+    if (call === 2) return { rows: [{ atc_code: 'C10AA', class_name: 'HMG CoA reductase inhibitors', drugs: ['Atorvastatin', 'Simvastatin'] }], rowCount: 1 };
+    return { rows: [], rowCount: 0 };
+  });
+  const res = await app.inject({
+    method: 'POST', url: '/api/interactions/check', headers: AUTH,
+    payload: { drugs: ['Simvastatin', 'Atorvastatin'] },
+  });
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.duplications[0].atc_code, 'C10AA');
+  // A shared class is not an interaction and must not be counted as one.
+  assert.equal(body.count, 0);
 });

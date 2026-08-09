@@ -21,7 +21,9 @@ export function useDrugSearch({
   // when it would just repeat the title (name already is the generic).
   function toItems(rows) {
     return rows.map((d) => {
-      const title = d.matched_brand || d.drug_name
+      // An alias (Paracetamol) is shown like a brand hit, but the API keeps the two
+      // apart so neither is ever described as the other.
+      const title = d.matched_brand || d.matched_alias || d.drug_name
       const ingredient = d.generic_name || d.drug_name
       const subtitle =
         ingredient && ingredient.toLowerCase() !== title.toLowerCase() ? ingredient : null

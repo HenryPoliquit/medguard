@@ -331,3 +331,37 @@ test('an unreachable API is an error, never an absence of findings', async () =>
   }
   await client.close();
 });
+
+test('checkInteractions reports a shared class without grading it', async () => {
+  // A duplication is a classification, not an interaction. The tool text has to make
+  // that unmistakable, because the consumer is a model that will otherwise attach a
+  // severity to anything sitting next to one.
+  const client = await connect(stubClient({
+    rows: [], known: ['simvastatin', 'atorvastatin'],
+    duplications: [{
+      atc_code: 'C10AA', class_name: 'HMG CoA reductase inhibitors',
+      drugs: ['Atorvastatin', 'Simvastatin'],
+    }],
+  }));
+  const res = await client.callTool({
+    name: 'checkInteractions', arguments: { drugs: ['Simvastatin', 'Atorvastatin'] },
+  });
+  const text = res.content[0].text;
+  assert.match(text, /SAME CLASS/);
+  assert.match(text, /not an interaction, and not graded/);
+  assert.match(text, /HMG CoA reductase inhibitors/);
+  assert.equal(res.structuredContent.duplications.length, 1);
+  assert.equal(res.structuredContent.count, 0, 'a shared class is not counted as an interaction');
+  await client.close();
+});
+
+test('a shared class never suppresses the compatible finding it sits beside', async () => {
+  const client = await connect(stubClient({
+    rows: [], known: ['a', 'b'],
+    duplications: [{ atc_code: 'X01AA', class_name: 'Test class', drugs: ['A', 'B'] }],
+  }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['A', 'B'] } });
+  assert.match(res.content[0].text, /compatible/i);
+  assert.match(res.content[0].text, /SAME CLASS/);
+  await client.close();
+});

@@ -86,4 +86,31 @@ describe('interactions store', () => {
     await store.checkInteractions(['A', 'B'])
     expect(store.unresolved).toEqual([])
   })
+
+  it('keeps duplications separate from interactions', async () => {
+    // A shared drug class is not an interaction. If it ever lands in `interactions`
+    // the UI will rank it by severity, and it does not have one.
+    api.post.mockResolvedValue({
+      data: [],
+      unresolved: [],
+      duplications: [{ atc_code: 'C10AA', class_name: 'HMG CoA reductase inhibitors', drugs: ['Atorvastatin', 'Simvastatin'] }],
+    })
+    const store = useInteractionsStore()
+    await store.checkInteractions(['Simvastatin', 'Atorvastatin'])
+    expect(store.interactions).toEqual([])
+    expect(store.duplications).toHaveLength(1)
+    expect(store.duplications[0].atc_code).toBe('C10AA')
+  })
+
+  it('clears duplications with the rest of the result', async () => {
+    api.post.mockResolvedValue({
+      data: [], unresolved: [],
+      duplications: [{ atc_code: 'C10AA', class_name: 'Statins', drugs: ['A', 'B'] }],
+    })
+    const store = useInteractionsStore()
+    await store.checkInteractions(['A', 'B'])
+    store.clear()
+    expect(store.duplications).toEqual([])
+  })
+
 })

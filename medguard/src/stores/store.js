@@ -45,6 +45,9 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // otherwise part of the input was never looked up, and showing an all-clear
   // would turn a typo into false reassurance.
   const unresolved = ref([])
+  // Drugs in the set that share an ATC class. A separate kind of finding from an
+  // interaction: no severity attaches to it, so it is never mixed into `interactions`.
+  const duplications = ref([])
   const loading = ref(false)
   const error = ref(null)
 
@@ -58,6 +61,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     if (!drugNames || !drugNames.length) {
       interactions.value = []
       unresolved.value = []
+      duplications.value = []
       return []
     }
     loading.value = true
@@ -66,6 +70,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
       const res = await api.post('/api/interactions/check', { drugs: drugNames })
       interactions.value = res.data
       unresolved.value = res.unresolved || []
+      duplications.value = res.duplications || []
       return res.data
     } catch (e) {
       error.value = e.message
@@ -80,8 +85,9 @@ export const useInteractionsStore = defineStore('interactions', () => {
   function clear() {
     interactions.value = []
     unresolved.value = []
+    duplications.value = []
     error.value = null
   }
 
-  return { interactions, unresolved, loading, error, checkInteractions, clear }
+  return { interactions, unresolved, duplications, loading, error, checkInteractions, clear }
 })

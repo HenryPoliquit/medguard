@@ -69,14 +69,31 @@ async function routes(fastify) {
             items: { type: 'string' },
             description: 'Supplied names that matched no drug, in the spelling given',
           },
+          duplications: {
+            type: 'array',
+            description:
+              'Drugs in this set that share an ATC class. A grouping of published '
+              + 'classifications, not a severity and not a recommendation.',
+            items: {
+              type: 'object',
+              properties: {
+                atc_code: { type: 'string' },
+                class_name: { type: 'string' },
+                drugs: { type: 'array', items: { type: 'string' } },
+              },
+            },
+          },
         }),
         ...commonErrors,
       },
     },
     preHandler: [fastify.authenticateClient],
   }, async (request) => {
-    const { interactions, unresolved } = await checkInteractions(fastify.pg, request.body.drugs);
-    return { success: true, data: interactions, count: interactions.length, unresolved };
+    const { interactions, unresolved, duplications } =
+      await checkInteractions(fastify.pg, request.body.drugs);
+    return {
+      success: true, data: interactions, count: interactions.length, unresolved, duplications,
+    };
   });
 
   // GET /api/interactions/:drug?severity=&limit=&offset= — interactions for one drug,

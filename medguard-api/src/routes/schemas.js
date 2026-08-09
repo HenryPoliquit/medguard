@@ -68,6 +68,7 @@ const drugSearchRow = {
     drug_name: { type: 'string' },
     generic_name: nullableString,
     matched_brand: { ...nullableString, description: 'The brand the query hit, when it was not the drug/generic name' },
+    matched_alias: { ...nullableString, description: 'The alternative name (INN/BAN) the query hit, e.g. Paracetamol for Acetaminophen. Not a brand.' },
   },
 };
 

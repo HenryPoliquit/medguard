@@ -27,6 +27,42 @@
             />
           </div>
 
+          <!-- Paste a prescription instead of typing each medicine. The names are
+               matched against the reference data on the server; anything it did not
+               recognise stays the pharmacist's to add, which is why the list it fills
+               is editable rather than submitted. -->
+          <details class="paste-fold">
+            <summary class="paste-summary">
+              <span class="fold-mark" aria-hidden="true">▸</span>
+              Paste a prescription instead
+            </summary>
+            <label class="field-label" for="rx-paste">Prescription text</label>
+            <v-textarea
+              id="rx-paste"
+              v-model="pasteText"
+              rows="4"
+              auto-grow
+              hide-details
+              class="editorial-input"
+              placeholder="Warfarin 5mg OD&#10;Simvastatin 40mg nocte&#10;Omeprazole 20mg BD"
+            ></v-textarea>
+            <div class="paste-actions">
+              <button
+                type="button"
+                class="btn-ink btn-small"
+                :disabled="!pasteText.trim() || pasting"
+                @click="fillFromPaste"
+              >
+                {{ pasting ? 'Reading…' : 'Fill the list' }}
+              </button>
+              <span v-if="pasteNote" class="slot-note">{{ pasteNote }}</span>
+            </div>
+            <p class="paste-hint">
+              Only names already in the reference data are recognised. Check the list
+              against the prescription before relying on the result.
+            </p>
+          </details>
+
           <button
             type="button"
             class="add-slot"
@@ -130,6 +166,27 @@
               </div>
             </div>
           </div>
+
+          <!-- Shared drug class. Deliberately outside the results chain above: it is a
+               different kind of finding, it carries no severity, and it shows whether or
+               not any interaction was found. Amber, never crimson, and never worded as a
+               warning about safety. -->
+          <div
+            v-if="interactionsStore.duplications.length && !interactionsStore.loading && !interactionsStore.error"
+            class="dup-panel"
+            role="status"
+          >
+            <h3 class="dup-title">Same drug class</h3>
+            <p class="dup-lede">
+              These medicines share a classification. That is not an interaction and it is
+              not graded. Several are entirely normal in practice; it is shown so the
+              overlap is visible.
+            </p>
+            <div v-for="d in interactionsStore.duplications" :key="d.atc_code" class="dup-row">
+              <span class="dup-drugs">{{ d.drugs.join(' + ') }}</span>
+              <span class="dup-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -139,6 +196,7 @@
 <script setup>
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { useInteractionsStore } from '@/stores/store'
+import { api } from '@/util/api'
 import { severitySummary, severityRank, severityFor } from '@/config/severity'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import SeverityBlock from '@/components/SeverityBlock.vue'
@@ -165,6 +223,33 @@ function addSlot() {
 function removeSlot(id) {
   if (slots.value.length <= 2) return // keep the two-medicine minimum
   slots.value = slots.value.filter((s) => s.id !== id)
+}
+
+// Paste a prescription and fill the slots from it. The extracted names replace the
+// slots rather than merging into them, so what is on screen always matches what was
+// pasted, and the pharmacist edits from there.
+const pasteText = ref('')
+const pasting = ref(false)
+const pasteNote = ref('')
+
+async function fillFromPaste() {
+  pasting.value = true
+  pasteNote.value = ''
+  try {
+    const res = await api.post('/api/drugs/parse', { text: pasteText.value })
+    const found = (res.data || []).slice(0, MAX_SLOTS)
+    if (!found.length) {
+      pasteNote.value = 'No medicines recognised in that text.'
+      return
+    }
+    slots.value = found.map((d) => ({ id: uid++, name: d.drug_name }))
+    while (slots.value.length < 2) slots.value.push({ id: uid++, name: null })
+    pasteNote.value = `${found.length} recognised. Check the list against the prescription.`
+  } catch (e) {
+    pasteNote.value = e.message || 'Could not read that text.'
+  } finally {
+    pasting.value = false
+  }
 }
 
 // Canonical, de-duplicated medicines actually chosen (empty slots ignored).
@@ -270,6 +355,49 @@ onUnmounted(() => {
 
 /* Unresolved-name caution sits above the findings it qualifies. */
 .unresolved-strip { margin-bottom: 18px; line-height: 1.5; }
+
+.paste-fold { margin: 18px 0 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.paste-summary {
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.paste-summary::-webkit-details-marker { display: none; }
+.paste-fold[open] .fold-mark { transform: rotate(90deg); }
+.paste-fold .fold-mark { display: inline-block; transition: transform 0.15s; margin-right: 6px; }
+.paste-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.btn-small { padding: 6px 14px; font-size: 0.8rem; }
+.paste-hint { margin-top: 8px; font-size: 0.74rem; color: var(--ink-mute); line-height: 1.5; }
+
+/* Amber, not crimson: a shared class is an observation, not a hazard. Text is
+   --ink-soft because --amber on --tint-amber is about 3.5:1 and fails WCAG AA. */
+.dup-panel {
+  margin-top: 28px;
+  padding: 18px 20px;
+  background: var(--tint-amber);
+  border: 1px solid var(--amber);
+  border-left: 4px solid var(--amber);
+  color: var(--ink-soft);
+}
+.dup-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.dup-lede { font-size: 0.86rem; line-height: 1.5; margin: 0 0 12px; }
+.dup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.dup-drugs { font-family: var(--font-display); color: var(--ink); }
+.dup-class { font-size: 0.72rem; color: var(--ink-mute); }
 
 .checking-note {
   display: flex; align-items: center;
