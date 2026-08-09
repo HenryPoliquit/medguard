@@ -41,7 +41,10 @@ MedGuard holds **no patient data**. It is a drug-interaction reference, not a re
   53 seeded INN/BAN aliases so non-US names like `Paracetamol` resolve. The bulk data is
   CC BY-NC-SA 4.0: attribution required, non-commercial only.
 
-Node **20+** required.
+Node **20.12+** required (`process.loadEnvFile`).
+
+The API's OpenAPI spec is served at `/openapi.json` in every environment; the browsable UI at
+`/docs` is a devDependency and appears outside production only.
 
 ## Repository layout
 
