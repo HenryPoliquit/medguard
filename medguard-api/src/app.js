@@ -49,7 +49,9 @@ fastify.register(cors, {
 // contentSecurityPolicy off: helmet's default CSP blocks the Swagger UI bundle at
 // /docs. Every other header stays on, and this API serves JSON, not a web origin.
 fastify.register(helmet, { contentSecurityPolicy: false });
-fastify.register(rateLimit, { max: 100, timeWindow: '1 minute' });
+// RATE_LIMIT_MAX exists so the load benchmark (scripts/bench.js) can measure the API
+// rather than the limiter. Leave it unset everywhere else.
+fastify.register(rateLimit, { max: Number(process.env.RATE_LIMIT_MAX || 100), timeWindow: '1 minute' });
 
 // OpenAPI. The spec is GENERATED from the route schemas rather than hand-written, so it
 // cannot drift from the code — which matters here: README has gone stale twice already.
@@ -81,7 +83,7 @@ fastify.register(swagger, {
       { name: 'Interactions', description: 'Fixed-lookup interaction severity' },
       { name: 'Public', description: 'Unauthenticated identity lookups — never interaction data' },
       { name: 'Auth', description: 'Firebase token introspection' },
-      { name: 'Agent', description: 'Natural-language enquiry (pending)' },
+      { name: 'Agent', description: 'Natural-language enquiry, answered only from the lookups' },
       { name: 'System', description: 'Operational endpoints' },
     ],
     components: {
