@@ -1,9 +1,10 @@
 name: Tests
 
-# All three suites run without a database or network: medguard-api's
+# Every suite runs without a database, a model, or network: medguard-api's
 # test/integration.test.js auto-skips when DB_NAME is unset, medguard-mcp stubs its
-# REST client and stands up a fake API in-process, and the frontend mocks Firebase and
-# the API client. So CI needs nothing beyond Node — no services, no secrets.
+# REST client and stands up a fake API in-process, medguard-agent asserts structure
+# rather than calling Gemini, and the frontend mocks Firebase and the API client. So CI
+# needs nothing beyond Node and Python — no services, no secrets.
 on:
   push:
     branches: [main]
@@ -43,6 +44,23 @@ jobs:
       # Tool tests stub the REST client; the HTTP tests stand up a fake MedGuard API
       # in-process. No database, no upstream, no secrets.
       - run: npm test
+
+  agent:
+    name: Agent (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medguard-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: medguard-agent/requirements.txt
+      - run: pip install -r requirements.txt
+      # Structural invariants only — no model is called, so no API key is needed.
+      - run: pytest -q
 
   spa:
     name: SPA (vitest + build)
