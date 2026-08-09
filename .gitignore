@@ -44,3 +44,13 @@ Thumbs.db
 docs/*
 # ...but keep the written audit reports version-controlled
 !docs/audit/
+# ...and the project report's sources: Markdown chapters, measured evidence, figures.
+# The generated .docx stays out, like the other Word files.
+!docs/report/
+docs/report/*.docx
+
+# Python (medguard-agent)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
