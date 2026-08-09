@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './env.js';
 
 const isProd = process.env.NODE_ENV === 'production';
 

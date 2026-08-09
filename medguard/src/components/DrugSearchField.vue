@@ -8,7 +8,7 @@
     auto-select-first
     variant="plain"
     hide-details
-    menu-icon="mdi-chevron-down"
+    :menu-icon="mdiChevronDown"
     class="editorial-input"
     :item-props="(item) => ({ subtitle: item.subtitle })"
     @update:search="$emit('search', $event)"
@@ -17,6 +17,7 @@
 </template>
 
 <script setup>
+import { mdiChevronDown } from '@mdi/js'
 import { VAutocomplete, VCombobox } from 'vuetify/components'
 
 // One editorial drug-name field. Both tool views need the same typeahead look and

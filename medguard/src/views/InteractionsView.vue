@@ -69,7 +69,7 @@
             :disabled="slots.length >= MAX_SLOTS"
             @click="addSlot"
           >
-            <v-icon size="18" aria-hidden="true">mdi-plus</v-icon>
+            <v-icon size="18" aria-hidden="true">{{ mdiPlus }}</v-icon>
             Add another medicine
           </button>
 
@@ -158,7 +158,7 @@
           <!-- All-clear only when every name actually resolved; otherwise the strip
                above is the whole answer and a green panel would contradict it. -->
           <div v-else-if="!interactionsStore.unresolved.length" class="cleared-panel" role="status">
-            <v-icon size="34" color="success" aria-hidden="true">mdi-check-decagram</v-icon>
+            <v-icon size="34" color="success" aria-hidden="true">{{ mdiCheckDecagram }}</v-icon>
             <div>
               <div class="cleared-title">No interactions found.</div>
               <div class="cleared-sub">
@@ -194,6 +194,7 @@
 </template>
 
 <script setup>
+import { mdiCheckDecagram, mdiPlus } from '@mdi/js'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'

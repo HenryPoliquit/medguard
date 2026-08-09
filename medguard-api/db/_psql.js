@@ -6,12 +6,12 @@ import os from 'node:os';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
+import { loadEnv } from '../src/config/env.js';
 
 // ESM has no __dirname. These scripts are run from anywhere (npm run db:setup, or
 // directly), so the .env path must stay relative to this file, not the cwd.
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(__dirname, '..', '.env') });
+loadEnv(path.join(__dirname, '..', '.env'));
 
 function conn() {
   const need = (n) => {

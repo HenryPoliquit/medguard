@@ -2,8 +2,10 @@ import 'vuetify/styles'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
-import { aliases, mdi } from 'vuetify/iconsets/mdi'
-import '@mdi/font/css/materialdesignicons.css'
+// SVG icon set, not the webfont. @mdi/font ships ~7,000 icon classes and four font
+// formats for the twelve icons this app uses, which was 3.2 MB of fonts plus most of an
+// 800 KB stylesheet. @mdi/js is tree-shaken, so only the icons actually imported ship.
+import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 
 export default createVuetify({
   components,

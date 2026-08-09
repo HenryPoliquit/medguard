@@ -9,11 +9,11 @@
         class="slot-remove"
         :aria-label="`Remove medicine ${letter}`"
         @click="$emit('remove')"
-      ><v-icon size="18">mdi-close</v-icon></button>
+      ><v-icon size="18">{{ mdiClose }}</v-icon></button>
     </div>
 
     <div class="slot-field">
-      <v-icon class="slot-icon" aria-hidden="true">mdi-magnify</v-icon>
+      <v-icon class="slot-icon" aria-hidden="true">{{ mdiMagnify }}</v-icon>
       <DrugSearchField
         v-model="model"
         :items="visibleItems"
@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { mdiClose, mdiMagnify } from '@mdi/js'
 import { computed } from 'vue'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import DrugSearchField from '@/components/DrugSearchField.vue'
