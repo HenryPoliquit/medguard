@@ -69,45 +69,109 @@ async function resolveDrug(name) {
   const groups = related?.relatedGroup?.conceptGroup || [];
   const byTty = (tty) => (groups.find((g) => g.tty === tty)?.conceptProperties || []).map((c) => c.name);
   const generics = byTty('IN');
-  const brands = byTty('BN');
+  let brands = byTty('BN');
+
+  // A name search does not always land on the INGREDIENT concept. "Amoxicillin"
+  // resolves to 133008, a PIN ("amoxicillin trihydrate"), and a PIN has no brand
+  // relations at all, so the drug came back with zero brands while the ingredient
+  // concept (723) has twelve. Re-anchor to the ingredient before asking for brands
+  // and classes. The IN concept is already in the response above, so this costs a
+  // request only when the first lookup actually missed.
+  const inConcept = (groups.find((g) => g.tty === 'IN')?.conceptProperties || [])[0];
+  let anchor = rxcui;
+  if (inConcept?.rxcui && inConcept.rxcui !== String(rxcui)) {
+    anchor = inConcept.rxcui;
+    await sleep(DELAY_MS);
+    const viaIngredient = await getJson(`${RXNAV}/rxcui/${anchor}/related.json?tty=BN`);
+    const found = (viaIngredient?.relatedGroup?.conceptGroup || [])
+      .find((g) => g.tty === 'BN')?.conceptProperties || [];
+    if (found.length) brands = found.map((c) => c.name);
+  }
 
   await sleep(DELAY_MS);
-  const cls = await getJson(`${RXNAV}/rxclass/class/byRxcui.json?rxcui=${rxcui}&relaSource=ATC`);
-  const infos = cls?.rxclassDrugInfoList?.rxclassDrugInfo || [];
-  // RxClass returns every ATC class touching this concept, including ones from
-  // combination products (e.g. simvastatin also appears under "simvastatin /
-  // sitagliptin" = DPP-4). Pick the class assigned to the queried ingredient
-  // itself: prefer the entry whose minConcept IS this rxcui, else a single-
-  // ingredient (no "/") name match, else the first entry.
-  const pick =
-    infos.find((i) => i.minConcept?.rxcui === String(rxcui)) ||
-    infos.find((i) => i.minConcept?.name && !i.minConcept.name.includes('/')) ||
-    infos[0];
-  const atc = pick?.rxclassMinConceptItem;
+  const atcAll = await resolveAtc(anchor);
 
   return {
     rxcui,
+    ingredient_rxcui: anchor,
     generic: generics[0] || null,
     brands: [...new Set(brands)],
-    atc_code: atc?.classId || null,
-    atc_name: atc?.className || null,
+    // One class for display, and ALL of them for anything that reasons over classes.
+    // A drug commonly carries several: ibuprofen is M01AE (propionic acid derivatives),
+    // M02AA (topical), G02CC, R02AX and C01EB (ductus arteriosus). Storing only one
+    // made therapeutic-duplication detection miss two NSAIDs together, which is the
+    // textbook case it exists to catch.
+    atc_code: atcAll[0]?.code || null,
+    atc_name: atcAll[0]?.name || null,
+    atc_all: atcAll,
   };
+}
+
+// Every ATC class RxClass assigns to the INGREDIENT itself. Entries whose minConcept is
+// a combination product are dropped: simvastatin appears under DPP-4 inhibitors only
+// because "simvastatin / sitagliptin" exists, and it is not a DPP-4 inhibitor.
+async function resolveAtc(rxcui) {
+  const cls = await getJson(`${RXNAV}/rxclass/class/byRxcui.json?rxcui=${rxcui}&relaSource=ATC`);
+  const infos = cls?.rxclassDrugInfoList?.rxclassDrugInfo || [];
+  const own = infos.filter((i) => i.minConcept?.rxcui === String(rxcui));
+  const use = own.length ? own : infos.filter((i) => !i.minConcept?.name?.includes('/'));
+  const seen = new Map();
+  for (const i of use) {
+    const item = i.rxclassMinConceptItem;
+    if (item?.classId && !seen.has(item.classId)) {
+      seen.set(item.classId, { code: item.classId, name: item.className });
+    }
+  }
+  // Order only decides which one gets displayed; every entry is stored either way.
+  // ATC groups that describe a ROUTE rather than a therapeutic role sort last, so a
+  // systemic classification is preferred for display: naproxen shows as a propionic
+  // acid derivative rather than as a vaginal anti-inflammatory. Where a drug has
+  // several genuinely systemic classes the choice stays arbitrary, which is why
+  // nothing that makes a decision reads this field.
+  const routeSpecific = (code) => /^(D|S)/.test(code) || /^(M02|G02C|R02|A01)/.test(code);
+  return [...seen.values()].sort((a, b) => {
+    const byRoute = Number(routeSpecific(a.code)) - Number(routeSpecific(b.code));
+    return byRoute || a.code.localeCompare(b.code);
+  });
 }
 
 async function main() {
   const pool = new Pool(poolConfig());
 
   const cache = loadCache();
-  const { rows } = await pool.query(
-    'SELECT drug_id, drug_name FROM medguard.drugs WHERE class_atc IS NULL AND generic_name IS NULL ORDER BY drug_id'
-  );
+  // --classes re-runs over drugs that already resolved, to backfill the full ATC list
+  // for cache entries written before atc_all existed. It reuses the cached rxcui, so it
+  // costs one request per drug instead of three.
+  const classesOnly = process.argv.includes('--classes');
+  // --brands re-resolves drugs that came back with no brand names, ignoring what the
+  // cache holds for them. Needed once, after the ingredient re-anchoring fix: those
+  // entries were cached from a PIN concept that has no brand relations, so the cached
+  // empty list is wrong rather than merely absent.
+  const rebrand = process.argv.includes('--brands');
+  const query = classesOnly
+    ? 'SELECT drug_id, drug_name FROM medguard.drugs WHERE class_atc IS NOT NULL ORDER BY drug_id'
+    : rebrand
+      ? 'SELECT drug_id, drug_name FROM medguard.drugs WHERE brand_names IS NULL AND generic_name IS NOT NULL ORDER BY drug_id'
+      : 'SELECT drug_id, drug_name FROM medguard.drugs WHERE class_atc IS NULL AND generic_name IS NULL ORDER BY drug_id';
+  const { rows } = await pool.query(query);
   console.log(`${rows.length} drug(s) to enrich (cache has ${Object.keys(cache).length}).`);
 
   let done = 0;
   let hits = 0;
   for (const { drug_id, drug_name } of rows) {
     if (done >= LIMIT) break;
-    let info = cache[drug_name];
+    let info = rebrand ? null : cache[drug_name];
+    // A cache entry written before atc_all existed is incomplete, not absent. Top it up
+    // from the rxcui it already holds rather than resolving the drug from scratch.
+    if (info?.rxcui && !Array.isArray(info.atc_all)) {
+      const atcAll = await resolveAtc(info.ingredient_rxcui || info.rxcui);
+      if (atcAll.length) {
+        info = { ...info, atc_all: atcAll, atc_code: atcAll[0].code, atc_name: atcAll[0].name };
+        cache[drug_name] = info;
+        if ((done + 1) % 25 === 0) saveCache(cache);
+      }
+      await sleep(DELAY_MS);
+    }
     if (!info) {
       info = await resolveDrug(drug_name);
       if (info) {
@@ -125,14 +189,17 @@ async function main() {
          WHERE drug_id = $1`,
         [drug_id, info.generic, info.brands.length ? info.brands : null, info.atc_code, info.atc_name]
       );
-      if (info.atc_code) {
+      // All of them, not just the display one. Anything that reasons over drug class
+      // (therapeutic duplication, the public same-class verdict) reads this table.
+      for (const cls of info.atc_all?.length ? info.atc_all : [{ code: info.atc_code, name: info.atc_name }]) {
+        if (!cls.code) continue;
         await pool.query(
           `INSERT INTO medguard.drug_classes (drug_id, atc_code, class_name, source)
            SELECT $1::int, $2::varchar, $3::varchar, 'RxClass'
            WHERE NOT EXISTS (
              SELECT 1 FROM medguard.drug_classes WHERE drug_id = $1::int AND atc_code = $2::varchar
            )`,
-          [drug_id, info.atc_code, info.atc_name]
+          [drug_id, cls.code, cls.name]
         );
       }
     }
