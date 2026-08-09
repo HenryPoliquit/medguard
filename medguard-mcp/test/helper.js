@@ -15,6 +15,8 @@ function stubClient({
   // listForDrug is paged, so it gets its own knobs: the rows a page can draw from,
   // and optional overrides to simulate a set far larger than the fixtures.
   listRows = null, listTotal = null, listCounts = null,
+  // Shared-class findings the API returns alongside the interactions.
+  duplications = [],
 } = {}) {
   listRows = listRows || rows;
   const calls = [];
@@ -27,7 +29,7 @@ function stubClient({
       const unresolved = missing(drugs);
       // Mirror the real API: fewer than two resolved names means nothing was compared.
       const data = drugs.length - unresolved.length >= 2 ? rows : [];
-      return { success: true, data, count: data.length, unresolved };
+      return { success: true, data, count: data.length, unresolved, duplications };
     },
     async searchDrugs(q, limit) {
       calls.push(['searchDrugs', q, limit]);

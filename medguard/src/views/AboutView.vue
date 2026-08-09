@@ -39,10 +39,20 @@
 
         <h2>Where the data comes from</h2>
         <p>
-          Interactions come from the <strong>DDInter 2.0</strong> dataset (1,916 drugs and
-          roughly 138,000 interactions), enriched through <strong>RxNorm and RxClass</strong>
+          Interactions come from the <strong>DDInter 2.0</strong> dataset (1,939 drugs and
+          160,235 interactions), enriched through <strong>RxNorm and RxClass</strong>
           so brand names resolve to their generics and each drug carries its ATC class. Brand,
           generic, and casing all resolve to the same canonical record.
+        </p>
+        <p class="prose-note">
+          DDInter 2.0 is used under the Creative Commons Attribution-NonCommercial-ShareAlike
+          4.0 licence that covers its published dataset.
+        </p>
+        <p class="prose-note">
+          This product uses publicly available data courtesy of the U.S. National Library of
+          Medicine (NLM), National Institutes of Health, Department of Health and Human
+          Services; NLM is not responsible for the product and does not endorse or recommend
+          this or any other product.
         </p>
 
         <h2>What MedGuard is not</h2>
@@ -53,9 +63,10 @@
         </ul>
 
         <p class="prose-note">
-          Coverage is reported, not assumed: the system currently resolves about 96.6% of drug
-          and brand names through RxNorm. Where a name isn’t found, MedGuard says so rather than
-          guessing.
+          Coverage is reported, not assumed. RxNorm resolves a generic name for 96.4% of drugs
+          and brand names for 72.0%; the rest carry their DDInter name and work normally, they
+          simply cannot be found by brand. Where a name isn’t found at all, MedGuard says so
+          rather than guessing.
         </p>
       </div>
     </div>
@@ -70,7 +81,7 @@ const steps = [
   { no: '1', text: 'Add the medicines to check, by brand or generic name.' },
   { no: '2', text: 'Each name resolves to its canonical drug, with its ATC class.' },
   { no: '3', text: 'Cross-check every pair against the DDInter interaction set.' },
-  { no: '4', text: 'Show each interaction with its severity, mechanism, and DDInter source.' },
+  { no: '4', text: 'Show each interaction with its severity and its DDInter level.' },
 ]
 </script>
 

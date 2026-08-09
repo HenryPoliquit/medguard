@@ -114,7 +114,9 @@ function buildMcpServer(client) {
       description:
         'Cross-check a LIST of drugs (2-25) against each other in one call — use this for a ' +
         'patient regimen rather than calling checkInteraction per pair. Returns every known pair ' +
-        'with its severity; pairs not returned have no known interaction. ' +
+        'with its severity; pairs not returned have no known interaction. Also reports drugs in ' +
+        'the set that share an ATC class, which is a shared classification and NOT an ' +
+        'interaction: it carries no severity, so never give it one. ' +
         'Any name reported unresolved was never looked up, so the regimen is NOT fully checked.',
       inputSchema: {
         drugs: z.array(z.string().min(1)).min(2).max(25),
@@ -130,6 +132,7 @@ function buildMcpServer(client) {
       }
       const interactions = res.data || [];
       const unresolved = res.unresolved || [];
+      const duplications = res.duplications || [];
       const critical = interactions.filter((r) => r.severity === 'critical');
       const caution = interactions.filter((r) => r.severity !== 'critical');
       const pair = (r) => `${r.drug_1} + ${r.drug_2} (DDInter level: ${r.level})`;
@@ -145,6 +148,15 @@ function buildMcpServer(client) {
       if (!interactions.length && !unresolved.length) {
         lines.push('No recorded interaction among these drugs (compatible).');
       }
+      // A separate kind of finding, so it is phrased so a model cannot fold it into the
+      // interaction list or attach a severity to it. Sharing a class is not an interaction.
+      if (duplications.length) {
+        lines.push(
+          `SAME CLASS (not an interaction, and not graded): ${
+            duplications.map((d) => `${d.drugs.join(' + ')} are both ${d.class_name} (${d.atc_code})`).join('; ')
+          }. Report this as a shared classification only.`
+        );
+      }
       // Always last, so it is the note the model ends on.
       if (unresolved.length) lines.push(unresolvedText(unresolved));
 
@@ -155,6 +167,7 @@ function buildMcpServer(client) {
           criticalCount: critical.length,
           cautionCount: caution.length,
           interactions,
+          duplications,
           unresolved,
         },
       };
@@ -190,7 +203,10 @@ function buildMcpServer(client) {
         };
       }
       const text = rows
-        .map((r) => (r.matched_brand ? `${r.matched_brand} -> ${r.drug_name}` : r.drug_name))
+        .map((r) => {
+          const hit = r.matched_brand || r.matched_alias;
+          return hit ? `${hit} -> ${r.drug_name}` : r.drug_name;
+        })
         .join('; ');
       return {
         content: [{ type: 'text', text: `${rows.length} match(es) for "${q}": ${text}.` }],

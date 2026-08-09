@@ -20,6 +20,7 @@ const publicSearchRow = {
     drug_name: { type: 'string' },
     generic_name: nullableString,
     matched_brand: nullableString,
+    matched_alias: nullableString,
   },
 };
 
@@ -60,6 +61,7 @@ async function routes(fastify) {
       drug_name: r.drug_name,
       generic_name: r.generic_name,
       matched_brand: r.matched_brand || null,
+      matched_alias: r.matched_alias || null,
     }));
     return { success: true, data, count: data.length };
   });

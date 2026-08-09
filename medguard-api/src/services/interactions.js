@@ -1,3 +1,5 @@
+import { findDuplications } from './classes.js';
+
 // Interaction lookups. Single source of truth; the REST routes call these, and
 // everything else (the SPA, medguard-mcp, the agent) reaches them through REST.
 // Severity was derived once at import time via severityFromLevel() and stored on
@@ -34,12 +36,15 @@ async function resolveDrugIds(pg, names) {
   const res = await pg.query(
     // Report which supplied name each row answered, so a miss can be named back to
     // the user in the spelling they typed rather than as a bare count.
+    // alt_names carries INN/BAN aliases the source data lacks, so "Paracetamol"
+    // resolves to the row DDInter files under "Acetaminophen". See db/seed-aliases.js.
     `SELECT d.drug_id, q.name AS matched_query
        FROM unnest($1::text[]) AS q(name)
        JOIN medguard.drugs d
          ON lower(d.drug_name) = q.name
          OR lower(d.generic_name) = q.name
-         OR EXISTS (SELECT 1 FROM unnest(d.brand_names) b WHERE lower(b) = q.name)`,
+         OR EXISTS (SELECT 1 FROM unnest(d.brand_names) b WHERE lower(b) = q.name)
+         OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name)`,
     [lowered]
   );
   const matched = new Set(res.rows.map((r) => r.matched_query));
@@ -60,10 +65,14 @@ async function resolveDrugIds(pg, names) {
 // was never looked up at all.
 async function checkInteractions(pg, drugNames) {
   if (!Array.isArray(drugNames) || drugNames.length < 1) {
-    return { interactions: [], unresolved: [] };
+    return { interactions: [], unresolved: [], duplications: [] };
   }
   const { ids, unresolved } = await resolveDrugIds(pg, drugNames);
-  if (ids.length < 2) return { interactions: [], unresolved };
+  if (ids.length < 2) return { interactions: [], unresolved, duplications: [] };
+  // Shared-class duplication is a second, independent finding over the same resolved
+  // set. It reuses these ids rather than resolving again, so the two answers can never
+  // disagree about which drugs were actually found.
+  const duplications = await findDuplications(pg, ids);
   const res = await pg.query(
     `SELECT ${INTERACTION_COLS}
        FROM medguard.interactions i
@@ -73,7 +82,7 @@ async function checkInteractions(pg, drugNames) {
       ORDER BY d1.drug_name, d2.drug_name`,
     [ids]
   );
-  return { interactions: res.rows, unresolved };
+  return { interactions: res.rows, unresolved, duplications };
 }
 
 // There is deliberately no pairwise function here. checkPair() existed only for the
