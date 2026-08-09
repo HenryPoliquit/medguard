@@ -13,12 +13,12 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import dotenv from 'dotenv';
 import { poolConfig } from '../src/config/db.js';
+import { loadEnv } from '../src/config/env.js';
 
 const { Pool } = pg; // pg is CommonJS — no named ESM exports
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(__dirname, '..', '.env') });
+loadEnv(path.join(__dirname, '..', '.env'));
 
 const CACHE_FILE = path.join(__dirname, 'data', 'rxnorm-cache.json');
 const RXNAV = 'https://rxnav.nlm.nih.gov/REST';

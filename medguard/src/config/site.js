@@ -1,3 +1,4 @@
+import { mdiEmailOutline, mdiGithub, mdiLinkedin } from '@mdi/js'
 // Single source of truth for site-wide metadata, navigation, and correspondence.
 // Edit values here rather than hard-coding them in individual components.
 
@@ -59,7 +60,7 @@ export const footerLinks = [
 
 // Correspondence. `href` is used verbatim; email is derived from site.contactEmail.
 export const socials = [
-  { label: 'Email', icon: 'mdi-email-outline', href: `mailto:${site.contactEmail}` },
-  { label: 'GitHub', icon: 'mdi-github', href: 'https://github.com' },
-  { label: 'LinkedIn', icon: 'mdi-linkedin', href: 'https://www.linkedin.com' },
+  { label: 'Email', icon: mdiEmailOutline, href: `mailto:${site.contactEmail}` },
+  { label: 'GitHub', icon: mdiGithub, href: 'https://github.com' },
+  { label: 'LinkedIn', icon: mdiLinkedin, href: 'https://www.linkedin.com' },
 ]

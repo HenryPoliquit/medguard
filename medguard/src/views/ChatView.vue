@@ -36,7 +36,7 @@
       </div>
 
       <div v-if="notice" class="notice-block" role="status">
-        <v-icon size="20" color="info" aria-hidden="true">mdi-information-outline</v-icon>
+        <v-icon size="20" color="info" aria-hidden="true">{{ mdiInformationOutline }}</v-icon>
         <span>{{ notice }}</span>
       </div>
     </div>
@@ -44,6 +44,7 @@
 </template>
 
 <script setup>
+import { mdiInformationOutline } from '@mdi/js'
 import { ref } from 'vue'
 import { api } from '@/util/api'
 import EditorialHeader from '@/components/EditorialHeader.vue'

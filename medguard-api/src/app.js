@@ -3,7 +3,6 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
-import swaggerUi from '@fastify/swagger-ui';
 import config from './config/index.js';
 import dbConnector from './db/index.js';
 import authPlugin from './plugins/auth.js';
@@ -98,10 +97,27 @@ fastify.register(swagger, {
   },
 });
 
-fastify.register(swaggerUi, {
-  routePrefix: '/docs',
-  uiConfig: { docExpansion: 'list', deepLinking: true },
+// The generated spec, always available. This is the part the project actually relies on:
+// it is derived from the route schemas, so the published contract cannot drift from the
+// code. Serving it costs nothing and needs no dependency.
+fastify.register(async (app) => {
+  app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 });
+
+// The browsable UI at /docs is a development convenience and a devDependency, because it
+// pulls ~8 MB of static-file machinery for something no deployed client calls. Loaded only
+// when it is actually installed, so a production install without it still boots.
+if (!config.isProd) {
+  try {
+    const { default: swaggerUi } = await import('@fastify/swagger-ui');
+    fastify.register(swaggerUi, {
+      routePrefix: '/docs',
+      uiConfig: { docExpansion: 'list', deepLinking: true },
+    });
+  } catch {
+    fastify.log.info('@fastify/swagger-ui not installed; the spec is still at /openapi.json');
+  }
+}
 
 // Infrastructure plugins
 fastify.register(errorHandler);
@@ -118,5 +134,5 @@ fastify.register(chatRoutes);
 fastify.register(healthRoutes);
 
 // Register every route through `fastify.register`, never a direct fastify.get() here:
-// direct calls run before the swagger plugin loads, so they are missing from /docs.
+// direct calls run before the swagger plugin loads, so they are missing from the spec.
 export default fastify;
