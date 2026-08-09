@@ -17,9 +17,9 @@ MedGuard holds **no patient data**. It is a drug-interaction reference, not a re
 
 | Route | Who | What |
 |-------|-----|------|
-| `/check` | pharmacists (auth) | Add 2–10 medicines; every pair is cross-checked and ranked by severity. Criticals always shown, cautions folded. |
+| `/check` | pharmacists (auth) | Add 2–10 medicines, or paste a prescription and let it fill the list. Every pair is cross-checked and ranked by severity; criticals always shown, cautions folded. Drugs sharing an ATC class are flagged separately as a classification, never as a severity. |
 | `/compare` | general public | Enter one or two brand names to see the active ingredient, drug class, and other brands it's sold as. **Identity only — never interactions.** |
-| `/ask` | pharmacists (auth) | Natural-language enquiry, answered only from the reference lookups. Backed by a Google ADK agent — see [Agent layer](#agent-layer). Currently returns `501`. |
+| `/ask` | pharmacists (auth) | Natural-language enquiry, answered only from the reference lookups. Backed by a Google ADK agent — see [Agent layer](#agent-layer). |
 | `/`, `/about`, `/contact`, `/privacy`, `/terms` | public | Content pages. |
 
 ## Stack
@@ -31,12 +31,15 @@ MedGuard holds **no patient data**. It is a drug-interaction reference, not a re
 - **MCP server** (`medguard-mcp/`) — a **standalone deployable**: exposes MedGuard's lookups as MCP
   tools, reading the REST API. No database handle, no credentials of its own.
 - **Agent** (`medguard-agent/`) — **Google ADK** (Python), reaching data only through the MCP
-  server. *Planned; not yet built.*
+  server. One `LlmAgent`, one MCP toolset, no local tools.
 - **Database** — local **PostgreSQL** (db `medguard`, schema `medguard`).
 - **Auth** — **Firebase Auth**; the API's Admin SDK verifies ID tokens (dev uses the Auth
   emulator).
-- **Data** — the **DDInter 2.0** dataset (1,916 drugs / 138,628 interactions), optionally
-  enriched with brand/generic names and ATC drug-class tags from RxNorm/RxClass (96.6% resolved).
+- **Data** — the **DDInter 2.0** dataset (1,939 drugs / 160,235 interactions, from all eight
+  ATC category files DDInter publishes), optionally enriched with brand/generic names and ATC
+  drug-class tags from RxNorm/RxClass (generic name 96.4%, ATC class 87.9%, brands 72.0%), plus
+  53 seeded INN/BAN aliases so non-US names like `Paracetamol` resolve. The bulk data is
+  CC BY-NC-SA 4.0: attribution required, non-commercial only.
 
 Node **20+** required.
 
@@ -47,7 +50,7 @@ Node **20+** required.
 | [`medguard/`](./medguard) | Frontend SPA — Vue 3, Vite, Vuetify, Pinia, Firebase Auth |
 | [`medguard-api/`](./medguard-api) | Fastify 5 REST API, Postgres, `db/` import pipeline |
 | [`medguard-mcp/`](./medguard-mcp) | Standalone MCP server over the REST API — HTTP + stdio |
-| `medguard-agent/` | Google ADK agent for `/ask` (planned) |
+| [`medguard-agent/`](./medguard-agent) | Google ADK agent for `/ask` — Python, pytest |
 | `docs/` | Project proposal (`.docx`, gitignored) and the [`audit/`](./docs/audit) reports |
 
 ## Quick start
@@ -64,6 +67,7 @@ createdb medguard             # or: psql -U postgres -c "CREATE DATABASE medguar
 npm install
 npm run db:setup              # schema -> DDInter import (order matters)
 npm run db:enrich             # optional: RxNorm brand/generic + ATC tags (resumable)
+node db/seed-aliases.js       # INN/BAN aliases, so "Paracetamol" resolves
 npm start                     # http://localhost:3000
 ```
 
@@ -102,9 +106,12 @@ Vue SPA ──Firebase ID token────────────────�
 answer. So neither it nor the agent behind it can invent a severity; the guarantee comes from the
 topology, not from discipline.
 
-`POST /api/chat` (and the `/ask` view behind it) returns `501` until the agent is built. When it is,
-Fastify stays the single front door: `/api/chat` proxies to the agent so the SPA sees one origin and
-one auth model.
+Fastify is the single front door: `POST /api/chat` authenticates the pharmacist and proxies to
+`medguard-agent` at `MEDGUARD_AGENT_URL`, so the SPA sees one origin and one auth model. With that
+variable unset the route answers `501`, because a missing agent is a deployment state rather than an
+error; an unreachable agent answers `502` and says no lookup was performed. Every answer comes back
+with the `tool_calls` behind it, and one with none is flagged `grounded: false` and shown as
+unverified.
 
 | Tool | Returns |
 |------|---------|
@@ -122,8 +129,10 @@ whichever word it is handed.
 **Auth is pass-through.** `medguard-mcp` holds no credentials: it forwards the caller's
 `Authorization` header to the API, so every upstream call is attributed to whoever made the MCP
 request. The API accepts a Firebase ID token or a long-lived `MEDGUARD_SERVICE_KEY`. That key is
-static because ADK builds its toolset synchronously and cannot refresh MCP headers, so a 1-hour
-token would go stale — see [`docs/audit/infra-docs.md`](./docs/audit/infra-docs.md).
+static because ADK built its toolset synchronously and could not refresh MCP headers, so a 1-hour
+token would go stale. ADK has since added a per-session `header_provider`; forwarding the
+pharmacist's own token end to end is future work, not a pending chore. See
+[`docs/audit/infra-docs.md`](./docs/audit/infra-docs.md).
 
 Verified over real HTTP (`medguard-mcp/test/http.test.js`) and cross-checked against the Python MCP
 client that ADK uses, through both hops against the live database.
@@ -131,12 +140,13 @@ client that ADK uses, through both hops against the live database.
 ## Tests
 
 ```sh
-cd medguard-api && npm test   # node --test (DB integration auto-skips without a DB)
-cd medguard-mcp && npm test   # node --test (tools stubbed + real-HTTP against a fake API)
-cd medguard && npm test       # Vitest (Firebase + api mocked)
+cd medguard-api   && npm test   # node --test (DB integration auto-skips without a DB)
+cd medguard-mcp   && npm test   # node --test (tools stubbed + real-HTTP against a fake API)
+cd medguard-agent && pytest -q  # structural invariants; calls no model
+cd medguard       && npm test   # Vitest (Firebase + api mocked)
 ```
 
-Both run in CI on every push and PR ([`.github/workflows/test.yml`](./.github/workflows/test.yml)) —
+All four run in CI on every push and PR ([`.github/workflows/test.yml`](./.github/workflows/test.yml)) —
 no database or secrets needed.
 
 ## Security notes
