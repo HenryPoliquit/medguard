@@ -21,7 +21,12 @@ import { severityFromLevel } from '../src/util/severity.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data', 'ddinter');
-const CSV_FILES = ['A.csv', 'B.csv', 'D.csv', 'H.csv', 'L.csv'];
+// Every category DDInter 2.0 publishes as a bulk download: A (alimentary tract and
+// metabolism), B (blood), D (dermatologicals), H (systemic hormonal), L (antineoplastic
+// and immunomodulating), P (antiparasitic), R (respiratory), V (various). DDInter offers
+// no download for C, J, M or N, so a pair whose BOTH drugs sit in one of those categories
+// is absent from the source and will read as "no known interaction" here.
+const CSV_FILES = ['A.csv', 'B.csv', 'D.csv', 'H.csv', 'L.csv', 'P.csv', 'R.csv', 'V.csv'];
 const DDINTER_LEVELS = ['Major', 'Moderate', 'Minor', 'Unknown'];
 
 // Severity CASE arms generated from the single JS source of truth.

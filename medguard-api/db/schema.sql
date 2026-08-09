@@ -26,9 +26,12 @@ CREATE TABLE IF NOT EXISTS medguard.drugs (
   brand_names  TEXT[],                   -- RxNorm-resolved brand names
   class_atc    VARCHAR(10),              -- ATC code (drug-class feature)
   class_name   VARCHAR(200),             -- ATC class display name
+  alt_names    TEXT[],                   -- INN/BAN aliases; seeded, see db/seed-aliases.js
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT drugs_pkey PRIMARY KEY (drug_id)
 );
+-- Added after the table shipped; this file is re-run on existing databases.
+ALTER TABLE IF EXISTS medguard.drugs ADD COLUMN IF NOT EXISTS alt_names TEXT[];
 CREATE UNIQUE INDEX IF NOT EXISTS idx_drugs_drug_name ON medguard.drugs(drug_name);
 -- Case-insensitive lookup / prefix search on drug name.
 CREATE INDEX IF NOT EXISTS idx_drugs_drug_name_lower ON medguard.drugs(lower(drug_name));
