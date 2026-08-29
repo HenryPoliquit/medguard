@@ -1,0 +1,12 @@
+# What Cloud Build must NOT receive in the source upload. Separate from .dockerignore:
+# that one trims the image, this one trims the tarball gcloud sends. node_modules alone
+# is hundreds of MB, and db/data is ~13 MB of CSVs the image never uses.
+.git
+.gitignore
+node_modules
+npm-debug.log
+.env
+.env.*
+test
+db/data
+*.md

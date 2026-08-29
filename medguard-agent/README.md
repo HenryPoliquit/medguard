@@ -10,10 +10,33 @@ SPA ──Firebase token──▶ medguard-api POST /api/chat ──▶ medguard
                                     medguard-mcp ──▶ medguard-api ──▶ Postgres
 ```
 
-The agent holds no database handle, no SQL, and no MedGuard REST client. It is given no
-local tools at all, so every drug name and every severity it states has to have come
+The agent holds no database handle, no SQL, and no MedGuard REST client. Its only data
+tools are the MCP ones, so every drug name and every severity it states has to have come
 back from an MCP tool call on that turn. That is what keeps severity a fixed lookup
 rather than something a model produced, and `test_agent.py` pins it.
+
+The two non-MCP tools are the skill loaders in `medguard_agent/local_skills.py`. They
+read Markdown shipped inside the package and cannot reach drug data, so the invariant is
+unchanged — and the tests enforce that too, including a guard that fails if a skill file
+ever states a severity for a named drug pair.
+
+## Layout
+
+The agent is a package because Agent Engine deploys one:
+
+```
+medguard_agent/
+  __init__.py        imports .agent — what makes this a package
+  agent.py           root_agent = Agent(...)   ← the entrypoint
+  local_skills.py    load_skill / load_skill_resource
+  skills/<name>/SKILL.md [+ references/*.md]
+  deploy.py          creates the Agent Engine resource
+agent.py             shim, so `adk run .`, server.py and the tests keep working
+server.py            local HTTP front (POST /ask)
+```
+
+Reference material lives in `skills/`, not in the instruction: the instruction is billed
+on every turn, a skill only on the turn it is loaded.
 
 ## Setup
 
@@ -23,8 +46,15 @@ python -m venv .venv
 cp .env.example .env                                      # then fill in the keys
 ```
 
-`MEDGUARD_SERVICE_KEY` must match the one in `medguard-api/.env`, and `GOOGLE_API_KEY`
-is a Google AI Studio key (no GCP project or billing required).
+`MEDGUARD_SERVICE_KEY` must match the one in `medguard-api/.env`. For the model
+credential, either set `GOOGLE_API_KEY` to a Google AI Studio key (no GCP project
+needed) for local runs, or use Vertex AI via ADC — which is what the deployed Agent
+Engine resource does, so it needs no key at all.
+
+`requirements.txt` is fully pinned and `deploy.py` parses it rather than restating it.
+Agent Engine builds the agent's pickle locally and unpickles it in the remote runtime,
+so the two dependency sets must be identical; an ADK/`mcp` version mismatch makes
+`McpToolset` cease to exist and the agent would deploy with **zero tools and no error**.
 
 ## Commands
 
@@ -34,6 +64,18 @@ is a Google AI Studio key (no GCP project or billing required).
 | `uvicorn server:app --port 8000` | The HTTP front `medguard-api` proxies to. |
 | `adk run .` | One-off local conversation in the terminal. |
 | `adk web` | ADK's dev UI, useful for watching which tools get called. |
+| `python medguard_agent/deploy.py` | Creates the Vertex AI Agent Engine resource. **Costs money continuously** — see below. |
+
+### Deploying
+
+`deploy.py` uses the classic `vertexai.agent_engines` SDK, not the `adk deploy
+agent_engine` CLI, so what gets deployed is written down rather than inferred. It needs
+`MEDGUARD_MCP_URL` and `MEDGUARD_SERVICE_KEY` in the environment and refuses to run
+without both.
+
+An Agent Engine resource bills for provisioned vCPU and memory **continuously from the
+moment it exists**, not per request — unlike the Cloud Run services, which scale to
+zero. Delete the resource when you are not demonstrating it.
 
 `medguard-api` reaches this service through `MEDGUARD_AGENT_URL`. With that variable
 unset, `POST /api/chat` answers `501` and the enquiry layer is simply absent, which is a

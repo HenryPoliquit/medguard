@@ -10,6 +10,7 @@ unlooked-up drug as safe).
 
 import importlib
 import os
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,11 +27,87 @@ def agent_module():
 
 
 def test_mcp_is_the_only_data_path(agent_module):
-    """One toolset, and it is the MCP one. A local tool here would be a second path
-    to data that no longer passes through the fixed-severity lookup."""
+    """Exactly one toolset, and it is the MCP one. The only other tools permitted are
+    the skill loaders, which read Markdown shipped in this package and cannot reach drug
+    data. Anything else here would be a second path to data that no longer passes
+    through the fixed-severity lookup."""
+    from medguard_agent.local_skills import load_skill, load_skill_resource
+
     tools = agent_module.root_agent.tools
-    assert len(tools) == 1
-    assert isinstance(tools[0], McpToolset)
+    toolsets = [t for t in tools if isinstance(t, McpToolset)]
+    assert len(toolsets) == 1
+
+    others = [t for t in tools if not isinstance(t, McpToolset)]
+    assert set(others) == {load_skill, load_skill_resource}
+
+
+def test_mcp_tools_are_curated(agent_module):
+    """The tool set is declared, not inherited. A tool added to medguard-mcp must not
+    appear in the agent without someone deciding it should — and every schema here is
+    re-sent on every model call."""
+    assert agent_module.CURATED_TOOLS == [
+        "checkInteraction",
+        "checkInteractions",
+        "listInteractionsBySeverity",
+        "getDrugInfo",
+        "searchDrugs",
+    ]
+    assert agent_module.build_toolset().tool_filter == agent_module.CURATED_TOOLS
+
+
+# ---------- the skill loaders ----------
+
+
+def test_every_declared_skill_loads():
+    """The instruction names skills by string. A rename that misses the instruction is
+    a runtime failure the model reports as a broken tool, so pin the pairing."""
+    from medguard_agent import agent as packaged
+    from medguard_agent.local_skills import list_skills, load_skill
+
+    for name in list_skills():
+        assert load_skill(name).strip()
+        assert f'"{name}"' in packaged.INSTRUCTION
+
+
+def test_skill_loaders_reject_traversal():
+    """A tool argument is untrusted input: the model chooses it, and a prompt can steer
+    the model. Neither loader may read outside skills/."""
+    from medguard_agent.local_skills import load_skill, load_skill_resource
+
+    for bad in ["../../../etc/passwd", "..", "", "Severity", "a/b"]:
+        with pytest.raises(ValueError):
+            load_skill(bad)
+
+    with pytest.raises(ValueError):
+        load_skill_resource("severity-and-negatives", "../../SKILL.md")
+    with pytest.raises(ValueError):
+        load_skill_resource("severity-and-negatives", "../../../agent.py")
+
+
+def test_no_skill_file_states_a_severity_for_a_named_pair():
+    """The failure this whole architecture exists to prevent, in its quietest form:
+    reference data copied into prose the model can recite without a lookup. A skill may
+    explain what 'critical' means; it may not say which pair is one."""
+    import pathlib
+
+    skills_dir = pathlib.Path("medguard_agent/skills")
+    files = list(skills_dir.rglob("*.md"))
+    assert files, "no skill files found — the guard would pass vacuously"
+
+    # "<Drug> + <Drug>" or "<Drug> and <Drug>" anywhere near a severity word.
+    # Case-SENSITIVE deliberately: drug names are proper nouns, and IGNORECASE here
+    # would turn [A-Z][a-z]{3,} into "any four-letter word" and match ordinary prose.
+    # The severity and level vocabulary is not a drug name: "Moderate, Minor and
+    # Unknown" is the mapping table doing its job, not a pair verdict.
+    not_a_verdict = r"(?!(?:Major|Moderate|Minor|Unknown|Critical|Caution|Compatible)\b)"
+    name = rf"{not_a_verdict}[A-Z][a-z]{{3,}}"
+    pair = rf"{name}\s*(?:\+|and)\s*{name}"
+    verdict = r"(?:[Cc]ritical|[Cc]aution|[Cc]ompatible|MAJOR|Major|Moderate|Minor)"
+    near = re.compile(f"{pair}.{{0,80}}{verdict}|{verdict}.{{0,80}}{pair}")
+
+    for f in files:
+        hit = near.search(f.read_text(encoding="utf-8"))
+        assert hit is None, f"{f} appears to state a severity for a named pair: {hit.group(0)!r}"
 
 
 def test_service_credential_is_forwarded_to_mcp(agent_module):
@@ -41,12 +118,15 @@ def test_service_credential_is_forwarded_to_mcp(agent_module):
 
 def test_no_credential_means_no_header(monkeypatch):
     """An unset key must not produce `Bearer ` — the API would reject it, but a blank
-    credential that looks present is harder to diagnose than one that is absent."""
-    monkeypatch.setenv("MEDGUARD_SERVICE_KEY", "")
-    import agent
+    credential that looks present is harder to diagnose than one that is absent.
 
-    reloaded = importlib.reload(agent)
-    assert reloaded.build_toolset()._connection_params.headers is None
+    Patches the constant rather than reloading: the agent now lives in a package behind
+    a shim, so reloading the shim re-imports from the cached package module and would
+    silently test nothing."""
+    from medguard_agent import agent as packaged
+
+    monkeypatch.setattr(packaged, "SERVICE_KEY", "")
+    assert packaged.build_toolset()._connection_params.headers is None
 
 
 def test_instruction_forbids_generating_severity(agent_module):

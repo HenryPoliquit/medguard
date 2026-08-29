@@ -1,13 +1,21 @@
-google-adk>=1.16.0
-# ADK's MCP client support is an optional import of the reference SDK, and MCP is this
-# agent's only data path, so it is not optional here.
-# Upper bound matters: ADK 2.x imports McpHttpClientFactory, which mcp 2.0 moved.
-mcp>=1.24,<2
-fastapi>=0.115.0
-uvicorn>=0.32.0
-python-dotenv>=1.0.0
+# PINNED, and pinned for a reason: Agent Engine builds the agent's pickle locally and
+# unpickles it in the remote runtime, so this list must match the local environment
+# exactly. medguard_agent/deploy.py parses this file rather than restating it, so the
+# two cannot drift. Unpinned deps also fail SILENTLY here — an ADK/mcp version mismatch
+# makes McpToolset cease to exist and the agent deploys with zero tools and no error.
+google-adk==2.6.3
+# Upper bound was the original reason for pinning: ADK 2.x imports McpHttpClientFactory,
+# which mcp 2.0 moved. MCP is this agent's only data path, so it is not optional.
+mcp==1.29.0
+google-genai==2.17.0
+# Provides vertexai.agent_engines — the deploy path. Not needed to run the agent locally.
+google-cloud-aiplatform[adk,agent_engines]==2.0.1
+# The local HTTP front (server.py) that medguard-api proxies to. Not used by Agent Engine.
+fastapi==0.141.1
+uvicorn==0.52.1
+pydantic==2.13.4
 
-# tests
-pytest>=8.0.0
-pytest-asyncio>=0.24.0
-httpx>=0.27.0
+# tests — excluded from the deployed runtime by deploy.py
+pytest==9.1.1
+pytest-asyncio==1.4.0
+httpx==0.28.1

@@ -1,0 +1,12 @@
+# See medguard-api/.gcloudignore — trims the Cloud Build source upload, not the image.
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+.env.*
+test_agent.py
+run_grounding_eval.py
+*.md
