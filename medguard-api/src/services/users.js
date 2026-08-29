@@ -9,6 +9,10 @@
 // Same contract as the other services: first argument is `pg`, no imported pool, all
 // SQL lives here, and only the REST routes call it in process.
 
+// Firebase spells the provider `firebase.sign_in_provider` in a decoded ID token.
+// 'password' is email/password; Google sign-in is 'google.com'.
+const PHARMACIST_SIGN_IN_PROVIDER = 'password';
+
 // Tier rule, in one place.
 //
 // An account is a pharmacist when EITHER of these holds:
@@ -27,10 +31,20 @@
 // `email_verified` gates the domain path and is not decoration: without it anyone
 // could type an institutional address at signup and promote themselves.
 //
-// It keys on the verified DOMAIN, not the sign-in provider. A pharmacist whose
-// institutional mail is Google Workspace is not less trustworthy for having used the
-// Google button, and one rule is easier to reason about than two.
-async function roleFor(pg, { uid, email, emailVerified }) {
+// The account must ALSO be signed in with email and password. Google sign-in is the
+// general-public route and can never hold the professional tier, however the account
+// was approved. This is a product rule rather than a security one — approving a PRC
+// licence is what establishes who someone is, and which button they pressed does not
+// change that — so it is enforced in one place and stated plainly rather than dressed
+// up as a safety measure. The cost is real: a pharmacist whose work mail is Google
+// Workspace needs a separate password account.
+//
+// Fail-closed: an absent provider is not 'password', so it grants nothing.
+async function roleFor(pg, { uid, email, emailVerified, signInProvider }) {
+  if (signInProvider !== PHARMACIST_SIGN_IN_PROVIDER) {
+    return { role: 'patient', institution: null, autoApproved: false };
+  }
+
   // An approved record wins outright, and is checked first so that a later email
   // change can never quietly revoke a decision someone made about a named licence.
   const approved = await pg.query(
@@ -68,10 +82,10 @@ async function roleFor(pg, { uid, email, emailVerified }) {
 // appear together or not at all. This is the first transaction in the codebase; there
 // is no helper, so it uses the pool directly.
 async function getOrProvisionUser(pg, claims) {
-  const { uid, email = null, emailVerified = false } = claims;
+  const { uid, email = null, emailVerified = false, signInProvider = null } = claims;
   if (!uid) throw new Error('getOrProvisionUser requires a uid');
 
-  const { role, institution } = await roleFor(pg, { uid, email, emailVerified });
+  const { role, institution } = await roleFor(pg, { uid, email, emailVerified, signInProvider });
   const client = await pg.pool.connect();
   try {
     await client.query('BEGIN');

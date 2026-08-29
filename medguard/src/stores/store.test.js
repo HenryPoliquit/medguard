@@ -196,6 +196,20 @@ describe('pharmacist application', () => {
     expect(auth.isPharmacist).toBe(false)
   })
 
+  it('a Google account is not offered the application form', async () => {
+    // The API refuses the application too; this only decides what the dashboard shows,
+    // so a Google user gets an explanation instead of a form that cannot work.
+    const auth = useAuthStore()
+    auth.user = { providerData: [{ providerId: 'google.com' }] }
+    expect(auth.isPasswordAccount).toBe(false)
+  })
+
+  it('an email/password account is', async () => {
+    const auth = useAuthStore()
+    auth.user = { providerData: [{ providerId: 'password' }] }
+    expect(auth.isPasswordAccount).toBe(true)
+  })
+
   it('never applied reads as null, not pending', async () => {
     api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: null } })
     const auth = useAuthStore()

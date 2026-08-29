@@ -62,6 +62,8 @@ async function authPlugin(fastify) {
       email: request.user.email,
       // Firebase spells it email_verified in the decoded token.
       emailVerified: request.user.email_verified === true,
+      // 'password' or 'google.com'. The pharmacist tier requires the former.
+      signInProvider: request.user.firebase?.sign_in_provider || null,
     });
   });
 

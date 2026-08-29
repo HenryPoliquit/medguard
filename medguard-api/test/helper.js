@@ -17,14 +17,18 @@ import meRoutes from '../src/routes/me.js';
 // row on every authenticated request and the routes read the tier off it. The tier
 // is controlled per-test with the `role` argument to buildApp: pass 'patient' to
 // exercise the 403 paths without needing a database.
-function makeFakeAuth(role) {
+function makeFakeAuth(role, signInProvider) {
   return fp(async function (app) {
     app.decorate('authenticate', async function (request, reply) {
       const header = request.headers.authorization || '';
       if (!header.startsWith('Bearer ')) {
         return reply.code(401).send({ success: false, error: 'Unauthorized' });
       }
-      request.user = { uid: 'test-uid', email: 'pharmacist@example.com', name: 'Test Pharmacist' };
+      request.user = {
+        uid: 'test-uid', email: 'pharmacist@example.com', name: 'Test Pharmacist',
+        // The pharmacist tier requires 'password'; Google sign-in never holds it.
+        firebase: { sign_in_provider: signInProvider },
+      };
       request.appUser = { user_id: 1, firebase_uid: 'test-uid', email: 'pharmacist@example.com', role };
     });
     // Valid credential, wrong tier is a 403 — distinct from 401, because retrying
@@ -50,12 +54,13 @@ function makeFakeAuth(role) {
 
 // Builds a Fastify app with a mock `pg` decorator so route tests run without a
 // live database. `query` is an async (text, params) => { rows, rowCount }.
-// `role` sets the authenticated account's tier; `pool` backs the transaction path.
-function buildApp(query, pool = {}, role = 'pharmacist') {
+// `role` sets the authenticated account's tier, `signInProvider` how it signed in,
+// and `pool` backs the transaction path.
+function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'password') {
   const app = Fastify();
   app.decorate('pg', { query, pool });
   app.register(errorHandler);
-  app.register(makeFakeAuth(role));
+  app.register(makeFakeAuth(role, signInProvider));
   app.register(authRoutes);
   app.register(drugsRoutes);
   app.register(interactionsRoutes);

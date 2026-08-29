@@ -75,6 +75,14 @@
             </p>
           </template>
 
+          <template v-else-if="!authStore.isPasswordAccount">
+            <p class="editorial-prose">
+              Pharmacist access needs an account with an email address and password.
+              You are signed in with Google, which is the general-public route. Create
+              an email and password account and apply from there.
+            </p>
+          </template>
+
           <template v-else-if="!applyOpen">
             <p class="editorial-prose">
               Practising pharmacist? Apply for the interaction checker and the enquiry

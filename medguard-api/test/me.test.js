@@ -163,6 +163,33 @@ describe('the medicine shelf', () => {
     await app.close();
   });
 
+  test('applying from a Google account is refused, not queued', async () => {
+    // An approved Google account would still be a patient, so queueing the
+    // application would waste the reviewer's time and leave the applicant waiting
+    // for access that could never arrive.
+    const app = buildApp(mockQuery([]), {}, 'patient', 'google.com');
+    const res = await app.inject({
+      method: 'POST', url: '/api/me/pharmacist-application', headers: AUTH,
+      payload: { fullName: 'A B', licenceNo: '123' },
+    });
+    assert.strictEqual(res.statusCode, 403);
+    assert.match(JSON.parse(res.payload).error, /email address and password/i);
+    await app.close();
+  });
+
+  test('applying from a password account is accepted as pending', async () => {
+    const app = buildApp(mockQuery([
+      ['INSERT INTO medguard.pharmacists', () => ({ rows: [{ status: 'pending' }], rowCount: 1 })],
+    ]), {}, 'patient', 'password');
+    const res = await app.inject({
+      method: 'POST', url: '/api/me/pharmacist-application', headers: AUTH,
+      payload: { fullName: 'A B', licenceNo: '123' },
+    });
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(JSON.parse(res.payload).status, 'pending');
+    await app.close();
+  });
+
   test('every shelf route requires a token', async () => {
     const app = buildApp(mockQuery([]), {}, 'patient');
     for (const [method, url] of [

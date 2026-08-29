@@ -67,7 +67,7 @@ describe('account provisioning', () => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}plain`;
     const user = await getOrProvisionUser(db, {
-      uid, email: 'someone@gmail.com', emailVerified: true,
+      uid, email: 'someone@gmail.com', emailVerified: true, signInProvider: 'password',
     });
     assert.strictEqual(user.role, 'patient');
     assert.ok(await getPatientId(db, user.user_id), 'patient row should exist');
@@ -76,8 +76,8 @@ describe('account provisioning', () => {
   test('provisioning is idempotent — a second call does not duplicate the account', async (t) => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}twice`;
-    const a = await getOrProvisionUser(db, { uid, email: 'a@gmail.com', emailVerified: true });
-    const b = await getOrProvisionUser(db, { uid, email: 'a@gmail.com', emailVerified: true });
+    const a = await getOrProvisionUser(db, { uid, email: 'a@gmail.com', emailVerified: true, signInProvider: 'password' });
+    const b = await getOrProvisionUser(db, { uid, email: 'a@gmail.com', emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(a.user_id, b.user_id);
     const { rows } = await pool.query(
       'SELECT count(*)::int n FROM medguard.app_users WHERE firebase_uid = $1', [uid]
@@ -93,7 +93,7 @@ describe('account provisioning', () => {
       [ITEST_DOMAIN, 'Integration Test Pharmacy']
     );
     const user = await getOrProvisionUser(db, {
-      uid: `${ITEST_PREFIX}pharm`, email: `dispenser@${ITEST_DOMAIN}`, emailVerified: true,
+      uid: `${ITEST_PREFIX}pharm`, email: `dispenser@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password',
     });
     assert.strictEqual(user.role, 'pharmacist');
     const { rows } = await pool.query(
@@ -112,7 +112,7 @@ describe('account provisioning', () => {
        ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]
     );
     const user = await getOrProvisionUser(db, {
-      uid: `${ITEST_PREFIX}unverified`, email: `liar@${ITEST_DOMAIN}`, emailVerified: false,
+      uid: `${ITEST_PREFIX}unverified`, email: `liar@${ITEST_DOMAIN}`, emailVerified: false, signInProvider: 'password',
     });
     assert.strictEqual(user.role, 'patient');
   });
@@ -121,7 +121,7 @@ describe('account provisioning', () => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}promote`;
     const email = 'later@promote-me.example';
-    const before = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    const before = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(before.role, 'patient');
 
     await pool.query(
@@ -129,7 +129,7 @@ describe('account provisioning', () => {
        ON CONFLICT (domain) DO NOTHING`
     );
     try {
-      const after2 = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+      const after2 = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
       assert.strictEqual(after2.role, 'pharmacist', 'no redeploy needed to promote');
     } finally {
       await pool.query("DELETE FROM medguard.pharmacist_domains WHERE domain = 'promote-me.example'");
@@ -147,7 +147,7 @@ describe('pharmacist applications', () => {
     const uid = `${ITEST_PREFIX}licensed`;
     const email = `${uid}@gmail.com`;
 
-    const first = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    const first = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(first.role, 'patient', 'a personal address starts as a patient');
 
     const status = await applyForPharmacist(db, first.user_id, {
@@ -156,21 +156,58 @@ describe('pharmacist applications', () => {
     assert.strictEqual(status, 'pending');
 
     // Applying must NOT grant anything on its own.
-    const stillPatient = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    const stillPatient = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(stillPatient.role, 'patient', 'applying is not approving');
 
     // What db/approve-pharmacist.js does.
     await pool.query(
       "UPDATE medguard.pharmacists SET status = 'approved' WHERE user_id = $1", [first.user_id]
     );
-    const promoted = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    const promoted = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(promoted.role, 'pharmacist');
+  });
+
+  test('A GOOGLE ACCOUNT CANNOT HOLD THE TIER, EVEN ONCE APPROVED', async (t) => {
+    // Product rule, not a security one: approving a PRC licence is what establishes
+    // who someone is. Google sign-in is the general-public route, so the tier is
+    // withheld however the account was approved.
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}google`;
+    const email = `${uid}@gmail.com`;
+    const user = await getOrProvisionUser(db, {
+      uid, email, emailVerified: true, signInProvider: 'password',
+    });
+    await applyForPharmacist(db, user.user_id, { fullName: 'G P', licenceNo: '9' });
+    await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
+
+    const viaPassword = await getOrProvisionUser(db, {
+      uid, email, emailVerified: true, signInProvider: 'password',
+    });
+    assert.strictEqual(viaPassword.role, 'pharmacist');
+
+    const viaGoogle = await getOrProvisionUser(db, {
+      uid, email, emailVerified: true, signInProvider: 'google.com',
+    });
+    assert.strictEqual(viaGoogle.role, 'patient', 'same approved account, wrong provider');
+  });
+
+  test('an absent provider grants nothing — fail closed', async (t) => {
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}noprovider`;
+    await pool.query(
+      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1)
+       ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]
+    );
+    const user = await getOrProvisionUser(db, {
+      uid, email: `someone@${ITEST_DOMAIN}`, emailVerified: true,
+    });
+    assert.strictEqual(user.role, 'patient');
   });
 
   test('an approved account is not demoted by re-applying', async (t) => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}reapply`;
-    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password' });
     await applyForPharmacist(db, user.user_id, { fullName: 'X', licenceNo: '1' });
     await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
 
@@ -186,26 +223,26 @@ describe('pharmacist applications', () => {
     // being removed from the allowlist, must not quietly revoke it.
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}survives`;
-    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password' });
     await applyForPharmacist(db, user.user_id, { fullName: 'Z', licenceNo: '3' });
     await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
 
     // Unverified email, no domain anywhere: still a pharmacist.
-    const after = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: false });
+    const after = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: false, signInProvider: 'password' });
     assert.strictEqual(after.role, 'pharmacist');
   });
 
   test('never applied means no application, not a pending one', async (t) => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}noapply`;
-    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(await getPharmacistApplication(db, user.user_id), null);
   });
 });
 
 describe('the medicine shelf', () => {
   async function freshPatient(uid) {
-    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password' });
     return { user, patientId: await getPatientId(db, user.user_id) };
   }
 

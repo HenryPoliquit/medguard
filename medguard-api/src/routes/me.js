@@ -229,11 +229,22 @@ async function routes(fastify) {
             status: { type: 'string', enum: ['pending', 'approved'] },
           },
         },
+        403: { ...errorResponse, description: 'Not an email/password account' },
         ...commonErrors,
       },
     },
     preHandler: [fastify.authenticate],
-  }, async (request) => {
+  }, async (request, reply) => {
+    // Refused up front rather than queued: an approved Google account would still be
+    // a patient, so accepting the application would waste the reviewer's time and
+    // leave the applicant waiting for access that could never arrive.
+    if (request.user.firebase?.sign_in_provider !== 'password') {
+      return reply.code(403).send({
+        success: false,
+        error: 'Pharmacist access needs an account with an email address and password. '
+          + 'Sign out and create one, then apply again.',
+      });
+    }
     const status = await applyForPharmacist(fastify.pg, request.appUser.user_id, request.body);
     return { success: true, status };
   });

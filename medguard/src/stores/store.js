@@ -15,6 +15,12 @@ export const useAuthStore = defineStore('auth', () => {
   // null = never applied, 'pending' = waiting on a human, 'approved' = tier granted.
   const pharmacistStatus = ref(null)
   const isPharmacist = computed(() => role.value === 'pharmacist')
+  // The pharmacist tier requires an email/password account; Google sign-in is the
+  // general-public route. Read from Firebase rather than the API because the client
+  // already has it, and it only decides what the dashboard offers — the API enforces.
+  const isPasswordAccount = computed(
+    () => user.value?.providerData?.some((p) => p.providerId === 'password') ?? false,
+  )
 
   function setSession(u) {
     user.value = u
@@ -95,7 +101,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    user, isAuthenticated, role, pharmacistStatus, isPharmacist,
+    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount,
     init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout,
   }
 })
