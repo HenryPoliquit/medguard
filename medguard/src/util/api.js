@@ -35,4 +35,7 @@ async function request(path, { method = 'GET', body } = {}) {
 export const api = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: 'POST', body }),
+  // The account routes are the only ones that write. DELETE is already in the API's
+  // CORS methods list; PATCH is not, so don't reach for it.
+  del: (path) => request(path, { method: 'DELETE' }),
 }

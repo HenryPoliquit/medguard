@@ -71,9 +71,11 @@ describe('tier separation', () => {
 });
 
 describe('the medicine shelf', () => {
-  test('a pharmacist account has no shelf and is told so', async () => {
-    // getPatientId returns nothing for a pharmacist. An empty list would read as
-    // "you have no medicines", which is a different and wrong answer.
+  test('an account with no patient profile is told so, not given an empty list', async () => {
+    // getPatientId returns nothing when the account was never provisioned as a
+    // patient. An empty list would read as "you have no medicines", which is a
+    // different and wrong answer. Note a PROMOTED account keeps its shelf: it has a
+    // patients row from before, and dropping it would destroy their medicines.
     const app = buildApp(mockQuery([]));
     const res = await app.inject({ method: 'GET', url: '/api/me/medications', headers: AUTH });
     assert.strictEqual(res.statusCode, 403);

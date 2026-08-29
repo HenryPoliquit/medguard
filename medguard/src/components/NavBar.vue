@@ -68,7 +68,14 @@ const drawer = ref(false)
 // Show a link when it has no auth requirement, or its requirement matches the
 // current session.
 const visibleLinks = computed(() =>
-  navLinks.filter((l) => l.auth === undefined || l.auth === authStore.isAuthenticated),
+  navLinks.filter((l) => {
+    if (l.auth !== undefined && l.auth !== authStore.isAuthenticated) return false
+    // A link with a `role` is only for that tier. Role is null until the profile
+    // call lands, so an unknown tier shows neither set rather than flashing the
+    // pharmacist links at a patient.
+    if (l.role !== undefined && l.role !== authStore.role) return false
+    return true
+  }),
 )
 
 const handleLogout = async () => {

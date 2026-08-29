@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { signInWithEmailAndPassword, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth'
 import { auth, googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
@@ -7,18 +7,50 @@ import { api } from '@/util/api'
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
   const isAuthenticated = ref(false)
+  // The account tier, from GET /api/auth/me. Deliberately NOT read from a Firebase
+  // custom claim: the API decides the tier from the account row, and a claim would be
+  // a second copy that can disagree with what the server actually enforces. Null
+  // until the profile call resolves, so guards must treat null as "not a pharmacist".
+  const role = ref(null)
+  const isPharmacist = computed(() => role.value === 'pharmacist')
 
   function setSession(u) {
     user.value = u
     isAuthenticated.value = !!u
+    if (!u) role.value = null
+  }
+
+  // Ask the API who this token belongs to. The tier gates routes, so a failure here
+  // must not leave a stale pharmacist role behind — it falls back to null, which
+  // every guard treats as the lesser tier.
+  async function loadProfile() {
+    // Keyed on the store's own session, not auth.currentUser: setSession() has
+    // already run by every call site, and depending on the Firebase singleton here
+    // made the tier unresolvable without a live SDK. api.js still takes the token
+    // from Firebase, and a request with no token comes back 401 and lands in the
+    // catch below.
+    if (!isAuthenticated.value) {
+      role.value = null
+      return null
+    }
+    try {
+      const res = await api.get('/api/auth/me')
+      role.value = res.user?.role || null
+      return res.user
+    } catch {
+      role.value = null
+      return null
+    }
   }
 
   // Called once at startup (main.js). Resolves after Firebase reports the initial
-  // auth state so the router guard sees a hydrated session before the app mounts.
+  // auth state AND the tier is known, so the router guard sees a fully hydrated
+  // session before the app mounts rather than bouncing a pharmacist to the dashboard.
   function init() {
     return new Promise((resolve) => {
-      onAuthStateChanged(auth, (u) => {
+      onAuthStateChanged(auth, async (u) => {
         setSession(u)
+        if (u) await loadProfile()
         resolve()
       })
     })
@@ -27,6 +59,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function login({ email, password }) {
     const cred = await signInWithEmailAndPassword(auth, email, password)
     setSession(cred.user)
+    await loadProfile()
     return cred.user
   }
 
@@ -35,6 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function loginWithGoogle() {
     const cred = await signInWithPopup(auth, googleProvider)
     setSession(cred.user)
+    await loadProfile()
     return cred.user
   }
 
@@ -43,7 +77,7 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(null)
   }
 
-  return { user, isAuthenticated, init, login, loginWithGoogle, logout }
+  return { user, isAuthenticated, role, isPharmacist, init, loadProfile, login, loginWithGoogle, logout }
 })
 
 export const useInteractionsStore = defineStore('interactions', () => {
@@ -98,4 +132,81 @@ export const useInteractionsStore = defineStore('interactions', () => {
   }
 
   return { interactions, unresolved, duplications, loading, error, checkInteractions, clear }
+})
+
+// The signed-in patient's own medicine shelf, and what those medicines do to each
+// other. Everything is scoped server-side to the authenticated account — no route
+// here takes a patient id — so there is nothing for this store to pass or leak.
+export const useMedicationsStore = defineStore('medications', () => {
+  const medications = ref([])
+  const interactions = ref([])
+  // Same discipline as the pharmacist checker: an empty `interactions` only means
+  // "nothing found" when `unresolved` is empty too. A shelf cannot normally hold an
+  // unresolvable drug (the API refuses to store one), but the field is carried
+  // anyway so this surface can never quietly become the one that drops it.
+  const unresolved = ref([])
+  const duplications = ref([])
+  const loading = ref(false)
+  const error = ref(null)
+
+  async function load() {
+    loading.value = true
+    error.value = null
+    try {
+      const res = await api.get('/api/me/medications')
+      medications.value = res.data || []
+      await check()
+      return medications.value
+    } catch (e) {
+      error.value = e.message
+      throw e
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function check() {
+    const res = await api.get('/api/me/medications/check')
+    interactions.value = res.data || []
+    unresolved.value = res.unresolved || []
+    duplications.value = res.duplications || []
+  }
+
+  // Returns the error message rather than throwing, because "that medicine is not in
+  // the reference data" is an ordinary answer the form shows inline, not a failure.
+  async function add(drugName) {
+    error.value = null
+    try {
+      await api.post('/api/me/medications', { drug: drugName })
+      await load()
+      return null
+    } catch (e) {
+      error.value = e.message
+      return e.message
+    }
+  }
+
+  async function remove(drugId) {
+    error.value = null
+    try {
+      await api.del(`/api/me/medications/${drugId}`)
+      await load()
+    } catch (e) {
+      error.value = e.message
+      throw e
+    }
+  }
+
+  function clear() {
+    medications.value = []
+    interactions.value = []
+    unresolved.value = []
+    duplications.value = []
+    error.value = null
+  }
+
+  return {
+    medications, interactions, unresolved, duplications, loading, error,
+    load, add, remove, clear,
+  }
 })

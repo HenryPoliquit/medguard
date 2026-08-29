@@ -7,26 +7,39 @@
         title="How MedGuard handles data."
         size="display"
         rule
-        lede="MedGuard holds no patient records. This page sets out the little data it does
-              handle, and why, under the Data Privacy Act of 2012 (Republic Act No. 10173)."
+        lede="MedGuard now holds a small amount of health data: the medicines a signed-in
+              user records. This page sets out exactly what is stored, why, and how to erase
+              it, under the Data Privacy Act of 2012 (Republic Act No. 10173)."
       />
 
       <div class="editorial-prose mt-10">
-        <h2>What this covers</h2>
+        <h2>What is stored</h2>
         <p>
-          MedGuard is a pharmacist-facing reference tool over public drug-interaction data. It
-          does not collect or store patient names, medications, or any health record. The only
-          personal data it handles is a pharmacist’s sign-in account (an email address), managed
-          by Firebase Authentication. The medicines typed into a check are used to run that
-          lookup and are not stored.
+          Two things, and nothing else. Your <strong>account</strong>: the email address you
+          signed in with, managed by Firebase Authentication, and which tier that address
+          holds. And, if you add any, <strong>the medicines you record</strong> on your
+          dashboard — stored as references to entries in the public drug list, never as free
+          text you typed.
+        </p>
+        <p>
+          A list of the medicines a named person takes is health data, and is treated as
+          sensitive personal information under RA 10173. It is stored so that your list is
+          there when you return; it is never sold, never shared, and never used to build a
+          profile of you.
+        </p>
+        <p>
+          MedGuard holds <strong>no</strong> name, date of birth, address, contact number,
+          national ID, dose, frequency, prescriber or diagnosis. It does not ask for them and
+          has nowhere to put them. A pharmacist using the interaction checker types medicines
+          into a lookup that runs and is not stored.
         </p>
 
         <h2>Lawful basis and minimisation</h2>
         <p>
-          Personal data is kept to the minimum needed to run: an authenticated account for
-          access control, and nothing more. Interaction lookups are transient, preferred to
-          storing identifiable data, and the reference dataset itself carries no personal
-          information.
+          Your medicine list is stored on the basis of your consent, given by choosing to add
+          a medicine, and withdrawable at any time by removing it or deleting your account.
+          Everything else is the minimum needed to run: an account for access control, and the
+          public reference dataset, which carries no personal information at all.
         </p>
 
         <h2>Security</h2>
@@ -35,13 +48,19 @@
           <li>Traffic runs over HTTPS, with standard security headers and request rate limiting.</li>
           <li>Database credentials are rotated before any shared or deployed environment.</li>
           <li>Interaction and drug data is read-only public reference data; it holds no personal information.</li>
+          <li>Your medicine list is reachable only by your own signed-in account. No route accepts another user’s identifier, so there is nothing to alter in a request to see someone else’s list.</li>
         </ul>
 
-        <h2>Retention</h2>
+        <h2>Retention and erasure</h2>
         <p>
-          There are no patient records to retain. Sign-in accounts are held only for as long as
-          access is needed and are managed through Firebase. A deployment that later chose to
-          store clinical records would set a retention period in keeping with RA 10173.
+          Your data is kept until you delete it. There is no separate retention clock, because
+          there is no reason to keep a medicine list you no longer want stored.
+        </p>
+        <p>
+          <strong>Delete my account and data</strong> on your dashboard erases your account
+          row and every medicine recorded against it, immediately and irreversibly. Removing a
+          single medicine deletes that row outright rather than marking it hidden — MedGuard
+          keeps no soft-deleted copies and no history of what your list used to contain.
         </p>
 
         <h2>Consent and responsibility</h2>

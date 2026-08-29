@@ -21,17 +21,30 @@ const router = createRouter({
       component: LoginView,
       meta: { requiresGuest: true, title: `Sign in — ${site.name}` },
     },
+    // Patient dashboard: any signed-in account. Lazy — a pharmacist never opens it.
+    {
+      path: '/dashboard',
+      name: 'dashboard',
+      component: () => import('../views/DashboardView.vue'),
+      meta: { requiresAuth: true, title: `My medicines — ${site.name}` },
+    },
+    {
+      path: '/signup',
+      name: 'signup',
+      component: () => import('../views/SignupView.vue'),
+      meta: { requiresGuest: true, title: `Create an account — ${site.name}` },
+    },
     {
       path: '/check',
       name: 'check',
       component: InteractionsView,
-      meta: { requiresAuth: true, title: `Interaction check — ${site.name}` },
+      meta: { requiresAuth: true, requiresPharmacist: true, title: `Interaction check — ${site.name}` },
     },
     {
       path: '/ask',
       name: 'ask',
       component: ChatView,
-      meta: { requiresAuth: true, title: `Ask — ${site.name}` },
+      meta: { requiresAuth: true, requiresPharmacist: true, title: `Ask — ${site.name}` },
     },
     // Public general-public "Compare medicines" view (no auth).
     {
@@ -76,6 +89,11 @@ router.beforeEach((to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'login' })
+  } else if (to.meta.requiresPharmacist && !authStore.isPharmacist) {
+    // Signed in, wrong tier. Send them somewhere useful rather than to a login page
+    // they are already past. This is a courtesy, not the control: the API refuses
+    // the same request with 403 whatever the client does.
+    next({ name: 'dashboard' })
   } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
     next({ name: 'home' })
   } else {

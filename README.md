@@ -11,7 +11,15 @@ brand names are the same medicine.
 model-generated clinical advice.** That invariant is enforced at every layer and surfaced in
 the UI.
 
-MedGuard holds **no patient data**. It is a drug-interaction reference, not a records system.
+MedGuard has two tiers. **Pharmacists** — a verified email on a registered institutional
+domain — get the interaction checker and the enquiry agent. **Everyone else** gets a personal
+dashboard: the medicines they take, and what the reference data says about taking them
+together.
+
+That second tier means MedGuard stores a small amount of health data — a signed-in user's own
+medicine list, and nothing else. No name, address, date of birth, national ID, dose,
+frequency or prescriber. `DELETE /api/me` erases it. The reference tables (drugs,
+interactions, drug classes) hold no personal data at all and are never written at runtime.
 
 ## What it does
 
@@ -19,6 +27,8 @@ MedGuard holds **no patient data**. It is a drug-interaction reference, not a re
 |-------|-----|------|
 | `/check` | pharmacists (auth) | Add 2–10 medicines, or paste a prescription and let it fill the list. Every pair is cross-checked and ranked by severity; criticals always shown, cautions folded. Drugs sharing an ATC class are flagged separately as a classification, never as a severity. |
 | `/compare` | general public | Enter one or two brand names to see the active ingredient, drug class, and other brands it's sold as. **Identity only — never interactions.** |
+| `/dashboard` | any signed-in user | A personal medicine list, cross-checked against itself. Same fixed severity lookup as `/check`, narrower scope: a patient account can only check the medicines it has saved, never an arbitrary set. |
+| `/signup` | public | Create an account. A verified address on a registered institutional domain grants the pharmacist tier; everything else is a personal account. |
 | `/ask` | pharmacists (auth) | Natural-language enquiry, answered only from the reference lookups. Backed by a Google ADK agent — see [Agent layer](#agent-layer). |
 | `/`, `/about`, `/contact`, `/privacy`, `/terms` | public | Content pages. |
 

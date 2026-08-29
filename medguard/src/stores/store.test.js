@@ -9,12 +9,12 @@ vi.mock('firebase/auth', () => ({
   signOut: vi.fn().mockResolvedValue(undefined),
   onAuthStateChanged: vi.fn(),
 }))
-vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn(), del: vi.fn() } }))
 
 import { signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
-import { useAuthStore, useInteractionsStore } from './store'
+import { useAuthStore, useInteractionsStore, useMedicationsStore } from './store'
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -137,4 +137,99 @@ describe('interactions store', () => {
     expect(store.duplications).toEqual([])
   })
 
+})
+
+describe('auth store — account tier', () => {
+  it('hydrates the role from the API after a login', async () => {
+    signInWithEmailAndPassword.mockResolvedValue({ user: { email: 'a@b.c' } })
+    api.get.mockResolvedValue({ user: { uid: 'u1', email: 'a@b.c', role: 'pharmacist' } })
+    const auth = useAuthStore()
+    await auth.login({ email: 'a@b.c', password: 'pw' })
+    expect(api.get).toHaveBeenCalledWith('/api/auth/me')
+    expect(auth.role).toBe('pharmacist')
+    expect(auth.isPharmacist).toBe(true)
+  })
+
+  it('a Google login lands as whatever tier the API reports', async () => {
+    signInWithPopup.mockResolvedValue({ user: { email: 'g@b.c' } })
+    api.get.mockResolvedValue({ user: { uid: 'u2', email: 'g@b.c', role: 'patient' } })
+    const auth = useAuthStore()
+    await auth.loginWithGoogle()
+    expect(auth.role).toBe('patient')
+    expect(auth.isPharmacist).toBe(false)
+  })
+
+  it('a failed profile call does not leave a pharmacist role behind', async () => {
+    // The guard reads isPharmacist. If a network failure left a stale role, a
+    // signed-out or downgraded account would keep reaching the pharmacist routes in
+    // the UI until reload — the API would still refuse it, but the app would lie.
+    signInWithEmailAndPassword.mockResolvedValue({ user: { email: 'a@b.c' } })
+    api.get.mockRejectedValue(new Error('offline'))
+    const auth = useAuthStore()
+    await auth.login({ email: 'a@b.c', password: 'pw' })
+    expect(auth.role).toBeNull()
+    expect(auth.isPharmacist).toBe(false)
+  })
+
+  it('logging out clears the tier as well as the session', async () => {
+    const auth = useAuthStore()
+    auth.role = 'pharmacist'
+    await auth.logout()
+    expect(auth.role).toBeNull()
+    expect(auth.isPharmacist).toBe(false)
+  })
+})
+
+describe('medications store', () => {
+  it('loads the shelf and the interactions among it', async () => {
+    api.get.mockImplementation((path) => {
+      if (path === '/api/me/medications') {
+        return Promise.resolve({ data: [{ drug_id: 1, drug_name: 'Warfarin' }, { drug_id: 2, drug_name: 'Aspirin' }] })
+      }
+      return Promise.resolve({
+        data: [{ drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical' }],
+        unresolved: [],
+        duplications: [],
+      })
+    })
+    const store = useMedicationsStore()
+    await store.load()
+    expect(store.medications).toHaveLength(2)
+    expect(store.interactions[0].severity).toBe('critical')
+  })
+
+  it('returns the message when a medicine is not in the reference data', async () => {
+    // Not a crash and not silence: the form shows this inline. "Not in the reference
+    // data" is an ordinary answer, and it must never read as reassurance.
+    api.post.mockRejectedValue(new Error('"Notadrug" is not in the reference data, so it was not added.'))
+    const store = useMedicationsStore()
+    const msg = await store.add('Notadrug')
+    expect(msg).toMatch(/not in the reference data/i)
+    expect(msg).not.toMatch(/safe|compatible/i)
+  })
+
+  it('keeps unresolved names off the all-clear path', async () => {
+    api.get.mockImplementation((path) =>
+      path === '/api/me/medications'
+        ? Promise.resolve({ data: [{ drug_id: 1, drug_name: 'Warfarin' }] })
+        : Promise.resolve({ data: [], unresolved: ['Mystery'], duplications: [] }),
+    )
+    const store = useMedicationsStore()
+    await store.load()
+    expect(store.interactions).toEqual([])
+    expect(store.unresolved).toEqual(['Mystery'])
+  })
+
+  it('clear() drops every part of the last result', async () => {
+    const store = useMedicationsStore()
+    store.medications = [{ drug_id: 1 }]
+    store.interactions = [{ severity: 'critical' }]
+    store.unresolved = ['x']
+    store.duplications = [{ atc_code: 'C10AA' }]
+    store.clear()
+    expect(store.medications).toEqual([])
+    expect(store.interactions).toEqual([])
+    expect(store.unresolved).toEqual([])
+    expect(store.duplications).toEqual([])
+  })
 })

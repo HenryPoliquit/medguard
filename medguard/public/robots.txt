@@ -3,5 +3,7 @@ User-agent: *
 Allow: /
 Disallow: /check
 Disallow: /ask
+Disallow: /dashboard
+Disallow: /signup
 
 Sitemap: https://medguard.app/sitemap.xml

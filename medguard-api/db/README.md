@@ -29,7 +29,7 @@ are not wrapped in a single transaction, so if the import fails, just re-run.
   `db:enrich`.
 
 No patient or user data is seeded: MedGuard is a drug-interaction reference tool (no records
-system), and authentication is handled by Firebase Auth, not the database.
+system), and authentication is handled by Firebase Auth. The database holds the account tier and the medicines a signed-in user records, but never a credential.
 
 ## Tables
 

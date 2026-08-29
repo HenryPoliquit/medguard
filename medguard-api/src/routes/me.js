@@ -32,9 +32,11 @@ const medicationRow = {
   },
 };
 
-// A patient shelf is the only thing these routes touch, so a pharmacist account —
-// which has no patients row — gets a clear answer rather than an empty list that
-// looks like "you have no medicines".
+// A shelf belongs to a patients row, not to a tier. An account that was provisioned
+// as a patient and later promoted KEEPS its shelf — dropping the row on promotion
+// would silently destroy the medicines that person recorded. So this refuses only
+// accounts that never had a patient profile, and it says so rather than returning an
+// empty list, which would read as "you have no medicines".
 async function requirePatient(request, reply, fastify) {
   const patientId = await getPatientId(fastify.pg, request.appUser.user_id);
   if (!patientId) {

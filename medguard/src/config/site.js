@@ -17,6 +17,15 @@ export const DISCLAIMER =
   'Every severity value is a fixed lookup against published DDInter 2.0 data, not '
   + 'generated clinical advice. The pharmacist remains responsible for every decision.'
 
+// Shown on the patient dashboard, which is the one surface where a non-clinician sees
+// severity values. Firmer than PUBLIC_DISCLAIMER because it appears beside real
+// findings about the reader's own medicines: it must not read as permission to act.
+export const PATIENT_DISCLAIMER =
+  'These are fixed lookups against published DDInter 2.0 data, shown for your '
+  + 'information. They are not advice about your treatment, they do not know your doses '
+  + 'or your conditions, and an empty result does not mean a combination is safe. Never '
+  + 'start, stop or change a medicine based on this page — talk to your pharmacist or doctor.'
+
 // Shown on the general-public "Compare medicines" view. That view is an identity
 // tool, not a safety checker, so the wording sends people to a pharmacist for
 // anything about taking medicines together.
@@ -25,13 +34,16 @@ export const PUBLIC_DISCLAIMER =
   + 'whether two medicines are safe to take together; for that, ask a pharmacist or doctor.'
 
 // Primary navigation. `auth: true` shows only when signed in; `auth: false` only when
-// signed out; omit `auth` to always show. `action` marks a click handler (sign out)
-// rather than a route.
+// signed out; omit `auth` to always show. `role: 'pharmacist'` narrows a link further,
+// to signed-in accounts of that tier — the pharmacist surfaces are useless to a patient
+// account, which the API refuses with 403 anyway. `action` marks a click handler
+// (sign out) rather than a route.
 export const navLinks = [
   { label: 'Index', to: '/' },
   { label: 'Compare', to: '/compare' },
-  { label: 'Check', to: '/check', auth: true },
-  { label: 'Ask', to: '/ask', auth: true },
+  { label: 'My medicines', to: '/dashboard', auth: true, role: 'patient' },
+  { label: 'Check', to: '/check', auth: true, role: 'pharmacist' },
+  { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist' },
   { label: 'About', to: '/about' },
   { label: 'Contact', to: '/contact' },
   { label: 'Sign in', to: '/login', auth: false },

@@ -7,7 +7,8 @@
 -- Reference-tool data model. Interaction data is imported from DDInter 2.0
 -- (see db/import-ddinter.js); severity is a fixed lookup from the DDInter
 -- level (see src/util/severity.js), not a generated clinical judgment.
--- Auth is handled by Firebase (no users table here).
+-- Auth is Firebase; the account tables below hold the tier and the personal medicine
+-- shelf. Everything above them is reference data and is never written at runtime.
 -- ============================================================
 
 CREATE SCHEMA IF NOT EXISTS medguard;

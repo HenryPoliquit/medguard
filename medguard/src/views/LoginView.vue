@@ -105,8 +105,8 @@
           </v-btn>
 
           <div class="form-foot mt-6">
-            <span class="mono-line">Need access?</span>
-            <a :href="requestAccessHref" class="form-link">Request access</a>
+            <span class="mono-line">No account?</span>
+            <RouterLink to="/signup" class="form-link">Create one</RouterLink>
           </div>
         </v-form>
       </section>
@@ -116,14 +116,11 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
 import { validateEmail, validatePassword } from '@/util/validation'
-import { site } from '@/config/site'
 import medguardLogo from '@/assets/images/medguard-logo.svg'
 import { mdiGoogle } from '@mdi/js'
-
-const requestAccessHref = `mailto:${site.contactEmail}?subject=${encodeURIComponent('MedGuard: request access')}`
 
 const email = ref('')
 const password = ref('')
@@ -140,6 +137,11 @@ const rules = {
   password: (v) => validatePassword(v),
 }
 
+// Where a successful sign-in lands. The store has already fetched the tier by this
+// point, so this reads the answer rather than guessing; a patient sent to /check
+// would be bounced straight back by the router guard.
+const landing = () => (authStore.isPharmacist ? '/check' : '/dashboard')
+
 onMounted(() => {
   email.value = ''
   password.value = ''
@@ -154,7 +156,7 @@ const login = async () => {
   loading.value = true
   try {
     await authStore.login({ email: email.value, password: password.value })
-    router.push('/check')
+    router.push(landing())
   } catch (error) {
     errorMessage.value = error.message || 'Invalid email or password.'
   } finally {
@@ -186,7 +188,7 @@ const loginWithGoogle = async () => {
   googleLoading.value = true
   try {
     await authStore.loginWithGoogle()
-    router.push('/check')
+    router.push(landing())
   } catch (error) {
     if (GOOGLE_CANCELLED.has(error.code)) return
     errorMessage.value = GOOGLE_ERRORS[error.code] || error.message || 'Google sign-in failed.'
