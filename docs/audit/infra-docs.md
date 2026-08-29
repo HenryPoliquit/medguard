@@ -282,7 +282,7 @@ first, since that throws on a length mismatch), then falls through to the existi
 Firebase clients are unaffected. `authenticate` itself is untouched. If `MCP_SERVICE_KEY` is unset
 the service path is simply absent — an unset or empty key can never match.
 
-Because attribution is the thing given up: it costs little here. MedGuard holds no patient data, and
+Because attribution is the thing given up: it costs little here. MedGuard held no patient data at the time of this audit (see the note in `docs/audit/README.md`), and
 the pharmacist is already authenticated at `/api/chat`, which is the correct place for audit logging
 of who asked what.
 

@@ -2,10 +2,19 @@
 
 Scope: `medguard-api` (Fastify + Firebase + Postgres) and `medguard` (Vue SPA).
 
+> **SUPERSEDED IN PART, 2026-08-30.** This audit was written when MedGuard stored no personal
+> data. It now does, deliberately: a signed-in member of the public can record the medicines
+> they take, and accounts are split into a patient and a pharmacist tier. Every statement below
+> about the absence of a PII surface was true on the date given and is no longer true of the
+> current system. The findings are left as written rather than rewritten, because an audit is a
+> record of what was reviewed and when. For the current data model see `CLAUDE.md` Architecture
+> §1 and §4, and the privacy notice in the SPA.
+
 The posture is materially better than at the previous audit, and the retirement of patient records
 removed this project's entire PII surface along with its worst finding (an IDOR over health data via
 guessable patient codes). **MedGuard now stores no personal data at all** — the schema is
-`drugs`, `interactions`, `drug_classes`, and nothing else. That is a genuine architectural
+`drugs`, `interactions`, `drug_classes`, and nothing else. *(No longer true as of 2026-08-30;
+see the note above.)* That is a genuine architectural
 mitigation, not a patch: there is no longer sensitive data to leak, scope, or audit.
 
 Authentication is enforced on every route except the two deliberate exceptions (`/api/public/*`,

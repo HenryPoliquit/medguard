@@ -2,6 +2,14 @@
 
 **Date:** 2026-07-25 · **Scope:** whole repository (`medguard/` SPA, `medguard-api/` API, `db/` pipeline, infra, docs) · **Commit reviewed:** `d0b538f`.
 
+> **SUPERSEDED IN PART, 2026-08-30.** This audit was written when MedGuard stored no personal
+> data. It now does, deliberately: a signed-in member of the public can record the medicines
+> they take, and accounts are split into a patient and a pharmacist tier. Every statement below
+> about the absence of a PII surface was true on the date given and is no longer true of the
+> current system. The findings are left as written rather than rewritten, because an audit is a
+> record of what was reviewed and when. For the current data model see `CLAUDE.md` Architecture
+> §1 and §4, and the privacy notice in the SPA.
+
 Second audit pass. The first (2026-07-11, commit `84ec4c8`) is superseded: patient records were
 retired in `1c05821`, so its largest findings concerned `routes/patients.js`, a file that no longer
 exists. Those findings are dropped rather than marked resolved — there is nothing left to resolve.

@@ -3,7 +3,7 @@
   "info": {
     "title": "MedGuard API",
     "version": "1.0.0",
-    "description": "Drug-interaction reference API.\n\n**Every severity value is a fixed lookup against published DDInter 2.0 data, never model-generated clinical advice.** Severity is derived once at import time and read back unchanged; no endpoint computes one.\n\nMedGuard stores **no patient data** — the schema is drugs, interactions, and drug classes.\n\n### Two negatives that are not the same\nAn empty interaction result means *no known interaction*. A name returned in `unresolved` — or a 404 from `/api/interactions/{drug}` — means **no lookup happened**. Never present the second as safety.\n\n### Auth\nSend `Authorization: Bearer <token>`. Reference-data routes accept a Firebase ID token or the long-lived `MEDGUARD_SERVICE_KEY`; `/api/auth/me` and `/api/chat` accept Firebase tokens only. The `/api/public/*` routes need no credential."
+    "description": "Drug-interaction reference API.\n\n**Every severity value is a fixed lookup against published DDInter 2.0 data, never model-generated clinical advice.** Severity is derived once at import time and read back unchanged; no endpoint computes one.\n\nMedGuard holds two kinds of data. The reference tables (drugs, interactions, drug classes) are derived from DDInter and RxNorm and are never written at runtime. The account tables (app_users, patients, pharmacists, patient_medications) hold **personal health data**: the medicines a signed-in user has saved. `DELETE /api/me` erases them.\n\n### Two negatives that are not the same\nAn empty interaction result means *no known interaction*. A name returned in `unresolved` — or a 404 from `/api/interactions/{drug}` — means **no lookup happened**. Never present the second as safety.\n\n### Auth\nSend `Authorization: Bearer <token>`. Reference-data routes accept a Firebase ID token or the long-lived `MEDGUARD_SERVICE_KEY`. A **human** token must belong to a pharmacist account there; a patient account gets 403. `/api/auth/me` and `/api/me/*` take any signed-in user, `/api/chat` is pharmacist-only, and `/api/public/*` needs no credential."
   },
   "components": {
     "securitySchemes": {
@@ -52,6 +52,19 @@
                           ]
                         },
                         "name": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "patient",
+                            "pharmacist"
+                          ]
+                        },
+                        "pharmacistStatus": {
                           "type": [
                             "null",
                             "string"
@@ -167,6 +180,12 @@
                             ]
                           },
                           "matched_brand": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "matched_alias": {
                             "type": [
                               "null",
                               "string"
@@ -437,6 +456,13 @@
                               "string"
                             ],
                             "description": "The brand the query hit, when it was not the drug/generic name"
+                          },
+                          "matched_alias": {
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "description": "The alternative name (INN/BAN) the query hit, e.g. Paracetamol for Acetaminophen. Not a brand."
                           }
                         }
                       }
@@ -671,6 +697,121 @@
         }
       }
     },
+    "/api/drugs/parse": {
+      "post": {
+        "summary": "Extract drug names from prescription text",
+        "tags": [
+          "Drugs"
+        ],
+        "description": "Finds drug, generic, brand and alternative names in free text by exact matching, with no model involved. A convenience for filling the checker, not a reading of the prescription: the returned list is for the pharmacist to confirm, and words it did not recognise are not reported as missing drugs.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug_name": {
+                            "type": "string",
+                            "description": "Canonical name, ready for the check"
+                          },
+                          "matched_text": {
+                            "type": "string",
+                            "description": "The words in the text that matched"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Rows in this response"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/interactions/check": {
       "post": {
         "summary": "Cross-check a set of drugs",
@@ -779,6 +920,27 @@
                         "type": "string"
                       },
                       "description": "Supplied names that matched no drug, in the spelling given"
+                    },
+                    "duplications": {
+                      "type": "array",
+                      "description": "Drugs in this set that share an ATC class. A grouping of published classifications, not a severity and not a recommendation.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "atc_code": {
+                            "type": "string"
+                          },
+                          "class_name": {
+                            "type": "string"
+                          },
+                          "drugs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -1199,23 +1361,165 @@
         }
       }
     },
-    "/api/chat": {
-      "post": {
-        "summary": "Natural-language enquiry (not implemented)",
+    "/api/me/medications": {
+      "get": {
+        "summary": "The medicines on my shelf",
         "tags": [
-          "Agent"
+          "Account"
         ],
-        "description": "Will proxy to a Google ADK agent that answers only from the MCP tools' output. Returns 501 until that agent is built.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug_id": {
+                            "type": "integer"
+                          },
+                          "drug_name": {
+                            "type": "string"
+                          },
+                          "generic_name": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_atc": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_name": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "added_at": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a patient account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a patient account"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a medicine to my shelf",
+        "tags": [
+          "Account"
+        ],
+        "description": "Resolves the name against drug name, generic, brand and INN alias, exactly as the pharmacist lookups do. A name that does not resolve is REPORTED and not stored: a shelf holding a drug the reference data has never heard of would produce an interaction check that looks complete and is not.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "drug"
+                ],
                 "properties": {
-                  "message": {
+                  "drug": {
                     "type": "string",
-                    "description": "The pharmacist's question"
+                    "minLength": 1,
+                    "maxLength": 200
                   }
                 }
               }
@@ -1228,6 +1532,533 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "drug_id": {
+                          "type": "integer"
+                        },
+                        "drug_name": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a patient account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a patient account"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not in the reference data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not in the reference data"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/medications/{drugId}": {
+      "delete": {
+        "summary": "Remove a medicine from my shelf",
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "in": "path",
+            "name": "drugId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a patient account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a patient account"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not on this shelf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not on this shelf"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/medications/check": {
+      "get": {
+        "summary": "Interactions among the medicines on my shelf",
+        "tags": [
+          "Account"
+        ],
+        "description": "Runs the same fixed severity lookup the pharmacist checker uses, over the caller's own saved medicines only. Severity is never computed here; it is read from the row DDInter supplied. Returns `unresolved` and `duplications` in the same envelope as POST /api/interactions/check so the two surfaces cannot drift apart.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "unresolved": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "duplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a patient account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a patient account"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/pharmacist-application": {
+      "post": {
+        "summary": "Apply for the pharmacist tier",
+        "tags": [
+          "Account"
+        ],
+        "description": "Records a PENDING application with the name and PRC licence number supplied. It CANNOT grant the tier: a licence number is a claim until a person checks it against the PRC roster, and a route that let applicants set their own status would be self-assertion wearing a form. Approval is db/approve-pharmacist.js. An account already approved is left untouched.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "fullName",
+                  "licenceNo"
+                ],
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "licenceNo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "institution": {
+                    "type": "string",
+                    "maxLength": 160
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "approved"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an email/password account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not an email/password account"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "delete": {
+        "summary": "Delete my account and everything in it",
+        "tags": [
+          "Account"
+        ],
+        "description": "Erases the account row; the profile and every saved medicine cascade with it. Storing health data creates a duty to delete it on request, so this is part of the feature rather than an extra. The Firebase account itself is separate and is deleted by the client.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid credentials",
             "content": {
@@ -1271,9 +2102,89 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "summary": "Natural-language enquiry, answered only from the reference lookups",
+        "tags": [
+          "Agent"
+        ],
+        "description": "Proxies to the Google ADK agent, which reaches data only through the MedGuard MCP tools. Severity values are relayed from the lookup, never generated. Returns 501 when the agent is not deployed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "description": "The pharmacist's question"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "answer": {
+                          "type": "string"
+                        },
+                        "grounded": {
+                          "type": "boolean",
+                          "description": "Whether any lookup ran behind this answer"
+                        },
+                        "tool_calls": {
+                          "type": "array",
+                          "description": "The MedGuard lookups the answer was composed from",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "tool": {
+                                "type": "string"
+                              },
+                              "args": {
+                                "type": "object",
+                                "additionalProperties": true
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
-          "501": {
-            "description": "Not implemented yet",
+          "401": {
+            "description": "Missing or invalid credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -1289,7 +2200,95 @@
                       "type": "string"
                     }
                   },
-                  "description": "Not implemented yet"
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a pharmacist account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a pharmacist account"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "The agent is not deployed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "The agent is not deployed"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The agent could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "The agent could not be reached"
                 }
               }
             }
@@ -1371,8 +2370,12 @@
       "description": "Firebase token introspection"
     },
     {
+      "name": "Account",
+      "description": "Profile and medicine list for the signed-in user"
+    },
+    {
       "name": "Agent",
-      "description": "Natural-language enquiry (pending)"
+      "description": "Natural-language enquiry, answered only from the lookups"
     },
     {
       "name": "System",

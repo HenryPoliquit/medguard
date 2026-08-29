@@ -1,16 +1,25 @@
 # medguard-api
 
-The MedGuard backend: a **Fastify 5 + node-postgres** REST API and **MCP** server over a
-local **PostgreSQL** database, secured with **Firebase Authentication**. This is the API the
+The MedGuard backend: a **Fastify 5 + node-postgres** REST API over a **PostgreSQL**
+database, secured with **Firebase Authentication**. (The MCP server moved out to
+`medguard-mcp/`; there is none here.) This is the API the
 `medguard/` frontend talks to (via `VITE_API_BASE_URL`, default `http://localhost:3000`).
 Deploy target is **Cloud Run** (`Dockerfile`).
 
-> Supabase is fully retired. There is no `users` table and no patient data — MedGuard is a
-> drug-interaction **reference tool**, not a records system.
+> Supabase is fully retired.
+>
+> **Two kinds of data live here.** The reference tables (`drugs`, `interactions`,
+> `drug_classes`) are derived from DDInter and RxNorm and are never written at runtime. The
+> account tables (`app_users`, `patients`, `pharmacists`, `pharmacist_domains`,
+> `patient_medications`) hold personal data: a signed-in user's own medicine list, which is
+> health data. No name, address, date of birth, national ID, dose, frequency or prescriber —
+> the schema has no columns for them. `DELETE /api/me` erases an account and everything
+> cascades with it.
 
 ## What it is
 
-A small API over the `medguard` Postgres schema (`drugs`, `interactions`, `drug_classes`).
+A small API over the `medguard` Postgres schema (`drugs`, `interactions`, `drug_classes`,
+plus the account tables above).
 Severity is a **fixed lookup** derived once at import time from `src/util/severity.js`
 (Major → critical; Moderate/Minor/Unknown → caution; absence of a pair → compatible) — never
 generated. REST routes, the MCP tools, and the (deferred) chat endpoint all call the same
