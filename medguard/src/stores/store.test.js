@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 
 // Mock the Firebase client + auth SDK and the REST api wrapper before importing stores.
-vi.mock('@/util/firebase', () => ({ auth: {} }))
+vi.mock('@/util/firebase', () => ({ auth: {}, googleProvider: { providerId: 'google.com' } }))
 vi.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: vi.fn(),
+  signInWithPopup: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
   onAuthStateChanged: vi.fn(),
 }))
 vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
+import { googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
 import { useAuthStore, useInteractionsStore } from './store'
 
@@ -33,6 +35,28 @@ describe('auth store', () => {
     signInWithEmailAndPassword.mockRejectedValue(new Error('Invalid login credentials'))
     const auth = useAuthStore()
     await expect(auth.login({ email: 'a@b.c', password: 'x' })).rejects.toThrow('Invalid login credentials')
+    expect(auth.isAuthenticated).toBe(false)
+  })
+
+  it('sets session on successful Google login', async () => {
+    signInWithPopup.mockResolvedValue({ user: { email: 'g@b.c' } })
+    const auth = useAuthStore()
+    await auth.loginWithGoogle()
+    expect(auth.isAuthenticated).toBe(true)
+    expect(auth.user.email).toBe('g@b.c')
+    // The provider must be the configured one, not a fresh instance: the custom
+    // `prompt: select_account` parameter is what stops a shared demo machine from
+    // silently reusing the last Google account.
+    expect(signInWithPopup).toHaveBeenCalledWith(expect.anything(), googleProvider)
+  })
+
+  it('propagates a Google sign-in failure and stays unauthenticated', async () => {
+    // The view maps error.code to a message (a closed popup is not an error), so the
+    // store must let the original error through rather than flattening it.
+    const err = Object.assign(new Error('popup closed'), { code: 'auth/popup-closed-by-user' })
+    signInWithPopup.mockRejectedValue(err)
+    const auth = useAuthStore()
+    await expect(auth.loginWithGoogle()).rejects.toMatchObject({ code: 'auth/popup-closed-by-user' })
     expect(auth.isAuthenticated).toBe(false)
   })
 

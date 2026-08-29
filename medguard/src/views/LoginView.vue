@@ -88,6 +88,22 @@
             Sign in →
           </v-btn>
 
+          <div class="alt-divider">
+            <span class="alt-divider-text">or</span>
+          </div>
+
+          <v-btn
+            type="button"
+            block
+            class="btn-ghost"
+            size="x-large"
+            :loading="googleLoading"
+            @click="loginWithGoogle"
+          >
+            <v-icon size="20" class="mr-2" aria-hidden="true">{{ mdiGoogle }}</v-icon>
+            Continue with Google
+          </v-btn>
+
           <div class="form-foot mt-6">
             <span class="mono-line">Need access?</span>
             <a :href="requestAccessHref" class="form-link">Request access</a>
@@ -105,6 +121,7 @@ import { useAuthStore } from '@/stores/store'
 import { validateEmail, validatePassword } from '@/util/validation'
 import { site } from '@/config/site'
 import medguardLogo from '@/assets/images/medguard-logo.svg'
+import { mdiGoogle } from '@mdi/js'
 
 const requestAccessHref = `mailto:${site.contactEmail}?subject=${encodeURIComponent('MedGuard: request access')}`
 
@@ -113,6 +130,7 @@ const password = ref('')
 const showPassword = ref(false)
 const errorMessage = ref('')
 const loading = ref(false)
+const googleLoading = ref(false)
 const router = useRouter()
 const authStore = useAuthStore()
 const form = ref(null)
@@ -141,6 +159,39 @@ const login = async () => {
     errorMessage.value = error.message || 'Invalid email or password.'
   } finally {
     loading.value = false
+  }
+}
+
+// Firebase surfaces cancellation as an error. Closing the popup is a choice, not a
+// failure, so it must not leave a red alert on screen.
+const GOOGLE_CANCELLED = new Set([
+  'auth/popup-closed-by-user',
+  'auth/cancelled-popup-request',
+  'auth/user-cancelled',
+])
+
+const GOOGLE_ERRORS = {
+  'auth/operation-not-allowed':
+    'Google sign-in is not enabled for this project yet. Use email and password, or ask an administrator to enable it.',
+  'auth/account-exists-with-different-credential':
+    'That email is already registered with a password. Sign in with your password instead.',
+  'auth/popup-blocked':
+    'Your browser blocked the sign-in popup. Allow popups for this site and try again.',
+  'auth/unauthorized-domain':
+    'This domain is not authorised for Google sign-in. Add it in Firebase Authentication settings.',
+}
+
+const loginWithGoogle = async () => {
+  errorMessage.value = ''
+  googleLoading.value = true
+  try {
+    await authStore.loginWithGoogle()
+    router.push('/check')
+  } catch (error) {
+    if (GOOGLE_CANCELLED.has(error.code)) return
+    errorMessage.value = GOOGLE_ERRORS[error.code] || error.message || 'Google sign-in failed.'
+  } finally {
+    googleLoading.value = false
   }
 }
 </script>
@@ -270,6 +321,27 @@ const login = async () => {
 }
 
 .error-note { border-color: var(--crimson) !important; }
+
+/* Rule with the word set into it, rather than a plain <hr> — matches the editorial
+   rules used elsewhere in the card. */
+.alt-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+}
+.alt-divider::before,
+.alt-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--rule);
+}
+.alt-divider-text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
 
 .form-foot {
   display: flex; justify-content: space-between; align-items: center;

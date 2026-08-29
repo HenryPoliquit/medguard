@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth'
-import { auth } from '@/util/firebase'
+import { signInWithEmailAndPassword, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth'
+import { auth, googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -30,12 +30,20 @@ export const useAuthStore = defineStore('auth', () => {
     return cred.user
   }
 
+  // Google sign-in. The API verifies whatever Firebase ID token arrives and does not
+  // care which provider minted it, so nothing changes server-side.
+  async function loginWithGoogle() {
+    const cred = await signInWithPopup(auth, googleProvider)
+    setSession(cred.user)
+    return cred.user
+  }
+
   async function logout() {
     await signOut(auth)
     setSession(null)
   }
 
-  return { user, isAuthenticated, init, login, logout }
+  return { user, isAuthenticated, init, login, loginWithGoogle, logout }
 })
 
 export const useInteractionsStore = defineStore('interactions', () => {
