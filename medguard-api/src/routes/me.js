@@ -16,6 +16,7 @@ import {
   addMedication,
   removeMedication,
   deleteAccount,
+  applyForPharmacist,
 } from '../services/users.js';
 import { commonErrors, errorResponse, nullableString } from './schemas.js';
 
@@ -198,6 +199,43 @@ async function routes(fastify) {
       duplications,
       count: interactions.length,
     };
+  });
+
+  fastify.post('/api/me/pharmacist-application', {
+    schema: {
+      tags: ['Account'],
+      summary: 'Apply for the pharmacist tier',
+      description:
+        'Records a PENDING application with the name and PRC licence number supplied. '
+        + 'It CANNOT grant the tier: a licence number is a claim until a person checks it '
+        + 'against the PRC roster, and a route that let applicants set their own status would '
+        + 'be self-assertion wearing a form. Approval is db/approve-pharmacist.js. An account '
+        + 'already approved is left untouched.',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['fullName', 'licenceNo'],
+        properties: {
+          fullName: { type: 'string', minLength: 1, maxLength: 120 },
+          licenceNo: { type: 'string', minLength: 1, maxLength: 20 },
+          institution: { type: 'string', maxLength: 160 },
+        },
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            status: { type: 'string', enum: ['pending', 'approved'] },
+          },
+        },
+        ...commonErrors,
+      },
+    },
+    preHandler: [fastify.authenticate],
+  }, async (request) => {
+    const status = await applyForPharmacist(fastify.pg, request.appUser.user_id, request.body);
+    return { success: true, status };
   });
 
   fastify.delete('/api/me', {

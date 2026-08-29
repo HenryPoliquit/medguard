@@ -1,5 +1,6 @@
 // Login/logout are handled by Firebase Auth on the client; the server only
 // verifies ID tokens. This route echoes the decoded token for the current user.
+import { getPharmacistApplication } from '../services/users.js';
 import { commonErrors, nullableString } from './schemas.js';
 
 async function routes(fastify) {
@@ -24,6 +25,7 @@ async function routes(fastify) {
                 email: nullableString,
                 name: nullableString,
                 role: { type: 'string', enum: ['patient', 'pharmacist'] },
+                pharmacistStatus: nullableString,
               },
             },
           },
@@ -37,9 +39,18 @@ async function routes(fastify) {
     // `role` is what the SPA routes on: pharmacists get /check and /ask, patients get
     // the dashboard. It comes from the account row, not from a token claim, so it is
     // the same value the API enforces with rather than a second copy that can drift.
+    // pharmacistStatus is null when they have never applied, so the dashboard can
+    // tell "apply for access" from "your application is being reviewed".
+    const application = await getPharmacistApplication(fastify.pg, request.appUser.user_id);
     return {
       success: true,
-      user: { uid, email, name: name || null, role: request.appUser.role },
+      user: {
+        uid,
+        email,
+        name: name || null,
+        role: request.appUser.role,
+        pharmacistStatus: application ? application.status : null,
+      },
     };
   });
 }

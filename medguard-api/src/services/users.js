@@ -11,30 +11,50 @@
 
 // Tier rule, in one place.
 //
-// A verified email on an allowlisted domain gets `pharmacist`; everything else is
-// `patient`. Two things about that are load-bearing:
+// An account is a pharmacist when EITHER of these holds:
 //
-//   - `email_verified` is not decoration. Without it anyone could type an
-//     institutional address at signup and promote themselves, which is the whole
-//     access-control problem this design exists to solve.
-//   - It keys on the verified DOMAIN, not the sign-in provider. A pharmacist whose
-//     institutional mail is Google Workspace is not less trustworthy for having used
-//     the Google button, and one rule is easier to reason about than two.
+//   1. it has an APPROVED pharmacists record — a human read the PRC licence number
+//      against the roster and approved it (db/approve-pharmacist.js); or
+//   2. its VERIFIED email sits on a domain in medguard.pharmacist_domains, which
+//      auto-approves and exists as a fast path for hospitals and universities.
 //
-// The allowlist is a table (medguard.pharmacist_domains) rather than an env var, so a
-// domain is added with one INSERT and no redeploy.
-async function roleFor(pg, { email, emailVerified }) {
-  if (!emailVerified || !email) return { role: 'patient', institution: null };
+// Approval is the primary route, not the fallback. Most pharmacists have no
+// institutional email — community and retail staff use personal addresses — so a
+// domain allowlist on its own would grant the tier to almost nobody real, and
+// allowlisting a public mail provider to compensate would be the same as having no
+// control at all. There is no public API to verify a PRC licence, so a person does it.
+//
+// `email_verified` gates the domain path and is not decoration: without it anyone
+// could type an institutional address at signup and promote themselves.
+//
+// It keys on the verified DOMAIN, not the sign-in provider. A pharmacist whose
+// institutional mail is Google Workspace is not less trustworthy for having used the
+// Google button, and one rule is easier to reason about than two.
+async function roleFor(pg, { uid, email, emailVerified }) {
+  // An approved record wins outright, and is checked first so that a later email
+  // change can never quietly revoke a decision someone made about a named licence.
+  const approved = await pg.query(
+    `SELECT ph.institution
+       FROM medguard.pharmacists ph
+       JOIN medguard.app_users u ON u.user_id = ph.user_id
+      WHERE u.firebase_uid = $1 AND ph.status = 'approved'`,
+    [uid]
+  );
+  if (approved.rows.length) {
+    return { role: 'pharmacist', institution: approved.rows[0].institution, autoApproved: false };
+  }
+
+  if (!emailVerified || !email) return { role: 'patient', institution: null, autoApproved: false };
   const domain = String(email).toLowerCase().split('@').pop();
-  if (!domain) return { role: 'patient', institution: null };
+  if (!domain) return { role: 'patient', institution: null, autoApproved: false };
   const res = await pg.query(
     `SELECT institution
        FROM medguard.pharmacist_domains
       WHERE domain = $1`,
     [domain]
   );
-  if (!res.rows.length) return { role: 'patient', institution: null };
-  return { role: 'pharmacist', institution: res.rows[0].institution || domain };
+  if (!res.rows.length) return { role: 'patient', institution: null, autoApproved: false };
+  return { role: 'pharmacist', institution: res.rows[0].institution || domain, autoApproved: true };
 }
 
 // Look up the account for a verified Firebase token, creating it on first sight.
@@ -51,7 +71,7 @@ async function getOrProvisionUser(pg, claims) {
   const { uid, email = null, emailVerified = false } = claims;
   if (!uid) throw new Error('getOrProvisionUser requires a uid');
 
-  const { role, institution } = await roleFor(pg, { email, emailVerified });
+  const { role, institution } = await roleFor(pg, { uid, email, emailVerified });
   const client = await pg.pool.connect();
   try {
     await client.query('BEGIN');
@@ -74,10 +94,15 @@ async function getOrProvisionUser(pg, claims) {
     // row rather than losing it — the tables are additive, and dropping the patient
     // row would silently delete their medicine list along with it.
     if (role === 'pharmacist') {
+      // A domain match auto-approves. An already-approved record just has its
+      // institution refreshed; `status` is never downgraded here, because demoting
+      // someone is a decision, not a side effect of them signing in.
       await client.query(
-        `INSERT INTO medguard.pharmacists (user_id, institution)
-              VALUES ($1, $2)
-         ON CONFLICT (user_id) DO UPDATE SET institution = EXCLUDED.institution`,
+        `INSERT INTO medguard.pharmacists (user_id, institution, status)
+              VALUES ($1, $2, 'approved')
+         ON CONFLICT (user_id) DO UPDATE
+                SET institution = COALESCE(EXCLUDED.institution, medguard.pharmacists.institution),
+                    status = 'approved'`,
         [user.user_id, institution]
       );
     } else {
@@ -171,6 +196,44 @@ async function removeMedication(pg, patientId, drugId) {
   return res.rowCount > 0;
 }
 
+// The pharmacist application on this account, or null. `status` is what the UI shows:
+// null means "never applied", 'pending' means waiting on a human, 'approved' means the
+// tier is granted.
+async function getPharmacistApplication(pg, userId) {
+  const res = await pg.query(
+    `SELECT full_name, licence_no, institution, status, created_at
+       FROM medguard.pharmacists
+      WHERE user_id = $1`,
+    [userId]
+  );
+  return res.rows.length ? res.rows[0] : null;
+}
+
+// Apply for the pharmacist tier.
+//
+// This only ever writes a PENDING record. It cannot grant the tier — a licence number
+// is a claim until a person checks it against the PRC roster, and a route that let the
+// applicant set their own status would be self-assertion wearing a form. Approval is
+// db/approve-pharmacist.js.
+//
+// Re-applying updates the details rather than creating a second record, and an
+// already-approved account is left alone.
+async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution = null }) {
+  const res = await pg.query(
+    `INSERT INTO medguard.pharmacists (user_id, full_name, licence_no, institution, status)
+          VALUES ($1, $2, $3, $4, 'pending')
+     ON CONFLICT (user_id) DO UPDATE
+            SET full_name = EXCLUDED.full_name,
+                licence_no = EXCLUDED.licence_no,
+                institution = EXCLUDED.institution
+          WHERE medguard.pharmacists.status <> 'approved'
+      RETURNING status`,
+    [userId, fullName, licenceNo, institution]
+  );
+  // No row back means the WHERE blocked it: already approved, nothing to do.
+  return res.rows.length ? res.rows[0].status : 'approved';
+}
+
 // Erase an account and everything hanging off it.
 //
 // Storing health data creates a duty to delete it on request, so this is a required
@@ -187,6 +250,8 @@ async function deleteAccount(pg, userId) {
 export {
   getOrProvisionUser,
   getPatientId,
+  getPharmacistApplication,
+  applyForPharmacist,
   listMedications,
   addMedication,
   removeMedication,

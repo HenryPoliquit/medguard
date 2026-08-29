@@ -61,6 +61,57 @@
           </li>
         </ul>
 
+        <!-- Pharmacist access. Most pharmacists have no institutional email, so the
+             licence number and a human check are the route in; an allowlisted domain
+             would already have granted the tier before this card ever rendered. -->
+        <div class="access-block paper-card">
+          <span class="label-eyebrow">Pharmacist access</span>
+
+          <template v-if="authStore.pharmacistStatus === 'pending'">
+            <p class="editorial-prose">
+              Your application is with us. We check the PRC licence number against the
+              Commission's roster by hand, so this is not instant. You keep full use of
+              this page in the meantime.
+            </p>
+          </template>
+
+          <template v-else-if="!applyOpen">
+            <p class="editorial-prose">
+              Practising pharmacist? Apply for the interaction checker and the enquiry
+              tools. You will need your PRC licence number.
+            </p>
+            <v-btn class="btn-ghost mt-3" size="large" block @click="applyOpen = true">
+              Apply for access
+            </v-btn>
+          </template>
+
+          <template v-else>
+            <div class="field-block mt-3">
+              <label class="field-label" for="apply-name">Full name, as registered</label>
+              <v-text-field id="apply-name" v-model="applyName" hide-details
+                            class="editorial-input" placeholder="Juan dela Cruz" />
+            </div>
+            <div class="field-block">
+              <label class="field-label" for="apply-licence">PRC licence number</label>
+              <v-text-field id="apply-licence" v-model="applyLicence" hide-details
+                            class="editorial-input" placeholder="0000000" />
+            </div>
+            <div class="field-block">
+              <label class="field-label" for="apply-inst">Workplace (optional)</label>
+              <v-text-field id="apply-inst" v-model="applyInstitution" hide-details
+                            class="editorial-input" placeholder="Pharmacy or hospital" />
+            </div>
+            <p v-if="applyError" class="error-strip">{{ applyError }}</p>
+            <div class="apply-actions">
+              <v-btn class="btn-ghost" @click="applyOpen = false">Cancel</v-btn>
+              <v-btn class="btn-ink" :loading="applying"
+                     :disabled="!applyName || !applyLicence" @click="submitApplication">
+                Submit
+              </v-btn>
+            </div>
+          </template>
+        </div>
+
         <div class="danger-zone">
           <button class="delete-link" @click="confirmDelete = true">Delete my account and data</button>
         </div>
@@ -179,6 +230,29 @@ const adding = ref(false)
 const addError = ref('')
 const confirmDelete = ref(false)
 const deleting = ref(false)
+const applyOpen = ref(false)
+const applyName = ref('')
+const applyLicence = ref('')
+const applyInstitution = ref('')
+const applying = ref(false)
+const applyError = ref('')
+
+async function submitApplication() {
+  applying.value = true
+  applyError.value = ''
+  try {
+    await authStore.applyForPharmacist({
+      fullName: applyName.value,
+      licenceNo: applyLicence.value,
+      institution: applyInstitution.value || undefined,
+    })
+    applyOpen.value = false
+  } catch (e) {
+    applyError.value = e.message || 'Could not submit the application.'
+  } finally {
+    applying.value = false
+  }
+}
 
 // Criticals first. Ordering by severity string would put 'caution' above 'critical'
 // alphabetically, which is the same trap the backend documents for ORDER BY severity.
@@ -241,6 +315,10 @@ onMounted(() => store.load().catch(() => {}))
   color: var(--ink-mute); line-height: 1;
 }
 .shelf-remove:hover { color: var(--crimson); }
+
+.access-block { padding: 18px 20px; margin-top: 32px; }
+.access-block .editorial-prose { margin: 10px 0 0; font-size: var(--step-small); }
+.apply-actions { display: flex; gap: 10px; justify-content: flex-end; }
 
 .danger-zone { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 14px; }
 .delete-link {

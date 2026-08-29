@@ -16,6 +16,8 @@ import { poolConfig } from '../src/config/db.js';
 import {
   getOrProvisionUser,
   getPatientId,
+  getPharmacistApplication,
+  applyForPharmacist,
   listMedications,
   addMedication,
   removeMedication,
@@ -132,6 +134,72 @@ describe('account provisioning', () => {
     } finally {
       await pool.query("DELETE FROM medguard.pharmacist_domains WHERE domain = 'promote-me.example'");
     }
+  });
+});
+
+describe('pharmacist applications', () => {
+  test('A PERSONAL EMAIL PLUS AN APPROVED LICENCE GRANTS THE TIER', async (t) => {
+    // The case the domain allowlist cannot serve, and the reason approval exists:
+    // most community pharmacists have no institutional address. gmail.com is not and
+    // must never be allowlisted, so this account can only become a pharmacist by a
+    // human approving the PRC licence behind it.
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}licensed`;
+    const email = `${uid}@gmail.com`;
+
+    const first = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    assert.strictEqual(first.role, 'patient', 'a personal address starts as a patient');
+
+    const status = await applyForPharmacist(db, first.user_id, {
+      fullName: 'A Pharmacist', licenceNo: '0012345',
+    });
+    assert.strictEqual(status, 'pending');
+
+    // Applying must NOT grant anything on its own.
+    const stillPatient = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    assert.strictEqual(stillPatient.role, 'patient', 'applying is not approving');
+
+    // What db/approve-pharmacist.js does.
+    await pool.query(
+      "UPDATE medguard.pharmacists SET status = 'approved' WHERE user_id = $1", [first.user_id]
+    );
+    const promoted = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    assert.strictEqual(promoted.role, 'pharmacist');
+  });
+
+  test('an approved account is not demoted by re-applying', async (t) => {
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}reapply`;
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    await applyForPharmacist(db, user.user_id, { fullName: 'X', licenceNo: '1' });
+    await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
+
+    const status = await applyForPharmacist(db, user.user_id, { fullName: 'Y', licenceNo: '2' });
+    assert.strictEqual(status, 'approved');
+    const app = await getPharmacistApplication(db, user.user_id);
+    assert.strictEqual(app.status, 'approved');
+    assert.strictEqual(app.full_name, 'X', 'an approved record is left alone entirely');
+  });
+
+  test('an approved licence survives losing the allowlisted domain', async (t) => {
+    // Approval is a decision about a named licence. An email change, or a domain
+    // being removed from the allowlist, must not quietly revoke it.
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}survives`;
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    await applyForPharmacist(db, user.user_id, { fullName: 'Z', licenceNo: '3' });
+    await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
+
+    // Unverified email, no domain anywhere: still a pharmacist.
+    const after = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: false });
+    assert.strictEqual(after.role, 'pharmacist');
+  });
+
+  test('never applied means no application, not a pending one', async (t) => {
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}noapply`;
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    assert.strictEqual(await getPharmacistApplication(db, user.user_id), null);
   });
 });
 

@@ -180,6 +180,31 @@ describe('auth store — account tier', () => {
   })
 })
 
+describe('pharmacist application', () => {
+  it('submits an application and refreshes the tier from the server', async () => {
+    api.post.mockResolvedValue({ success: true, status: 'pending' })
+    api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: 'pending' } })
+    const auth = useAuthStore()
+    auth.isAuthenticated = true
+    const status = await auth.applyForPharmacist({ fullName: 'A B', licenceNo: '123' })
+    expect(api.post).toHaveBeenCalledWith('/api/me/pharmacist-application', {
+      fullName: 'A B', licenceNo: '123', institution: undefined,
+    })
+    expect(status).toBe('pending')
+    expect(auth.pharmacistStatus).toBe('pending')
+    // Applying must never grant the tier client-side; only the server decides.
+    expect(auth.isPharmacist).toBe(false)
+  })
+
+  it('never applied reads as null, not pending', async () => {
+    api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: null } })
+    const auth = useAuthStore()
+    auth.isAuthenticated = true
+    await auth.loadProfile()
+    expect(auth.pharmacistStatus).toBeNull()
+  })
+})
+
 describe('medications store', () => {
   it('loads the shelf and the interactions among it', async () => {
     api.get.mockImplementation((path) => {

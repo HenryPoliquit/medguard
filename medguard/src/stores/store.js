@@ -12,12 +12,17 @@ export const useAuthStore = defineStore('auth', () => {
   // a second copy that can disagree with what the server actually enforces. Null
   // until the profile call resolves, so guards must treat null as "not a pharmacist".
   const role = ref(null)
+  // null = never applied, 'pending' = waiting on a human, 'approved' = tier granted.
+  const pharmacistStatus = ref(null)
   const isPharmacist = computed(() => role.value === 'pharmacist')
 
   function setSession(u) {
     user.value = u
     isAuthenticated.value = !!u
-    if (!u) role.value = null
+    if (!u) {
+      role.value = null
+      pharmacistStatus.value = null
+    }
   }
 
   // Ask the API who this token belongs to. The tier gates routes, so a failure here
@@ -31,14 +36,17 @@ export const useAuthStore = defineStore('auth', () => {
     // catch below.
     if (!isAuthenticated.value) {
       role.value = null
+      pharmacistStatus.value = null
       return null
     }
     try {
       const res = await api.get('/api/auth/me')
       role.value = res.user?.role || null
+      pharmacistStatus.value = res.user?.pharmacistStatus || null
       return res.user
     } catch {
       role.value = null
+      pharmacistStatus.value = null
       return null
     }
   }
@@ -72,12 +80,24 @@ export const useAuthStore = defineStore('auth', () => {
     return cred.user
   }
 
+  // Apply for the pharmacist tier. This can only ever produce a PENDING application —
+  // approval is a human checking the PRC licence number, and no client call can grant
+  // it. Reloads the profile so the UI reflects the new status.
+  async function applyForPharmacist({ fullName, licenceNo, institution }) {
+    const res = await api.post('/api/me/pharmacist-application', { fullName, licenceNo, institution })
+    await loadProfile()
+    return res.status
+  }
+
   async function logout() {
     await signOut(auth)
     setSession(null)
   }
 
-  return { user, isAuthenticated, role, isPharmacist, init, loadProfile, login, loginWithGoogle, logout }
+  return {
+    user, isAuthenticated, role, pharmacistStatus, isPharmacist,
+    init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout,
+  }
 })
 
 export const useInteractionsStore = defineStore('interactions', () => {
