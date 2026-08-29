@@ -49,7 +49,10 @@ fastify.register(cors, {
 // /docs. Every other header stays on, and this API serves JSON, not a web origin.
 fastify.register(helmet, { contentSecurityPolicy: false });
 // RATE_LIMIT_MAX exists so the load benchmark (scripts/bench.js) can measure the API
-// rather than the limiter. Leave it unset everywhere else.
+// rather than the limiter. It is also set on Cloud Run: the limiter keys on client IP
+// (trustProxy is on), so a roomful of pharmacists demoing from one wifi NAT shares a
+// single bucket, and the 100/min default is ~10 requests each before they start seeing
+// 429s. Unset is still the right default for local dev.
 fastify.register(rateLimit, { max: Number(process.env.RATE_LIMIT_MAX || 100), timeWindow: '1 minute' });
 
 // OpenAPI. The spec is GENERATED from the route schemas rather than hand-written, so it
