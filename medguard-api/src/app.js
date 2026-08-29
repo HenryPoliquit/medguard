@@ -13,6 +13,7 @@ import interactionsRoutes from './routes/interactions.js';
 import classesRoutes from './routes/classes.js';
 import chatRoutes from './routes/chat.js';
 import publicRoutes from './routes/public.js';
+import meRoutes from './routes/me.js';
 import healthRoutes from './routes/health.js';
 
 // trustProxy: on Cloud Run every request arrives from the load balancer, so without
@@ -69,22 +70,26 @@ fastify.register(swagger, {
         + '**Every severity value is a fixed lookup against published DDInter 2.0 data, never '
         + 'model-generated clinical advice.** Severity is derived once at import time and read '
         + 'back unchanged; no endpoint computes one.\n\n'
-        + 'MedGuard stores **no patient data** — the schema is drugs, interactions, and drug '
-        + 'classes.\n\n'
+        + 'MedGuard holds two kinds of data. The reference tables (drugs, interactions, drug '
+        + 'classes) are derived from DDInter and RxNorm and are never written at runtime. The '
+        + 'account tables (app_users, patients, pharmacists, patient_medications) hold **personal '
+        + 'health data**: the medicines a signed-in user has saved. `DELETE /api/me` erases them.\n\n'
         + '### Two negatives that are not the same\n'
         + 'An empty interaction result means *no known interaction*. A name returned in '
         + '`unresolved` — or a 404 from `/api/interactions/{drug}` — means **no lookup happened**. '
         + 'Never present the second as safety.\n\n'
         + '### Auth\n'
         + 'Send `Authorization: Bearer <token>`. Reference-data routes accept a Firebase ID token '
-        + 'or the long-lived `MEDGUARD_SERVICE_KEY`; `/api/auth/me` and `/api/chat` accept Firebase '
-        + 'tokens only. The `/api/public/*` routes need no credential.',
+        + 'or the long-lived `MEDGUARD_SERVICE_KEY`. A **human** token must belong to a pharmacist '
+        + 'account there; a patient account gets 403. `/api/auth/me` and `/api/me/*` take any '
+        + 'signed-in user, `/api/chat` is pharmacist-only, and `/api/public/*` needs no credential.',
     },
     tags: [
       { name: 'Drugs', description: 'Drug identity, search, and ATC classes' },
       { name: 'Interactions', description: 'Fixed-lookup interaction severity' },
       { name: 'Public', description: 'Unauthenticated identity lookups — never interaction data' },
       { name: 'Auth', description: 'Firebase token introspection' },
+      { name: 'Account', description: 'Profile and medicine list for the signed-in user' },
       { name: 'Agent', description: 'Natural-language enquiry, answered only from the lookups' },
       { name: 'System', description: 'Operational endpoints' },
     ],
@@ -133,6 +138,7 @@ fastify.register(publicRoutes); // unauthenticated: general-public "Compare medi
 fastify.register(drugsRoutes);
 fastify.register(interactionsRoutes);
 fastify.register(classesRoutes);
+fastify.register(meRoutes);
 fastify.register(chatRoutes);
 fastify.register(healthRoutes);
 

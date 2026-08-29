@@ -1,0 +1,178 @@
+// The two-tier account model and the personal medicine shelf.
+//
+// These are the first routes in MedGuard that write, and the first place where a
+// valid credential is not enough. Two things are worth pinning hard:
+//
+//   - a patient token must NOT reach the pharmacist surfaces, and must get 403
+//     rather than 401 — retrying with a fresher token will not help;
+//   - the shelf is scoped to the authenticated account. No route takes a patient id
+//     from the caller, so there is nothing to tamper with.
+import { test, describe } from 'node:test';
+import assert from 'node:assert';
+import { buildApp, AUTH } from './helper.js';
+
+// Routes as SQL-text dispatch: the mock answers on what the query is asking for
+// rather than on call order, so adding a query does not silently shift every
+// expectation down by one.
+function mockQuery(handlers) {
+  return async (text, params) => {
+    for (const [needle, fn] of handlers) {
+      if (text.includes(needle)) return fn(params);
+    }
+    return { rows: [], rowCount: 0 };
+  };
+}
+
+const PATIENT_ROW = [['FROM medguard.patients', () => ({ rows: [{ patient_id: 7 }], rowCount: 1 })]];
+
+describe('tier separation', () => {
+  test('a patient token is refused from the pharmacist interaction check', async () => {
+    const app = buildApp(mockQuery([]), {}, 'patient');
+    const res = await app.inject({
+      method: 'POST', url: '/api/interactions/check',
+      headers: AUTH, payload: { drugs: ['Warfarin', 'Aspirin'] },
+    });
+    assert.strictEqual(res.statusCode, 403);
+    assert.strictEqual(JSON.parse(res.payload).success, false);
+    await app.close();
+  });
+
+  test('a patient token is refused from the enquiry agent', async () => {
+    const app = buildApp(mockQuery([]), {}, 'patient');
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'hello' },
+    });
+    assert.strictEqual(res.statusCode, 403);
+    await app.close();
+  });
+
+  test('403 is used, not 401 — the credential is valid, the tier is not', async () => {
+    const app = buildApp(mockQuery([]), {}, 'patient');
+    const withToken = await app.inject({ method: 'GET', url: '/api/drugs?q=war', headers: AUTH });
+    const without = await app.inject({ method: 'GET', url: '/api/drugs?q=war' });
+    assert.strictEqual(withToken.statusCode, 403);
+    assert.strictEqual(without.statusCode, 401);
+    await app.close();
+  });
+
+  test('a pharmacist token still reaches the reference data', async () => {
+    const app = buildApp(mockQuery([['FROM medguard.drugs', () => ({ rows: [], rowCount: 0 })]]));
+    const res = await app.inject({ method: 'GET', url: '/api/drugs?q=war', headers: AUTH });
+    assert.strictEqual(res.statusCode, 200);
+    await app.close();
+  });
+
+  test('auth/me reports the tier the API enforces with', async () => {
+    const app = buildApp(mockQuery([]), {}, 'patient');
+    const res = await app.inject({ method: 'GET', url: '/api/auth/me', headers: AUTH });
+    assert.strictEqual(JSON.parse(res.payload).user.role, 'patient');
+    await app.close();
+  });
+});
+
+describe('the medicine shelf', () => {
+  test('a pharmacist account has no shelf and is told so', async () => {
+    // getPatientId returns nothing for a pharmacist. An empty list would read as
+    // "you have no medicines", which is a different and wrong answer.
+    const app = buildApp(mockQuery([]));
+    const res = await app.inject({ method: 'GET', url: '/api/me/medications', headers: AUTH });
+    assert.strictEqual(res.statusCode, 403);
+    await app.close();
+  });
+
+  test('lists the medicines on the shelf', async () => {
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['FROM medguard.patient_medications', () => ({
+        rows: [{ drug_id: 1, drug_name: 'Warfarin', generic_name: 'warfarin', class_atc: 'B01AA', class_name: 'Vitamin K antagonists', note: null, added_at: '2026-08-30T00:00:00Z' }],
+        rowCount: 1,
+      })],
+    ]), {}, 'patient');
+    const res = await app.inject({ method: 'GET', url: '/api/me/medications', headers: AUTH });
+    const body = JSON.parse(res.payload);
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(body.count, 1);
+    assert.strictEqual(body.data[0].drug_name, 'Warfarin');
+    await app.close();
+  });
+
+  test('an unresolved name is refused, never stored as free text', async () => {
+    // The whole point: a shelf holding a drug the reference data has never heard of
+    // would produce an interaction check that looks complete and is not.
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['FROM medguard.drugs', () => ({ rows: [], rowCount: 0 })],
+    ]), {}, 'patient');
+    const res = await app.inject({
+      method: 'POST', url: '/api/me/medications', headers: AUTH, payload: { drug: 'Notadrug' },
+    });
+    assert.strictEqual(res.statusCode, 404);
+    const body = JSON.parse(res.payload);
+    assert.match(body.error, /not in the reference data/i);
+    // Never phrased as reassurance.
+    assert.doesNotMatch(body.error, /compatible|safe/i);
+    await app.close();
+  });
+
+  test('adding a resolved medicine returns the canonical drug', async () => {
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['FROM medguard.drugs', () => ({ rows: [{ drug_id: 42, drug_name: 'Warfarin' }], rowCount: 1 })],
+      ['INSERT INTO medguard.patient_medications', () => ({ rows: [], rowCount: 1 })],
+    ]), {}, 'patient');
+    const res = await app.inject({
+      method: 'POST', url: '/api/me/medications', headers: AUTH, payload: { drug: 'coumadin' },
+    });
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(JSON.parse(res.payload).data.drug_name, 'Warfarin');
+    await app.close();
+  });
+
+  test('removing a medicine that is not on the shelf is a 404', async () => {
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['DELETE FROM medguard.patient_medications', () => ({ rows: [], rowCount: 0 })],
+    ]), {}, 'patient');
+    const res = await app.inject({ method: 'DELETE', url: '/api/me/medications/99', headers: AUTH });
+    assert.strictEqual(res.statusCode, 404);
+    await app.close();
+  });
+
+  test('a shelf of one needs no interaction lookup', async () => {
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['FROM medguard.patient_medications', () => ({ rows: [{ drug_id: 1, drug_name: 'Warfarin' }], rowCount: 1 })],
+    ]), {}, 'patient');
+    const res = await app.inject({ method: 'GET', url: '/api/me/medications/check', headers: AUTH });
+    const body = JSON.parse(res.payload);
+    assert.strictEqual(res.statusCode, 200);
+    assert.deepStrictEqual(body.data, []);
+    assert.deepStrictEqual(body.unresolved, []);
+    await app.close();
+  });
+
+  test('deleting the account reports success', async () => {
+    const app = buildApp(mockQuery([
+      ['DELETE FROM medguard.app_users', () => ({ rows: [{ user_id: 1 }], rowCount: 1 })],
+    ]), {}, 'patient');
+    const res = await app.inject({ method: 'DELETE', url: '/api/me', headers: AUTH });
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(JSON.parse(res.payload).success, true);
+    await app.close();
+  });
+
+  test('every shelf route requires a token', async () => {
+    const app = buildApp(mockQuery([]), {}, 'patient');
+    for (const [method, url] of [
+      ['GET', '/api/me/medications'],
+      ['POST', '/api/me/medications'],
+      ['DELETE', '/api/me/medications/1'],
+      ['GET', '/api/me/medications/check'],
+      ['DELETE', '/api/me'],
+    ]) {
+      const res = await app.inject({ method, url, payload: method === 'POST' ? { drug: 'x' } : undefined });
+      assert.strictEqual(res.statusCode, 401, `${method} ${url}`);
+    }
+    await app.close();
+  });
+});

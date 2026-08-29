@@ -1,0 +1,190 @@
+// Account provisioning and the medicine shelf, against the real database.
+//
+// Separate from integration.test.js because that file guards on the reference data
+// being loaded, and because these are the only tests in the project that WRITE.
+// Everything created here uses the ITEST_PREFIX uid namespace and is deleted in
+// after(), so a failed run leaves at most a handful of rows behind that the next run
+// cleans up.
+//
+// Skips itself when DB_NAME is unset, exactly like the other integration suite, so
+// CI stays database-free.
+import '../src/config/env.js';
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert';
+import pg from 'pg';
+import { poolConfig } from '../src/config/db.js';
+import {
+  getOrProvisionUser,
+  getPatientId,
+  listMedications,
+  addMedication,
+  removeMedication,
+  deleteAccount,
+} from '../src/services/users.js';
+
+const { Pool } = pg;
+const ITEST_PREFIX = 'itest-accounts-';
+const ITEST_DOMAIN = 'itest-pharmacy.example';
+
+let pool = null;
+let available = false;
+let db = null;
+
+before(async () => {
+  if (!process.env.DB_NAME) return;
+  pool = new Pool(poolConfig());
+  try {
+    await pool.query('SELECT 1 FROM medguard.app_users LIMIT 1');
+    await pool.query('SELECT 1 FROM medguard.drugs LIMIT 1');
+    available = true;
+    db = { query: (t, p) => pool.query(t, p), pool };
+  } catch {
+    available = false;
+  }
+});
+
+after(async () => {
+  if (pool && available) {
+    // app_users cascades to patients, pharmacists and patient_medications.
+    await pool.query('DELETE FROM medguard.app_users WHERE firebase_uid LIKE $1', [`${ITEST_PREFIX}%`]);
+    await pool.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [ITEST_DOMAIN]);
+  }
+  if (pool) await pool.end();
+});
+
+const guard = (t) => {
+  if (!available) {
+    t.skip('no database configured/loaded');
+    return false;
+  }
+  return true;
+};
+
+describe('account provisioning', () => {
+  test('an unknown account is created as a patient with a profile row', async (t) => {
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}plain`;
+    const user = await getOrProvisionUser(db, {
+      uid, email: 'someone@gmail.com', emailVerified: true,
+    });
+    assert.strictEqual(user.role, 'patient');
+    assert.ok(await getPatientId(db, user.user_id), 'patient row should exist');
+  });
+
+  test('provisioning is idempotent — a second call does not duplicate the account', async (t) => {
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}twice`;
+    const a = await getOrProvisionUser(db, { uid, email: 'a@gmail.com', emailVerified: true });
+    const b = await getOrProvisionUser(db, { uid, email: 'a@gmail.com', emailVerified: true });
+    assert.strictEqual(a.user_id, b.user_id);
+    const { rows } = await pool.query(
+      'SELECT count(*)::int n FROM medguard.app_users WHERE firebase_uid = $1', [uid]
+    );
+    assert.strictEqual(rows[0].n, 1);
+  });
+
+  test('an allowlisted domain grants the pharmacist tier', async (t) => {
+    if (!guard(t)) return;
+    await pool.query(
+      `INSERT INTO medguard.pharmacist_domains (domain, institution) VALUES ($1, $2)
+       ON CONFLICT (domain) DO NOTHING`,
+      [ITEST_DOMAIN, 'Integration Test Pharmacy']
+    );
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}pharm`, email: `dispenser@${ITEST_DOMAIN}`, emailVerified: true,
+    });
+    assert.strictEqual(user.role, 'pharmacist');
+    const { rows } = await pool.query(
+      'SELECT institution FROM medguard.pharmacists WHERE user_id = $1', [user.user_id]
+    );
+    assert.strictEqual(rows[0].institution, 'Integration Test Pharmacy');
+  });
+
+  test('AN UNVERIFIED EMAIL ON AN ALLOWLISTED DOMAIN IS STILL A PATIENT', async (t) => {
+    // The load-bearing test in this file. Without the email_verified requirement,
+    // anyone could type an institutional address at signup and promote themselves,
+    // which is the entire access-control problem this design exists to solve.
+    if (!guard(t)) return;
+    await pool.query(
+      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1)
+       ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]
+    );
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}unverified`, email: `liar@${ITEST_DOMAIN}`, emailVerified: false,
+    });
+    assert.strictEqual(user.role, 'patient');
+  });
+
+  test('adding a domain promotes an existing account on its next request', async (t) => {
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}promote`;
+    const email = 'later@promote-me.example';
+    const before = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+    assert.strictEqual(before.role, 'patient');
+
+    await pool.query(
+      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ('promote-me.example')
+       ON CONFLICT (domain) DO NOTHING`
+    );
+    try {
+      const after2 = await getOrProvisionUser(db, { uid, email, emailVerified: true });
+      assert.strictEqual(after2.role, 'pharmacist', 'no redeploy needed to promote');
+    } finally {
+      await pool.query("DELETE FROM medguard.pharmacist_domains WHERE domain = 'promote-me.example'");
+    }
+  });
+});
+
+describe('the medicine shelf', () => {
+  async function freshPatient(uid) {
+    const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true });
+    return { user, patientId: await getPatientId(db, user.user_id) };
+  }
+
+  test('a brand name resolves to the canonical drug', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf1`);
+    const { added, unresolved } = await addMedication(db, patientId, 'Warfarin');
+    assert.strictEqual(unresolved, null);
+    assert.strictEqual(added.drug_name, 'Warfarin');
+    const meds = await listMedications(db, patientId);
+    assert.strictEqual(meds.length, 1);
+  });
+
+  test('an unknown name is reported, not stored', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf2`);
+    const { added, unresolved } = await addMedication(db, patientId, 'Zzzznotadrug');
+    assert.strictEqual(added, null);
+    assert.strictEqual(unresolved, 'Zzzznotadrug');
+    assert.deepStrictEqual(await listMedications(db, patientId), []);
+  });
+
+  test('adding the same medicine twice leaves one row', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf3`);
+    await addMedication(db, patientId, 'Warfarin');
+    await addMedication(db, patientId, 'Warfarin');
+    assert.strictEqual((await listMedications(db, patientId)).length, 1);
+  });
+
+  test('removing reports whether anything was removed', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf4`);
+    const { added } = await addMedication(db, patientId, 'Warfarin');
+    assert.strictEqual(await removeMedication(db, patientId, added.drug_id), true);
+    assert.strictEqual(await removeMedication(db, patientId, added.drug_id), false);
+  });
+
+  test('deleting the account erases the shelf with it', async (t) => {
+    if (!guard(t)) return;
+    const { user, patientId } = await freshPatient(`${ITEST_PREFIX}shelf5`);
+    await addMedication(db, patientId, 'Warfarin');
+    assert.strictEqual(await deleteAccount(db, user.user_id), true);
+    const { rows } = await pool.query(
+      'SELECT count(*)::int n FROM medguard.patient_medications WHERE patient_id = $1', [patientId]
+    );
+    assert.strictEqual(rows[0].n, 0, 'medications must cascade');
+    assert.strictEqual(await getPatientId(db, user.user_id), null);
+  });
+});

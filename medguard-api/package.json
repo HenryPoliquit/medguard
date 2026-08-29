@@ -12,6 +12,7 @@
     "dev": "nodemon server.js",
     "test": "node --test",
     "db:setup": "node db/setup.js",
+    "db:schema": "node db/schema.js",
     "db:import": "node db/import-ddinter.js",
     "db:enrich": "node db/enrich-rxnorm.js",
     "openapi": "node scripts/openapi.js"

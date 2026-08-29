@@ -123,6 +123,10 @@ function listResponse(itemSchema, extra = {}) {
   };
 }
 
+// 403 is new with the two-tier account model: the credential is valid, the tier is
+// not. Distinct from 401 on purpose — retrying with a fresh token will not help.
+const forbidden = { ...errorResponse, description: 'Valid credential, wrong account tier' };
+
 // Wraps a single-object payload in the standard envelope.
 function objectResponse(dataSchema) {
   return {
@@ -141,6 +145,7 @@ export {
   errorResponse,
   commonErrors,
   notFound,
+  forbidden,
   drugSearchRow,
   interactionPairRow,
   interactionListRow,

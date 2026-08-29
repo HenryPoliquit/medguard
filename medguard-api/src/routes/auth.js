@@ -23,6 +23,7 @@ async function routes(fastify) {
                 uid: { type: 'string' },
                 email: nullableString,
                 name: nullableString,
+                role: { type: 'string', enum: ['patient', 'pharmacist'] },
               },
             },
           },
@@ -33,7 +34,13 @@ async function routes(fastify) {
     preHandler: [fastify.authenticate],
   }, async (request) => {
     const { uid, email, name } = request.user;
-    return { success: true, user: { uid, email, name: name || null } };
+    // `role` is what the SPA routes on: pharmacists get /check and /ask, patients get
+    // the dashboard. It comes from the account row, not from a token claim, so it is
+    // the same value the API enforces with rather than a second copy that can drift.
+    return {
+      success: true,
+      user: { uid, email, name: name || null, role: request.appUser.role },
+    };
   });
 }
 

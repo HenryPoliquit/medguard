@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import fastifyPlugin from 'fastify-plugin';
 import admin from 'firebase-admin';
+import { getOrProvisionUser } from '../services/users.js';
 
 // Constant-time compare of two strings. timingSafeEqual throws on a length
 // mismatch, so length is checked first — that leaks only the length, not the
@@ -37,8 +38,13 @@ async function authPlugin(fastify) {
     }
   }
 
-  // preHandler that rejects requests without a valid Firebase ID token and
-  // attaches the decoded token as request.user.
+  // preHandler that rejects requests without a valid Firebase ID token, attaches the
+  // decoded token as request.user, and the MedGuard account as request.appUser.
+  //
+  // The account row is provisioned here rather than at signup because there is no
+  // registration call to forget: any authenticated request establishes the account.
+  // request.appUser.role is the tier, recomputed on every request, so adding a domain
+  // to medguard.pharmacist_domains promotes an existing account on its next call.
   fastify.decorate('authenticate', async function (request, reply) {
     const header = request.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : null;
@@ -50,6 +56,29 @@ async function authPlugin(fastify) {
     } catch (err) {
       request.log.warn({ err }, 'Firebase token verification failed');
       return reply.code(401).send({ success: false, error: 'Unauthorized' });
+    }
+    request.appUser = await getOrProvisionUser(fastify.pg, {
+      uid: request.user.uid,
+      email: request.user.email,
+      // Firebase spells it email_verified in the decoded token.
+      emailVerified: request.user.email_verified === true,
+    });
+  });
+
+  // preHandler for the routes only a pharmacist may reach: the interaction data and
+  // the enquiry agent. A patient account authenticates fine and is refused here with
+  // 403, which is the honest answer — the credential is valid, the tier is not.
+  //
+  // The service key still passes, because that is how medguard-mcp and the ADK agent
+  // reach the data; see authenticateClient below.
+  fastify.decorate('authenticatePharmacist', async function (request, reply) {
+    const done = await fastify.authenticate.call(this, request, reply);
+    if (reply.sent) return done;
+    if (request.appUser?.role !== 'pharmacist') {
+      return reply.code(403).send({
+        success: false,
+        error: 'This endpoint is for verified pharmacist accounts.',
+      });
     }
   });
 
@@ -72,8 +101,13 @@ async function authPlugin(fastify) {
   // If MEDGUARD_SERVICE_KEY is unset the service path simply does not exist — this
   // never widens access on its own.
   //
-  // NOT applied to /api/auth/me (user-specific by definition) or /api/chat (the
-  // agent's own front door, which takes a real pharmacist's token).
+  // NOT applied to /api/auth/me or the /api/me/* routes (user-specific by
+  // definition) or /api/chat (pharmacist-only, see authenticatePharmacist).
+  //
+  // A human token must now also carry the pharmacist tier. The service key does not:
+  // it is not a person and has no account row, so the role check would have nothing
+  // to read. That asymmetry is deliberate — the key is already a secret held only by
+  // medguard-mcp and the agent.
   fastify.decorate('authenticateClient', async function (request, reply) {
     const header = request.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : null;
@@ -84,7 +118,7 @@ async function authPlugin(fastify) {
       request.user = { uid: 'service:medguard-mcp', service: true };
       return;
     }
-    return fastify.authenticate.call(this, request, reply);
+    return fastify.authenticatePharmacist.call(this, request, reply);
   });
 }
 

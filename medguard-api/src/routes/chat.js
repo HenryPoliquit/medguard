@@ -59,12 +59,13 @@ async function routes(fastify) {
             },
           },
         },
+        403: { ...errorResponse, description: 'Not a pharmacist account' },
         501: { ...errorResponse, description: 'The agent is not deployed' },
         502: { ...errorResponse, description: 'The agent could not be reached' },
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticatePharmacist],
   }, async (request, reply) => {
     if (!config.agent.url) {
       return reply.code(501).send({
