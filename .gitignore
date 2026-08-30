@@ -11,6 +11,9 @@
 # Local Postgres cluster (data cluster + logs, 11 MB+) — never version DB data files
 .local-pg/
 
+# Firebase CLI deploy cache (hashes of uploaded files) — regenerated on each deploy
+.firebase/
+
 # graphify generated knowledge graph
 graphify-out/
 

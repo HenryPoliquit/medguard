@@ -12,8 +12,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . --fix",
-    "format": "prettier --write src/"
+    "lint": "eslint .",
+    "format": "prettier --write src/",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
@@ -26,7 +27,6 @@
   "devDependencies": {
     "@eslint/js": "^9.22.0",
     "@vitejs/plugin-vue": "^5.2.3",
-    "@vitejs/plugin-vue-jsx": "^4.1.2",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/test-utils": "^2.4.6",
     "eslint": "^9.22.0",

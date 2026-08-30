@@ -26,6 +26,10 @@ jobs:
           cache-dependency-path: medguard-api/package-lock.json
       - run: npm ci
       - run: npm test
+      # openapi.json is GENERATED from the route schemas and committed as the published
+      # contract. Regenerate and fail on any diff, so it cannot silently go stale — the
+      # whole argument for committing a generated artifact is that it stays true.
+      - run: npm run openapi && git diff --exit-code openapi.json
 
   mcp:
     name: MCP server (node:test)
@@ -77,8 +81,6 @@ jobs:
           cache-dependency-path: medguard/package-lock.json
       - run: npm ci
       - run: npm test
-      # eslint directly, not `npm run lint` — that script hardcodes --fix, which
-      # would silently rewrite files instead of failing the build.
-      - run: npx eslint .
+      - run: npm run lint
       # Catches a template or import error the unit tests never load.
       - run: npm run build
