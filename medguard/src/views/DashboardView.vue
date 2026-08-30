@@ -142,49 +142,21 @@
         </template>
 
         <template v-else>
-          <p v-if="store.unresolved.length" class="warn-strip">
-            Not checked, because these are not in the reference data:
-            {{ store.unresolved.join(', ') }}. That is not a finding that they are safe.
-          </p>
-
-          <div class="results-summary paper-card">
-            <span class="label-eyebrow">Findings</span>
-            <div class="count-row">
-              <span class="count-chip">{{ summary.critical }} critical</span>
-              <span class="count-chip">{{ summary.caution }} caution</span>
-            </div>
-          </div>
-
-          <SeverityBlock
-            v-for="(it, i) in ranked"
-            :key="`${it.drug_1}-${it.drug_2}-${i}`"
-            :interaction="it"
-            :left="it.drug_1"
-            :right="it.drug_2"
-            class="mt-4"
+          <!-- Same component as the pharmacist checker: the RULES for showing findings
+               are shared, only the wording differs. PATIENT_DISCLAIMER stays firmer above
+               because this is the one surface a non-clinician reads. -->
+          <InteractionReadout
+            :interactions="store.interactions"
+            :unresolved="store.unresolved"
+            :duplications="store.duplications"
+            :subject-count="store.medications.length"
+            :disclaimer="PATIENT_DISCLAIMER"
+            tone="patient"
           />
 
-          <div v-if="!store.interactions.length && !store.unresolved.length" class="cleared-panel paper-card">
-            <p class="editorial-prose">
-              No interaction is recorded between the medicines on your list. That is a
-              finding from the data, not a clearance — it does not account for your
-              doses, your conditions, or anything you take that is not listed here.
-            </p>
-          </div>
-
-          <div v-if="store.duplications.length" class="dup-panel paper-card">
-            <span class="label-eyebrow">Same drug class</span>
-            <p class="editorial-prose">
-              Some of your medicines belong to the same class. This is not a severity and
-              not a warning — it is worth mentioning to your pharmacist.
-            </p>
-            <ul>
-              <li v-for="d in store.duplications" :key="d.atc_code">
-                <span class="data-token">{{ d.atc_code }}</span>
-                {{ d.class_name }} — {{ d.drugs.join(', ') }}
-              </li>
-            </ul>
-          </div>
+          <button type="button" class="btn-ghost btn-small no-print print-btn" @click="printSheet">
+            Print my medicine list
+          </button>
         </template>
       </section>
     </div>
@@ -206,20 +178,23 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { mdiClose } from '@mdi/js'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
-import SeverityBlock from '@/components/SeverityBlock.vue'
+import InteractionReadout from '@/components/InteractionReadout.vue'
 import { useAuthStore, useMedicationsStore } from '@/stores/store'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import { useEditorialDate } from '@/composables/useEditorialDate'
-import { severityRank, severitySummary } from '@/config/severity'
 import { PATIENT_DISCLAIMER } from '@/config/site'
 import { api } from '@/util/api'
+
+// window.print() is not a template global in Vue, so it needs a real handler.
+// The browser's print-to-PDF is the export; no PDF library is involved.
+const printSheet = () => window.print()
 
 const store = useMedicationsStore()
 const authStore = useAuthStore()
@@ -262,12 +237,6 @@ async function submitApplication() {
   }
 }
 
-// Criticals first. Ordering by severity string would put 'caution' above 'critical'
-// alphabetically, which is the same trap the backend documents for ORDER BY severity.
-const ranked = computed(() =>
-  [...store.interactions].sort((a, b) => severityRank(b.severity) - severityRank(a.severity)),
-)
-const summary = computed(() => severitySummary(store.interactions))
 
 async function addPicked() {
   const name = typeof picked.value === 'object' ? picked.value?.value : picked.value
@@ -335,21 +304,6 @@ onMounted(() => store.load().catch(() => {}))
   color: var(--crimson); cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;
 }
-
-.results-summary { padding: 16px 18px; }
-.count-row { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
-.count-chip {
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
-  border: 1px solid var(--rule-strong);
-  padding: 3px 8px;
-  color: var(--ink-soft);
-}
-.single-note, .cleared-panel, .dup-panel { padding: 18px 20px; margin-top: 20px; }
-.cleared-panel { border-left: 3px solid var(--moss); background: var(--tint-moss); }
-.dup-panel { border-left: 3px solid var(--amber); background: var(--tint-amber); }
-.dup-panel ul { margin: 10px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: var(--step-small); }
-.dup-panel .editorial-prose { margin: 8px 0 0; }
 
 .confirm-card { padding: 24px 26px; }
 .confirm-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }

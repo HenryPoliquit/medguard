@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 
-import { nameOf, verdictFor } from './usePublicDrugProfile'
+import { nameOf, verdictFor, countryName, supplyLabel, marketsFor } from './usePublicDrugProfile'
 
 describe('nameOf', () => {
   it('reads the canonical value off a picked suggestion', () => {
@@ -78,5 +78,69 @@ describe('verdictFor', () => {
       expect(v.label).toBeTruthy()
       expect(v.blockClass).toMatch(/^v-/)
     }
+  })
+})
+
+describe('supplyLabel', () => {
+  it('names a single recorded status', () => {
+    expect(supplyLabel(['rx'])).toBe('Prescription only')
+    expect(supplyLabel(['pharmacy'])).toBe('Pharmacy only')
+    expect(supplyLabel(['general'])).toBe('General sale')
+  })
+
+  it('says it varies rather than picking one', () => {
+    // Paracetamol is general-sale as a tablet and prescription-only as an infusion.
+    // Naming either would be false about the other.
+    expect(supplyLabel(['general', 'rx'])).toBe('Varies by preparation')
+  })
+
+  it('returns null when nothing was recorded, so no chip is shown', () => {
+    // An empty list is NOT "general sale". Guessing would tell someone they can buy a
+    // prescription medicine off the shelf.
+    expect(supplyLabel([])).toBeNull()
+    expect(supplyLabel(undefined)).toBeNull()
+    expect(supplyLabel(['something-new'])).toBeNull()
+  })
+})
+
+describe('countryName', () => {
+  it('reads as prose in "Sold in X as"', () => {
+    expect(countryName('SG')).toBe('Singapore')
+    expect(countryName('PH')).toBe('the Philippines')
+    expect(countryName('US')).toBe('the US')
+  })
+
+  it('falls back to the code rather than hiding an unknown country', () => {
+    expect(countryName('ZZ')).toBe('ZZ')
+  })
+})
+
+describe('marketsFor', () => {
+  const profile = {
+    markets: [
+      { country: 'SG', brands: ['BIOGESIC', 'PANADOL'], legalStatuses: ['general'] },
+      { country: 'US', brands: ['Tylenol'], legalStatuses: [] },
+    ],
+  }
+
+  it('shows only the chosen country', () => {
+    expect(marketsFor(profile, 'SG').map((m) => m.country)).toEqual(['SG'])
+    expect(marketsFor(profile, 'US').map((m) => m.country)).toEqual(['US'])
+  })
+
+  it('shows everything when the reader asks for all countries', () => {
+    // Useful in its own right: a pharmacist handed a box from abroad needs every name.
+    expect(marketsFor(profile, 'ALL')).toHaveLength(2)
+  })
+
+  it('returns empty for a country with no data, rather than falling back to another', () => {
+    // Silently showing US brands to someone who asked for the Philippines is the exact
+    // problem the picker exists to fix. The view reports the gap by name instead.
+    expect(marketsFor(profile, 'PH')).toEqual([])
+  })
+
+  it('survives a profile with no markets at all', () => {
+    expect(marketsFor(null, 'SG')).toEqual([])
+    expect(marketsFor({}, 'SG')).toEqual([])
   })
 })

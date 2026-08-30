@@ -16,6 +16,20 @@
           <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="cmp-note" />
 
           <div class="cmp-field">
+            <label class="field-label" for="market-select">
+              Show brands sold in
+            </label>
+            <select id="market-select" v-model="market" class="market-select">
+              <option v-for="m in MARKETS" :key="m.code" :value="m.code">{{ m.label }}</option>
+              <option :value="ALL_MARKETS">All countries</option>
+            </select>
+            <p class="market-hint mono-line">
+              Brand names differ by country. You can still search for a brand from anywhere —
+              this only changes which names are shown.
+            </p>
+          </div>
+
+          <div class="cmp-field">
             <label class="field-label" for="compare-a">
               <span class="field-no">A</span> Brand or drug name
             </label>
@@ -94,14 +108,38 @@
                 <div class="ingredient-name">{{ p.genericName || 'Not recorded' }}</div>
               </div>
 
+              <!-- Brands for the country the reader chose. A brand is only a fact about a
+                   country, and the US list comes from RxNorm — showing it to a reader in
+                   Singapore names boxes they cannot buy. -->
               <div class="med-brands">
-                <span class="brands-label mono-line">Also sold as</span>
-                <div class="brand-list">
-                  <template v-if="p.brandNames && p.brandNames.length">
-                    <span v-for="b in p.brandNames" :key="b" class="brand-chip mono-line">{{ b }}</span>
-                  </template>
-                  <span v-else class="muted">No other brands on record</span>
-                </div>
+                <template v-if="marketsFor(p, market).length">
+                  <div v-for="m in marketsFor(p, market)" :key="m.country" class="market">
+                    <div class="market-head">
+                      <span class="brands-label mono-line">Sold in {{ countryName(m.country) }} as</span>
+                      <span v-if="supplyLabel(m.legalStatuses)" class="supply-chip mono-line">
+                        {{ supplyLabel(m.legalStatuses) }}
+                      </span>
+                    </div>
+                    <div class="brand-list">
+                      <span v-for="b in m.brands" :key="b" class="brand-chip mono-line">{{ b }}</span>
+                      <span v-if="!m.brands.length" class="muted">No brands on record</span>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- Naming the country matters: "no brands here" is a statement about our
+                     data, not about the medicine. -->
+                <template v-else>
+                  <span class="brands-label mono-line">
+                    Sold in {{ market === ALL_MARKETS ? 'any country we cover' : countryName(market) }} as
+                  </span>
+                  <div class="brand-list">
+                    <span class="muted">
+                      No {{ market === ALL_MARKETS ? '' : countryName(market) + ' ' }}brands recorded
+                      for this medicine.
+                    </span>
+                  </div>
+                </template>
               </div>
             </article>
           </div>
@@ -118,13 +156,42 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { PUBLIC_DISCLAIMER } from '@/config/site'
-import { usePublicDrugProfile, nameOf, verdictFor } from '@/composables/usePublicDrugProfile'
+import { computed, ref, watch } from 'vue'
+import { PUBLIC_DISCLAIMER, MARKETS, ALL_MARKETS, DEFAULT_MARKET } from '@/config/site'
+import {
+  usePublicDrugProfile, nameOf, verdictFor, countryName, supplyLabel, marketsFor,
+} from '@/composables/usePublicDrugProfile'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
 import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
+
+// Which country's brands to show. Remembered per browser, because a reader's country
+// does not change between visits and asking again every time is noise.
+//
+// localStorage can throw (private mode, blocked site data), and a remembered value can
+// name a country that has since been removed from MARKETS, so both are handled: fall back
+// to the default rather than rendering a filter that matches nothing.
+const STORAGE_KEY = 'medguard.market'
+const isValid = (v) => v === ALL_MARKETS || MARKETS.some((m) => m.code === v)
+
+function storedMarket() {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY)
+    return isValid(v) ? v : DEFAULT_MARKET
+  } catch {
+    return DEFAULT_MARKET
+  }
+}
+const market = ref(storedMarket())
+watch(market, (v) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, v)
+  } catch {
+    // Remembering is a convenience, not a requirement. A browser that refuses to store
+    // it still filters correctly for this visit.
+  }
+})
 
 const {
   value: nameA, profile: profileA, loading: loadingA, error: errorA,
@@ -172,6 +239,29 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 .cmp-bench { display: flex; flex-direction: column; }
 .cmp-note { margin-bottom: 28px; }
 .cmp-field { margin-bottom: 4px; }
+/* Plain <select>: the platform already ships a country picker that is keyboard
+   accessible, screen-reader correct and native on mobile. Styled to the editorial rule,
+   not replaced. */
+.market-select {
+  width: 100%;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  padding: 10px 2px;
+  cursor: pointer;
+}
+.market-select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.market-hint {
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+
 .cmp-vs {
   display: flex;
   align-items: center;
@@ -277,6 +367,32 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 /* The active ingredient is the answer, so it reads as the card's hero. */
 .med-ingredient { margin-bottom: 18px; }
 .ingredient-label,
+/* One block per country. The rule between them keeps two markets from reading as one
+   long list of brands, which is exactly the confusion this feature exists to remove. */
+.market + .market {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.market-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+/* Supply status is a fact about availability, not a severity — deliberately quiet, and
+   never coloured like a warning. */
+.supply-chip {
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+  padding: 1px 7px;
+  white-space: nowrap;
+  margin-bottom: 6px;
+}
 .brands-label {
   display: block;
   font-family: var(--font-body);

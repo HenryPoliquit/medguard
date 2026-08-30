@@ -104,9 +104,14 @@
             Continue with Google
           </v-btn>
 
+          <!-- Not a sign-up link, deliberately: MedGuard is invite-only, and client
+               self-signup is disabled at the Firebase project level, so a "create an
+               account" form here can only ever fail with admin-restricted-operation.
+               Account creation IS the access-control boundary; accounts are provisioned
+               with the Admin SDK. -->
           <div class="form-foot mt-6">
             <span class="mono-line">No account?</span>
-            <RouterLink to="/signup" class="form-link">Create one</RouterLink>
+            <RouterLink to="/contact" class="form-link">Request access</RouterLink>
           </div>
         </v-form>
       </section>

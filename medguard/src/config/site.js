@@ -33,6 +33,31 @@ export const PUBLIC_DISCLAIMER =
   'This tells you what a medicine is and what else it’s sold as. It does not tell you '
   + 'whether two medicines are safe to take together; for that, ask a pharmacist or doctor.'
 
+// Countries MedGuard holds brand data for, in the order they are offered.
+//
+// This is a list of what has actually been IMPORTED, not a list of ambitions. A country
+// offered here with nothing behind it would be a promise the page does not keep — the
+// reader picks it, sees an empty result, and concludes the medicine has no brands rather
+// than that MedGuard has no data. Add an entry when its importer lands, not before.
+//
+// Philippines and UK are researched and not built; see
+// docs/audit/2026-08-30-feature-research.md.
+export const MARKETS = [
+  { code: 'SG', label: 'Singapore' },
+  { code: 'US', label: 'United States' },
+]
+
+// The "no filter" option. Kept because it is genuinely useful rather than as a hedge: a
+// pharmacist handed a box a returning worker brought back needs to see every country's
+// names at once, which is also why drug-name RESOLUTION is never filtered by this.
+export const ALL_MARKETS = 'ALL'
+
+// Default selection for a first-time visitor. Singapore rather than the US because the
+// US list comes from RxNorm and is the one this feature exists to stop presenting as
+// universal. Becomes 'PH' when the Philippine importer lands — that is the primary
+// market, it simply has no data yet.
+export const DEFAULT_MARKET = 'SG'
+
 // Primary navigation. `auth: true` shows only when signed in; `auth: false` only when
 // signed out; omit `auth` to always show. `role: 'pharmacist'` narrows a link further,
 // to signed-in accounts of that tier — the pharmacist surfaces are useless to a patient

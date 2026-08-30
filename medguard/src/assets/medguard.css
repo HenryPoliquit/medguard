@@ -135,15 +135,6 @@ body {
   background: linear-gradient(180deg, rgba(244,239,230,0) 0%, rgba(244,239,230,0) 60%, rgba(232,223,207,0.6) 100%);
 }
 
-/* ---------- Editorial rules ---------- */
-.rule-top    { border-top: 1px solid var(--ink); }
-.rule-bottom { border-bottom: 1px solid var(--ink); }
-.rule-thin   { border-top: 1px solid var(--rule); }
-.rule-double {
-  border-top: 1px solid var(--ink);
-  box-shadow: 0 3px 0 -2px var(--ink);
-}
-
 /* ---------- Buttons ---------- */
 .v-btn {
   font-family: var(--font-body) !important;
@@ -163,43 +154,12 @@ body {
 }
 .btn-ink:hover { background: var(--forest) !important; transform: translateY(-1px); }
 
-.btn-amber {
-  background: var(--amber) !important;
-  color: var(--paper-warm) !important;
-  border: 1px solid var(--amber);
-}
-.btn-amber:hover { background: #B5651F !important; }
-
 .btn-ghost {
   background: transparent !important;
   color: var(--ink) !important;
   border: 1px solid var(--ink) !important;
 }
 .btn-ghost:hover { background: var(--ink) !important; color: var(--paper-warm) !important; }
-
-/* tab pill */
-.tab-btn {
-  background: transparent !important;
-  color: var(--ink) !important;
-  border-bottom: 1px solid var(--rule) !important;
-  border-radius: 0 !important;
-  justify-content: flex-start !important;
-  padding: 18px 4px !important;
-  height: auto !important;
-  letter-spacing: 0.14em !important;
-  transition: padding-left 0.25s ease, color 0.25s ease;
-}
-.tab-btn:hover { padding-left: 12px !important; color: var(--forest) !important; }
-.active-btn {
-  background: transparent !important;
-  color: var(--amber) !important;
-  border-bottom: 1px solid var(--amber) !important;
-  padding-left: 12px !important;
-}
-.active-btn::before {
-  content: "→ ";
-  font-family: var(--font-mono);
-}
 
 /* ---------- Inputs ---------- */
 .v-field {
@@ -365,3 +325,66 @@ body {
   padding-top: 14px;
   margin-top: 32px;
 }
+
+/* ---------- Print ----------
+   A check ends on screen, and the conversation it informs happens with someone who walks
+   away holding a box. These rules turn either findings page into a sheet they can keep.
+
+   The browser's own print-to-PDF is the export: no PDF library, no headless renderer, no
+   server round trip. The design is already paper, so most of the work is removing the
+   parts of the screen that are not the answer.
+
+   A printed sheet outlives its context and is the artefact most likely to be read later
+   as authoritative, so it carries MORE framing than the screen does, not less: the date
+   and time it was produced, the source and its version, and the full disclaimer. That is
+   what .print-only supplies. */
+.print-only { display: none; }
+
+@media print {
+  /* Controls, navigation and anything that only makes sense with a cursor. */
+  .nav-bar,
+  .footer-shell,
+  .no-print,
+  .paste-fold,
+  .add-slot,
+  .slot-stack,
+  .check-note,
+  .examples,
+  .v-btn,
+  button { display: none !important; }
+
+  .print-only { display: block !important; }
+
+  /* Ink on white. Screen tints cost toner and print as muddy grey. */
+  :root { --paper: #fff; --paper-warm: #fff; }
+  body, .v-application, .v-application__wrap {
+    background: #fff !important;
+    color: #000;
+  }
+
+  /* The worktable is a two-column layout for a screen; on paper the findings are the
+     whole document. */
+  .check-worktable,
+  .cmp-worktable { display: block !important; }
+  .check-bench,
+  .cmp-bench { display: none !important; }
+
+  .editorial-container { max-width: none; padding: 0; }
+
+  /* Never split a finding across a page break — half an interaction is a misread one. */
+  .severity-block,
+  .paper-card,
+  .dup-panel,
+  .cleared-panel,
+  .unresolved-strip { break-inside: avoid; page-break-inside: avoid; }
+
+  /* Cautions fold away on screen for triage. On paper the sheet must be complete. */
+  details { display: block !important; }
+  details > summary { display: none !important; }
+
+  a { text-decoration: none; color: inherit; }
+  @page { margin: 18mm 16mm; }
+}
+
+/* Compact modifier for .btn-ink / .btn-ghost. Shared once the second view needed it. */
+.btn-small { padding: 6px 14px; font-size: 0.8rem; }

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import InteractionReadout from './InteractionReadout.vue'
+
+// Vuetify's <v-icon> is the only Vuetify component in here; stub it so these mount
+// without the plugin.
+const stubs = { 'v-icon': true }
+
+const critical = { drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical', level: 'Major' }
+const caution = { drug_1: 'Metformin', drug_2: 'Warfarin', severity: 'caution', level: 'Moderate' }
+
+function readout(props) {
+  return mount(InteractionReadout, {
+    props: { interactions: [], unresolved: [], duplications: [], ...props },
+    global: { stubs },
+  })
+}
+
+describe('ordering', () => {
+  it('puts criticals before cautions whatever order they arrive in', () => {
+    // The bug this guards: the patient dashboard sorted rank DESCENDING under a comment
+    // saying "Criticals first". rank is 0 = critical, 1 = caution, so descending showed
+    // cautions above criticals — the same trap the backend documents for ORDER BY severity,
+    // on the one surface a non-clinician reads.
+    const w = readout({ interactions: [caution, critical], foldCautions: false })
+    const blocks = w.findAllComponents({ name: 'SeverityBlock' })
+    expect(blocks).toHaveLength(2)
+    expect(blocks[0].props('interaction').severity).toBe('critical')
+    expect(blocks[1].props('interaction').severity).toBe('caution')
+  })
+
+  it('orders the same way for both tones', () => {
+    for (const tone of ['pharmacist', 'patient']) {
+      const w = readout({ interactions: [caution, critical], tone })
+      const first = w.findAllComponents({ name: 'SeverityBlock' })[0]
+      expect(first.props('interaction').severity, tone).toBe('critical')
+    }
+  })
+})
+
+describe('the two negatives stay distinct', () => {
+  it('shows no all-clear when a name was never looked up', () => {
+    // "Not in the reference data" is not "no known interaction". An all-clear panel
+    // beside an unresolved name would contradict it.
+    const w = readout({ interactions: [], unresolved: ['Blorbovir'] })
+    expect(w.text()).toContain('Blorbovir')
+    expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+
+  it('shows the all-clear only when everything resolved', () => {
+    const w = readout({ interactions: [], unresolved: [] })
+    expect(w.find('.cleared-panel').exists()).toBe(true)
+  })
+
+  it('reports unresolved names even when interactions were found', () => {
+    // A partial check must not read as a complete one.
+    const w = readout({ interactions: [critical], unresolved: ['Blorbovir'] })
+    expect(w.find('.unresolved-strip').exists()).toBe(true)
+    expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+})
+
+describe('wording is a prop, rules are not', () => {
+  it('never tells a patient an unresolved name is safe', () => {
+    const w = readout({ interactions: [], unresolved: ['Blorbovir'], tone: 'patient' })
+    expect(w.text()).toMatch(/not a finding that it is safe/i)
+  })
+
+  it('uses the pharmacist wording by default and for an unknown tone', () => {
+    expect(readout({ unresolved: ['X'] }).text()).toMatch(/cross-checked/i)
+    expect(readout({ unresolved: ['X'], tone: 'nonsense' }).text()).toMatch(/cross-checked/i)
+  })
+})
+
+describe('duplications', () => {
+  const dup = { atc_code: 'M01AE', class_name: 'Propionic acid derivatives', drugs: ['Ibuprofen', 'Naproxen'] }
+
+  it('shows beside findings and carries no severity language', () => {
+    const w = readout({ interactions: [critical], duplications: [dup] })
+    const panel = w.find('.dup-panel')
+    expect(panel.exists()).toBe(true)
+    expect(panel.text()).toContain('M01AE')
+    expect(panel.text()).not.toMatch(/critical|severity level|dangerous/i)
+  })
+
+  it('shows even when there is nothing else to report', () => {
+    // It is an independent finding, not a decoration on an interaction result.
+    const w = readout({ interactions: [], duplications: [dup] })
+    expect(w.find('.dup-panel').exists()).toBe(true)
+    expect(w.find('.cleared-panel').exists()).toBe(true)
+  })
+})
+
+describe('cautions are never hidden behind a fold when they are the only findings', () => {
+  it('opens the fold when there is no critical to lead with', () => {
+    const w = readout({ interactions: [caution], foldCautions: true })
+    expect(w.find('details').attributes('open')).toBeDefined()
+  })
+
+  it('closes it when criticals are there to be seen first', () => {
+    const w = readout({ interactions: [critical, caution], foldCautions: true })
+    expect(w.find('details').attributes('open')).toBeUndefined()
+  })
+})
+
+describe('the printed sheet', () => {
+  it('carries the disclaimer it was given', () => {
+    const w = readout({ interactions: [critical], disclaimer: 'Not advice. Ask a pharmacist.' })
+    expect(w.find('.print-disclaimer').text()).toBe('Not advice. Ask a pharmacist.')
+  })
+
+  it('states when it was produced and what it came from', () => {
+    // A sheet outlives its context; without a date and a source it reads as timeless fact.
+    const meta = readout({ interactions: [critical] }).find('.print-meta')
+    expect(meta.text()).toMatch(/Produced/)
+    expect(meta.text()).toMatch(/DDInter 2\.0/)
+  })
+
+  it('is in the DOM rather than aria-hidden, since none of it is decorative', () => {
+    const meta = readout({ interactions: [critical] }).find('.print-meta')
+    expect(meta.exists()).toBe(true)
+    expect(meta.attributes('aria-hidden')).toBeUndefined()
+  })
+})

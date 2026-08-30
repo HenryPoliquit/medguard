@@ -38,6 +38,53 @@ export function verdictFor(a, b) {
   }
 }
 
+// Country codes the brand data is scoped to. Display only — the API returns codes.
+const COUNTRY_NAMES = {
+  PH: 'the Philippines',
+  SG: 'Singapore',
+  GB: 'the UK',
+  US: 'the US',
+}
+export const countryName = (code) => COUNTRY_NAMES[code] || code
+
+// How a set of legal supply statuses reads to a member of the public.
+//
+// The API returns every DISTINCT status recorded for that drug in that country and does
+// not collapse them, because one ingredient legitimately differs across preparations —
+// paracetamol is general-sale as a 500 mg tablet and prescription-only as an infusion.
+// Naming one of those would be false about the other, so more than one status says so
+// plainly instead.
+//
+// An empty list is NOT "general sale". It means nothing was recorded, which is why this
+// returns null and the chip is not rendered at all. Guessing here would tell someone
+// they can buy a prescription medicine off the shelf.
+const SUPPLY_LABELS = {
+  rx: 'Prescription only',
+  pharmacy: 'Pharmacy only',
+  general: 'General sale',
+}
+export function supplyLabel(statuses) {
+  if (!Array.isArray(statuses) || statuses.length === 0) return null
+  if (statuses.length > 1) return 'Varies by preparation'
+  return SUPPLY_LABELS[statuses[0]] || null
+}
+
+// The markets to render for a profile, given the reader's chosen country.
+//
+// DISPLAY ONLY. Drug-name resolution is never filtered by this: the API matches against
+// every country's brands pooled together, so "Tylenol" still finds the medicine while
+// Singapore is selected. Someone holding a box from abroad must be able to look it up —
+// filtering the lookup as well as the display would take that away.
+//
+// Returns [] when the chosen country has no brands for this drug, which the view reports
+// explicitly. Rendering nothing would read as "this medicine has no brands" rather than
+// "MedGuard has no brands for it here", and those are different statements.
+export function marketsFor(profile, selection, allValue = 'ALL') {
+  const markets = (profile && profile.markets) || []
+  if (selection === allValue) return markets
+  return markets.filter((m) => m.country === selection)
+}
+
 // One public "Compare medicines" field: the drug-name typeahead (public endpoint)
 // plus the resolved identity profile. The lookup is debounced off the typed/selected
 // value, so free text resolves on a brief pause without pressing Enter, and a

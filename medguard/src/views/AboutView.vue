@@ -54,6 +54,18 @@
           Services; NLM is not responsible for the product and does not endorse or recommend
           this or any other product.
         </p>
+        <p>
+          Brand names are <strong>national</strong>. RxNorm is a United States vocabulary, so
+          the brands it supplies are American — which is no use to someone holding a box bought
+          in Singapore. Singapore brands come from the
+          <strong>Health Sciences Authority</strong>’s register of registered therapeutic
+          products, published through data.gov.sg. Each brand is recorded against the country
+          that registered it, and MedGuard says which.
+        </p>
+        <p class="prose-note">
+          Contains information from the Listing of Registered Therapeutic Products accessed
+          from data.gov.sg, published by the Health Sciences Authority of Singapore.
+        </p>
 
         <h2>What MedGuard is not</h2>
         <ul>
