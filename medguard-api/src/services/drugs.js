@@ -1,3 +1,5 @@
+import { nameMatches } from './nameMatch.js';
+
 // Drug lookups. Single source of truth for drug data; REST routes, MCP tools,
 // and the chat endpoint all call these — they never write their own SQL.
 // Each function takes the pg wrapper (fastify.pg) so it stays framework-free
@@ -18,15 +20,25 @@ async function searchDrugs(pg, q, limit = 50) {
     // matched_brand: the brand a query hit, but only when the drug/generic name
     // didn't already match — so a brand search ("The Itch Eraser") can be shown as
     // the brand, while a generic search still shows the generic.
+    //
+    // An EXACT alias hit suppresses the brand entirely. Real registry data made this
+    // necessary rather than theoretical: Singapore lists "AXCEL PARACETAMOL-120
+    // (CHERRY)", so a search for the INN "Paracetamol" matched a trade name by
+    // substring and would have shown that box to someone who typed a generic name.
+    // An INN is not a trade name, and naming one that merely contains it is a false
+    // statement about the medicine.
+    //
+    // Within each kind, an exact hit is preferred over an alphabetically-first
+    // substring one: searching "Panadol" should return Panadol, not "Panadol Extra".
     `SELECT drug_id, drug_name, generic_name,
             CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
-                 ELSE (SELECT b FROM unnest(brand_names) b WHERE b ILIKE $1 ORDER BY b LIMIT 1)
+                 WHEN EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE lower(a) = $4) THEN NULL
+                 ELSE (SELECT b FROM unnest(brand_names) b WHERE b ILIKE $1
+                        ORDER BY (lower(b) = $4) DESC, b LIMIT 1)
             END AS matched_brand,
-            -- Kept separate from matched_brand on purpose: an INN is not a brand, and
-            -- showing "Paracetamol" to a pharmacist as a brand name would be a false
-            -- statement about the medicine.
             CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
-                 ELSE (SELECT a FROM unnest(alt_names) a WHERE a ILIKE $1 ORDER BY a LIMIT 1)
+                 ELSE (SELECT a FROM unnest(alt_names) a WHERE a ILIKE $1
+                        ORDER BY (lower(a) = $4) DESC, a LIMIT 1)
             END AS matched_alias
        FROM medguard.drugs
       WHERE drug_name ILIKE $1
@@ -35,7 +47,7 @@ async function searchDrugs(pg, q, limit = 50) {
          OR EXISTS (SELECT 1 FROM unnest(alt_names)  a WHERE a ILIKE $1)
       ORDER BY (drug_name ILIKE $2) DESC, drug_name
       LIMIT $3`,
-    [like, `${q.trim()}%`, limit]
+    [like, `${q.trim()}%`, limit, q.trim().toLowerCase()]
   );
   return res.rows;
 }
@@ -44,12 +56,10 @@ async function searchDrugs(pg, q, limit = 50) {
 // Returns null if not found.
 async function getDrug(pg, name) {
   const res = await pg.query(
-    `SELECT drug_id, drug_name, ddinter_id, generic_name, brand_names, class_atc, class_name
-       FROM medguard.drugs
-      WHERE lower(drug_name) = lower($1)
-         OR lower(generic_name) = lower($1)
-         OR EXISTS (SELECT 1 FROM unnest(brand_names) b WHERE lower(b) = lower($1))
-         OR EXISTS (SELECT 1 FROM unnest(alt_names)  a WHERE lower(a) = lower($1))
+    `SELECT d.drug_id, d.drug_name, d.ddinter_id, d.generic_name, d.brand_names,
+            d.class_atc, d.class_name
+       FROM medguard.drugs d
+      WHERE ${nameMatches('d', 'lower($1)')}
       LIMIT 1`,
     [name]
   );
@@ -67,15 +77,51 @@ async function getDrug(pg, name) {
 // ingredient), the brands it's sold as, and its drug class. Deliberately drops
 // internal ids and never touches the interactions table — the general-public view
 // must not expose interaction/severity data. Returns null if not found.
+//
+// `markets` is what makes the brand answer usable: a brand is only a fact about a
+// country, and RxNorm's are American. Each entry names the country, the brands
+// registered there, and the legal supply statuses recorded for it.
+//
+// legalStatuses is an ARRAY and is not collapsed here. One ingredient legitimately
+// carries different statuses across preparations, and picking one would state something
+// false about the other; how to word "it varies" is a display decision, so it belongs to
+// the view, not to this layer.
 async function getPublicDrug(pg, name) {
   const drug = await getDrug(pg, name);
   if (!drug) return null;
+
+  const [brands, statuses] = await Promise.all([
+    pg.query(
+      `SELECT country_code, array_agg(brand ORDER BY brand) AS brands
+         FROM medguard.drug_brands WHERE drug_id = $1 GROUP BY country_code`,
+      [drug.drug_id]
+    ),
+    pg.query(
+      `SELECT country_code, array_agg(status ORDER BY status) AS statuses
+         FROM medguard.drug_legal_status WHERE drug_id = $1 GROUP BY country_code`,
+      [drug.drug_id]
+    ),
+  ]);
+
+  const byCountry = new Map();
+  for (const r of brands.rows) {
+    byCountry.set(r.country_code, { country: r.country_code, brands: r.brands, legalStatuses: [] });
+  }
+  for (const r of statuses.rows) {
+    const entry = byCountry.get(r.country_code)
+      || { country: r.country_code, brands: [], legalStatuses: [] };
+    entry.legalStatuses = r.statuses;
+    byCountry.set(r.country_code, entry);
+  }
+
   return {
     drugName: drug.drug_name,
     genericName: drug.generic_name,
+    // Kept: the pooled, all-countries list the existing view already renders.
     brandNames: drug.brand_names || [],
     className: drug.class_name,
     classAtc: drug.class_atc,
+    markets: [...byCountry.values()].sort((a, b) => a.country.localeCompare(b.country)),
   };
 }
 
@@ -117,11 +163,7 @@ async function parsePrescription(pg, text) {
   const res = await pg.query(
     `SELECT DISTINCT d.drug_id, d.drug_name, g.gram
        FROM unnest($1::text[]) AS g(gram)
-       JOIN medguard.drugs d
-         ON lower(d.drug_name) = g.gram
-         OR lower(d.generic_name) = g.gram
-         OR EXISTS (SELECT 1 FROM unnest(d.brand_names) b WHERE lower(b) = g.gram)
-         OR EXISTS (SELECT 1 FROM unnest(d.alt_names)  a WHERE lower(a) = g.gram)`,
+       JOIN medguard.drugs d ON ${nameMatches('d', 'g.gram')}`,
     [[...candidates.keys()]]
   );
 

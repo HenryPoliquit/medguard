@@ -65,7 +65,18 @@ SELECT level, count(*) FROM stg GROUP BY level ORDER BY 2 DESC;
 
 \\echo '--- what is actually stored ---'
 SELECT (SELECT count(*) FROM medguard.drugs) AS stored_drugs,
-       (SELECT count(*) FROM medguard.interactions) AS stored_interactions;
+       (SELECT count(*) FROM medguard.interactions) AS stored_interactions,
+       (SELECT count(*) FROM medguard.drug_classes) AS stored_class_rows;
+
+\\echo '--- brand coverage by country (drug_brands) ---'
+SELECT country_code, source,
+       count(*) AS brands,
+       count(DISTINCT drug_id) AS drugs,
+       round(100.0 * count(DISTINCT drug_id)
+             / NULLIF((SELECT count(*) FROM medguard.drugs), 0), 1) AS pct_of_drugs
+  FROM medguard.drug_brands
+ GROUP BY country_code, source
+ ORDER BY country_code, source;
 
 COMMIT;
 `;

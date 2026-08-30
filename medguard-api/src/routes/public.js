@@ -29,9 +29,35 @@ const publicProfile = {
   properties: {
     drugName: { type: 'string' },
     genericName: { ...nullableString, description: 'Active ingredient' },
-    brandNames: { type: 'array', items: { type: 'string' } },
+    brandNames: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Every brand, all countries pooled. Says nothing about WHERE — see markets.',
+    },
     className: nullableString,
     classAtc: nullableString,
+    markets: {
+      type: 'array',
+      description:
+        'Brands and legal supply status per country. A brand is only a fact about a country: '
+        + 'the US names come from RxNorm, so presenting them to a reader elsewhere would name '
+        + 'boxes they cannot buy.',
+      items: {
+        type: 'object',
+        properties: {
+          country: { type: 'string', description: 'ISO 3166-1 alpha-2' },
+          brands: { type: 'array', items: { type: 'string' } },
+          legalStatuses: {
+            type: 'array',
+            items: { type: 'string', enum: ['rx', 'pharmacy', 'general'] },
+            description:
+              'Every distinct status recorded in that country. More than one means it varies '
+              + 'by preparation — deliberately not collapsed to a single value here, because '
+              + 'choosing one would be false about the others.',
+          },
+        },
+      },
+    },
   },
 };
 

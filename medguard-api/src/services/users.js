@@ -1,3 +1,5 @@
+import { nameMatches } from './nameMatch.js';
+
 // Accounts and the medicine shelf. This is the ONLY service that writes.
 //
 // Everything else in src/services/ is a read against reference data imported from
@@ -190,12 +192,9 @@ async function addMedication(pg, patientId, drugName) {
   if (n >= MAX_SHELF) return { added: null, unresolved: null, limit: MAX_SHELF };
 
   const found = await pg.query(
-    `SELECT drug_id, drug_name
-       FROM medguard.drugs
-      WHERE lower(drug_name) = lower($1)
-         OR lower(generic_name) = lower($1)
-         OR EXISTS (SELECT 1 FROM unnest(brand_names) b WHERE lower(b) = lower($1))
-         OR EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE lower(a) = lower($1))
+    `SELECT d.drug_id, d.drug_name
+       FROM medguard.drugs d
+      WHERE ${nameMatches('d', 'lower($1)')}
       LIMIT 1`,
     [name]
   );

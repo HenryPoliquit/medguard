@@ -363,6 +363,34 @@ test('the display class on a drug is one it actually has', async (t) => {
                          WHERE c.drug_id = d.drug_id AND c.atc_code = d.class_atc)`), 0);
 });
 
+test('every pooled brand is also recorded against a country', async (t) => {
+  if (!guard(t)) return;
+  // drugs.brand_names is the RESOLUTION column (all countries pooled); drug_brands is
+  // the jurisdiction one. A brand in the array with no row beside it would resolve but
+  // never display, which reads to a user as "we have never heard of that medicine".
+  // Run `npm run db:brands` after any enrichment to close this.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM (
+       SELECT d.drug_id, btrim(b) AS brand
+         FROM medguard.drugs d, unnest(d.brand_names) AS b
+        WHERE NULLIF(btrim(b), '') IS NOT NULL) v
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.drug_brands db
+                         WHERE db.drug_id = v.drug_id
+                           AND lower(db.brand) = lower(v.brand))`), 0);
+});
+
+test('every country-scoped brand is resolvable', async (t) => {
+  if (!guard(t)) return;
+  // The other direction. A drug_brands row with nothing in brand_names would display a
+  // brand that no search could find — worse than not showing it, because the user is
+  // told the name exists and then told it does not.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.drug_brands db
+      WHERE NOT EXISTS (
+        SELECT 1 FROM medguard.drugs d, unnest(d.brand_names) AS b
+         WHERE d.drug_id = db.drug_id AND lower(btrim(b)) = lower(db.brand))`), 0);
+});
+
 test('drug names are unique even ignoring case', async (t) => {
   if (!guard(t)) return;
   // Resolution is case-insensitive, so two rows differing only in case would make a

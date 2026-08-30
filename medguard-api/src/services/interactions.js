@@ -1,4 +1,5 @@
 import { findDuplications } from './classes.js';
+import { nameMatches } from './nameMatch.js';
 
 // Interaction lookups. Single source of truth; the REST routes call these, and
 // everything else (the SPA, medguard-mcp, the agent) reaches them through REST.
@@ -36,15 +37,11 @@ async function resolveDrugIds(pg, names) {
   const res = await pg.query(
     // Report which supplied name each row answered, so a miss can be named back to
     // the user in the spelling they typed rather than as a bare count.
-    // alt_names carries INN/BAN aliases the source data lacks, so "Paracetamol"
-    // resolves to the row DDInter files under "Acetaminophen". See db/seed-aliases.js.
+    // The four columns matched — including the seeded INN/BAN aliases that let
+    // "Paracetamol" find "Acetaminophen" — are defined once in nameMatch.js.
     `SELECT d.drug_id, q.name AS matched_query
        FROM unnest($1::text[]) AS q(name)
-       JOIN medguard.drugs d
-         ON lower(d.drug_name) = q.name
-         OR lower(d.generic_name) = q.name
-         OR EXISTS (SELECT 1 FROM unnest(d.brand_names) b WHERE lower(b) = q.name)
-         OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name)`,
+       JOIN medguard.drugs d ON ${nameMatches('d', 'q.name')}`,
     [lowered]
   );
   const matched = new Set(res.rows.map((r) => r.matched_query));

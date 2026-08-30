@@ -15,7 +15,9 @@
     "db:schema": "node db/schema.js",
     "db:import": "node db/import-ddinter.js",
     "db:enrich": "node db/enrich-rxnorm.js",
-    "openapi": "node scripts/openapi.js"
+    "openapi": "node scripts/openapi.js",
+    "db:brands": "node db/sync-brands.js",
+    "db:hsa": "node db/import-hsa.js"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",
