@@ -19,7 +19,7 @@ from google.adk.runners import InMemoryRunner
 from google.genai import types
 from pydantic import BaseModel
 
-from agent import root_agent
+from agent import CURATED_TOOLS, root_agent
 
 APP_NAME = "medguard"
 
@@ -78,5 +78,10 @@ async def ask(body: Ask):
     return {
         "answer": "".join(answer_parts).strip(),
         "tool_calls": tool_calls,
-        "grounded": bool(tool_calls),
+        # Grounded means a LOOKUP happened, not that some tool ran. The agent also has
+        # local skill loaders, which read Markdown shipped in the package and by design
+        # cannot reach drug data — so counting them here would mark an answer that
+        # loaded a skill and then recited a severity from training data as reference
+        # data, which is the exact failure this topology exists to prevent.
+        "grounded": any(c["tool"] in CURATED_TOOLS for c in tool_calls),
     }

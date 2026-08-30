@@ -24,6 +24,9 @@ function mockQuery(handlers) {
 }
 
 const PATIENT_ROW = [['FROM medguard.patients', () => ({ rows: [{ patient_id: 7 }], rowCount: 1 })]];
+// addMedication counts the shelf before inserting, to enforce the 25-drug ceiling.
+// Listed first so it matches before the broader patient_medications handlers.
+const shelfCount = (n) => ['count(*)', () => ({ rows: [{ n }], rowCount: 1 })];
 
 describe('tier separation', () => {
   test('a patient token is refused from the pharmacist interaction check', async () => {
@@ -102,6 +105,7 @@ describe('the medicine shelf', () => {
     // The whole point: a shelf holding a drug the reference data has never heard of
     // would produce an interaction check that looks complete and is not.
     const app = buildApp(mockQuery([
+      shelfCount(0),
       ...PATIENT_ROW,
       ['FROM medguard.drugs', () => ({ rows: [], rowCount: 0 })],
     ]), {}, 'patient');
@@ -118,6 +122,7 @@ describe('the medicine shelf', () => {
 
   test('adding a resolved medicine returns the canonical drug', async () => {
     const app = buildApp(mockQuery([
+      shelfCount(0),
       ...PATIENT_ROW,
       ['FROM medguard.drugs', () => ({ rows: [{ drug_id: 42, drug_name: 'Warfarin' }], rowCount: 1 })],
       ['INSERT INTO medguard.patient_medications', () => ({ rows: [], rowCount: 1 })],
@@ -127,6 +132,18 @@ describe('the medicine shelf', () => {
     });
     assert.strictEqual(res.statusCode, 200);
     assert.strictEqual(JSON.parse(res.payload).data.drug_name, 'Warfarin');
+    await app.close();
+  });
+
+  test('a full shelf refuses the next medicine with 409, not a silent drop', async () => {
+    // The cap exists because GET /api/me/medications/check feeds the whole shelf into
+    // the same checkInteractions() the pharmacist route caps at 25.
+    const app = buildApp(mockQuery([shelfCount(25), ...PATIENT_ROW]), {}, 'patient');
+    const res = await app.inject({
+      method: 'POST', url: '/api/me/medications', headers: AUTH, payload: { drug: 'Warfarin' },
+    });
+    assert.strictEqual(res.statusCode, 409);
+    assert.match(JSON.parse(res.payload).error, /full at 25/);
     await app.close();
   });
 

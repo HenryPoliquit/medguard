@@ -14,6 +14,7 @@ import assert from 'node:assert';
 import pg from 'pg';
 import { poolConfig } from '../src/config/db.js';
 import {
+  MAX_SHELF,
   getOrProvisionUser,
   getPatientId,
   getPharmacistApplication,
@@ -279,6 +280,24 @@ describe('the medicine shelf', () => {
     const { added } = await addMedication(db, patientId, 'Warfarin');
     assert.strictEqual(await removeMedication(db, patientId, added.drug_id), true);
     assert.strictEqual(await removeMedication(db, patientId, added.drug_id), false);
+  });
+
+  test('the shelf is capped, so the uncapped check path cannot be reached', async (t) => {
+    // GET /api/me/medications/check feeds the whole shelf into checkInteractions(),
+    // which the pharmacist route caps at 25 for the same reason. Without a ceiling
+    // here, a patient account could add hundreds of drugs and then call it.
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}cap`);
+    const { rows } = await pool.query(
+      'SELECT drug_name FROM medguard.drugs ORDER BY drug_id LIMIT $1', [MAX_SHELF + 3]
+    );
+    let refusals = 0;
+    for (const r of rows) {
+      const { limit } = await addMedication(db, patientId, r.drug_name);
+      if (limit) refusals += 1;
+    }
+    assert.strictEqual((await listMedications(db, patientId)).length, MAX_SHELF);
+    assert.strictEqual(refusals, 3, 'the extras are refused, and say why');
   });
 
   test('deleting the account erases the shelf with it', async (t) => {

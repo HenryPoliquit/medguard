@@ -107,6 +107,7 @@ async function routes(fastify) {
           },
         },
         404: { ...errorResponse, description: 'Not in the reference data' },
+        409: { ...errorResponse, description: 'The list is already at its maximum size' },
         403: { ...errorResponse, description: 'Not a patient account' },
         ...commonErrors,
       },
@@ -115,7 +116,13 @@ async function routes(fastify) {
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
-    const { added, unresolved } = await addMedication(fastify.pg, patientId, request.body.drug);
+    const { added, unresolved, limit } = await addMedication(fastify.pg, patientId, request.body.drug);
+    if (limit) {
+      return reply.code(409).send({
+        success: false,
+        error: `Your list is full at ${limit} medicines. Remove one before adding another.`,
+      });
+    }
     if (!added) {
       // Same wording discipline as every other surface: not in the reference data is
       // not "no interaction" and is never phrased as reassurance.

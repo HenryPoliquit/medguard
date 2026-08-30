@@ -13,6 +13,13 @@
 // 'password' is email/password; Google sign-in is 'google.com'.
 const PHARMACIST_SIGN_IN_PROVIDER = 'password';
 
+// Matches the cap on POST /api/interactions/check and the MCP regimen tool, and for the
+// same reason: checkInteractions() resolves and cross-checks in ANY($1) arrays that must
+// not be handed an unbounded list. GET /api/me/medications/check feeds the whole shelf
+// into exactly that function, so the ceiling has to live where the shelf grows.
+// Far above any real medicine list.
+const MAX_SHELF = 25;
+
 // Tier rule, in one place.
 //
 // An account is a pharmacist when EITHER of these holds:
@@ -174,7 +181,13 @@ async function listMedications(pg, patientId) {
 // interaction check that looks complete and is not.
 async function addMedication(pg, patientId, drugName) {
   const name = String(drugName || '').trim();
-  if (!name) return { added: null, unresolved: null };
+  if (!name) return { added: null, unresolved: null, limit: null };
+
+  const { rows: [{ n }] } = await pg.query(
+    'SELECT count(*)::int AS n FROM medguard.patient_medications WHERE patient_id = $1',
+    [patientId]
+  );
+  if (n >= MAX_SHELF) return { added: null, unresolved: null, limit: MAX_SHELF };
 
   const found = await pg.query(
     `SELECT drug_id, drug_name
@@ -186,7 +199,7 @@ async function addMedication(pg, patientId, drugName) {
       LIMIT 1`,
     [name]
   );
-  if (!found.rows.length) return { added: null, unresolved: name };
+  if (!found.rows.length) return { added: null, unresolved: name, limit: null };
 
   const drug = found.rows[0];
   // Adding the same medicine twice is a no-op, not a failure: the shelf ends up in
@@ -197,7 +210,7 @@ async function addMedication(pg, patientId, drugName) {
      ON CONFLICT (patient_id, drug_id) DO NOTHING`,
     [patientId, drug.drug_id]
   );
-  return { added: drug, unresolved: null };
+  return { added: drug, unresolved: null, limit: null };
 }
 
 async function removeMedication(pg, patientId, drugId) {
@@ -262,6 +275,7 @@ async function deleteAccount(pg, userId) {
 }
 
 export {
+  MAX_SHELF,
   getOrProvisionUser,
   getPatientId,
   getPharmacistApplication,

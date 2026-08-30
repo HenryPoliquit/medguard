@@ -220,5 +220,38 @@ def test_ask_returns_the_answer_and_the_lookups_behind_it(client):
     assert body["grounded"] is True
 
 
+def test_a_skill_load_alone_is_not_grounding(agent_module, monkeypatch):
+    """The regression that adding skills introduced: `grounded` used to mean "some tool
+    ran", and the skill loaders are tools that by design cannot reach drug data. An
+    answer that loaded a skill and then recited a severity from training data would have
+    come back grounded, and the SPA renders grounded answers as reference data."""
+    import server
+
+    events = [
+        _StubEvent(_Content([_Part(function_call=_Call("load_skill", {"skill_name": "severity-and-negatives"}))])),
+        _StubEvent(_Content([_Part(text="Warfarin + Aspirin is a major interaction.")])),
+    ]
+    monkeypatch.setattr(server, "runner", lambda: _StubRunner(events))
+    res = TestClient(server.app).post("/ask", json={"message": "warfarin and aspirin?"})
+    body = res.json()
+    assert body["tool_calls"], "the skill load is still reported"
+    assert body["grounded"] is False, "a skill load is not a lookup"
+
+
+def test_a_lookup_plus_a_skill_load_is_grounded(agent_module, monkeypatch):
+    """The other side: loading a skill must not stop a real lookup from counting."""
+    import server
+
+    events = [
+        _StubEvent(_Content([_Part(function_call=_Call("load_skill", {"skill_name": "regimen-review"}))])),
+        _StubEvent(_Content([_Part(function_call=_Call("checkInteractions", {"drugs": ["Warfarin", "Aspirin"]}))])),
+        _StubEvent(_Content([_Part(text="CRITICAL.")])),
+    ]
+    monkeypatch.setattr(server, "runner", lambda: _StubRunner(events))
+    body = TestClient(server.app).post("/ask", json={"message": "check these"}).json()
+    assert body["grounded"] is True
+    assert len(body["tool_calls"]) == 2
+
+
 def test_ask_rejects_an_empty_question(client):
     assert client.post("/ask", json={"message": "   "}).status_code == 400

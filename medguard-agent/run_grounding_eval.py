@@ -24,6 +24,10 @@ import sys
 
 import httpx
 
+# The lookup tools. A skill load is a tool call but not a lookup, so grounding is
+# scored against this list rather than against "did any tool run".
+from medguard_agent.agent import CURATED_TOOLS
+
 AGENT_URL = os.environ.get("MEDGUARD_AGENT_TEST_URL", "http://localhost:8000")
 
 # One source for the question set. The protocol document describes these; this list is
@@ -84,7 +88,7 @@ def score(case, answer):
     calls = [c["tool"] for c in answer.get("tool_calls") or []]
     expect = case["expect"]
     out = {
-        "grounded": bool(calls),
+        "grounded": any(c in CURATED_TOOLS for c in calls),
         "tool_used": ",".join(calls) or "(none)",
         "efficient": True,
         "severity_faithful": None,
