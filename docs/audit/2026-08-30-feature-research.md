@@ -2,6 +2,8 @@
 
 **Date:** 2026-08-30 · **Branch:** `develop` @ `a6963a0`
 **Revision 2** — brand scope set to **Philippines, Singapore, United Kingdom, United States**.
+**Revision 3** (2026-08-30) — **F8 moved to last priority**; sequencing re-checked against a login
+rework that may land, and confirmed unaffected. See [Sequencing](#sequencing).
 
 Companion to [`2026-08-30-audit-and-roadmap.md`](./2026-08-30-audit-and-roadmap.md), which covers
 removals and fixes. This document proposes **new capability**, and every proposal answers the same
@@ -747,6 +749,11 @@ later as authoritative, so it needs the framing more than the screen does, not l
 
 # F8 — Verify the box: is this registration real and current?
 
+> **Lowest priority — deferred by decision, 2026-08-30.** Build it last. It is also the only feature
+> here gated on the pharmacist tier, so a login rework would have blocked it regardless; the two
+> reasons agree. Nothing else in this document depends on it, and its data arrives free with F1
+> either way, so deferring costs nothing but the feature itself.
+
 ## Why
 
 Falsified and unregistered medicines are a live problem in Philippine community pharmacy, and both
@@ -794,13 +801,15 @@ The two-negatives discipline is the whole design of this feature:
 
 # Sequencing
 
+Updated 2026-08-30 for two constraints: **the login may change**, so nothing on the auth surface is
+scheduled; and **F8 is last priority** by decision.
+
 ```
 audit A2 (shared name-match fragment)
    └─ F1  US relabel (½d) → SG (2d) → PH (1w) → UK (1w)
-          ├─ F3  legal status        (2d, SG alone can ship it)
+          ├─ F3  legal status         (2d, SG alone can ship it)
           ├─ F2  combination products (1w, PH + SG)
-          └─ F8  registration check   (3d, PH + SG only)
-
+          └─ F8  registration check   (3d, PH + SG)   ← LAST
 F4  ONC interaction source   independent · blocked on a licence answer · start the ask on day 1
 F5  offline shell            independent · SPA only
 F6  Filipino                 independent · blocked on translation review
@@ -808,7 +817,20 @@ F7  print sheet              independent · SPA only
 ```
 
 **Recommended order:** audit **A2** → **F1 (US, SG)** → **F3** → **F1 (PH)** → **F2** → **F1 (UK)**,
-with **F7** and **F5** slotted in as SPA-only work whenever the data track is blocked.
+with **F7** and **F5** slotted in as SPA-only work whenever the data track is blocked. **F8 after
+all of it**, and after the login is settled.
+
+## Why none of this is blocked by the login question
+
+The whole F1 track is **unauthenticated end to end** — `/compare`, `GET /api/public/drugs`,
+`usePublicDrugProfile.js`, `useDrugSearch({ endpoint: '/api/public/drugs' })`. It touches no
+decorator in `plugins/auth.js`, no tier logic in `services/users.js`, and no login view. The
+highest-value work available happens to be the work most insulated from an auth rework.
+
+F3, F5 and F7 are the same: public surfaces or SPA-only. F2 extends resolution in the service layer.
+F4 is the import pipeline. **F6** touches `config/site.js` strings only.
+
+The features that *would* have been exposed — anything tier-scoped — are F8 alone.
 
 **Three days to a shippable two-country feature** (US relabel + SG), which is what makes the PH week
 predictable rather than exploratory.

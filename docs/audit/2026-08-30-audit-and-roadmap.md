@@ -2,9 +2,47 @@
 
 **Date:** 2026-08-30 · **Branch:** `develop` @ `a6963a0` · **Scope:** whole repository —
 `medguard/` (SPA), `medguard-api/`, `medguard-mcp/`, `medguard-agent/`, `db/`, CI, infra, docs.
+**Last updated:** 2026-08-31. Most of Part A and Part B is now done — see the table below.
 
 Companion document: [`2026-08-30-feature-research.md`](./2026-08-30-feature-research.md) — proposed
 new features with the data-source research behind each.
+
+## Already resolved — do not re-verify
+
+Kept as one-line rows so nobody spends time confirming them again. The rules they established are
+recorded in CLAUDE.md, which is where they belong. Full findings for the ones fixed on 2026-08-31
+remain below, for the reasoning rather than the action.
+
+| Was | Fixed in | Now enforced by |
+|---|---|---|
+| **B1** `grounded` counted the agent's skill loaders as evidence of a lookup | `e590ddb` | `server.py` + `run_grounding_eval.py` score `any(c["tool"] in CURATED_TOOLS …)`; `test_agent.py` pins both directions |
+| **B2** the patient shelf bypassed the 25-drug cap | `e590ddb` | `MAX_SHELF` in `services/users.js`, with tests in `me.test.js` and `integration-accounts.test.js` |
+| **B6** the audit index did not link this pass | this update | `README.md` now opens with a "Later passes — start here" section |
+| **A2** four copies of the name-match SQL | 2026-08-31 | `src/services/nameMatch.js`; verified by the DB integration suite |
+| **A3** duplicated interaction readout | 2026-08-31 | `components/InteractionReadout.vue` + 14 tests. Fixed an inverted severity sort on the patient dashboard while extracting it |
+| **A4** dead CSS · **A5** `@vitejs/plugin-vue-jsx` · **A6** `vercel.json` | 2026-08-31 | removed; `firebase.json` added in its place |
+| **B3** no OpenAPI drift check | 2026-08-31 | CI regenerates and diffs. Caught a stale `409` on its first run |
+| **B4** SPA deploy config absent | 2026-08-31 | `medguard/firebase.json` |
+| **B5** no backups | 2026-08-31 | `gs://medguard-501507-db-backups`, export-then-stop documented in CLAUDE.md |
+| **B7** `docs/report/` untracked | 2026-08-31 | tracked |
+| **B8** `lint` script hardcoded `--fix` | 2026-08-31 | `lint` / `lint:fix` split; CI calls the script |
+
+Still open from Part A and Part B: **A1** (deferred — see the note there), **A7**, **A8**, **A9**,
+**A10**, **B9**, **B10**. The work plan's "What is left" section carries them in priority order.
+
+Item IDs are stable and none is reused.
+
+## Where to start
+
+**The ordering that was here has been executed.** For what remains, in priority order, see the
+"What is left" section of [`2026-08-30-work-plan.md`](./2026-08-30-work-plan.md).
+
+Two constraints still stand:
+
+1. **The login may change**, so the auth surface stays untouched: **A1**'s deletion (the one-line
+   link fix is done), **A7**, and any tier work.
+2. **F8, registration verification, is last priority** — and the only feature gated on the
+   pharmacist tier, so the two reasons agree.
 
 ## Verified during this pass
 
@@ -20,8 +58,8 @@ Everything below was run, not assumed:
 
 The central invariant still holds end to end: one `severityFromLevel()`, the import's `CASE` is
 generated from it, the services read the stored column, the MCP relays it, the SPA maps appearance
-only. Nothing in this audit challenges that. **One exception is in §B1** — the *grounding* claim
-that sits beside it is currently measured wrong.
+only. Nothing in this audit challenges that. The *grounding* claim that sits beside it was measured
+wrong when this pass ran; that was B1, and it is fixed.
 
 Not verified: the DB integration tests need a live Postgres, and the agent's `pytest` was not run in
 this pass. Findings that depend on either are marked.
@@ -57,6 +95,14 @@ line pointing at `/contact`. Keep `src/util/validation.js` — `LoginView.vue:12
 view's scoped `<style>` also duplicates LoginView's shell wholesale; the file's own comment admits
 it (*"Deliberately the same shell as LoginView"*), so roughly a third of those 307 lines are copied
 CSS that goes with it.
+
+> **Split this, because the login may change.** Do the **one-line link fix now** — `LoginView.vue:109`
+> from *"Create one"* → *Request access*, pointing at `/contact`. That kills the broken journey for
+> the cost of one line whatever happens next.
+>
+> **Hold the 307-line deletion** until the login rework is decided. If self-signup returns in some
+> form, the page comes back, and deleting it now would be work done twice. This is the only finding
+> in Part A that is deferred rather than ready.
 
 ## A2 — `shrink:` the four-column name-match SQL is copy-pasted four times
 
@@ -203,46 +249,6 @@ field that is always null). The rest is weight.
 
 # Part B — Improve
 
-## B1 — `grounded` counts the agent's own skill loader as evidence of a lookup. **Fix first.**
-
-`medguard-agent/server.py:78` and `run_grounding_eval.py:87` both compute:
-
-```python
-"grounded": bool(tool_calls)
-```
-
-`tool_calls` collects **every** function call the model made, and the agent has two local tools that
-are not lookups: `load_skill` and `load_skill_resource`, which by design *cannot reach drug data*
-(`local_skills.py`). So an answer where the model loaded `severity-and-negatives`, called no MCP
-tool, and then recited a severity **from its training data** comes back to `/api/chat` as
-`grounded: true` — and the SPA renders it as reference data instead of flagging it unverified.
-
-That is precisely the failure the whole topology exists to prevent, and it is also the number the
-report's grounding evaluation prints (`run_grounding_eval.py:157-160`).
-
-**Fix** — one predicate in both places, keyed off the list that already exists
-(`medguard_agent/agent.py` → `CURATED_TOOLS`):
-
-```python
-grounded = any(c["tool"] in CURATED_TOOLS for c in tool_calls)
-```
-
-Then add the test: an answer whose only tool call is `load_skill` must be `grounded: false`.
-`test_agent.py:220` asserts `grounded is True` and would not catch this.
-
-## B2 — the patient shelf bypasses the documented 25-drug cap
-
-`POST /api/interactions/check` caps `drugs` at `maxItems: 25` (`routes/interactions.js:18`) with the
-stated reason: *"so the resolve + pairwise queries can't be handed an unbounded `ANY($1)` array"*.
-
-Its sibling has no such cap. `addMedication()` (`services/users.js:175`) enforces no shelf size, and
-`GET /api/me/medications/check` (`routes/me.js:158`) feeds the **entire** shelf into the same
-`checkInteractions()`. A patient account can add 500 medicines and then call the uncapped path.
-
-**Fix:** a shelf ceiling in `addMedication()`. 25 matches the sibling route and the MCP tool, and is
-far above any real medicine list. Return the same "not added, and here is why" shape the unresolved
-case already uses, so the UI needs no new state.
-
 ## B3 — CI does not check the committed OpenAPI spec for drift
 
 `medguard-api/openapi.json` (2,385 lines) is generated by `scripts/openapi.js` and currently
@@ -284,14 +290,6 @@ Run it while the instance is up, before stopping it after a demo — one line ad
 already stops the instance. This is the only finding in this document that risks losing real user
 data.
 
-## B6 — `docs/audit/README.md` is dated 2026-07-25 and its own header says it is superseded
-
-The audit index carries a `SUPERSEDED IN PART` banner and describes a system with no PII surface.
-Since then: two account tiers, a patient medicine shelf, PRC-licence approval, a live GCP
-deployment, and these two documents. Add them to the index's report list, or the next reader starts
-from the stale one. Cheap, and it matters because `docs/audit/` is one of only two tracked subtrees
-under `docs/`.
-
 ## B7 — `docs/report/` is untracked despite being explicitly un-ignored
 
 `git status` shows `?? docs/report/`, while `.gitignore` carries a deliberate `!docs/report/` rule
@@ -318,12 +316,19 @@ up and answers wrongly, rather than a deploy that fails visibly. Either rethrow,
 booting-without-DB is deliberate for local work — have `/health` report the pool state so the
 condition is visible. Not urgent at ~10 users; the wrong shape if this ever matters.
 
-## B10 — import `CURATED_TOOLS` from the package, not the shim
+## B10 — `server.py` reaches `CURATED_TOOLS` through the compatibility shim
 
-Not a defect; recorded so it is not "found" again. `medguard-agent/agent.py` re-exports from
-`medguard_agent/agent.py` because Agent Engine ships a package, and `server.py:24` imports through
-that shim. When B1's fix needs `CURATED_TOOLS`, import it from `medguard_agent.agent` (the real
-module), so the deployed package does not depend on a file that exists only for local tooling.
+`medguard-agent/agent.py` is a shim that re-exports from `medguard_agent/agent.py`, because Agent
+Engine ships the **package** via `extra_packages`. B1's fix (now landed) added
+`server.py:22 — from agent import CURATED_TOOLS, root_agent`, which goes through that shim.
+
+It works today, because `server.py` is the local HTTP front and runs from the repository root. The
+question to settle before an Agent Engine deploy is whether the shim is inside what `deploy.py`
+ships; if it is not, an import that resolves locally will not resolve remotely. Importing from
+`medguard_agent.agent` instead removes the question for one word of diff.
+
+Low urgency — the agent is deliberately not deployed (`MEDGUARD_AGENT_URL` is unset and `/api/chat`
+answers 501). Worth doing whenever `server.py` is next open.
 
 ---
 

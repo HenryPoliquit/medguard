@@ -56,6 +56,23 @@ Detailed findings, each with `file:line`, are in the linked reports:
 - [`frontend.md`](./frontend.md) — SPA correctness, bundle weight, accessibility, tests
 - [`infra-docs.md`](./infra-docs.md) — Docker, CI, git hygiene, documentation, the ADK agent layer
 
+## Later passes — start here
+
+The four reports above describe the system as it was on 2026-07-25. For current findings, read these
+first:
+
+- **[`2026-08-30-work-plan.md`](./2026-08-30-work-plan.md) — start here to do work.** The ordered
+  task list distilled from the two documents below: what to build next, in what order, with the
+  definition of done for each. Self-contained; a session needs only this and `CLAUDE.md`.
+- [`2026-08-30-audit-and-roadmap.md`](./2026-08-30-audit-and-roadmap.md) — third full pass. What to
+  remove (~480 lines, one dependency), what to improve, and what is deliberate and must be left
+  alone. Carries the current "where to start" ordering.
+- [`2026-08-30-feature-research.md`](./2026-08-30-feature-research.md) — proposed features with the
+  data-source research behind each: multi-jurisdiction brand names (PH · SG · UK · US), combination
+  products, legal supply status, a second interaction source for the ATC categories DDInter omits,
+  offline support, Filipino localisation, a printable counselling sheet, and registration
+  verification.
+
 ## Headline findings
 
 1. **An unresolved drug name was reported as "compatible."** The single most serious finding, and
