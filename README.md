@@ -34,7 +34,7 @@ interactions, drug classes) hold no personal data at all and are never written a
 
 ## Stack
 
-- **Frontend** (`medguard/`) — Vue 3 + Vuetify SPA (Vite, Pinia), deployed to **Vercel**. Talks
+- **Frontend** (`medguard/`) — Vue 3 + Vuetify SPA (Vite, Pinia), deployed to **Firebase Hosting**. Talks
   to the API over REST, attaching a Firebase ID token.
 - **Backend** (`medguard-api/`) — **Fastify 5** + node-postgres REST API. Owns the database and the
   service layer. Deploy target **Cloud Run** (`Dockerfile`).
@@ -145,7 +145,7 @@ request. The API accepts a Firebase ID token or a long-lived `MEDGUARD_SERVICE_K
 static because ADK built its toolset synchronously and could not refresh MCP headers, so a 1-hour
 token would go stale. ADK has since added a per-session `header_provider`; forwarding the
 pharmacist's own token end to end is future work, not a pending chore. See
-[`docs/audit/infra-docs.md`](./docs/audit/infra-docs.md).
+[`docs/audit/archive/infra-docs.md`](./docs/audit/archive/infra-docs.md).
 
 Verified over real HTTP (`medguard-mcp/test/http.test.js`) and cross-checked against the Python MCP
 client that ADK uses, through both hops against the live database.
@@ -164,9 +164,10 @@ no database or secrets needed.
 
 ## Security notes
 
-- `.env` files are gitignored; configure secrets from `.env.example`. **Rotate `DB_PASSWORD`**
-  on any shared/deployed DB — a weak local password is present and an older one was noted as
-  leaked.
+- `.env` files are gitignored; configure secrets from `.env.example`. The **deployed** DB
+  password was rotated and lives only in Secret Manager (`medguard-db-password`); the local
+  `.env` still holds a weak development password, which is fine for `.local-pg/` and must not
+  be reused anywhere shared.
 - Firebase **web** API keys are public by design (the SPA ships one); this is not a secret.
 - Every route except `/api/public/*` and `/health` requires a verified Firebase ID token. The API
   sets security headers (helmet), rate-limits globally and more strictly on the public routes,
@@ -174,7 +175,7 @@ no database or secrets needed.
   `CORS_ORIGIN` in production.
 - The public routes serve drug **identity only** and never touch the interactions table.
 - `npm audit` currently reports advisories in transitive dependencies of both packages; see
-  [`docs/audit/infra-docs.md`](./docs/audit/infra-docs.md) before deploying.
+  [`docs/audit/archive/infra-docs.md`](./docs/audit/archive/infra-docs.md) before deploying.
 - See [`docs/audit/`](./docs/audit) for the full review and open items.
 
 ## Disclaimer

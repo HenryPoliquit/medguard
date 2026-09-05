@@ -22,7 +22,7 @@ const checkSchema = {
 };
 
 // Only these two are ever stored on a row. "compatible" is the absence of a row,
-// so it is not a valid filter value (see docs/audit/backend.md).
+// so it is not a valid filter value (see docs/audit/archive/backend.md).
 const severityValues = ['critical', 'caution'];
 
 // Paged: one drug can have hundreds of interactions (Warfarin has 864), and an
