@@ -3,6 +3,8 @@
 // connects to. See src/http.js for the server itself.
 //
 // Usage:  MEDGUARD_API_URL=https://... node bin/http.js
+// Load .env before anything reads process.env.
+import '../src/env.js';
 import { createHttpServer } from '../src/http.js';
 
 const baseUrl = process.env.MEDGUARD_API_URL;

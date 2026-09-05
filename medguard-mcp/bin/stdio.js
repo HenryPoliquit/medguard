@@ -20,6 +20,8 @@
 //       }
 //     }
 //   }
+// Load .env before anything reads process.env.
+import '../src/env.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createClient } from '../src/client.js';
 import { buildMcpServer } from '../src/server.js';

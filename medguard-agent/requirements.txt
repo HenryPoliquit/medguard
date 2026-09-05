@@ -11,6 +11,9 @@ google-genai==2.17.0
 # Provides vertexai.agent_engines — the deploy path. Not needed to run the agent locally.
 google-cloud-aiplatform[adk,agent_engines]==2.0.1
 # The local HTTP front (server.py) that medguard-api proxies to. Not used by Agent Engine.
+# Reads .env for uvicorn and run_grounding_eval.py, which unlike `adk run` load none
+# themselves. ADK already installs it; declared so it is not a phantom dependency.
+python-dotenv==1.2.2
 fastapi==0.141.1
 uvicorn==0.52.1
 pydantic==2.13.4

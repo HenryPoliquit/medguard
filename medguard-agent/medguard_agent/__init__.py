@@ -5,6 +5,11 @@ Importing `.agent` here is what makes this a package the deploy tarball can carr
 remote runtime imports it by name.
 """
 
-from . import agent
+# .env must load before `.agent`, which reads MEDGUARD_* at module level.
+from .env import load_env
 
-__all__ = ["agent"]
+load_env()
+
+from . import agent  # noqa: E402
+
+__all__ = ["agent", "load_env"]
