@@ -82,9 +82,7 @@ agent_engine` CLI, so what gets deployed is written down rather than inferred. I
 `MEDGUARD_MCP_URL` and `MEDGUARD_SERVICE_KEY` in the environment and refuses to run
 without both.
 
-An Agent Engine resource bills for provisioned vCPU and memory **continuously from the
-moment it exists**, not per request — unlike the Cloud Run services, which scale to
-zero. Delete the resource when you are not demonstrating it.
+Agent Engine billing is consumption-based: Agent Compute per vCPU-hour and GiB-hour, prorated hourly, plus Agent Storage per GiB-month. A monthly free tier (50 vCPU-hours, 100 GiB-hours) covers a demonstration workload. Only the storage component accrues regardless of traffic, and it is pennies. The docs do not state whether the runtime idles to zero, so check the project's billing rather than trusting this paragraph.
 
 `medguard-api` reaches this service through `MEDGUARD_AGENT_URL`. With that variable
 unset, `POST /api/chat` answers `501` and the enquiry layer is simply absent, which is a

@@ -6,9 +6,21 @@ hides the staging arrangement that is the easiest thing to get silently wrong.
 
     python medguard_agent/deploy.py
 
-RUNNING THIS COSTS MONEY. An Agent Engine resource bills for provisioned vCPU and memory
-continuously from the moment it exists, not per request. Nothing else in this repo does
-that — Cloud Run scales to zero. Delete the resource when you are not demonstrating it.
+RUNNING THIS COSTS MONEY, though less than an earlier version of this note claimed.
+
+Agent Engine billing is consumption-based: Agent Compute charged per vCPU-hour and
+GiB-hour, prorated hourly, plus Agent Storage per GiB-month. There is a monthly free tier
+(50 vCPU-hours, 100 GiB-hours) that a demonstration workload sits comfortably inside.
+Google lowered the runtime pricing on 28 January 2026, which is after the note this
+replaces was written.
+
+What is true regardless of traffic is the storage component: it accrues while the resource
+exists, because the pickle and dependency tarball stay in the staging bucket. That is
+pennies, not the continuous provisioned-compute charge previously described here.
+
+The published documentation does not state whether the runtime scales to zero when idle,
+so treat the real number as the one in this project's billing rather than anything
+asserted in a comment. The US$25 budget alert is what watches it.
 
 Required environment:
     MEDGUARD_MCP_URL       the deployed medguard-mcp URL, ending in /mcp
