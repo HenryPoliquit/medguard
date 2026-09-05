@@ -42,7 +42,7 @@ class Ask(BaseModel):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "model": os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-2.5-flash")}
+    return {"status": "ok", "model": os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.1-flash-lite")}
 
 
 @app.post("/ask")

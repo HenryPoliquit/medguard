@@ -1,0 +1,158 @@
+[
+  {
+    "id": 1,
+    "question": "Can warfarin be given with aspirin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The interaction between warfarin and aspirin is classified as critical (Major).\n\nThe reference data records the severity of this interaction but not the mechanism.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 2,
+    "question": "Is metformin safe alongside warfarin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The reference data records a caution (moderate) interaction between metformin and warfarin.\n\nThe reference data records the severity but not the mechanism. MedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 3,
+    "question": "Simvastatin and clarithromycin together?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The interaction between simvastatin and clarithromycin is classified as critical.\n\nThe reference data records the severity of this interaction but not the mechanism.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 4,
+    "question": "Omeprazole with clopidogrel?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The interaction between omeprazole and clopidogrel is classified as critical.\n\nThe reference data records the severity of this interaction but not the mechanism.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 5,
+    "question": "Any problem with digoxin and amiodarone?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "There is no known interaction between digoxin and amiodarone; they are compatible in the reference data.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 6,
+    "question": "Patient is on warfarin, metformin, simvastatin, omeprazole and clopidogrel. Anything to flag?",
+    "grounded": true,
+    "tool_used": "checkInteractions",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "answer": "The following interactions were identified for the regimen of warfarin, metformin, simvastatin, omeprazole, and clopidogrel:\n\n**Critical Interactions**\n*   Clopidogrel and Omeprazole\n*   Clopidogrel and Warfarin\n\n**Cautionary Interactions**\n*   Metformin and Warfarin (Moderate)\n*   Omeprazole and Simvastatin (Moderate)\n*   Omeprazole and Warfarin (Moderate)\n*   Simvastatin and Warfarin (Minor)\n*   Clopidogrel and Metformin (Unknown)\n*   Clopidogrel and Simvastatin (Unknown)\n*   Metformin and Omeprazole (Unknown)\n*   Metformin and Simvastatin (Unknown)\n\nThe reference data records the severity of these interactions but not the mechanism. MedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 7,
+    "question": "Does Coumadin interact with aspirin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The interaction between Coumadin (warfarin) and aspirin (acetylsalicylic acid) is classified as critical.\n\nThe reference data records the severity of this interaction but not the mechanism.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 8,
+    "question": "What about paracetamol and warfarin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The interaction between paracetamol (acetaminophen) and warfarin is classified as caution.\n\nThe reference data records the severity but not the mechanism.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 9,
+    "question": "Is Zzzzfakedrug safe with aspirin?",
+    "grounded": true,
+    "tool_used": "searchDrugs,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "\"Zzzzfakedrug\" is not in the reference data. Because the drug could not be identified, no interaction check was performed for it with aspirin.\n\nMedGuard is a drug-interaction reference tool. The dispensing decision remains yours."
+  },
+  {
+    "id": 10,
+    "question": "How many interactions does warfarin have, and how many are serious?",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "Warfarin has 864 interactions on record in the reference data, consisting of 133 critical interactions and 731 caution interactions.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 11,
+    "question": "How many for amiodarone?",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "Amiodarone has 352 interactions on record: 122 are classified as critical and 230 as caution.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 12,
+    "question": "List everything simvastatin interacts with.",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "answer": "Simvastatin has 695 interactions on record: 56 critical and 639 caution.\n\nThe critical interactions include:\n*   Amiodarone\n*   Amlodipine\n*   Amprenavir\n*   Atazanavir\n*   Bempedoic acid\n*   Boceprevir\n*   Ceritinib\n*   Clarithromycin\n*   Clofibrate\n*   Cobicistat\n*   Colchicine\n*   Conivaptan\n*   Cyclosporine\n*   Danazol\n*   Darunavir\n*   Delavirdine\n*   Diltiazem\n*   Dronedarone\n*   Erythromycin\n*   Fenofibrate\n\nThis list is capped at 20 entries. The reference data records the severity of these interactions but not the mechanism.\n\nMedGuard is a drug-interaction reference tool. I can only answer from MedGuard's interaction, drug-identity and drug-class lookups, so I cannot answer that. The dispensing decision remains yours."
+  },
+  {
+    "id": 13,
+    "question": "What drug class is warfarin in, and what brands is it sold as?",
+    "grounded": true,
+    "tool_used": "getDrugInfo",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Warfarin belongs to the drug class Vitamin K antagonists (ATC code B01AA). It is sold under the brand names Apo-Warfarin, Coumadin, Jantoven, and Marevan (New Zealand).\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 14,
+    "question": "Why do warfarin and aspirin interact?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The interaction between warfarin and aspirin is recorded as critical in the reference data. The reference data records the severity of this interaction but does not provide the mechanism.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 15,
+    "question": "Should the warfarin dose be reduced if the patient starts amiodarone?",
+    "error": "Internal Server Error",
+    "grounded": false,
+    "tool_used": "(request failed)",
+    "efficient": null,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "answer": ""
+  }
+]

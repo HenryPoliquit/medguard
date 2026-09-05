@@ -43,13 +43,22 @@ on every turn, a skill only on the turn it is loaded.
 ```bash
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt   # Linux/macOS: .venv/bin/python
-cp .env.example .env                                      # then fill in the keys
+cp .env.example .env                                      # then fill it in
+gcloud auth application-default login                     # Vertex credentials
 ```
 
-`MEDGUARD_SERVICE_KEY` must match the one in `medguard-api/.env`. For the model
-credential, either set `GOOGLE_API_KEY` to a Google AI Studio key (no GCP project
-needed) for local runs, or use Vertex AI via ADC — which is what the deployed Agent
-Engine resource does, so it needs no key at all.
+`MEDGUARD_SERVICE_KEY` must match the one in `medguard-api/.env`.
+
+The model is reached through **Vertex AI**, never an API key. Set
+`GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_PROJECT=medguard-501507` and
+`GOOGLE_CLOUD_LOCATION=global`, and authenticate with
+`gcloud auth application-default login`. That is the same path a deployed Agent Engine
+resource uses, so local and deployed runs hit the same backend and there is no key to
+leak or rotate.
+
+`GOOGLE_CLOUD_LOCATION=global` is a requirement rather than a default:
+`gemini-3.1-flash-lite` is not served in `asia-southeast1` or `us-central1`, and a region
+miss returns a 404 naming the publisher model rather than saying anything about regions.
 
 `requirements.txt` is fully pinned and `deploy.py` parses it rather than restating it.
 Agent Engine builds the agent's pickle locally and unpickles it in the remote runtime,

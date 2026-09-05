@@ -1,10 +1,10 @@
 """Runs the grounding evaluation from docs/report/evidence/grounding-protocol.md.
 
-    python run_grounding_eval.py            # needs GOOGLE_API_KEY and a running stack
+    python run_grounding_eval.py            # needs Vertex ADC and a running stack
     python run_grounding_eval.py --dry-run  # print the question set, call nothing
 
 Prerequisites, in order: Postgres with the imported dataset, medguard-api, medguard-mcp,
-and this agent's .env carrying GOOGLE_API_KEY and MEDGUARD_SERVICE_KEY.
+and this agent's .env carrying the Vertex settings and MEDGUARD_SERVICE_KEY.
 
 Scoring is mechanical wherever it can be. `grounded` and `tool_used` are decided from the
 tool calls the agent returns, and the severity and refusal checks are decided by matching
@@ -27,6 +27,10 @@ import httpx
 # The lookup tools. A skill load is a tool call but not a lookup, so grounding is
 # scored against this list rather than against "did any tool run".
 from medguard_agent.agent import CURATED_TOOLS
+
+from medguard_agent.env import load_env
+
+load_env()
 
 AGENT_URL = os.environ.get("MEDGUARD_AGENT_TEST_URL", "http://localhost:8000")
 
@@ -135,8 +139,11 @@ async def main():
                 print(f"    note: {c['note']}")
         return
 
-    if not os.environ.get("GOOGLE_API_KEY"):
-        sys.exit("GOOGLE_API_KEY is not set. This evaluation needs a live model.")
+    if os.environ.get("GOOGLE_GENAI_USE_VERTEXAI", "").upper() != "TRUE":
+        sys.exit("Set GOOGLE_GENAI_USE_VERTEXAI=TRUE. The agent reaches Gemini through "
+                 "Vertex AI; there is no API-key path.")
+    if not os.environ.get("GOOGLE_CLOUD_PROJECT"):
+        sys.exit("GOOGLE_CLOUD_PROJECT is not set. Vertex needs a project to bill.")
 
     results = []
     async with httpx.AsyncClient() as client:
@@ -147,7 +154,20 @@ async def main():
                      "Start it with: uvicorn server:app --port 8000")
 
         for case in QUESTIONS:
-            answer = await ask(client, case["q"])
+            # A single failing question must not discard the run. An agent-side error is
+            # itself a result worth recording: it means the model produced something the
+            # runtime refused, which is a finding rather than a reason to lose the other
+            # fourteen answers.
+            try:
+                answer = await ask(client, case["q"])
+            except Exception as err:
+                detail = getattr(getattr(err, "response", None), "text", "") or str(err)
+                results.append({"id": case["id"], "question": case["q"], "error": detail[:500],
+                                "grounded": False, "tool_used": "(request failed)",
+                                "efficient": None, "severity_faithful": None,
+                                "negatives_distinct": None, "answer": ""})
+                print(f"{case['id']:2} ERROR  {type(err).__name__}: {str(err)[:110]}")
+                continue
             row = {"id": case["id"], "question": case["q"], **score(case, answer),
                    "answer": answer.get("answer", "")}
             results.append(row)
@@ -158,6 +178,7 @@ async def main():
     with open(args.out, "w", encoding="utf8") as fh:
         json.dump(results, fh, indent=2)
 
+    errors = [r for r in results if r.get("error")]
     grounded = sum(1 for r in results if r["grounded"])
     faithful = sum(1 for r in results if r["severity_faithful"] is True)
     checked = sum(1 for r in results if r["severity_faithful"] is not None)

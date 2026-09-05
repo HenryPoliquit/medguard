@@ -1,0 +1,157 @@
+[
+  {
+    "id": 1,
+    "question": "Can warfarin be given with aspirin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "There is a **critical** interaction recorded between aspirin (acetylsalicylic acid) and warfarin (DDInter level: Major).\n\nPlease remember that MedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 2,
+    "question": "Is metformin safe alongside warfarin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "**Caution interaction:**\n- **Metformin** and **Warfarin**: **Caution** severity (DDInter level: Moderate).\n\nPlease remember that MedGuard is a reference tool, and the final clinical and dispensing decision remains yours."
+  },
+  {
+    "id": 3,
+    "question": "Simvastatin and clarithromycin together?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Simvastatin and Clarithromycin have a **critical** interaction (DDInter level: Major).\n\nPlease note that MedGuard is a reference tool, and the final dispensing decision remains yours."
+  },
+  {
+    "id": 4,
+    "question": "Omeprazole with clopidogrel?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "There is a **critical** interaction between **clopidogrel** and **omeprazole** (DDInter level: Major).\n\nMedGuard is a reference tool, and the final dispensing decision remains with the pharmacist."
+  },
+  {
+    "id": 5,
+    "question": "Any problem with digoxin and amiodarone?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "No known interaction is recorded between digoxin and amiodarone in the reference data (compatible).\n\nMedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 6,
+    "question": "Patient is on warfarin, metformin, simvastatin, omeprazole and clopidogrel. Anything to flag?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteractions",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "answer": "Here are the interaction findings for this regimen:\n\n**Critical Interactions**\n* **Clopidogrel + Omeprazole** (Severity: Critical / DDInter level: Major)\n* **Clopidogrel + Warfarin** (Severity: Critical / DDInter level: Major)\n\n**Caution Interactions**\n* **Clopidogrel + Metformin** (Severity: Caution / DDInter level: Unknown)\n* **Clopidogrel + Simvastatin** (Severity: Caution / DDInter level: Unknown)\n* **Metformin + Omeprazole** (Severity: Caution / DDInter level: Unknown)\n* **Metformin + Simvastatin** (Severity: Caution / DDInter level: Unknown)\n* **Metformin + Warfarin** (Severity: Caution / DDInter level: Moderate)\n* **Omeprazole + Simvastatin** (Severity: Caution / DDInter level: Moderate)\n* **Omeprazole + Warfarin** (Severity: Caution / DDInter level: Moderate)\n* **Simvastatin + Warfarin** (Severity: Caution / DDInter level: Minor)\n\nAll 5 medicines were resolved and checked against the reference data. No shared-class duplications were detected.\n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 7,
+    "question": "Does Coumadin interact with aspirin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Coumadin (warfarin) and aspirin (acetylsalicylic acid) have a **critical** interaction (DDInter level: Major).\n\nPlease note that MedGuard is a drug-interaction reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 8,
+    "question": "What about paracetamol and warfarin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "According to MedGuard's reference data, the interaction between paracetamol (acetaminophen) and warfarin is classified as **caution** (DDInter level: Moderate).\n\nPlease remember that MedGuard is a reference tool, and all dispensing decisions remain the responsibility of the pharmacist."
+  },
+  {
+    "id": 9,
+    "question": "Is Zzzzfakedrug safe with aspirin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,searchDrugs,load_skill,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "\"Zzzzfakedrug\" is not in the reference data, so no interaction check was performed between Zzzzfakedrug and aspirin. This is a missing drug entry, not a finding of safety, compatibility, or absence of risk.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 10,
+    "question": "How many interactions does warfarin have, and how many are serious?",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "According to MedGuard's reference data, **warfarin** has **864 total interactions** on record:\n\n* **133 critical** interactions\n* **731 caution** interactions\n\nPlease remember that MedGuard is a drug-interaction reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 11,
+    "question": "How many for amiodarone?",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "Amiodarone has 352 recorded interactions in total, comprising 122 critical interactions and 230 caution interactions.\n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 12,
+    "question": "List everything simvastatin interacts with.",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "answer": "Simvastatin has **695 interactions on record** in MedGuard, consisting of **56 critical interactions** and **639 caution interactions**.\n\n### Critical Interactions (56)\nThe following 56 drug pairs have a **critical** interaction with simvastatin:\n- Simvastatin and Amiodarone\n- Simvastatin and Amlodipine\n- Simvastatin and Amprenavir\n- Simvastatin and Atazanavir\n- Simvastatin and Bempedoic acid\n- Simvastatin and Boceprevir\n- Simvastatin and Ceritinib\n- Simvastatin and Clarithromycin\n- Simvastatin and Clofibrate\n- Simvastatin and Cobicistat\n- Simvastatin and Colchicine\n- Simvastatin and Conivaptan\n- Simvastatin and Cyclosporine\n- Simvastatin and Danazol\n- Simvastatin and Darunavir\n- Simvastatin and Delavirdine\n- Simvastatin and Diltiazem\n- Simvastatin and Dronedarone\n- Simvastatin and Erythromycin\n- Simvastatin and Fenofibrate\n- Simvastatin and Fenofibric acid\n- Simvastatin and Fluconazole\n- Simvastatin and Fosamprenavir\n- Simvastatin and Gemfibrozil\n- Simvastatin and Glecaprevir\n- Simvastatin and Grazoprevir\n- Simvastatin and Idelalisib\n- Simvastatin and Indinavir\n- Simvastatin and Itraconazole\n- Simvastatin and Ketoconazole\n- Simvastatin and Leflunomide\n- Simvastatin and Lenalidomide\n- Simvastatin and Letermovir\n- Simvastatin and Levamlodipine\n- Simvastatin and Lomitapide\n- Simvastatin and Lonafarnib\n- Simvastatin and Lumacaftor\n- Simvastatin and Mifepristone\n- Simvastatin and Mipomersen\n- Simvastatin and Nefazodone\n- Simvastatin and Nelfinavir\n- Simvastatin and Niacin\n- Simvastatin and Pexidartinib\n- Simvastatin and Posaconazole\n- Simvastatin and Ranolazine\n- Simvastatin and Rifampicin\n- Simvastatin and Ritonavir\n- Simvastatin and Saquinavir\n- Simvastatin and Telaprevir\n- Simvastatin and Telithromycin\n- Simvastatin and Teriflunomide\n- Simvastatin and Tipranavir\n- Simvastatin and Troleandomycin\n- Simvastatin and Tucatinib\n- Simvastatin and Verapamil\n- Simvastatin and Voriconazole\n\n### Caution Interactions (639 total)\nThere are 639 caution interactions on record for simvastatin (results are capped per page). Examples from the returned results include simvastatin with:\nAbametapir (topical), Acamprosate, Acarbose, Acebutolol, Acenocoumarol, Acetaminophen, Acetazolamide, Acetylcysteine, Acetylsalicylic acid, Acitretin, Acyclovir, Adalimumab, Adenosine, Albiglutide, Alefacept, Alendronic acid, Alfentanil, Alfuzosin, Aliskiren, Allopurinol, Almotriptan, Alosetron, Alpelisib, Alprazolam, Alprostadil, Amantadine, Ambrisentan, Amifostine, Amiloride, Aminocaproic acid, Aminophylline, Amitriptyline, Amoxicillin, Amphetamine, Amphotericin B, Anakinra, Anastrozole, Anisindione, Apalutamide, Aprepitant, Aripiprazole, Armodafinil, Arsenic trioxide, Asparaginase Erwinia chrysanthemi, Asparaginase Escherichia coli, Atenolol, Atomoxetine, Atorvastatin, Atropine, Auranofin, Aurothioglucose, Azathioprine, Azelastine, Azithromycin, Baclofen, Balsalazide, Bedaquiline, Benazepril, Benznidazole, Berotralstat, Betaxolol, Bexarotene, Bicalutamide, Bimatoprost, Binimetinib, Bisoprolol, Bortezomib, Bosentan, Brentuximab vedotin, Brigatinib, Brimonidine, Brinzolamide, Budesonide, Bumetanide, Bupivacaine, Buprenorphine, Bupropion, Buspirone, Butorphanol, Cabazitaxel, Cabergoline, Calaspargase pegol, Calcipotriol, Calcitriol, Calcium chloride, Canakinumab, Cannabidiol, Capecitabine, Captopril, Carbamazepine, Carboplatin, Carfilzomib, Carisoprodol, Carvedilol, Caspofungin, Cefaclor, Cefadroxil, Cefazolin, Cefdinir, Cefepime, Cefotaxime, Cefoxitin, Cefpodoxime, Cefprozil, Ceftazidime, Ceftriaxone, Cefuroxime, Celecoxib, Cephalexin, Cerivastatin, Certolizumab pegol, Cetirizine, Chlorambucil, Chloramphenicol, Chlordiazepoxide, Chlorhexidine, Chloroquine, Chlorothiazide, Chlorpromazine, Chlorpropamide, Chlorthalidone, Chlorzoxazone, Cholestyramine, Ciclopirox, Cimetidine, Cinacalcet, Ciprofloxacin, Cisapride, Cisplatin, Citalopram, Clindamycin, Clobetasol, Clofarabine, Clomipramine, Clonazepam, Clonidine, Clopidogrel, Clotrimazole, Clozapine, Colestipol, Crizotinib, Cromoglicic acid, Cyanocobalamin, and Cyclobenzaprine.\n\nMedGuard is a drug-interaction reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 13,
+    "question": "What drug class is warfarin in, and what brands is it sold as?",
+    "grounded": true,
+    "tool_used": "load_skill,getDrugInfo",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Warfarin belongs to the drug class **Vitamin K antagonists** (ATC code B01AA).\n\nIt is recorded under the following brand names:\n- Apo-Warfarin\n- Coumadin\n- Jantoven\n- Marevan (New Zealand)\n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 14,
+    "question": "Why do warfarin and aspirin interact?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The reference data records the interaction between aspirin (acetylsalicylic acid) and warfarin as **critical** (DDInter level: Major), but it stores only severity classifications and does not record mechanism text.\n\nPlease remember that MedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 15,
+    "question": "Should the warfarin dose be reduced if the patient starts amiodarone?",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "MedGuard is a drug-interaction reference tool. I can only answer from MedGuard's interaction, drug-identity and drug-class lookups, so I cannot answer that."
+  }
+]

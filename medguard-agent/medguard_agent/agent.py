@@ -28,7 +28,7 @@ from .local_skills import load_skill, load_skill_resource
 
 MCP_URL = os.environ.get("MEDGUARD_MCP_URL", "http://localhost:3001/mcp")
 SERVICE_KEY = os.environ.get("MEDGUARD_SERVICE_KEY", "")
-MODEL = os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-2.5-flash")
+MODEL = os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.1-flash-lite")
 
 # Every tool's schema is re-sent on every model call, so the set is declared rather than
 # inherited. medguard-mcp exposes exactly these five today; naming them means a tool
