@@ -12,6 +12,30 @@
 import config from '../config/index.js';
 import { commonErrors, errorResponse } from './schemas.js';
 
+// Cloud Run to Cloud Run calls need an identity token minted for the target service as
+// its audience; the metadata server issues one. This matters because the agent is
+// deployed with authentication REQUIRED. It holds MEDGUARD_SERVICE_KEY, so a publicly
+// reachable agent would hand interaction data to anyone who posted to it, bypassing the
+// pharmacist tier entirely — the boundary this route's own preHandler enforces.
+//
+// K_SERVICE is set only on Cloud Run. Locally there is no metadata server and the agent
+// runs on localhost unexposed, so the call goes out unauthenticated, which is correct.
+// ponytail: no token cache. One metadata call per chat request is sub-millisecond
+// against a model call measured in seconds; add caching if that stops being true.
+async function agentIdToken(audience) {
+  if (!process.env.K_SERVICE) return null;
+  try {
+    const res = await fetch(
+      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/'
+      + `default/identity?audience=${encodeURIComponent(audience)}`,
+      { headers: { 'Metadata-Flavor': 'Google' }, signal: AbortSignal.timeout(3000) },
+    );
+    return res.ok ? (await res.text()).trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function routes(fastify) {
   fastify.post('/api/chat', {
     schema: {
@@ -74,11 +98,16 @@ async function routes(fastify) {
       });
     }
 
+    const idToken = await agentIdToken(config.agent.url);
+
     let res;
     try {
       res = await fetch(`${config.agent.url}/ask`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
+        },
         body: JSON.stringify({ message: request.body.message }),
         signal: AbortSignal.timeout(config.agent.timeoutMs),
       });

@@ -7,4 +7,9 @@ __pycache__
 .git
 test_agent.py
 run_grounding_eval.py
-*.md
+# Root-level markdown only. A bare *.md matches at ANY depth here (gitignore-like
+# semantics), which silently stripped every medguard_agent/skills/**/SKILL.md from the
+# upload. The agent then deployed, passed its health check, and failed on the first real
+# question with "Skill 'severity-and-negatives' has no SKILL.md". The skills ARE the
+# agent's reference material; they must ship.
+/*.md

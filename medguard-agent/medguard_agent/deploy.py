@@ -14,7 +14,8 @@ Required environment:
     MEDGUARD_MCP_URL       the deployed medguard-mcp URL, ending in /mcp
     MEDGUARD_SERVICE_KEY   must match the API's, byte for byte
     GOOGLE_CLOUD_PROJECT   default: medguard-501507
-    GOOGLE_CLOUD_LOCATION  default: asia-southeast1
+    GOOGLE_CLOUD_LOCATION  where the RESOURCE lives, default: asia-southeast1
+    MEDGUARD_MODEL_LOCATION where the MODEL is served, default: global
 """
 
 import os
@@ -23,6 +24,9 @@ import sys
 
 PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "medguard-501507")
 LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "asia-southeast1")
+# Where the MODEL is served, which is not where the resource lives. Agent Engine is
+# region-scoped; gemini-3.1-flash-lite is global-only.
+MODEL_LOCATION = os.environ.get("MEDGUARD_MODEL_LOCATION", "global")
 STAGING_BUCKET = os.environ.get(
     "MEDGUARD_STAGING_BUCKET", f"gs://{PROJECT}-agent-staging"
 )
@@ -88,6 +92,14 @@ def main() -> None:
             "GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY": "true",
             "MEDGUARD_MCP_URL": mcp_url,
             "MEDGUARD_SERVICE_KEY": service_key,
+            # The runtime would otherwise resolve models against the region the resource
+            # lives in, and gemini-3.1-flash-lite is served only from `global`. Without
+            # this the deploy succeeds and every model call 404s on the publisher model,
+            # naming the model rather than the region.
+            "GOOGLE_CLOUD_LOCATION": MODEL_LOCATION,
+            "MEDGUARD_AGENT_MODEL": os.environ.get(
+                "MEDGUARD_AGENT_MODEL", "gemini-3.1-flash-lite"
+            ),
         },
         display_name="MedGuard reference agent",
         description=root_agent.description,
