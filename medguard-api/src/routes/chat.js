@@ -9,8 +9,30 @@
 //
 // With MEDGUARD_AGENT_URL unset the route still answers 501. A missing agent is a
 // deployment state, not an error, and saying so is better than a timeout.
+import { createHash } from 'node:crypto';
 import config from '../config/index.js';
+import { reserveChatTurn } from '../services/chat.js';
 import { commonErrors, errorResponse } from './schemas.js';
+
+// This is the only route where a request costs money, so it carries its own limits on top
+// of the global one. The burst limit is keyed on the caller's credential rather than their
+// IP: the global limiter keys on IP, and a roomful of pharmacists demoing from one wifi
+// NAT would share a single bucket on the one endpoint where that matters most. The token
+// is hashed because the limiter keeps its keys in memory and a bearer token is a
+// credential. A request with no credential falls back to IP and is about to be 401'd
+// anyway.
+//
+// This is burst control only. The limit that protects the bill is the per-account daily
+// quota below, which lives in the database because this instance does not.
+const chatRateLimit = {
+  rateLimit: {
+    max: config.chat.rateMax,
+    timeWindow: '1 minute',
+    keyGenerator: (request) => (request.headers.authorization
+      ? createHash('sha256').update(request.headers.authorization).digest('hex')
+      : request.ip),
+  },
+};
 
 // Cloud Run to Cloud Run calls need an identity token minted for the target service as
 // its audience; the metadata server issues one. This matters because the agent is
@@ -68,6 +90,10 @@ async function routes(fastify) {
               properties: {
                 answer: { type: 'string' },
                 grounded: { type: 'boolean', description: 'Whether any lookup ran behind this answer' },
+                remaining: {
+                  type: 'integer',
+                  description: 'Chat turns left on this account today, out of CHAT_DAILY_MAX',
+                },
                 tool_calls: {
                   type: 'array',
                   description: 'The MedGuard lookups the answer was composed from',
@@ -84,17 +110,33 @@ async function routes(fastify) {
           },
         },
         403: { ...errorResponse, description: 'Not a pharmacist account' },
+        429: { ...errorResponse, description: 'Burst limit, or the daily quota is spent' },
         501: { ...errorResponse, description: 'The agent is not deployed' },
         502: { ...errorResponse, description: 'The agent could not be reached' },
         ...commonErrors,
       },
     },
+    config: chatRateLimit,
     preHandler: [fastify.authenticatePharmacist],
   }, async (request, reply) => {
     if (!config.agent.url) {
       return reply.code(501).send({
         success: false,
         error: 'Chat is not enabled on this deployment. MEDGUARD_AGENT_URL is not configured.',
+      });
+    }
+
+    // Reserved before the call, not after: a turn that reaches the model has been paid
+    // for whether or not the answer comes back, and erring toward under-spending is the
+    // right direction on someone else's budget. The 501 above is checked first, so a
+    // deployment with no agent configured never spends anybody's allowance.
+    const quota = await reserveChatTurn(request.server.pg, request.appUser.user_id,
+      config.chat.dailyMax);
+    if (!quota.allowed) {
+      return reply.code(429).send({
+        success: false,
+        error: `Daily chat limit reached (${quota.max} questions). `
+          + 'It resets at midnight UTC. The interaction checker is not limited.',
       });
     }
 
@@ -133,6 +175,7 @@ async function routes(fastify) {
       data: {
         answer: body.answer,
         grounded: Boolean(body.grounded),
+        remaining: quota.remaining,
         tool_calls: body.tool_calls || [],
       },
     };

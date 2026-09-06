@@ -199,8 +199,13 @@ async function withAgent(url, fetchImpl, fn) {
   }
 }
 
+// The chat route reserves a quota turn before calling the agent, so a stub that returns
+// no rows reads as "quota spent". These stubs answer as the quota table would.
+const quotaLeft = async () => ({ rows: [{ turns: 3 }], rowCount: 1 });
+const quotaSpent = async () => ({ rows: [], rowCount: 0 });
+
 test('chat proxies to the agent and returns the lookups behind the answer', async () => {
-  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const app = buildApp(quotaLeft);
   await withAgent('http://agent.test', async () => ({
     ok: true,
     status: 200,
@@ -219,11 +224,13 @@ test('chat proxies to the agent and returns the lookups behind the answer', asyn
     assert.match(body.data.answer, /CRITICAL/);
     assert.equal(body.data.grounded, true);
     assert.equal(body.data.tool_calls[0].tool, 'checkInteraction');
+    // What is left today travels with the answer, so a client can warn before the wall.
+    assert.equal(body.data.remaining, config.chat.dailyMax - 3);
   });
 });
 
 test('an unreachable agent is an error, never an answer', async () => {
-  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const app = buildApp(quotaLeft);
   await withAgent('http://agent.test', async () => { throw new Error('ECONNREFUSED'); }, async () => {
     const res = await app.inject({
       method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'warfarin and aspirin?' },
@@ -233,6 +240,33 @@ test('an unreachable agent is an error, never an answer', async () => {
     assert.equal(body.success, false);
     assert.match(body.error, /No lookup was performed/);
   });
+});
+
+// The quota is the limit that protects the bill, so a spent one must stop the request
+// BEFORE the model is called. A 429 that still cost a Vertex turn would be decoration.
+test('a spent daily quota refuses without reaching the agent', async () => {
+  const app = buildApp(quotaSpent);
+  let called = false;
+  await withAgent('http://agent.test', async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; }, async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'warfarin and aspirin?' },
+    });
+    assert.equal(res.statusCode, 429);
+    const body = JSON.parse(res.payload);
+    assert.equal(body.success, false);
+    assert.match(body.error, /Daily chat limit reached/);
+    assert.equal(called, false, 'the agent must not be called once the quota is spent');
+  });
+});
+
+// A deployment with no agent answers 501 first, so nobody's allowance is spent proving
+// that the feature is not switched on.
+test('an unconfigured agent does not spend a quota turn', async () => {
+  let queried = false;
+  const app = buildApp(async () => { queried = true; return { rows: [{ turns: 1 }], rowCount: 1 }; });
+  const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'hi' } });
+  assert.equal(res.statusCode, 501);
+  assert.equal(queried, false);
 });
 
 test('chat rejects an empty question before reaching the agent', async () => {

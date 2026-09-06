@@ -285,3 +285,29 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_patient_medications_pair
 CREATE INDEX IF NOT EXISTS idx_patient_medications_patient_id
   ON medguard.patient_medications(patient_id);
 ALTER TABLE IF EXISTS medguard.patient_medications OWNER TO postgres;
+
+-- ---------- chat_usage ----------
+-- One row per account per UTC day, holding a COUNT and nothing else.
+--
+-- Why it is in the database rather than in memory: every POST /api/chat turn is a billed
+-- Vertex call on the project's own budget, and the API runs on Cloud Run with
+-- min-instances=0, so the process goes away whenever it is idle. An in-memory counter
+-- would reset several times a day and stop being a quota at exactly the moment it mattered.
+--
+-- Deliberately NO message, answer or tool-call column, and that is the important part. A
+-- pharmacist's question describes the person at the counter rather than the account holder
+-- — "patient is on warfarin, metformin and simvastatin" is a medication record about
+-- somebody who never consented — so storing the transcript would break the invariant that
+-- every row of health data in MedGuard describes the person holding the account that
+-- created it (docs/audit/2026-08-31-patient-data-boundary.md). A count is a fact about the
+-- pharmacist's own use of the tool and says nothing whatever about anyone else.
+CREATE TABLE IF NOT EXISTS medguard.chat_usage (
+  user_id INTEGER NOT NULL,
+  day     DATE    NOT NULL,
+  turns   INTEGER NOT NULL DEFAULT 0,
+  CONSTRAINT chat_usage_pkey PRIMARY KEY (user_id, day),
+  CONSTRAINT fk_chat_usage_user FOREIGN KEY (user_id)
+    REFERENCES medguard.app_users(user_id) ON DELETE CASCADE,
+  CONSTRAINT chat_usage_turns_chk CHECK (turns >= 0)
+);
+ALTER TABLE IF EXISTS medguard.chat_usage OWNER TO postgres;

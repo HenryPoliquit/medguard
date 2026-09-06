@@ -2214,6 +2214,10 @@
                           "type": "boolean",
                           "description": "Whether any lookup ran behind this answer"
                         },
+                        "remaining": {
+                          "type": "integer",
+                          "description": "Chat turns left on this account today, out of CHAT_DAILY_MAX"
+                        },
                         "tool_calls": {
                           "type": "array",
                           "description": "The MedGuard lookups the answer was composed from",
@@ -2277,6 +2281,28 @@
                     }
                   },
                   "description": "Not a pharmacist account"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Burst limit, or the daily quota is spent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Burst limit, or the daily quota is spent"
                 }
               }
             }

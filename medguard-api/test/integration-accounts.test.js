@@ -24,6 +24,7 @@ import {
   removeMedication,
   deleteAccount,
 } from '../src/services/users.js';
+import { reserveChatTurn } from '../src/services/chat.js';
 
 const { Pool } = pg;
 const ITEST_PREFIX = 'itest-accounts-';
@@ -310,5 +311,76 @@ describe('the medicine shelf', () => {
     );
     assert.strictEqual(rows[0].n, 0, 'medications must cascade');
     assert.strictEqual(await getPatientId(db, user.user_id), null);
+  });
+});
+
+describe('the chat quota', () => {
+  const freshUser = async (uid) => getOrProvisionUser(db, {
+    uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password',
+  });
+
+  test('turns are counted up to the limit, then refused', async (t) => {
+    if (!guard(t)) return;
+    const user = await freshUser(`${ITEST_PREFIX}quota1`);
+
+    for (let i = 1; i <= 3; i += 1) {
+      const r = await reserveChatTurn(db, user.user_id, 3);
+      assert.strictEqual(r.allowed, true, `turn ${i} should be allowed`);
+      assert.strictEqual(r.used, i);
+      assert.strictEqual(r.remaining, 3 - i);
+    }
+
+    const over = await reserveChatTurn(db, user.user_id, 3);
+    assert.strictEqual(over.allowed, false);
+    assert.strictEqual(over.remaining, 0);
+  });
+
+  // A refusal must not increment. If it did, an account that hit the wall once would
+  // stay one turn further over it every time it retried, and lowering the limit could
+  // never let anybody back in.
+  test('a refused turn is not counted', async (t) => {
+    if (!guard(t)) return;
+    const user = await freshUser(`${ITEST_PREFIX}quota2`);
+    await reserveChatTurn(db, user.user_id, 1);
+    await reserveChatTurn(db, user.user_id, 1);
+    await reserveChatTurn(db, user.user_id, 1);
+    const { rows } = await pool.query(
+      `SELECT turns FROM medguard.chat_usage
+        WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date`, [user.user_id]
+    );
+    assert.strictEqual(rows[0].turns, 1, 'refusals must not push the counter past the limit');
+  });
+
+  // Concurrency is the reason the reservation is one statement rather than a SELECT and
+  // an UPDATE. Fired together against a limit of 5, exactly 5 may come back allowed.
+  test('concurrent turns cannot both pass the last slot', async (t) => {
+    if (!guard(t)) return;
+    const user = await freshUser(`${ITEST_PREFIX}quota3`);
+    const results = await Promise.all(
+      Array.from({ length: 12 }, () => reserveChatTurn(db, user.user_id, 5))
+    );
+    assert.strictEqual(results.filter((r) => r.allowed).length, 5);
+  });
+
+  test('the counter holds a count and nothing else', async (t) => {
+    if (!guard(t)) return;
+    const { rows } = await pool.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'medguard' AND table_name = 'chat_usage'`
+    );
+    const columns = rows.map((r) => r.column_name).sort();
+    assert.deepStrictEqual(columns, ['day', 'turns', 'user_id'],
+      'chat_usage must never gain a column that could hold a question or an answer');
+  });
+
+  test('usage is erased with the account', async (t) => {
+    if (!guard(t)) return;
+    const user = await freshUser(`${ITEST_PREFIX}quota4`);
+    await reserveChatTurn(db, user.user_id, 5);
+    await deleteAccount(db, user.user_id);
+    const { rows } = await pool.query(
+      'SELECT count(*)::int n FROM medguard.chat_usage WHERE user_id = $1', [user.user_id]
+    );
+    assert.strictEqual(rows[0].n, 0, 'chat_usage must cascade');
   });
 });

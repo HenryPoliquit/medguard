@@ -23,5 +23,14 @@ export default {
     // layer is not deployed, and the route says so with a 501 rather than pretending.
     url: process.env.MEDGUARD_AGENT_URL || null,
     timeoutMs: Number(process.env.MEDGUARD_AGENT_TIMEOUT_MS || 60000)
+  },
+  chat: {
+    // Two different limits, because they defend against two different things. dailyMax
+    // is the money: every chat turn is a billed model call, so it is counted per account
+    // and per UTC day in medguard.chat_usage and survives a restart. rateMax is the
+    // burst: it stops a looping client, lives in memory, and resets whenever the
+    // instance does — which is fine, because that is not the limit protecting the bill.
+    dailyMax: Number(process.env.CHAT_DAILY_MAX || 30),
+    rateMax: Number(process.env.CHAT_RATE_MAX || 12)
   }
 };
