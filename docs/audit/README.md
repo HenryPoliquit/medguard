@@ -9,6 +9,20 @@ is have moved to [`archive/`](./archive/).
 
 ## Current
 
+- **[`2026-09-20-audit.md`](./2026-09-20-audit.md) — the current measured state.** Every figure the
+  project asserts about itself, re-measured by command: 253 tests, the data counts, 11,027 report
+  words. Carries the drift it found and fixed, the verification that no credential has ever been
+  committed, **the record that `docs/report/` is now its own git repository**, and the
+  **pending public-release migration** — rename the remote, push the rewritten history to a fresh
+  one at the same URL, and the licence and demo-account blockers that come first.
+
+- **[`2026-09-20-critique.md`](./2026-09-20-critique.md) — read before defending the premise.**
+  Adversarial pass on what MedGuard is rather than what it says. Four measured findings: the third
+  negative it does not distinguish (four of ten well-known pairs return "no known interaction"),
+  the 18.6% of amber resting on DDInter's own "Unknown", the absence of any Philippine data in a
+  tool built for Philippine pharmacies, and the ceiling the CC BY-NC-SA licence puts on the
+  product. §7 lists what is right and must not be "improved".
+
 - **[`2026-08-31-patient-data-boundary.md`](./2026-08-31-patient-data-boundary.md) — read before
   touching anything named "patient".** The word does two incompatible jobs in this repo. A
   **MedGuard patient** is an account holder recording their own medicines, and is stored; **a
