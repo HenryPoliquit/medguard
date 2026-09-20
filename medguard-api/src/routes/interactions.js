@@ -73,9 +73,9 @@ async function routes(fastify) {
             type: 'array',
             description:
               'Pairs whose absence carries no information: BOTH drugs sit wholly inside the '
-              + 'ATC categories DDInter publishes no bulk file for (C, J, M, N), so no lookup '
-              + 'of that pair was possible. This is not a finding of compatibility and not a '
-              + 'severity. Digoxin with amiodarone is the worked example.',
+              + 'six ATC categories DDInter publishes no bulk file for (C, G, J, M, N, S), so '
+              + 'no lookup of that pair was possible. This is not a finding of compatibility '
+              + 'and not a severity. Digoxin with amiodarone is the worked example.',
             items: {
               type: 'object',
               properties: {

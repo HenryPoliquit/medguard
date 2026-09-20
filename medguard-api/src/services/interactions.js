@@ -91,14 +91,15 @@ async function checkInteractions(pg, drugNames) {
 //
 // Two are already kept apart everywhere: "no known interaction" (the data was consulted
 // and holds nothing) and "not in the reference data" (no lookup happened). There is a
-// third that looks exactly like the first and means the second. DDInter publishes no bulk
-// file for ATC C, J, M or N, so when both drugs of a pair sit wholly inside those
-// categories, the absence of a row is not evidence of anything: no file that could have
-// carried that pair was ever downloaded. Digoxin with amiodarone is the worked example,
-// and the SmPC for amiodarone says to halve the digoxin dose.
+// third that looks exactly like the first and means the second. DDInter ships eight of the
+// fourteen ATC top-level files, so when both drugs of a pair sit wholly inside the six it
+// omits (C, G, J, M, N, S — see UNPUBLISHED_ATC), the absence of a row is not evidence of
+// anything: no file that could have carried that pair was ever downloaded. Digoxin with
+// amiodarone is the worked example, and the SmPC for amiodarone says to halve the digoxin
+// dose.
 //
 // Reporting that as an all-clear is the same error as reporting a typo as compatible,
-// committed in the four categories a community pharmacy dispenses most. So it is reported
+// committed in the categories a community pharmacy dispenses most. So it is reported
 // beside the interactions, never among them, and carries NO severity: it is a statement
 // about the source's coverage, not about the drugs, and a grade here would be a severity
 // nothing looked up.

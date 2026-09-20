@@ -13,6 +13,7 @@ import { poolConfig } from '../src/config/db.js';
 // a default import would silently be undefined.
 import * as drugs from '../src/services/drugs.js';
 import * as interactions from '../src/services/interactions.js';
+import * as classes from '../src/services/classes.js';
 
 const { Pool } = pgLib;
 
@@ -449,4 +450,20 @@ test('the third negative carries no severity, like a duplication', async (t) => 
     assert.equal(row.level, undefined);
     assert.deepEqual(Object.keys(row).sort(), ['drug_1', 'drug_2']);
   }
+});
+
+test('the unpublished set is the complement of the eight files, not a remembered list', async (t) => {
+  if (!guard(t)) return;
+  // The bug this guards, and it shipped: the list was written as C, J, M, N by naming the
+  // categories that came to mind instead of subtracting the eight published file names
+  // from the fourteen ATC letters. Ciprofloxacin carries J01MA plus three S codes, so it
+  // looked published, and its pair with tizanidine went unflagged. The SmPC calls that
+  // combination contraindicated.
+  const check = await interactions.checkInteractions(pg, ['Ciprofloxacin', 'Tizanidine']);
+  assert.deepEqual(check.unresolved, []);
+  assert.deepEqual(check.interactions, []);
+  assert.equal(check.unpublished.length, 1, 'S is unpublished too, so this pair is not checkable');
+
+  // And the set itself, stated once so a future edit cannot quietly shrink it.
+  assert.deepEqual([...classes.UNPUBLISHED_ATC].sort(), ['C', 'G', 'J', 'M', 'N', 'S']);
 });

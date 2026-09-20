@@ -64,13 +64,22 @@ async function findDuplications(pg, drugIds) {
 // ATC first-level categories DDInter publishes no bulk download for. Drugs from these
 // appear in the data only as the PARTNER in a pair whose other drug sits in a published
 // category, so a pair with both drugs inside them is absent no matter what the clinical
-// evidence says. Cardiovascular, systemic anti-infective, musculoskeletal and
-// nervous-system: the four a community pharmacy dispenses most.
-const UNPUBLISHED_ATC = ['C', 'J', 'M', 'N'];
+// evidence says.
+//
+// SIX, not four, and the difference was found the same way the missing source files were:
+// by counting the source rather than by reading the documentation. DDInter ships eight
+// files (A B D H L P R V) while the ATC top level has fourteen letters, so the complement
+// is C, G, J, M, N and S — cardiovascular, genito-urinary and sex hormones, systemic
+// anti-infective, musculoskeletal, nervous system, and sensory organs. Earlier notes said
+// four, having listed the categories that came to mind rather than subtracting the file
+// names from the ATC index. Ciprofloxacin is what exposed it: its classes are J01MA plus
+// three S codes, so under the four-letter list it looked published and its pair with
+// tizanidine, which is contraindicated, went unflagged.
+const UNPUBLISHED_ATC = ['C', 'G', 'J', 'M', 'N', 'S'];
 
 // Drugs whose EVERY recorded ATC class falls in an unpublished category.
 //
-// `bool_and` is the whole point: one class outside those four means the drug does appear
+// `bool_and` is the whole point: one class outside those six means the drug does appear
 // in a published file, so an absent pair involving it is a real finding. Only a drug with
 // no published foothold at all makes an absence uninformative. A drug with no ATC class on
 // file is excluded by the join rather than assumed either way, because an unclassified

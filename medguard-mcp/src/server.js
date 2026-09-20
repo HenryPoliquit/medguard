@@ -38,8 +38,9 @@ function unresolvedText(names) {
 function unpublishedText(pairs) {
   const listed = pairs.map((p) => `${p.drug_1} + ${p.drug_2}`).join('; ');
   return `NOT CHECKABLE (${listed}): DDInter publishes no data file for the ATC categories `
-    + 'both of these drugs belong to (cardiovascular, anti-infective, musculoskeletal, '
-    + 'nervous system), so no interaction lookup of this pair was possible. The absence of a '
+    + 'both of these drugs belong to (it ships eight of the fourteen, omitting '
+    + 'cardiovascular, genito-urinary, systemic anti-infective, musculoskeletal, nervous '
+    + 'system and sensory organs), so no interaction lookup of this pair was possible. The absence of a '
     + 'result here is NOT a finding of compatibility, safety, or absence of risk. Consult '
     + 'another reference for this pair.';
 }
@@ -74,7 +75,8 @@ function buildMcpServer(client) {
         '1. "no known interaction" — a finding from the data; the pair is compatible.\n' +
         '2. "not in the reference data" — NO lookup happened. Never report it as safe, ' +
         'compatible, or free of risk. Use searchDrugs to resolve the spelling, then retry.\n' +
-        '3. "not checkable" — both drugs sit in ATC categories DDInter publishes no file for, ' +
+        '3. "not checkable" — both drugs sit in the six ATC categories DDInter publishes no ' +
+        'file for, ' +
         'so the pair could not be looked up at all. It resembles result 1 and means result 2: ' +
         'report the gap, never an all-clear.\n' +
         '4. an error — the API failed. Nothing was checked; say so rather than answering.\n' +
