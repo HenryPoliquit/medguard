@@ -1,4 +1,4 @@
-import { findDuplications } from './classes.js';
+import { findDuplications, findUnpublishedCategoryDrugs } from './classes.js';
 import { nameMatches } from './nameMatch.js';
 
 // Interaction lookups. Single source of truth; the REST routes call these, and
@@ -62,10 +62,10 @@ async function resolveDrugIds(pg, names) {
 // was never looked up at all.
 async function checkInteractions(pg, drugNames) {
   if (!Array.isArray(drugNames) || drugNames.length < 1) {
-    return { interactions: [], unresolved: [], duplications: [] };
+    return { interactions: [], unresolved: [], duplications: [], unpublished: [] };
   }
   const { ids, unresolved } = await resolveDrugIds(pg, drugNames);
-  if (ids.length < 2) return { interactions: [], unresolved, duplications: [] };
+  if (ids.length < 2) return { interactions: [], unresolved, duplications: [], unpublished: [] };
   // Shared-class duplication is a second, independent finding over the same resolved
   // set. It reuses these ids rather than resolving again, so the two answers can never
   // disagree about which drugs were actually found.
@@ -79,7 +79,45 @@ async function checkInteractions(pg, drugNames) {
       ORDER BY d1.drug_name, d2.drug_name`,
     [ids]
   );
-  return { interactions: res.rows, unresolved, duplications };
+  return {
+    interactions: res.rows,
+    unresolved,
+    duplications,
+    unpublished: await unpublishedPairs(pg, ids, res.rows),
+  };
+}
+
+// The THIRD negative, and the reason it exists.
+//
+// Two are already kept apart everywhere: "no known interaction" (the data was consulted
+// and holds nothing) and "not in the reference data" (no lookup happened). There is a
+// third that looks exactly like the first and means the second. DDInter publishes no bulk
+// file for ATC C, J, M or N, so when both drugs of a pair sit wholly inside those
+// categories, the absence of a row is not evidence of anything: no file that could have
+// carried that pair was ever downloaded. Digoxin with amiodarone is the worked example,
+// and the SmPC for amiodarone says to halve the digoxin dose.
+//
+// Reporting that as an all-clear is the same error as reporting a typo as compatible,
+// committed in the four categories a community pharmacy dispenses most. So it is reported
+// beside the interactions, never among them, and carries NO severity: it is a statement
+// about the source's coverage, not about the drugs, and a grade here would be a severity
+// nothing looked up.
+//
+// Pairs that DID return a row are excluded — a finding needs no caveat — and so is any
+// pair with a published drug on either side, because there the empty result is real.
+async function unpublishedPairs(pg, ids, rows) {
+  const drugs = await findUnpublishedCategoryDrugs(pg, ids);
+  if (drugs.length < 2) return [];
+  const pairKey = (a, b) => [a, b].sort().join('\u0000');
+  const found = new Set(rows.map((r) => pairKey(r.drug_1, r.drug_2)));
+  const out = [];
+  for (let i = 0; i < drugs.length; i += 1) {
+    for (let j = i + 1; j < drugs.length; j += 1) {
+      const [a, b] = [drugs[i].drug_name, drugs[j].drug_name];
+      if (!found.has(pairKey(a, b))) out.push({ drug_1: a, drug_2: b });
+    }
+  }
+  return out;
 }
 
 // There is deliberately no pairwise function here. checkPair() existed only for the

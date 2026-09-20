@@ -29,6 +29,21 @@ function unresolvedText(names) {
     + 'covered by DDInter 2.0.';
 }
 
+// The THIRD negative, phrased once for the same reason as the second: a model relays
+// whichever word it is handed, and this one looks exactly like a clean result. DDInter
+// publishes no bulk file for ATC C, J, M or N, so when BOTH drugs of a pair sit inside
+// those categories no file that could have carried the pair was ever downloaded. The
+// absence is evidence of nothing. Neither "compatible" nor "no known interaction" may
+// appear here: both are findings, and this is the absence of one.
+function unpublishedText(pairs) {
+  const listed = pairs.map((p) => `${p.drug_1} + ${p.drug_2}`).join('; ');
+  return `NOT CHECKABLE (${listed}): DDInter publishes no data file for the ATC categories `
+    + 'both of these drugs belong to (cardiovascular, anti-infective, musculoskeletal, '
+    + 'nervous system), so no interaction lookup of this pair was possible. The absence of a '
+    + 'result here is NOT a finding of compatibility, safety, or absence of risk. Consult '
+    + 'another reference for this pair.';
+}
+
 // An upstream failure must read as a failure, never as an absence of findings. A
 // model handed a bare empty result will summarise it as "nothing found", which for
 // an interaction checker is the dangerous direction.
@@ -55,11 +70,14 @@ function buildMcpServer(client) {
         'MedGuard is a professional drug-interaction reference for pharmacists. Results are ' +
         'fixed lookups against published data (DDInter 2.0), not generated clinical advice: ' +
         'report only what the tools return and never infer a severity one did not give you.\n' +
-        'Three negative results, never interchangeable:\n' +
+        'Four negative results, never interchangeable:\n' +
         '1. "no known interaction" — a finding from the data; the pair is compatible.\n' +
         '2. "not in the reference data" — NO lookup happened. Never report it as safe, ' +
         'compatible, or free of risk. Use searchDrugs to resolve the spelling, then retry.\n' +
-        '3. an error — the API failed. Nothing was checked; say so rather than answering.\n' +
+        '3. "not checkable" — both drugs sit in ATC categories DDInter publishes no file for, ' +
+        'so the pair could not be looked up at all. It resembles result 1 and means result 2: ' +
+        'report the gap, never an all-clear.\n' +
+        '4. an error — the API failed. Nothing was checked; say so rather than answering.\n' +
         'listInteractionsBySeverity is paged and returns a capped page, never the full set; ' +
         'read its total before treating a page as complete.',
     }
@@ -96,6 +114,15 @@ function buildMcpServer(client) {
       }
       const row = (res.data || [])[0];
       if (!row) {
+        // Order matters: an unpublishable pair reaches this branch looking identical to a
+        // genuine all-clear, so it is checked first.
+        const unpublished = res.unpublished || [];
+        if (unpublished.length) {
+          return {
+            content: [{ type: 'text', text: unpublishedText(unpublished) }],
+            structuredContent: { unpublished },
+          };
+        }
         return {
           content: [{ type: 'text', text: `No known interaction between ${drugA} and ${drugB} (compatible).` }],
         };
@@ -114,7 +141,8 @@ function buildMcpServer(client) {
       description:
         'Cross-check a LIST of drugs (2-25) against each other in one call — use this for a ' +
         'patient regimen rather than calling checkInteraction per pair. Returns every known pair ' +
-        'with its severity; pairs not returned have no known interaction. Also reports drugs in ' +
+        'with its severity; pairs not returned have no known interaction UNLESS listed as not ' +
+        'checkable, which means DDInter publishes nothing for them. Also reports drugs in ' +
         'the set that share an ATC class, which is a shared classification and NOT an ' +
         'interaction: it carries no severity, so never give it one. ' +
         'Any name reported unresolved was never looked up, so the regimen is NOT fully checked.',
@@ -133,6 +161,7 @@ function buildMcpServer(client) {
       const interactions = res.data || [];
       const unresolved = res.unresolved || [];
       const duplications = res.duplications || [];
+      const unpublished = res.unpublished || [];
       const critical = interactions.filter((r) => r.severity === 'critical');
       const caution = interactions.filter((r) => r.severity !== 'critical');
       const pair = (r) => `${r.drug_1} + ${r.drug_2} (DDInter level: ${r.level})`;
@@ -145,9 +174,12 @@ function buildMcpServer(client) {
       ];
       if (critical.length) lines.push(`CRITICAL: ${critical.map(pair).join('; ')}.`);
       if (caution.length) lines.push(`CAUTION: ${caution.map(pair).join('; ')}.`);
-      if (!interactions.length && !unresolved.length) {
+      if (!interactions.length && !unresolved.length && !unpublished.length) {
         lines.push('No recorded interaction among these drugs (compatible).');
       }
+      // Before the shared-class and unresolved notes: this is the one a reader is most
+      // likely to mistake for an all-clear.
+      if (unpublished.length) lines.push(unpublishedText(unpublished));
       // A separate kind of finding, so it is phrased so a model cannot fold it into the
       // interaction list or attach a severity to it. Sharing a class is not an interaction.
       if (duplications.length) {
@@ -168,6 +200,7 @@ function buildMcpServer(client) {
           cautionCount: caution.length,
           interactions,
           duplications,
+          unpublished,
           unresolved,
         },
       };

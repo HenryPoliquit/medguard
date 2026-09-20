@@ -122,3 +122,43 @@ describe('the printed sheet', () => {
     expect(meta.attributes('aria-hidden')).toBeUndefined()
   })
 })
+
+describe('the third negative: absence that carries no information', () => {
+  // DDInter publishes no bulk file for ATC C, J, M or N, so a pair with both drugs
+  // inside them is absent whatever the evidence says. On screen that looks exactly
+  // like an all-clear, which is the one thing it must never be read as.
+  const gap = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }]
+
+  it('suppresses the all-clear panel, as an unresolved name does', () => {
+    const w = readout({ interactions: [], unpublished: gap })
+    expect(w.find('.cleared-panel').exists()).toBe(false)
+    expect(w.text()).toContain('Digoxin')
+    expect(w.text()).toContain('Amiodarone')
+  })
+
+  it('still shows the all-clear when the source could have published the pair', () => {
+    // Otherwise the caveat leaks onto every empty result and stops meaning anything.
+    const w = readout({ interactions: [], unpublished: [] })
+    expect(w.find('.cleared-panel').exists()).toBe(true)
+  })
+
+  it('never calls the gap compatible, safe, or a severity', () => {
+    const text = readout({ interactions: [], unpublished: gap }).text().toLowerCase()
+    expect(text).not.toContain('no interactions found')
+    expect(text).not.toMatch(/\bcompatible\b/)
+    expect(text).not.toMatch(/\bcritical\b|\bcaution\b/)
+  })
+
+  it('shows beside real findings rather than replacing them', () => {
+    // A regimen can hold both: a genuine critical pair and a pair nothing could check.
+    const w = readout({ interactions: [critical], unpublished: gap, foldCautions: false })
+    expect(w.findAllComponents({ name: 'SeverityBlock' })).toHaveLength(1)
+    expect(w.text()).toContain('Digoxin')
+  })
+
+  it('words it for the reader, like every other finding', () => {
+    const pharm = readout({ interactions: [], unpublished: gap, tone: 'pharmacist' }).text()
+    const pat = readout({ interactions: [], unpublished: gap, tone: 'patient' }).text()
+    expect(pharm).not.toBe(pat)
+  })
+})

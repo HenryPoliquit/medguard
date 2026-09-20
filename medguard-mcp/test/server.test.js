@@ -365,3 +365,57 @@ test('a shared class never suppresses the compatible finding it sits beside', as
   assert.match(res.content[0].text, /SAME CLASS/);
   await client.close();
 });
+
+// ---------- the third negative: absence that carries no information ----------
+//
+// DDInter publishes no bulk file for ATC C, J, M or N, so a pair with both drugs
+// inside those categories is absent whatever the clinical evidence says. The API
+// reports those pairs in `unpublished`; the tools must never let a model turn one
+// into an all-clear, because a model relays whichever word it is handed.
+
+const DIGOXIN_AMIODARONE = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }];
+
+test('checkInteraction does not call an unpublishable pair compatible', async () => {
+  const client = await connect(stubClient({
+    rows: [], known: ['digoxin', 'amiodarone'], unpublished: DIGOXIN_AMIODARONE,
+  }));
+  const res = await client.callTool({
+    name: 'checkInteraction', arguments: { drugA: 'Digoxin', drugB: 'Amiodarone' },
+  });
+  const text = res.content[0].text;
+  assert.doesNotMatch(text, /compatible/i, 'the word that must never appear for a non-finding');
+  assert.doesNotMatch(text, /no known interaction/i, 'that phrasing is a finding; this is not one');
+  assert.match(text, /publishes no|does not publish/i, 'it must say the SOURCE has no file');
+  await client.close();
+});
+
+test('checkInteractions reports the gap without grading it', async () => {
+  const client = await connect(stubClient({
+    rows: [], known: ['digoxin', 'amiodarone'], unpublished: DIGOXIN_AMIODARONE,
+  }));
+  const res = await client.callTool({
+    name: 'checkInteractions', arguments: { drugs: ['Digoxin', 'Amiodarone'] },
+  });
+  const text = res.content[0].text;
+  assert.doesNotMatch(text, /compatible/i);
+  assert.match(text, /Digoxin \+ Amiodarone/);
+  assert.deepEqual(res.structuredContent.unpublished, DIGOXIN_AMIODARONE,
+    'both channels must carry it: clients disagree about which they forward');
+  await client.close();
+});
+
+test('a pair the source could have published is still reported as compatible', async () => {
+  // The caveat must not leak onto ordinary empty results, or it stops meaning anything.
+  const client = await connect(stubClient({ rows: [], known: ['a', 'b'], unpublished: [] }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['A', 'B'] } });
+  assert.match(res.content[0].text, /compatible/i);
+  await client.close();
+});
+
+test('the server instructions name all four negatives', async () => {
+  const client = await connect(stubClient({}));
+  const instructions = client.getInstructions();
+  assert.match(instructions, /Four negative results/i);
+  assert.match(instructions, /publishes no/i);
+  await client.close();
+});

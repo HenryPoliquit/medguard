@@ -82,13 +82,33 @@
       </template>
     </template>
 
-    <!-- All-clear ONLY when every name resolved. With anything unresolved the strip above
-         is the whole answer, and a green panel beside it would contradict it. -->
-    <div v-else-if="!unresolved.length" class="cleared-panel paper-card" role="status">
+    <!-- All-clear ONLY when every name resolved AND every pair could actually be looked
+         up. An unresolved name and an unpublishable pair are different reasons for the
+         same thing: part of this set was never checked, so a green panel beside either
+         would contradict it. -->
+    <div
+      v-else-if="!unresolved.length && !unpublished.length"
+      class="cleared-panel paper-card"
+      role="status"
+    >
       <v-icon size="34" color="success" aria-hidden="true">{{ mdiCheckDecagram }}</v-icon>
       <div>
         <div class="cleared-title">{{ words.clearedTitle }}</div>
         <div class="cleared-sub">{{ words.clearedBody(subjectCount) }}</div>
+      </div>
+    </div>
+
+    <!-- Not checkable. DDInter publishes no bulk file for four ATC categories, so when both
+         drugs of a pair sit inside them the absence of a row is evidence of nothing. It sits
+         outside the chain above for the same reason the duplication panel does: it is not an
+         interaction and carries NO severity. Amber, never crimson, and never worded as an
+         all-clear — this is the one finding a reader is most likely to mistake for one. -->
+    <div v-if="unpublished.length" class="gap-panel paper-card" role="status">
+      <h3 class="dup-title">{{ words.gapTitle }}</h3>
+      <p class="dup-lede">{{ words.gap }}</p>
+      <div v-for="(p, i) in unpublished" :key="`g${i}`" class="dup-row">
+        <span class="dup-drugs">{{ p.drug_1 }} + {{ p.drug_2 }}</span>
+        <span class="dup-class mono-line">not published in this dataset</span>
       </div>
     </div>
 
@@ -131,6 +151,11 @@ const TONE = {
     duplication:
       'These medicines share a classification. That is not an interaction and it is not '
       + 'graded. Several are entirely normal in practice; it is shown so the overlap is visible.',
+    gapTitle: 'Not checkable in this dataset',
+    gap:
+      'DDInter publishes no data file for the ATC categories both drugs in these pairs belong '
+      + 'to, so no lookup of them was possible. This is not a finding that they can be given '
+      + 'together — consult another reference for these.',
   },
   patient: {
     unresolved: (n) =>
@@ -144,6 +169,11 @@ const TONE = {
     duplication:
       'Some of your medicines belong to the same class. This is not a severity and not a '
       + 'warning — it is worth mentioning to your pharmacist.',
+    gapTitle: 'These pairs could not be checked',
+    gap:
+      'The reference data does not cover these combinations at all, so nothing was looked up '
+      + 'for them. That is not a finding that they are safe together. Ask your pharmacist '
+      + 'about these specifically.',
   },
 }
 
@@ -151,6 +181,10 @@ const props = defineProps({
   interactions: { type: Array, default: () => [] },
   unresolved: { type: Array, default: () => [] },
   duplications: { type: Array, default: () => [] },
+  // Pairs whose absence carries no information, because the source publishes no file that
+  // could have held them. Held apart from `interactions` for the same reason `unresolved`
+  // is: it is the absence of a lookup, not the result of one.
+  unpublished: { type: Array, default: () => [] },
   // Wording only. Never let this switch a RULE — that is the whole point of the split.
   tone: { type: String, default: 'pharmacist' },
   // How many medicines were checked, for "among N medicines". Omit to leave it out.
@@ -247,7 +281,8 @@ details[open] .fold-mark { transform: rotate(90deg); }
 .cleared-title { font-family: var(--font-display); font-size: 1.1rem; }
 .cleared-sub { color: var(--ink-soft); font-size: 0.9rem; margin-top: 2px; }
 
-.dup-panel { padding: 16px 18px; border-left: 3px solid var(--amber); }
+.dup-panel,
+.gap-panel { padding: 16px 18px; border-left: 3px solid var(--amber); }
 .dup-title { font-family: var(--font-display); font-size: 1rem; margin: 0 0 6px; }
 .dup-lede { color: var(--ink-soft); font-size: 0.88rem; margin: 0 0 10px; line-height: 1.5; }
 .dup-row {

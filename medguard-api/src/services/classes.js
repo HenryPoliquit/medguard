@@ -61,4 +61,33 @@ async function findDuplications(pg, drugIds) {
   return res.rows;
 }
 
-export { getClass, findDuplications };
+// ATC first-level categories DDInter publishes no bulk download for. Drugs from these
+// appear in the data only as the PARTNER in a pair whose other drug sits in a published
+// category, so a pair with both drugs inside them is absent no matter what the clinical
+// evidence says. Cardiovascular, systemic anti-infective, musculoskeletal and
+// nervous-system: the four a community pharmacy dispenses most.
+const UNPUBLISHED_ATC = ['C', 'J', 'M', 'N'];
+
+// Drugs whose EVERY recorded ATC class falls in an unpublished category.
+//
+// `bool_and` is the whole point: one class outside those four means the drug does appear
+// in a published file, so an absent pair involving it is a real finding. Only a drug with
+// no published foothold at all makes an absence uninformative. A drug with no ATC class on
+// file is excluded by the join rather than assumed either way, because an unclassified
+// drug is a gap in the enrichment, not evidence about DDInter's coverage.
+async function findUnpublishedCategoryDrugs(pg, drugIds) {
+  if (!Array.isArray(drugIds) || drugIds.length < 2) return [];
+  const res = await pg.query(
+    `SELECT d.drug_id, d.drug_name
+       FROM medguard.drugs d
+       JOIN medguard.drug_classes dc ON dc.drug_id = d.drug_id
+      WHERE d.drug_id = ANY($1) AND dc.atc_code IS NOT NULL
+      GROUP BY d.drug_id, d.drug_name
+     HAVING bool_and(left(dc.atc_code, 1) = ANY($2))
+      ORDER BY d.drug_name`,
+    [drugIds, UNPUBLISHED_ATC]
+  );
+  return res.rows;
+}
+
+export { getClass, findDuplications, findUnpublishedCategoryDrugs, UNPUBLISHED_ATC };

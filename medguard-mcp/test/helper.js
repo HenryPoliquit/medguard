@@ -17,6 +17,9 @@ function stubClient({
   listRows = null, listTotal = null, listCounts = null,
   // Shared-class findings the API returns alongside the interactions.
   duplications = [],
+  // Pairs whose absence carries no information, because DDInter publishes no file
+  // that could have held them. See the third-negative tests.
+  unpublished = [],
 } = {}) {
   listRows = listRows || rows;
   const calls = [];
@@ -29,7 +32,7 @@ function stubClient({
       const unresolved = missing(drugs);
       // Mirror the real API: fewer than two resolved names means nothing was compared.
       const data = drugs.length - unresolved.length >= 2 ? rows : [];
-      return { success: true, data, count: data.length, unresolved, duplications };
+      return { success: true, data, count: data.length, unresolved, duplications, unpublished };
     },
     async searchDrugs(q, limit) {
       calls.push(['searchDrugs', q, limit]);

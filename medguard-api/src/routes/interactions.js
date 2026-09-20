@@ -57,9 +57,9 @@ async function routes(fastify) {
       summary: 'Cross-check a set of drugs',
       description:
         'Every known interaction among the supplied names, each with its fixed-lookup severity. '
-        + 'A pair that is absent has no known interaction. **Names listed in `unresolved` were '
-        + 'never looked up** — the set is not fully checked, and that is not a finding of '
-        + 'compatibility.',
+        + 'A pair that is absent has no known interaction, EXCEPT where it is listed in '
+        + '`unpublished`. **Names listed in `unresolved` were never looked up** — the set is '
+        + 'not fully checked, and that is not a finding of compatibility.',
       security: [{ bearerAuth: [] }],
       ...checkSchema,
       response: {
@@ -68,6 +68,21 @@ async function routes(fastify) {
             type: 'array',
             items: { type: 'string' },
             description: 'Supplied names that matched no drug, in the spelling given',
+          },
+          unpublished: {
+            type: 'array',
+            description:
+              'Pairs whose absence carries no information: BOTH drugs sit wholly inside the '
+              + 'ATC categories DDInter publishes no bulk file for (C, J, M, N), so no lookup '
+              + 'of that pair was possible. This is not a finding of compatibility and not a '
+              + 'severity. Digoxin with amiodarone is the worked example.',
+            items: {
+              type: 'object',
+              properties: {
+                drug_1: { type: 'string' },
+                drug_2: { type: 'string' },
+              },
+            },
           },
           duplications: {
             type: 'array',
@@ -89,10 +104,15 @@ async function routes(fastify) {
     },
     preHandler: [fastify.authenticateClient],
   }, async (request) => {
-    const { interactions, unresolved, duplications } =
+    const { interactions, unresolved, duplications, unpublished } =
       await checkInteractions(fastify.pg, request.body.drugs);
     return {
-      success: true, data: interactions, count: interactions.length, unresolved, duplications,
+      success: true,
+      data: interactions,
+      count: interactions.length,
+      unresolved,
+      duplications,
+      unpublished,
     };
   });
 

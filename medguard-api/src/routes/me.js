@@ -169,7 +169,8 @@ async function routes(fastify) {
       description:
         'Runs the same fixed severity lookup the pharmacist checker uses, over the caller\'s '
         + 'own saved medicines only. Severity is never computed here; it is read from the row '
-        + 'DDInter supplied. Returns `unresolved` and `duplications` in the same envelope as '
+        + 'DDInter supplied. Returns `unresolved`, `duplications` and `unpublished` in the same '
+        + 'envelope as '
         + 'POST /api/interactions/check so the two surfaces cannot drift apart.',
       security: [{ bearerAuth: [] }],
       response: {
@@ -180,6 +181,7 @@ async function routes(fastify) {
             data: { type: 'array', items: { type: 'object', additionalProperties: true } },
             unresolved: { type: 'array', items: { type: 'string' } },
             duplications: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            unpublished: { type: 'array', items: { type: 'object', additionalProperties: true } },
             count: { type: 'integer' },
           },
         },
@@ -196,14 +198,16 @@ async function routes(fastify) {
     // One medicine cannot interact with itself, and checkInteractions would do the
     // work to say so. Answer directly.
     if (names.length < 2) {
-      return { success: true, data: [], unresolved: [], duplications: [], count: 0 };
+      return { success: true, data: [], unresolved: [], duplications: [], unpublished: [], count: 0 };
     }
-    const { interactions, unresolved, duplications } = await checkInteractions(fastify.pg, names);
+    const { interactions, unresolved, duplications, unpublished } =
+      await checkInteractions(fastify.pg, names);
     return {
       success: true,
       data: interactions,
       unresolved,
       duplications,
+      unpublished,
       count: interactions.length,
     };
   });

@@ -116,6 +116,10 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // Drugs in the set that share an ATC class. A separate kind of finding from an
   // interaction: no severity attaches to it, so it is never mixed into `interactions`.
   const duplications = ref([])
+  // Pairs the source could not have carried at all — both drugs sit in ATC categories
+  // DDInter publishes no file for. Held apart from `interactions` like `unresolved`,
+  // because it is the absence of a lookup rather than the result of one.
+  const unpublished = ref([])
   const loading = ref(false)
   const error = ref(null)
 
@@ -130,6 +134,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
       interactions.value = []
       unresolved.value = []
       duplications.value = []
+      unpublished.value = []
       return []
     }
     loading.value = true
@@ -139,6 +144,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
       interactions.value = res.data
       unresolved.value = res.unresolved || []
       duplications.value = res.duplications || []
+      unpublished.value = res.unpublished || []
       return res.data
     } catch (e) {
       error.value = e.message
@@ -154,10 +160,13 @@ export const useInteractionsStore = defineStore('interactions', () => {
     interactions.value = []
     unresolved.value = []
     duplications.value = []
+    unpublished.value = []
     error.value = null
   }
 
-  return { interactions, unresolved, duplications, loading, error, checkInteractions, clear }
+  return {
+    interactions, unresolved, duplications, unpublished, loading, error, checkInteractions, clear,
+  }
 })
 
 // The signed-in patient's own medicine shelf, and what those medicines do to each
@@ -172,6 +181,9 @@ export const useMedicationsStore = defineStore('medications', () => {
   // anyway so this surface can never quietly become the one that drops it.
   const unresolved = ref([])
   const duplications = ref([])
+  // Same reasoning again: a pair in an unpublished ATC category was never looked up,
+  // and on the one surface a non-clinician reads, that must not render as an all-clear.
+  const unpublished = ref([])
   const loading = ref(false)
   const error = ref(null)
 
@@ -196,6 +208,7 @@ export const useMedicationsStore = defineStore('medications', () => {
     interactions.value = res.data || []
     unresolved.value = res.unresolved || []
     duplications.value = res.duplications || []
+    unpublished.value = res.unpublished || []
   }
 
   // Returns the error message rather than throwing, because "that medicine is not in
@@ -228,11 +241,12 @@ export const useMedicationsStore = defineStore('medications', () => {
     interactions.value = []
     unresolved.value = []
     duplications.value = []
+    unpublished.value = []
     error.value = null
   }
 
   return {
-    medications, interactions, unresolved, duplications, loading, error,
+    medications, interactions, unresolved, duplications, unpublished, loading, error,
     load, add, remove, clear,
   }
 })

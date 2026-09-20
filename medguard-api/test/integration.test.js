@@ -400,3 +400,53 @@ test('drug names are unique even ignoring case', async (t) => {
        SELECT lower(drug_name) FROM medguard.drugs
         GROUP BY 1 HAVING count(*) > 1) v`), 0);
 });
+
+// ---------------------------------------------------------------------------
+// The third negative: absence that carries no information.
+//
+// DDInter publishes no bulk file for ATC C, J, M or N, so a pair whose drugs
+// BOTH sit wholly inside those categories is not "no known interaction" — no
+// lookup of that pair was ever possible. Reporting it as an all-clear is the
+// same class of error as reporting an unresolved name as compatible, and in the
+// four categories a community pharmacy dispenses most.
+// ---------------------------------------------------------------------------
+
+test('a pair DDInter cannot publish is flagged, not reported as an all-clear', async (t) => {
+  if (!guard(t)) return;
+  // Both cardiovascular (C01). Amiodarone raises plasma digoxin; the Amiodarone SmPC
+  // says to halve the digoxin dose. MedGuard holds no row for it and cannot: neither
+  // drug appears in a published category.
+  const check = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
+  assert.deepEqual(check.unresolved, [], 'both drugs are in the reference data');
+  assert.deepEqual(check.interactions, [], 'and DDInter holds no row for the pair');
+  assert.equal(check.unpublished.length, 1, 'so the absence must be reported as uninformative');
+  const names = [check.unpublished[0].drug_1, check.unpublished[0].drug_2].sort();
+  assert.deepEqual(names, ['Amiodarone', 'Digoxin']);
+});
+
+test('an absence the source COULD have published is left alone', async (t) => {
+  if (!guard(t)) return;
+  // Warfarin is B01 and aspirin A01/B01, both published, so their pair is a real
+  // finding and must not acquire the caveat. Without this the flag would spread to
+  // every empty result and mean nothing.
+  const check = await interactions.checkInteractions(pg, ['Warfarin', 'Acetylsalicylic acid']);
+  assert.equal(check.interactions.length, 1);
+  assert.deepEqual(check.unpublished, [], 'a published pair with a row is not a gap');
+
+  const published = await interactions.checkInteractions(pg, ['Warfarin', 'Theophylline']);
+  assert.deepEqual(published.unresolved, []);
+  assert.deepEqual(published.unpublished, [],
+    'B01 + R03 are both published: an empty result here is a genuine finding');
+});
+
+test('the third negative carries no severity, like a duplication', async (t) => {
+  if (!guard(t)) return;
+  // It is a statement about the SOURCE, not about the drugs. The moment it carries a
+  // grade it becomes a severity this project did not look up.
+  const { unpublished } = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
+  for (const row of unpublished) {
+    assert.equal(row.severity, undefined);
+    assert.equal(row.level, undefined);
+    assert.deepEqual(Object.keys(row).sort(), ['drug_1', 'drug_2']);
+  }
+});

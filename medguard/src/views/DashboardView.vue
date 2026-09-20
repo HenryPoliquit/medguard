@@ -149,6 +149,7 @@
             :interactions="store.interactions"
             :unresolved="store.unresolved"
             :duplications="store.duplications"
+            :unpublished="store.unpublished"
             :subject-count="store.medications.length"
             :disclaimer="PATIENT_DISCLAIMER"
             tone="patient"

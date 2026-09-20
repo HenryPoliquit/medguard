@@ -103,6 +103,7 @@
             :interactions="interactionsStore.interactions"
             :unresolved="interactionsStore.unresolved"
             :duplications="interactionsStore.duplications"
+            :unpublished="interactionsStore.unpublished"
             :subject-count="drugs.length"
             :disclaimer="DISCLAIMER"
             fold-cautions
