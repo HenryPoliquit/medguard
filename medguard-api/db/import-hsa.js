@@ -159,20 +159,31 @@ async function main() {
     // resolve ingredients against brands the previous run stored, and the result would
     // depend on how many times it had been run. It does not converge in a way anyone
     // should have to reason about. Three columns, and the import is deterministic.
+    //
+    // An ingredient can match more than one drug: a route variant shares its parent's
+    // generic ("Miconazole (topical)"), and a wrong RxNorm generic once made "trastuzumab"
+    // match Trastuzumab deruxtecan as well as Trastuzumab. It goes to ONE drug, chosen by
+    // rule rather than by whichever row the join returned last, so a rebuild reproduces
+    // it: the drug of exactly that name, then an alias match, then the lowest id.
     const { rows: matched } = await pool.query(
       `SELECT q.name AS ingredient, d.drug_id
          FROM unnest($1::text[]) AS q(name)
          JOIN medguard.drugs d
            ON lower(d.drug_name)    = q.name
            OR lower(d.generic_name) = q.name
-           OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name)`,
+           OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name)
+        ORDER BY q.name,
+                 (lower(d.drug_name) = q.name) DESC,
+                 EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name) DESC,
+                 d.drug_id`,
       [names]
     );
-    const drugFor = new Map(matched.map((r) => [r.ingredient, r.drug_id]));
+    const drugFor = new Map();
+    for (const r of matched) if (!drugFor.has(r.ingredient)) drugFor.set(r.ingredient, r.drug_id);
 
     // Unresolved ingredients are REPORTED, never dropped silently. Most are genuine
     // coverage gaps rather than normalisation failures — DDInter publishes no bulk file
-    // for ATC C, J, M or N, so etoricoxib and gliclazide are simply absent.
+    // for ATC C, G, J, M, N or S, so etoricoxib and gliclazide are simply absent.
     const unresolved = names
       .filter((n) => !drugFor.has(n))
       .map((n) => [n, (candidates.get(n) || []).length])

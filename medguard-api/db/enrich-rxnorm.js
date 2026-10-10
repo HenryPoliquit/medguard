@@ -55,46 +55,119 @@ async function getJson(url) {
   }
 }
 
-// Resolve one drug name -> enrichment object, or null on a transient fetch
-// failure (signals "don't cache, retry next run"). A successful lookup that
-// simply finds no RxNorm match returns an all-null object, which IS cached.
-async function resolveDrug(name) {
-  const idData = await getJson(`${RXNAV}/rxcui.json?name=${encodeURIComponent(name)}&search=1`);
+const UNRESOLVED = { rxcui: null, generic: null, brands: [], atc_code: null, atc_name: null };
+
+// What a DDInter drug name can stand for: an ingredient (IN), a precise ingredient DDInter
+// lists in its own right (PIN: hydrocortisone butyrate, isosorbide mononitrate,
+// trastuzumab deruxtecan), or a fixed combination (MIN: pancrelipase). In that order of
+// preference, so "Heparin" is heparin and not its "heparin, porcine" form.
+const IDENTITY_TTYS = ['IN', 'PIN', 'MIN'];
+
+// A route or formulation variant DDInter lists separately: "Acyclovir (topical)".
+const QUALIFIED = /^(.*\S)\s*\([^()]*\)\s*$/;
+
+const brandsOf = async (rxcui) => {
+  const res = await getJson(`${RXNAV}/rxcui/${rxcui}/related.json?tty=BN`);
+  if (res === undefined) return undefined;
+  return (res?.relatedGroup?.conceptGroup || []).flatMap((g) => g.conceptProperties || []).map((c) => c.name);
+};
+const conceptsRelated = async (rxcui, tty) => {
+  const res = await getJson(`${RXNAV}/rxcui/${rxcui}/related.json?tty=${tty}`);
+  if (res === undefined) return undefined;
+  return (res?.relatedGroup?.conceptGroup || []).flatMap((g) => g.conceptProperties || []);
+};
+
+// Resolve one drug name -> enrichment object, or null on a transient fetch failure
+// (signals "don't cache, retry next run"). A name with no exact match returns an
+// all-null object, which IS cached.
+//
+// EXACT matches only, and the name, brands and classes all come from the concept that was
+// matched. RxNorm's exact match already includes its synonyms, which is how Salbutamol
+// finds albuterol and Rifampicin finds rifampin. This used to search with the normalized
+// match and take the first result, which is often a NEIGHBOUR of the drug: "Hydrocortisone"
+// came back as the combination "hydrocortisone / lactate", "Omeprazole" as esomeprazole,
+// "Chlorpheniramine" as chlorine. The first ingredient related to that neighbour was then
+// stored as the generic, with its brands and classes, so Nexium resolved to Omeprazole
+// and Compare told the public that hydrocortisone is lactate. Unknown beats wrong: a name
+// with no exact match stays unenriched, and the run reports it.
+//
+// `ddinterNames` is every DDInter drug name, lower-cased: see the parent-brand rule below.
+async function resolveDrug(name, ddinterNames) {
+  const idData = await getJson(`${RXNAV}/rxcui.json?name=${encodeURIComponent(name)}&search=0`);
   if (idData === undefined) return null; // fetch failed — do not cache
-  const rxcui = idData?.idGroup?.rxnormId?.[0];
-  if (!rxcui) return { rxcui: null, generic: null, brands: [], atc_code: null, atc_name: null };
+  const ids = idData?.idGroup?.rxnormId || [];
+
+  if (!ids.length) {
+    // A route variant is the same molecule as its parent, so it takes the parent's
+    // identity and shares its generic; test/integration.test.js allows exactly that.
+    const base = name.match(QUALIFIED)?.[1];
+    if (!base) return { ...UNRESOLVED };
+    const info = await resolveDrug(base, ddinterNames);
+    return info && { ...info, via: base };
+  }
+
+  let identity = null;
+  for (const rxcui of ids.slice(0, 3)) {
+    await sleep(DELAY_MS);
+    const props = await getJson(`${RXNAV}/rxcui/${rxcui}/properties.json`);
+    if (props === undefined) return null;
+    const p = props?.properties;
+    const rank = IDENTITY_TTYS.indexOf(p?.tty);
+    if (rank > -1 && (!identity || rank < identity.rank)) identity = { rxcui, tty: p.tty, name: p.name, rank };
+  }
+  // A brand or a clinical drug is not what a DDInter drug name stands for.
+  if (!identity) return { ...UNRESOLVED, rejected: ids[0] };
 
   await sleep(DELAY_MS);
-  const related = await getJson(`${RXNAV}/rxcui/${rxcui}/related.json?tty=IN+BN`);
-  const groups = related?.relatedGroup?.conceptGroup || [];
-  const byTty = (tty) => (groups.find((g) => g.tty === tty)?.conceptProperties || []).map((c) => c.name);
-  const generics = byTty('IN');
-  let brands = byTty('BN');
+  let brands = await brandsOf(identity.rxcui);
+  if (brands === undefined) return null;
 
-  // A name search does not always land on the INGREDIENT concept. "Amoxicillin"
-  // resolves to 133008, a PIN ("amoxicillin trihydrate"), and a PIN has no brand
-  // relations at all, so the drug came back with zero brands while the ingredient
-  // concept (723) has twelve. Re-anchor to the ingredient before asking for brands
-  // and classes. The IN concept is already in the response above, so this costs a
-  // request only when the first lookup actually missed.
-  const inConcept = (groups.find((g) => g.tty === 'IN')?.conceptProperties || [])[0];
-  let anchor = rxcui;
-  if (inConcept?.rxcui && inConcept.rxcui !== String(rxcui)) {
-    anchor = inConcept.rxcui;
+  // A precise ingredient often carries its own brands (Locoid for hydrocortisone
+  // butyrate). Where it has none, its parent's are borrowed: valproic acid is sold as
+  // valproate, and clavulanic acid must keep Augmentin or that box silently resolves to
+  // amoxicillin alone. Never when another DDInter drug is named after the parent or one of
+  // its precise forms, because the parent's boxes are that drug's: trastuzumab
+  // deruxtecan must not acquire Herceptin, nor iodide I-131 the iodine antiseptics.
+  if (identity.tty === 'PIN' && !brands.length) {
     await sleep(DELAY_MS);
-    const viaIngredient = await getJson(`${RXNAV}/rxcui/${anchor}/related.json?tty=BN`);
-    const found = (viaIngredient?.relatedGroup?.conceptGroup || [])
-      .find((g) => g.tty === 'BN')?.conceptProperties || [];
-    if (found.length) brands = found.map((c) => c.name);
+    const parents = await conceptsRelated(identity.rxcui, 'IN');
+    if (parents === undefined) return null;
+    if (parents.length === 1) {
+      await sleep(DELAY_MS);
+      const forms = await conceptsRelated(parents[0].rxcui, 'PIN');
+      if (forms === undefined) return null;
+      const self = name.toLowerCase();
+      const taken = [parents[0], ...forms].some((c) => c.name.toLowerCase() !== self
+        && ddinterNames.has(c.name.toLowerCase()));
+      if (!taken) {
+        await sleep(DELAY_MS);
+        brands = await brandsOf(parents[0].rxcui);
+        if (brands === undefined) return null;
+      }
+    }
   }
 
   await sleep(DELAY_MS);
-  const atcAll = await resolveAtc(anchor);
+  let atcAll = await resolveAtc(identity.rxcui);
+  if (atcAll === null) return null;
+  // A precise ingredient with no class of its own takes its parent's: clorazepic acid is
+  // classed as clorazepate (N05BA). Classes decide the "not checkable" flag, and a drug with
+  // none is silently treated as published, so an empty list is not a safe default here.
+  if (identity.tty === 'PIN' && !atcAll.length) {
+    await sleep(DELAY_MS);
+    const parents = await conceptsRelated(identity.rxcui, 'IN');
+    if (parents === undefined) return null;
+    if (parents.length === 1) {
+      await sleep(DELAY_MS);
+      atcAll = await resolveAtc(parents[0].rxcui);
+      if (atcAll === null) return null;
+    }
+  }
 
   return {
-    rxcui,
-    ingredient_rxcui: anchor,
-    generic: generics[0] || null,
+    rxcui: identity.rxcui,
+    tty: identity.tty,
+    generic: identity.name,
     brands: [...new Set(brands)],
     // One class for display, and ALL of them for anything that reasons over classes.
     // A drug commonly carries several: ibuprofen is M01AE (propionic acid derivatives),
@@ -107,14 +180,19 @@ async function resolveDrug(name) {
   };
 }
 
-// Every ATC class RxClass assigns to the INGREDIENT itself. Entries whose minConcept is
-// a combination product are dropped: simvastatin appears under DPP-4 inhibitors only
-// because "simvastatin / sitagliptin" exists, and it is not a DPP-4 inhibitor.
+// Every ATC class RxClass assigns to this concept itself, or null on a transient failure.
+// Entries whose minConcept is a combination product are dropped while the drug has a class
+// of its own: simvastatin appears under DPP-4 inhibitors only because "simvastatin /
+// sitagliptin" exists, and it is not a DPP-4 inhibitor. A drug that exists ONLY in
+// combinations keeps theirs, since that is its therapeutic class: dalfopristin is J01FG,
+// norgestimate G03AA, paritaprevir J05AP.
 async function resolveAtc(rxcui) {
   const cls = await getJson(`${RXNAV}/rxclass/class/byRxcui.json?rxcui=${rxcui}&relaSource=ATC`);
+  if (cls === undefined) return null;
   const infos = cls?.rxclassDrugInfoList?.rxclassDrugInfo || [];
   const own = infos.filter((i) => i.minConcept?.rxcui === String(rxcui));
-  const use = own.length ? own : infos.filter((i) => !i.minConcept?.name?.includes('/'));
+  const single = infos.filter((i) => !i.minConcept?.name?.includes('/'));
+  const use = own.length ? own : single.length ? single : infos;
   const seen = new Map();
   for (const i of use) {
     const item = i.rxclassMinConceptItem;
@@ -155,9 +233,12 @@ async function main() {
       : 'SELECT drug_id, drug_name FROM medguard.drugs WHERE class_atc IS NULL AND generic_name IS NULL ORDER BY drug_id';
   const { rows } = await pool.query(query);
   console.log(`${rows.length} drug(s) to enrich (cache has ${Object.keys(cache).length}).`);
+  const { rows: all } = await pool.query('SELECT lower(drug_name) AS name FROM medguard.drugs');
+  const ddinterNames = new Set(all.map((r) => r.name));
 
   let done = 0;
   let hits = 0;
+  const misses = [];
   for (const { drug_id, drug_name } of rows) {
     if (done >= LIMIT) break;
     let info = rebrand ? null : cache[drug_name];
@@ -165,7 +246,7 @@ async function main() {
     // from the rxcui it already holds rather than resolving the drug from scratch.
     if (info?.rxcui && !Array.isArray(info.atc_all)) {
       const atcAll = await resolveAtc(info.ingredient_rxcui || info.rxcui);
-      if (atcAll.length) {
+      if (atcAll?.length) {
         info = { ...info, atc_all: atcAll, atc_code: atcAll[0].code, atc_name: atcAll[0].name };
         cache[drug_name] = info;
         if ((done + 1) % 25 === 0) saveCache(cache);
@@ -173,13 +254,14 @@ async function main() {
       await sleep(DELAY_MS);
     }
     if (!info) {
-      info = await resolveDrug(drug_name);
+      info = await resolveDrug(drug_name, ddinterNames);
       if (info) {
         cache[drug_name] = info; // only cache a real result, never a transient failure
         if ((done + 1) % 25 === 0) saveCache(cache);
       }
       await sleep(DELAY_MS);
     }
+    if (info && !info.rxcui) misses.push(drug_name);
 
     if (info && info.rxcui) {
       hits++;
@@ -210,6 +292,9 @@ async function main() {
   saveCache(cache);
   await pool.end();
   console.log(`Enrichment pass complete: ${done} processed, ${hits} resolved.`);
+  // Reported, never dropped silently: each of these keeps NULL enrichment, so it resolves
+  // only by its DDInter name and carries no class.
+  if (misses.length) console.log(`No exact RxNorm match for ${misses.length}: ${misses.join(', ')}`);
 }
 
 main().catch((err) => {

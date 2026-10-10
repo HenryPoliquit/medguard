@@ -294,6 +294,50 @@ test('a common drug resolves by brand name', async (t) => {
   );
 });
 
+test('a drug is enriched as itself, not as a neighbouring RxNorm concept', async (t) => {
+  if (!guard(t)) return;
+  // Each of these was stored as a different drug. Enrichment searched RxNorm with a
+  // normalized match and took the first hit, which was often a neighbour, then stored that
+  // neighbour's first ingredient as the generic. Found by the 2026-10-10 rebuild rehearsal
+  // and a rescan of all 1,939 drugs; fixed by trusting exact matches only.
+  const expected = {
+    Hydrocortisone: 'hydrocortisone', // was "lactate", from "hydrocortisone / lactate"
+    Iodine: 'iodine', // was "lactate"
+    Chlorpheniramine: 'chlorpheniramine', // was "chlorine"
+    Omeprazole: 'omeprazole', // was "esomeprazole"
+    Sulfamethoxazole: 'sulfamethoxazole', // was "sulfamethazine"
+    Hyoscyamine: 'hyoscyamine', // was "atropine"
+    Scopolamine: 'scopolamine', // was "methscopolamine"
+    Fenfluramine: 'fenfluramine', // was "dexfenfluramine"
+    Amphetamine: 'amphetamine', // was "dextroamphetamine"
+    Galantamine: 'galantamine', // was "benzgalantamine"
+    // A precise ingredient DDInter lists in its own right keeps its own name rather than
+    // its parent's, which belongs to another DDInter drug.
+    'Hydrocortisone butyrate': 'hydrocortisone butyrate', // was "lactate"
+    'Isosorbide mononitrate': 'isosorbide mononitrate', // was "isosorbide"
+    'Trastuzumab deruxtecan': 'trastuzumab deruxtecan', // was "trastuzumab"
+    'Choline salicylate': 'choline salicylate', // was "choline"
+  };
+  const { rows } = await pool.query(
+    'SELECT drug_name, generic_name FROM medguard.drugs WHERE drug_name = ANY($1)',
+    [Object.keys(expected)]
+  );
+  assert.equal(rows.length, Object.keys(expected).length, 'each name is a DDInter drug');
+  for (const r of rows) assert.equal(r.generic_name, expected[r.drug_name], r.drug_name);
+});
+
+test('a brand resolves to the drug it belongs to, and to no neighbour', async (t) => {
+  if (!guard(t)) return;
+  // While Omeprazole's generic was stored as esomeprazole it also carried Nexium, so a
+  // regimen with Nexium was checked as omeprazole too; trastuzumab deruxtecan carried
+  // Herceptin. A combination keeps every ingredient: Augmentin is both drugs it contains.
+  const names = async (q) => (await drugs.searchDrugs(pg, q, 20)).map((r) => r.drug_name);
+  assert.deepEqual(await names('Nexium'), ['Esomeprazole']);
+  assert.ok(!(await names('Herceptin')).some((n) => /deruxtecan|emtansine/i.test(n)));
+  const augmentin = await names('Augmentin');
+  assert.ok(augmentin.includes('Amoxicillin') && augmentin.includes('Clavulanic acid'));
+});
+
 test('brand coverage across the dataset stays above the level it was fixed to', async (t) => {
   if (!guard(t)) return;
   // A floor, not a target. Most drugs without brands genuinely have none in RxNorm, so
@@ -420,6 +464,23 @@ test('drug names are unique even ignoring case', async (t) => {
     `SELECT count(*) AS n FROM (
        SELECT lower(drug_name) FROM medguard.drugs
         GROUP BY 1 HAVING count(*) > 1) v`), 0);
+});
+
+test('two different drugs never share a generic name', async (t) => {
+  if (!guard(t)) return;
+  // Resolution matches generic_name, so a generic two drugs share makes one typed name
+  // resolve to both. That is how "esomeprazole" reached Omeprazole. A route variant shares
+  // its parent's on purpose: "Acyclovir (topical)" is acyclovir. One known exception:
+  // RxNorm has no concept for estrone sulfate, so it resolves to estrone, what the body
+  // converts it to; typing "estrone" matching both is the cautious direction.
+  const allowed = new Set(['estrone']);
+  const { rows } = await pool.query(String.raw`
+    SELECT lower(generic_name) AS generic, array_agg(drug_name ORDER BY drug_name) AS drugs
+      FROM medguard.drugs
+     WHERE generic_name IS NOT NULL
+     GROUP BY 1
+    HAVING count(DISTINCT lower(regexp_replace(drug_name, '\s*\([^()]*\)\s*$', ''))) > 1`);
+  assert.deepEqual(rows.filter((r) => !allowed.has(r.generic)), []);
 });
 
 // ---------------------------------------------------------------------------

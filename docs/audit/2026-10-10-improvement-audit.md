@@ -21,6 +21,17 @@
 >   the committed RxNorm cache (Hydrocortisone recorded as "lactate", Chlorpheniramine as
 >   "chlorine", Omeprazole as esomeprazole, among others), present locally and on Cloud SQL. That
 >   must be fixed before the fresh deploy; see the `CLAUDE.md` gotcha.
+> - **Identity errors fixed (2026-10-11), locally; Cloud SQL still holds them until the fresh
+>   deploy.**
+>   - A rescan of all 1,939 drugs found more than the rehearsal had: 18 generics shared by
+>     different drugs, and a further 101 entries anchored on a salt form with partial brand
+>     lists.
+>   - Enrichment now trusts exact RxNorm matches only and takes name, brands and classes from
+>     the concept matched. The HSA importer assigns a shared ingredient by rule.
+>   - The local enrichment was re-derived from the corrected cache: generic 98.6% (was 96.4%),
+>     ATC class 90.4% (was 87.9%), US brands 73.9% (was 72.0%).
+>   - The report still quotes the old figures (abstract, §5.4, the conclusion and the
+>     data-provenance appendix); that update is the owner's call.
 
 Six questions, answered from commands rather than documents: what is still open, what the
 Philippine National Formulary (PNF-EML, November 2022 PDF) tells us before the Excel arrives on
