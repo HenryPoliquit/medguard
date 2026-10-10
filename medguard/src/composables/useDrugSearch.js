@@ -15,15 +15,16 @@ export function useDrugSearch({
   const items = ref([])
   const loading = ref(false)
 
-  // { title, value, subtitle }: title is the brand a query hit (or the drug name);
-  // value stays the canonical drug name the interactions table is keyed on; subtitle
-  // is the active ingredient, a second line to tell look-alike names apart — omitted
-  // when it would just repeat the title (name already is the generic).
+  // { title, value, subtitle }: title is the generic name — or the alias (Paracetamol)
+  // the user typed, which is the name they use; value stays the canonical drug name the
+  // interactions table is keyed on; subtitle is the matched brand (never the headline),
+  // else the active ingredient to tell look-alike names apart — omitted when it would
+  // just repeat the title (name already is the generic).
   function toItems(rows) {
     return rows.map((d) => {
-      // An alias (Paracetamol) is shown like a brand hit, but the API keeps the two
-      // apart so neither is ever described as the other.
-      const title = d.matched_brand || d.matched_alias || d.drug_name
+      // The API keeps alias and brand apart so neither is ever described as the other.
+      const title = d.matched_alias || d.drug_name
+      if (d.matched_brand) return { title, value: d.drug_name, subtitle: `Brand: ${d.matched_brand}` }
       const ingredient = d.generic_name || d.drug_name
       const subtitle =
         ingredient && ingredient.toLowerCase() !== title.toLowerCase() ? ingredient : null

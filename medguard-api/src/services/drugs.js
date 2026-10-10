@@ -30,6 +30,10 @@ async function searchDrugs(pg, q, limit = 50) {
     //
     // Within each kind, an exact hit is preferred over an alphabetically-first
     // substring one: searching "Panadol" should return Panadol, not "Panadol Extra".
+    //
+    // Rows are ranked generic first: exact generic, exact alias, generic substring,
+    // alias substring, and only then drugs reached solely through a brand. Without it
+    // "statin" listed Octreotide (via the brand Sandostatin) above Simvastatin.
     `SELECT drug_id, drug_name, generic_name,
             CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
                  WHEN EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE lower(a) = $4) THEN NULL
@@ -45,7 +49,12 @@ async function searchDrugs(pg, q, limit = 50) {
          OR generic_name ILIKE $1
          OR EXISTS (SELECT 1 FROM unnest(brand_names) b WHERE b ILIKE $1)
          OR EXISTS (SELECT 1 FROM unnest(alt_names)  a WHERE a ILIKE $1)
-      ORDER BY (drug_name ILIKE $2) DESC, drug_name
+      ORDER BY (lower(drug_name) = $4 OR lower(generic_name) = $4) DESC,
+               EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE lower(a) = $4) DESC,
+               (drug_name ILIKE $1 OR generic_name ILIKE $1) DESC,
+               EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE a ILIKE $1) DESC,
+               (drug_name ILIKE $2) DESC,
+               drug_name
       LIMIT $3`,
     [like, `${q.trim()}%`, limit, q.trim().toLowerCase()]
   );

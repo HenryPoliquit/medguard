@@ -19,11 +19,20 @@ describe('suggestion shape', () => {
     return search.items.value
   }
 
-  it('shows the matched brand as the title but keeps the canonical value', async () => {
+  it('headlines the generic and demotes the matched brand to the subtitle', async () => {
     const [item] = await load([
       { drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_brand: 'Panadol' },
     ])
-    expect(item.title).toBe('Panadol')
+    expect(item.title).toBe('Acetaminophen')
+    expect(item.value).toBe('Acetaminophen')
+    expect(item.subtitle).toBe('Brand: Panadol')
+  })
+
+  it('keeps the alias the user typed as the title', async () => {
+    const [item] = await load([
+      { drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_alias: 'Paracetamol' },
+    ])
+    expect(item.title).toBe('Paracetamol')
     expect(item.value).toBe('Acetaminophen')
     expect(item.subtitle).toBe('acetaminophen')
   })
@@ -43,12 +52,12 @@ describe('suggestion shape', () => {
     expect(item.subtitle).toBeNull()
   })
 
-  it('uses the drug name as the ingredient when no generic is recorded', async () => {
+  it('still names the brand when no generic is recorded', async () => {
     const [item] = await load([
       { drug_name: 'Abacavir', generic_name: null, matched_brand: 'Ziagen' },
     ])
-    expect(item.title).toBe('Ziagen')
-    expect(item.subtitle).toBe('Abacavir')
+    expect(item.title).toBe('Abacavir')
+    expect(item.subtitle).toBe('Brand: Ziagen')
   })
 })
 

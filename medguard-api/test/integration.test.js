@@ -195,6 +195,26 @@ test('an alias is reported as an alias, never as a brand', async (t) => {
   assert.equal(hit.matched_brand, null, 'an INN is not a brand name');
 });
 
+test('a generic-name hit is never listed after a brand-only hit', async (t) => {
+  if (!guard(t)) return;
+  // "statin" reaches Octreotide only through its brand Sandostatin. Alphabetically that
+  // sorts before Simvastatin, so brand hits used to bury the generics the pharmacist
+  // was looking for. matched_brand is set only when the generic did not match.
+  for (const q of ['statin', 'pril', 'pam']) {
+    const rows = await drugs.searchDrugs(pg, q, 50);
+    const firstBrandOnly = rows.findIndex((r) => r.matched_brand);
+    const lastGeneric = rows.findLastIndex((r) => !r.matched_brand && !r.matched_alias);
+    assert.ok(firstBrandOnly !== -1 && lastGeneric !== -1, `"${q}" should mix both kinds`);
+    assert.ok(lastGeneric < firstBrandOnly, `"${q}": a generic hit follows a brand-only hit`);
+  }
+});
+
+test('an exact generic or alias match comes first', async (t) => {
+  if (!guard(t)) return;
+  const [generic] = await drugs.searchDrugs(pg, 'Ibuprofen', 5);
+  assert.equal(generic.drug_name, 'Ibuprofen', 'not a drug that merely contains the word');
+});
+
 // ---------- therapeutic duplication ----------
 
 test('two drugs of the same class are reported as a duplication', async (t) => {
