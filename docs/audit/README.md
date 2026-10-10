@@ -9,7 +9,23 @@ is have moved to [`archive/`](./archive/).
 
 ## Current
 
-- **[`2026-09-20-audit.md`](./2026-09-20-audit.md) — the current measured state.** Every figure the
+- **[`2026-10-10-improvement-audit.md`](./2026-10-10-improvement-audit.md) — what is left, and
+  what to improve.** Status board (branch, data, report, deployment, release blockers, where
+  `CLAUDE.md` is now wrong); the PNF-EML PDF measured against MedGuard (88% of drug entries
+  resolve, 44 absent from DDInter, about 20 alias candidates, 23.7% of PNF pairs not checkable);
+  the logo-versus-palette decision; ranked security, layout and motion findings.
+
+- **[`2026-10-10-brand-redesign-spec.md`](./2026-10-10-brand-redesign-spec.md) — the approved
+  redesign.** "Prescription ink" palette (brand hue chosen away from every clinical colour),
+  split M-shield logo, working pages as an instrument, motion only where it explains a change.
+  Its [implementation plan](./2026-10-10-brand-redesign-plan.md) has eight tasks with exact code, plus the
+  choices the spec left open.
+
+- [`2026-10-02-pharmacist-feedback-plan.md`](./2026-10-02-pharmacist-feedback-plan.md) — generic
+  names first, categories, more sources (PNF, dm+d). Steps A1, A2 and A5 are built on
+  `feature/generic-first-search`.
+
+- **[`2026-09-20-audit.md`](./2026-09-20-audit.md) — the measured state as of 20 September.** Every figure the
   project asserts about itself, re-measured by command: 253 tests, the data counts, 11,027 report
   words. Carries the drift it found and fixed, the verification that no credential has ever been
   committed, **the record that `docs/report/` is now its own git repository**, and the
