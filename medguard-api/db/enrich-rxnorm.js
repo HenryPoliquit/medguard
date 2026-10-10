@@ -13,7 +13,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { poolConfig } from '../src/config/db.js';
+import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 
 const { Pool } = pg; // pg is CommonJS — no named ESM exports
@@ -136,7 +136,7 @@ async function resolveAtc(rxcui) {
 }
 
 async function main() {
-  const pool = new Pool(poolConfig());
+  const pool = new Pool(adminPoolConfig());
 
   const cache = loadCache();
   // --classes re-runs over drugs that already resolved, to backfill the full ATC list

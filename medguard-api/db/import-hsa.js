@@ -24,7 +24,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { poolConfig } from '../src/config/db.js';
+import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import {
   isCombination, isVeterinary, ingredientsOf, normaliseIngredient, brandFrom, legalStatus,
@@ -147,7 +147,7 @@ async function main() {
     + `brand candidates ${counts.candidate} across ${candidates.size} ingredients`
   );
 
-  const pool = new Pool(poolConfig());
+  const pool = new Pool(adminPoolConfig());
   try {
     // Union: an ingredient can carry a legal status with no brand recovered.
     const names = [...new Set([...candidates.keys(), ...statuses.keys()])];

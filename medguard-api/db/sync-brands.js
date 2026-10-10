@@ -20,7 +20,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { poolConfig } from '../src/config/db.js';
+import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import { SEED_US_BRANDS, REBUILD_BRAND_NAMES, REBUILD_ONLY } from './brand-columns.js';
 import { titleCaseBrand } from './brand-case.js';
@@ -37,7 +37,7 @@ loadEnv(path.join(__dirname, '..', '.env'));
 const PRUNE = process.argv.includes('--prune');
 
 async function main() {
-  const pool = new Pool(poolConfig());
+  const pool = new Pool(adminPoolConfig());
   try {
     if (PRUNE) {
       const { rows: [o] } = await pool.query(

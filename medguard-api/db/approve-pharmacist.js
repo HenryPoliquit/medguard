@@ -19,13 +19,13 @@
 // Reads DB_* from .env (shell env wins).
 import '../src/config/env.js';
 import pg from 'pg';
-import { poolConfig } from '../src/config/db.js';
+import { adminPoolConfig } from '../src/config/db.js';
 
 const { Pool } = pg;
 const [email, flag] = process.argv.slice(2);
 const revoking = flag === '--revoke';
 
-const pool = new Pool(poolConfig());
+const pool = new Pool(adminPoolConfig());
 
 async function listPending() {
   const { rows } = await pool.query(

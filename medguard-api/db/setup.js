@@ -14,8 +14,9 @@ import { run as importDdinter } from './import-ddinter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-console.log('== 1/2  schema ==');
+console.log('== 1/2  schema and grants ==');
 psqlFile(path.join(__dirname, 'schema.sql'));
+psqlFile(path.join(__dirname, 'grants.sql'));
 
 console.log('\n== 2/2  DDInter import ==');
 importDdinter();

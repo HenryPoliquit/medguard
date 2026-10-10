@@ -8,11 +8,15 @@
 //
 // Skips itself when DB_NAME is unset, exactly like the other integration suite, so
 // CI stays database-free.
+//
+// The code under test runs on the API's own login (DB_USER). Fixtures that stand in for
+// an operator (allowlisting a domain, approving a licence) use the admin login
+// (DB_ADMIN_USER), because the API login is deliberately unable to do either.
 import '../src/config/env.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert';
 import pg from 'pg';
-import { poolConfig } from '../src/config/db.js';
+import { poolConfig, adminPoolConfig } from '../src/config/db.js';
 import {
   MAX_SHELF,
   getOrProvisionUser,
@@ -31,12 +35,15 @@ const ITEST_PREFIX = 'itest-accounts-';
 const ITEST_DOMAIN = 'itest-pharmacy.example';
 
 let pool = null;
+let admin = null;
 let available = false;
 let db = null;
+const separateLogins = () => !!process.env.DB_ADMIN_USER && process.env.DB_ADMIN_USER !== process.env.DB_USER;
 
 before(async () => {
   if (!process.env.DB_NAME) return;
   pool = new Pool(poolConfig());
+  admin = separateLogins() ? new Pool(adminPoolConfig()) : pool;
   try {
     await pool.query('SELECT 1 FROM medguard.app_users LIMIT 1');
     await pool.query('SELECT 1 FROM medguard.drugs LIMIT 1');
@@ -50,9 +57,10 @@ before(async () => {
 after(async () => {
   if (pool && available) {
     // app_users cascades to patients, pharmacists and patient_medications.
-    await pool.query('DELETE FROM medguard.app_users WHERE firebase_uid LIKE $1', [`${ITEST_PREFIX}%`]);
-    await pool.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [ITEST_DOMAIN]);
+    await admin.query('DELETE FROM medguard.app_users WHERE firebase_uid LIKE $1', [`${ITEST_PREFIX}%`]);
+    await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [ITEST_DOMAIN]);
   }
+  if (admin && admin !== pool) await admin.end();
   if (pool) await pool.end();
 });
 
@@ -89,7 +97,7 @@ describe('account provisioning', () => {
 
   test('an allowlisted domain grants the pharmacist tier', async (t) => {
     if (!guard(t)) return;
-    await pool.query(
+    await admin.query(
       `INSERT INTO medguard.pharmacist_domains (domain, institution) VALUES ($1, $2)
        ON CONFLICT (domain) DO NOTHING`,
       [ITEST_DOMAIN, 'Integration Test Pharmacy']
@@ -109,7 +117,7 @@ describe('account provisioning', () => {
     // anyone could type an institutional address at signup and promote themselves,
     // which is the entire access-control problem this design exists to solve.
     if (!guard(t)) return;
-    await pool.query(
+    await admin.query(
       `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1)
        ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]
     );
@@ -126,7 +134,7 @@ describe('account provisioning', () => {
     const before = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(before.role, 'patient');
 
-    await pool.query(
+    await admin.query(
       `INSERT INTO medguard.pharmacist_domains (domain) VALUES ('promote-me.example')
        ON CONFLICT (domain) DO NOTHING`
     );
@@ -134,7 +142,7 @@ describe('account provisioning', () => {
       const after2 = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
       assert.strictEqual(after2.role, 'pharmacist', 'no redeploy needed to promote');
     } finally {
-      await pool.query("DELETE FROM medguard.pharmacist_domains WHERE domain = 'promote-me.example'");
+      await admin.query("DELETE FROM medguard.pharmacist_domains WHERE domain = 'promote-me.example'");
     }
   });
 });
@@ -162,7 +170,7 @@ describe('pharmacist applications', () => {
     assert.strictEqual(stillPatient.role, 'patient', 'applying is not approving');
 
     // What db/approve-pharmacist.js does.
-    await pool.query(
+    await admin.query(
       "UPDATE medguard.pharmacists SET status = 'approved' WHERE user_id = $1", [first.user_id]
     );
     const promoted = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
@@ -180,7 +188,7 @@ describe('pharmacist applications', () => {
       uid, email, emailVerified: true, signInProvider: 'password',
     });
     await applyForPharmacist(db, user.user_id, { fullName: 'G P', licenceNo: '9' });
-    await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
+    await admin.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
 
     const viaPassword = await getOrProvisionUser(db, {
       uid, email, emailVerified: true, signInProvider: 'password',
@@ -196,7 +204,7 @@ describe('pharmacist applications', () => {
   test('an absent provider grants nothing — fail closed', async (t) => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}noprovider`;
-    await pool.query(
+    await admin.query(
       `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1)
        ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]
     );
@@ -211,7 +219,7 @@ describe('pharmacist applications', () => {
     const uid = `${ITEST_PREFIX}reapply`;
     const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password' });
     await applyForPharmacist(db, user.user_id, { fullName: 'X', licenceNo: '1' });
-    await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
+    await admin.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
 
     const status = await applyForPharmacist(db, user.user_id, { fullName: 'Y', licenceNo: '2' });
     assert.strictEqual(status, 'approved');
@@ -227,7 +235,7 @@ describe('pharmacist applications', () => {
     const uid = `${ITEST_PREFIX}survives`;
     const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password' });
     await applyForPharmacist(db, user.user_id, { fullName: 'Z', licenceNo: '3' });
-    await pool.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
+    await admin.query("UPDATE medguard.pharmacists SET status='approved' WHERE user_id=$1", [user.user_id]);
 
     // Unverified email, no domain anywhere: still a pharmacist.
     const after = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: false, signInProvider: 'password' });
@@ -382,5 +390,35 @@ describe('the chat quota', () => {
       'SELECT count(*)::int n FROM medguard.chat_usage WHERE user_id = $1', [user.user_id]
     );
     assert.strictEqual(rows[0].n, 0, 'chat_usage must cascade');
+  });
+});
+
+describe('least privilege', () => {
+  // db/grants.sql. Only meaningful when the API and the operator use different logins;
+  // with one login for both there is nothing to separate, so it skips.
+  test('THE API LOGIN CANNOT WRITE REFERENCE DATA OR ALLOWLIST A DOMAIN', async (t) => {
+    if (!guard(t)) return;
+    if (!separateLogins()) { t.skip('API and admin share a login'); return; }
+    for (const sql of [
+      'UPDATE medguard.interactions SET severity = severity WHERE false',
+      'DELETE FROM medguard.drugs WHERE false',
+      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ('${ITEST_DOMAIN}')`,
+    ]) {
+      await assert.rejects(pool.query(sql), /permission denied/, sql);
+    }
+    const { rows } = await pool.query('SELECT rolsuper FROM pg_roles WHERE rolname = current_user');
+    assert.strictEqual(rows[0].rolsuper, false, 'the API must not log in as a superuser');
+  });
+
+  test('every table has a privilege decision for the API login', async (t) => {
+    // A table added to schema.sql but not to grants.sql would only surface as a 500 on
+    // the first request that touched it.
+    if (!guard(t)) return;
+    const { rows } = await pool.query(
+      `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'medguard' AND c.relkind = 'r'
+          AND NOT has_table_privilege(current_user, c.oid, 'SELECT')`
+    );
+    assert.deepStrictEqual(rows.map((r) => r.relname), [], 'add these tables to db/grants.sql');
   });
 });

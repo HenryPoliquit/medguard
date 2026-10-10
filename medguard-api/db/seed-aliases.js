@@ -17,7 +17,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { poolConfig } from '../src/config/db.js';
+import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 
 const { Pool } = pg;
@@ -31,7 +31,7 @@ async function run() {
   delete raw._comment;
   const entries = Object.entries(raw);
 
-  const pool = new Pool(poolConfig());
+  const pool = new Pool(adminPoolConfig());
   const unmatched = [];
   let applied = 0;
   let aliases = 0;

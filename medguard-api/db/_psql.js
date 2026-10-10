@@ -22,12 +22,15 @@ function conn() {
     }
     return v;
   };
+  // Everything run through this file changes the schema or bulk-loads data, so it uses the
+  // admin login when one is configured. The API's own login cannot do either (db/grants.sql).
+  const admin = !!process.env.DB_ADMIN_USER;
   return {
     host: process.env.DB_HOST || 'localhost',
     port: process.env.DB_PORT || '5432',
-    user: need('DB_USER'),
+    user: admin ? process.env.DB_ADMIN_USER : need('DB_USER'),
     db: need('DB_NAME'),
-    password: need('DB_PASSWORD'),
+    password: admin ? (process.env.DB_ADMIN_PASSWORD || '') : need('DB_PASSWORD'),
   };
 }
 

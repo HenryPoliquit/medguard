@@ -17,7 +17,9 @@
     "db:enrich": "node db/enrich-rxnorm.js",
     "openapi": "node scripts/openapi.js",
     "db:brands": "node db/sync-brands.js",
-    "db:hsa": "node db/import-hsa.js"
+    "db:hsa": "node db/import-hsa.js",
+    "db:aliases": "node db/seed-aliases.js",
+    "db:rebuild": "node db/rebuild.js"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",
