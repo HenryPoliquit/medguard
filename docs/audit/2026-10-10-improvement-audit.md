@@ -32,6 +32,7 @@
 >     ATC class 90.4% (was 87.9%), US brands 73.9% (was 72.0%).
 >   - The report still quotes the old figures (abstract, §5.4, the conclusion and the
 >     data-provenance appendix); that update is the owner's call.
+> - **Redesign implemented** per [the plan](./2026-10-10-brand-redesign-plan.md) on `feature/prescription-ink`: answers L1, L4 (Ask), L5–L9 and M1–M8. Still open from §5: L2, L3 (plan A3), L4 (Compare and typeahead), L10–L15.
 
 Six questions, answered from commands rather than documents: what is still open, what the
 Philippine National Formulary (PNF-EML, November 2022 PDF) tells us before the Excel arrives on
