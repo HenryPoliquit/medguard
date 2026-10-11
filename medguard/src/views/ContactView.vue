@@ -135,7 +135,7 @@ function send() {
   font-size: 0.95rem;
   color: var(--ink);
   text-decoration: none;
-  border-bottom: 1px solid var(--amber);
+  border-bottom: 1px solid var(--brand);
 }
 .contact-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .contact-links a {
@@ -146,9 +146,9 @@ function send() {
   color: var(--ink);
   text-decoration: none;
 }
-.contact-links a:hover { color: var(--amber); }
-.contact-note { color: var(--ink-mute); font-size: 0.7rem; line-height: 1.5; }
+.contact-links a:hover { color: var(--brand); }
+.contact-note { color: var(--ink-muted); font-size: 0.7rem; line-height: 1.5; }
 
 .field-block { margin-bottom: 26px; }
-.contact-hint { color: var(--ink-mute); font-size: 0.68rem; line-height: 1.5; }
+.contact-hint { color: var(--ink-muted); font-size: 0.68rem; line-height: 1.5; }
 </style>

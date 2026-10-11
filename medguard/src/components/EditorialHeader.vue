@@ -54,13 +54,13 @@ defineProps({
 .eh-title--heading { font-size: var(--step-heading); }
 .eh-title :deep(em) {
   font-style: italic;
-  color: var(--amber);
+  color: var(--brand);
   font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
 .eh-lede {
   font-family: var(--font-display);
   font-style: italic;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   font-size: 1.05rem;
   line-height: 1.55;
   max-width: 60ch;

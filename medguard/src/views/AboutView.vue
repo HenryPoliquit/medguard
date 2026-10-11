@@ -108,5 +108,5 @@ const steps = [
   border-top: 1px solid var(--rule);
 }
 .step-list li:last-child { border-bottom: 1px solid var(--rule); }
-.step-no { color: var(--amber); font-size: 0.8rem; }
+.step-no { color: var(--brand); font-size: 0.8rem; }
 </style>

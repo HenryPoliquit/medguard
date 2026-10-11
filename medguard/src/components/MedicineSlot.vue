@@ -55,16 +55,16 @@ const visibleItems = computed(() => items.value.filter((i) => !props.exclude.inc
 
 <style scoped>
 .med-slot {
-  background: var(--paper-warm);
+  background: var(--surface-card);
   border: 1px solid var(--rule-strong);
   border-left: 3px solid var(--rule-strong);
   box-shadow: var(--shadow-soft);
   padding: 12px 16px 6px;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-/* A chosen slot lights its accent amber, so filled vs empty reads at a glance. */
-.med-slot.is-filled { border-left-color: var(--amber); }
-.med-slot:focus-within { border-left-color: var(--amber); box-shadow: var(--shadow-lift); }
+/* A chosen slot takes the brand on its left edge, so filled vs empty reads at a glance. */
+.med-slot.is-filled { border-left-color: var(--brand); }
+.med-slot:focus-within { border-left-color: var(--focus); box-shadow: var(--shadow-lift); }
 
 .slot-head {
   display: flex; align-items: center; gap: 10px;
@@ -74,8 +74,8 @@ const visibleItems = computed(() => items.value.filter((i) => !props.exclude.inc
   flex: none;
   width: 24px; height: 24px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--forest);
-  color: var(--paper-warm);
+  background: var(--brand);
+  color: var(--surface-card);
   font-family: var(--font-body);
   font-size: 0.74rem;
   font-weight: 600;
@@ -85,23 +85,23 @@ const visibleItems = computed(() => items.value.filter((i) => !props.exclude.inc
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 500;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 .slot-remove {
   margin-left: auto;
   background: none; border: none; cursor: pointer;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
   display: flex; align-items: center;
-  transition: color 0.2s ease;
+  transition: color var(--dur-fast) var(--ease-out);
 }
-.slot-remove:hover { color: var(--crimson); }
+.slot-remove:hover { color: var(--error); }
 
 .slot-field {
   display: flex; align-items: center; gap: 8px;
   border-top: 1px solid var(--rule);
   padding-top: 2px;
 }
-.slot-icon { color: var(--amber); flex: none; }
+.slot-icon { color: var(--ink-muted); flex: none; }
 .slot-input { flex: 1; }
 .slot-input :deep(.v-field) { border-bottom: none !important; padding-bottom: 0; }
 .slot-input :deep(.v-field__input) {

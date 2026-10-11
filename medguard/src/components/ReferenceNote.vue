@@ -3,7 +3,7 @@
     {{ text || DISCLAIMER }}
   </p>
   <aside v-else class="reference-block" role="note">
-    <v-icon size="20" color="warning" aria-hidden="true">{{ mdiShieldCheckOutline }}</v-icon>
+    <v-icon size="20" color="primary" aria-hidden="true">{{ mdiShieldCheckOutline }}</v-icon>
     <p>{{ text || DISCLAIMER }}</p>
   </aside>
 </template>
@@ -25,7 +25,7 @@ defineProps({
 .reference-note {
   font-size: 0.66rem;
   letter-spacing: 0.06em;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
   margin: 10px 0 0;
   line-height: 1.5;
 }
@@ -33,8 +33,8 @@ defineProps({
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  border-left: 3px solid var(--amber);
-  background: var(--tint-amber);
+  border-left: 3px solid var(--brand);
+  background: var(--brand-tint);
   padding: 14px 18px;
 }
 .reference-block p {
@@ -42,6 +42,6 @@ defineProps({
   font-family: var(--font-body);
   font-size: 0.9rem;
   line-height: 1.55;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 </style>
