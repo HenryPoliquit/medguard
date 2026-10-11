@@ -12,10 +12,12 @@ const pinia = createPinia()
 
 app.use(pinia)
 app.use(vuetify)
-app.use(router)
 
-// Hydrate the Firebase auth session before mounting so the router guard sees it.
+// Hydrate the Firebase auth session before the router starts, so the guard sees it.
+// Installing the router runs the first navigation, so it waits too: installed any
+// earlier, a signed-in user who reloaded /dashboard was redirected as if signed out.
 const authStore = useAuthStore()
 authStore.init().finally(() => {
+  app.use(router)
   app.mount('#app')
 })
