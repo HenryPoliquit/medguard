@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
+import { watch } from 'vue'
 
 // Mock the Firebase client + auth SDK and the REST api wrapper before importing stores.
 vi.mock('@/util/firebase', () => ({ auth: {}, googleProvider: { providerId: 'google.com' } }))
@@ -218,6 +219,16 @@ describe('interactions store', () => {
     expect(store.duplications).toEqual([])
   })
 
+
+  it('hasResult says whether a completed check is on screen', async () => {
+    api.post.mockResolvedValue({ data: [], unresolved: [] })
+    const store = useInteractionsStore()
+    expect(store.hasResult).toBe(false)
+    await store.checkInteractions(['A', 'B'])
+    expect(store.hasResult).toBe(true) // an all-clear is a result too
+    store.clear()
+    expect(store.hasResult).toBe(false)
+  })
 })
 
 describe('auth store — account tier', () => {
@@ -351,5 +362,19 @@ describe('medications store', () => {
     expect(store.interactions).toEqual([])
     expect(store.unresolved).toEqual([])
     expect(store.duplications).toEqual([])
+  })
+
+  it('updates the findings before the list, so a new list never sits beside old findings', async () => {
+    // List first would render the new shelf beside the previous shelf's findings for one
+    // request; with one medicine before, that is a dimmed "No interaction recorded" — a
+    // false all-clear on the one surface a non-clinician reads.
+    api.get.mockImplementation((path) => Promise.resolve(path === '/api/me/medications'
+      ? { data: [{ drug_id: 1, drug_name: 'Warfarin' }, { drug_id: 2, drug_name: 'Aspirin' }] }
+      : { data: [{ drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical' }] }))
+    const store = useMedicationsStore()
+    const seen = []
+    watch(() => store.medications, (m) => seen.push([m.length, store.interactions.length]), { flush: 'sync' })
+    await store.load()
+    expect(seen).toEqual([[2, 1]])
   })
 })

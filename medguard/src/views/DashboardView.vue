@@ -4,13 +4,10 @@
       eyebrow="My medicines"
       title="Your shelf"
       :meta="`As of ${today}`"
+      size="heading"
       rule
-    >
-      <template #lede>
-        The medicines you have recorded, and what the reference data says about taking
-        them together. Severity values are fixed lookups — nothing here is generated.
-      </template>
-    </EditorialHeader>
+      lede="The medicines you take, and what the reference data records about them together."
+    />
 
     <div class="dash-worktable">
       <!-- Left: the shelf itself -->
@@ -127,7 +124,7 @@
 
       <!-- Right: the findings -->
       <section class="dash-readout">
-        <p v-if="store.loading" class="mono-line">Checking…</p>
+        <p v-if="store.loading && !store.medications.length" class="mono-line">Checking…</p>
 
         <EditorialEmptyState v-else-if="!store.medications.length" stamp="Nothing recorded">
           Add the medicines you take and MedGuard will cross-check every pair.
@@ -152,6 +149,7 @@
             :unpublished="store.unpublished"
             :subject-count="store.medications.length"
             :disclaimer="PATIENT_DISCLAIMER"
+            :updating="store.loading"
             tone="patient"
           />
 
@@ -312,14 +310,14 @@ onMounted(() => store.load().catch(() => {}))
   margin-bottom: 10px;
 }
 .shelf-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.shelf-name { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); }
-.shelf-generic { font-size: var(--step-small); color: var(--ink-soft); font-style: italic; }
-.shelf-class { font-size: var(--step-mono); color: var(--ink-mute); }
+.shelf-name { font-family: var(--font-body); font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+.shelf-generic { font-size: var(--step-small); color: var(--ink-muted); font-style: italic; }
+.shelf-class { font-size: var(--step-mono); color: var(--ink-muted); }
 .shelf-remove {
   background: none; border: none; cursor: pointer;
-  color: var(--ink-mute); line-height: 1;
+  color: var(--ink-muted); line-height: 1;
 }
-.shelf-remove:hover { color: var(--crimson); }
+.shelf-remove:hover { color: var(--error); }
 
 .access-block { padding: 18px 20px; margin-top: 32px; }
 .access-block .editorial-prose { margin: 10px 0 0; font-size: var(--step-small); }
@@ -329,7 +327,7 @@ onMounted(() => store.load().catch(() => {}))
 .delete-link {
   background: none; border: none; padding: 0;
   font-family: var(--font-body); font-size: var(--step-small);
-  color: var(--crimson); cursor: pointer;
+  color: var(--error); cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;
 }
 

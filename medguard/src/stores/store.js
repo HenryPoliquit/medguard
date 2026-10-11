@@ -147,6 +147,9 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // DDInter publishes no file for. Held apart from `interactions` like `unresolved`,
   // because it is the absence of a lookup rather than the result of one.
   const unpublished = ref([])
+  // A check has completed since the last clear, so its rows are on screen. A re-check keeps
+  // them there, dimmed, instead of swapping in a spinner.
+  const hasResult = ref(false)
   const loading = ref(false)
   const error = ref(null)
 
@@ -162,6 +165,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
       unresolved.value = []
       duplications.value = []
       unpublished.value = []
+      hasResult.value = false
       return []
     }
     loading.value = true
@@ -172,6 +176,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
       unresolved.value = res.unresolved || []
       duplications.value = res.duplications || []
       unpublished.value = res.unpublished || []
+      hasResult.value = true
       return res.data
     } catch (e) {
       error.value = e.message
@@ -188,11 +193,12 @@ export const useInteractionsStore = defineStore('interactions', () => {
     unresolved.value = []
     duplications.value = []
     unpublished.value = []
+    hasResult.value = false
     error.value = null
   }
 
   return {
-    interactions, unresolved, duplications, unpublished, loading, error, checkInteractions, clear,
+    interactions, unresolved, duplications, unpublished, hasResult, loading, error, checkInteractions, clear,
   }
 })
 
@@ -219,8 +225,11 @@ export const useMedicationsStore = defineStore('medications', () => {
     error.value = null
     try {
       const res = await api.get('/api/me/medications')
-      medications.value = res.data || []
+      const next = res.data || []
+      // Findings first, then the list: the other order shows the new list beside the old
+      // list's findings for the length of one request.
       await check()
+      medications.value = next
       return medications.value
     } catch (e) {
       error.value = e.message

@@ -254,10 +254,10 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   padding: 10px 2px;
   cursor: pointer;
 }
-.market-select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.market-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .market-hint {
   font-size: 0.72rem;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
   margin: 6px 0 0;
   line-height: 1.45;
 }
@@ -268,7 +268,7 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   gap: 14px;
   font-family: var(--font-display);
   font-style: italic;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
   margin: 18px 0;
 }
 .cmp-vs::before, .cmp-vs::after {
@@ -278,10 +278,10 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   background: var(--rule);
 }
 .field-no {
-  color: var(--amber); border: 1px solid var(--amber);
+  color: var(--brand); border: 1px solid var(--brand);
   padding: 1px 7px; font-size: 0.72rem; font-weight: 600;
 }
-.opt { color: var(--ink-mute); font-weight: 400; }
+.opt { color: var(--ink-muted); font-weight: 400; }
 
 .error-strip {
   margin-top: 16px;
@@ -311,14 +311,14 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   letter-spacing: -0.02em;
   color: var(--ink);
 }
-.verdict-detail { color: var(--ink-soft); font-size: 0.95rem; margin-top: 2px; }
-/* Same 3-tier colour language as interaction severity: green / amber / neutral,
-   carried by the = / ≈ / ≠ glyph so it never relies on colour alone. */
-.verdict.v-same { border-left-color: var(--moss); background: var(--tint-moss); }
-.verdict.v-same .verdict-glyph { color: var(--moss); }
-.verdict.v-class { border-left-color: var(--amber); background: var(--tint-amber); }
-.verdict.v-class .verdict-glyph { color: var(--amber); }
-.verdict.v-diff { border-left-color: var(--ink-mute); background: var(--paper-deep); }
+.verdict-detail { color: var(--ink-muted); font-size: 0.95rem; margin-top: 2px; }
+/* The verdict is about identity, not safety, so it never borrows a severity colour.
+   The = / ≈ / ≠ glyph and the label carry it. */
+.verdict.v-same,
+.verdict.v-class { border-left-color: var(--brand); background: var(--brand-tint); }
+.verdict.v-same .verdict-glyph,
+.verdict.v-class .verdict-glyph { color: var(--brand); }
+.verdict.v-diff { border-left-color: var(--ink-muted); background: var(--surface-panel); }
 
 /* Cards — one result fills the readout, two split it evenly (auto-fit collapses
    the empty track so a single card never floats at half width). */
@@ -330,8 +330,8 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 }
 .med-card {
   border: 1px solid var(--rule-strong);
-  border-top: 3px solid var(--amber);
-  background: var(--paper-warm);
+  border-top: 3px solid var(--brand);
+  background: var(--surface-card);
   box-shadow: var(--shadow-soft);
   padding: 24px 26px 26px;
 }
@@ -343,10 +343,10 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 }
 .med-card-head .label-eyebrow { flex-basis: 100%; }
 .med-name {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 1.6rem;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: 0;
   line-height: 1.05;
   margin: 4px 0 0;
   color: var(--ink);
@@ -357,16 +357,15 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0;
-  color: var(--forest);
-  border: 1px solid var(--moss);
-  background: var(--tint-moss);
+  color: var(--brand-strong);
+  border: 1px solid var(--brand);
+  background: var(--brand-tint);
   padding: 3px 10px;
   align-self: center;
 }
 
 /* The active ingredient is the answer, so it reads as the card's hero. */
 .med-ingredient { margin-bottom: 18px; }
-.ingredient-label,
 /* One block per country. The rule between them keeps two markets from reading as one
    long list of brands, which is exactly the confusion this feature exists to remove. */
 .market + .market {
@@ -387,12 +386,13 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   font-size: 0.66rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   border: 1px solid var(--rule);
   padding: 1px 7px;
   white-space: nowrap;
   margin-bottom: 6px;
 }
+.ingredient-label,
 .brands-label {
   display: block;
   font-family: var(--font-body);
@@ -400,14 +400,14 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
   margin-bottom: 6px;
 }
 .ingredient-name {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 1.7rem;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: 0;
   line-height: 1.1;
   color: var(--ink);
 }
@@ -416,14 +416,14 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   display: inline-block;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  border: 1px solid var(--ink-mute);
+  border: 1px solid var(--ink-muted);
   padding: 2px 8px;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 .brand-list .muted {
   font-family: var(--font-body);
   font-size: 0.85rem;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
 }
 
 .examples {
@@ -431,19 +431,19 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   border-top: 1px solid var(--rule);
   padding-top: 18px;
 }
-.examples-label { display: block; color: var(--ink-mute); font-size: 0.74rem; margin-bottom: 10px; }
+.examples-label { display: block; color: var(--ink-muted); font-size: 0.74rem; margin-bottom: 10px; }
 .example-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .example-chip {
   font-family: var(--font-mono);
   font-size: 0.76rem;
   letter-spacing: 0.02em;
   color: var(--ink);
-  background: var(--paper-warm);
+  background: var(--surface-card);
   border: 1px solid var(--ink);
   padding: 5px 12px;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.example-chip:hover { background: var(--ink); color: var(--paper-warm); }
+@media (hover: hover) and (pointer: fine) { .example-chip:hover { background: var(--brand); color: var(--surface-card); } }
 
 </style>

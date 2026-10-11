@@ -4,9 +4,8 @@
       <EditorialHeader
         eyebrow="Ask a question"
         title="Interaction enquiry."
-        size="display"
-        lede="Ask in plain language. Answers are composed only from MedGuard’s published
-              reference lookups. This is a professional tool, not a source of generated clinical advice."
+        size="heading"
+        lede="Ask in plain language. Every answer is composed from MedGuard’s reference lookups."
       />
 
       <div class="ask-row mt-8">
@@ -29,22 +28,33 @@
         </v-btn>
       </div>
 
+      <!-- A 3–8 second wait on the model, so say what is happening. The line is the only
+           moving thing on the page, and it stops for a reader who asks for reduced motion. -->
+      <div v-if="loading" class="ask-progress" aria-hidden="true"></div>
+      <p class="ask-status mono-line" role="status">
+        {{ loading ? 'Looking up the reference data…' : '' }}
+      </p>
+
       <ReferenceNote variant="block" class="mt-6" />
 
       <div v-if="answer" class="answer-block">
         <p>{{ answer }}</p>
       </div>
 
-      <div v-if="notice" class="notice-block" role="status">
-        <v-icon size="20" color="info" aria-hidden="true">{{ mdiInformationOutline }}</v-icon>
-        <span>{{ notice }}</span>
-      </div>
+      <!-- An answer with no lookup behind it is a caution about the answer; a request that
+           did not work is a failure. Two states, two strips. -->
+      <p v-if="unverified" class="warn-strip mt-6" role="status">
+        No reference lookup was performed for this answer. Treat it as unverified.
+      </p>
+      <p v-if="error" class="error-strip mt-6" role="alert">{{ error }}</p>
+      <p v-if="remaining !== null" class="remaining mono-line">
+        {{ remaining }} question{{ remaining === 1 ? '' : 's' }} left today.
+      </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { mdiInformationOutline } from '@mdi/js'
 import { ref } from 'vue'
 import { api } from '@/util/api'
 import EditorialHeader from '@/components/EditorialHeader.vue'
@@ -52,24 +62,27 @@ import ReferenceNote from '@/components/ReferenceNote.vue'
 
 const question = ref('')
 const answer = ref('')
-const notice = ref('')
+const unverified = ref(false)
+const error = ref('')
+const remaining = ref(null) // today's allowance, as the API last reported it
 const loading = ref(false)
 
 async function ask() {
   answer.value = ''
-  notice.value = ''
+  unverified.value = false
+  error.value = ''
   loading.value = true
   try {
     const res = await api.post('/api/chat', { message: question.value })
     answer.value = res.data?.answer || ''
+    remaining.value = res.data?.remaining ?? null
     // An answer with no lookup behind it is the one thing this tool must never present
     // as reference data, so say so rather than rendering it like any other result.
-    if (answer.value && !res.data?.grounded) {
-      notice.value = 'No reference lookup was performed for this answer. Treat it as unverified.'
-    }
+    unverified.value = !!answer.value && !res.data?.grounded
   } catch (e) {
-    // 501 until MEDGUARD_AGENT_URL is configured; 502 if the agent is unreachable.
-    notice.value = e.message || 'Chat is not available yet.'
+    // 501 until MEDGUARD_AGENT_URL is configured; 502 if the agent is unreachable; 429
+    // once today's questions are spent. A failure, so the error strip.
+    error.value = e.message || 'Chat is not available yet.'
   } finally {
     loading.value = false
   }
@@ -86,19 +99,31 @@ async function ask() {
   padding-bottom: 8px;
 }
 .ask-field { flex: 1; }
+
+/* 3 px indeterminate line under the question: linear, so it reads as waiting rather than
+   as progress toward an end nobody knows. Duration fixed by the spec. */
+.ask-progress { height: 3px; overflow: hidden; background: var(--brand-tint); }
+.ask-progress::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--brand);
+  animation: ask-wait 1.2s linear infinite;
+}
+@keyframes ask-wait { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .ask-progress { display: none; } }
+
+.ask-status { min-height: 1.4em; margin: 6px 0 0; color: var(--ink-muted); }
+
 .answer-block {
-  margin-top: 32px;
-  font-family: var(--font-display);
-  font-size: 1.1rem;
+  margin-top: 28px;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
   line-height: 1.6;
   color: var(--ink);
 }
-.notice-block {
-  margin-top: 24px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-body);
-  color: var(--ink-soft);
-}
+/* Keep the answer's paragraphs and list items; one <p> otherwise runs them together. */
+.answer-block p { margin: 0; white-space: pre-line; }
+.remaining { margin-top: 14px; color: var(--ink-muted); }
 </style>
