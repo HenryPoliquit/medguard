@@ -1,25 +1,26 @@
 <template>
   <div class="readout-empty">
     <div class="readout-stamp">{{ stamp }}</div>
-    <div class="readout-glyph" aria-hidden="true">{{ glyph }}</div>
+    <BrandMark variant="mono" :size="56" class="readout-mark" />
     <p class="readout-text"><slot /></p>
   </div>
 </template>
 
 <script setup>
-// The "waiting specimen tray" placeholder shared by the checker and Compare readouts.
-// `stamp` is the corner label; the default slot carries the prompt text (may include
-// <em> emphasis); `glyph` defaults to the ℞ mark.
+// The "waiting specimen tray" placeholder shared by the checker, Compare and My medicines
+// readouts. `stamp` is the corner label; the default slot carries the prompt text (may
+// include <em> emphasis).
+import BrandMark from '@/components/BrandMark.vue'
+
 defineProps({
   stamp: { type: String, required: true },
-  glyph: { type: String, default: '℞' },
 })
 </script>
 
 <style scoped>
 .readout-empty {
   border: 1px dashed var(--rule-strong);
-  background: var(--paper-warm);
+  background: var(--surface-card);
   padding: 48px 32px;
   text-align: center;
   min-height: 280px;
@@ -39,25 +40,19 @@ defineProps({
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--amber);
-  border: 1px solid var(--amber);
+  color: var(--ink-muted);
+  border: 1px solid var(--rule);
   padding: 3px 9px;
-  transform: rotate(-3deg);
 }
-.readout-glyph {
-  font-family: var(--font-display);
-  font-size: 3.4rem;
-  line-height: 1;
-  color: var(--ink);
-}
+.readout-mark { color: var(--rule-strong); }
 .readout-text {
   font-family: var(--font-display);
   font-style: italic;
   font-size: 1.05rem;
   line-height: 1.5;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   max-width: 40ch;
   margin: 0;
 }
-.readout-text :deep(em) { color: var(--amber); font-style: italic; }
+.readout-text :deep(em) { color: var(--brand); font-style: italic; }
 </style>

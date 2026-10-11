@@ -6,8 +6,8 @@
     class="px-6 px-md-10 nav-bar"
   >
     <router-link to="/" class="d-flex align-center text-decoration-none nav-mark">
-      <span class="nav-rx" aria-hidden="true">℞</span>
-      <span class="ms-3 font-display nav-title">{{ site.name }}</span>
+      <BrandMark :size="34" />
+      <span class="ms-3 brand-word nav-title">{{ site.name }}</span>
     </router-link>
 
     <v-spacer></v-spacer>
@@ -60,6 +60,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
 import { site, navLinks } from '@/config/site'
+import BrandMark from '@/components/BrandMark.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -89,23 +90,10 @@ const handleLogout = async () => {
 .nav-bar {
   border-bottom: 1px solid var(--ink);
   backdrop-filter: blur(4px);
-  background-color: rgba(244, 239, 230, 0.85) !important;
+  background-color: rgba(250, 251, 254, 0.85) !important; /* --surface-page */
 }
 .nav-mark { color: var(--ink); }
-.nav-title {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  font-variation-settings: "opsz" 144, "SOFT" 60, "WONK" 1;
-}
-.nav-rx {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--amber);
-  font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
-}
+.nav-title { font-size: 1.5rem; }
 .nav-links { gap: 30px; }
 .nav-link {
   font-family: var(--font-body);
@@ -126,11 +114,12 @@ const handleLogout = async () => {
   content: "";
   position: absolute;
   left: 0; bottom: 0; height: 1px; width: 100%;
-  background: var(--amber);
+  background: var(--brand);
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 0.35s cubic-bezier(.7,.1,.2,1);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .nav-link:hover::after { transform: scaleX(1); transform-origin: left; }
-.router-link-active::after { transform: scaleX(1); background: var(--ink); }
+.nav-link.router-link-active { color: var(--brand); }
+.nav-link.router-link-active::after { transform: scaleX(1); }
 </style>

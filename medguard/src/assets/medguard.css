@@ -163,6 +163,16 @@ body {
   letter-spacing: 0.02em;
 }
 
+/* ---------- Wordmark ----------
+   "MedGuard" beside the mark. One setting, so the lockup reads the same everywhere. */
+.brand-word {
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-variation-settings: "opsz" 144, "SOFT" 40, "WONK" 0;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
 /* ---------- Buttons ---------- */
 .v-btn {
   font-family: var(--font-body) !important;

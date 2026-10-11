@@ -1,6 +1,6 @@
 <template>
   <div class="login-wrap">
-    <div class="login-card ink-rise">
+    <div class="login-card">
       <!-- Left: identity panel -->
       <aside class="login-aside">
         <div class="aside-top">
@@ -8,8 +8,8 @@
         </div>
 
         <div class="aside-mark">
-          <img :src="medguardLogo" alt="MedGuard" class="aside-logo" />
-          <div class="font-display aside-name">MedGuard</div>
+          <BrandMark :size="88" variant="on-ink" class="aside-logo" />
+          <div class="brand-word aside-name">MedGuard</div>
           <div class="aside-sub">Drug-interaction reference</div>
         </div>
 
@@ -125,7 +125,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
 import { POPUP_CANCELLED } from '@/util/firebase'
 import { validateEmail, validatePassword } from '@/util/validation'
-import medguardLogo from '@/assets/images/medguard-logo.svg'
+import BrandMark from '@/components/BrandMark.vue'
 import { mdiGoogle } from '@mdi/js'
 
 const email = ref('')
@@ -209,7 +209,7 @@ const loginWithGoogle = async () => {
   display: grid;
   grid-template-columns: 0.85fr 1fr;
   border: 1px solid var(--ink);
-  background: var(--paper-warm);
+  background: var(--surface-card);
   box-shadow: var(--shadow-lift);
   position: relative;
 }
@@ -218,49 +218,37 @@ const loginWithGoogle = async () => {
 /* Aside */
 .login-aside {
   background: var(--ink);
-  color: var(--paper-warm);
+  color: var(--surface-page);
   padding: 32px;
   display: flex;
   flex-direction: column;
   position: relative;
   min-height: 580px;
   background-image:
-    repeating-linear-gradient(0deg, transparent 0, transparent 28px, rgba(244,239,230,0.05) 28px, rgba(244,239,230,0.05) 29px);
+    repeating-linear-gradient(0deg, transparent 0, transparent 28px, rgba(250,251,254,0.05) 28px, rgba(250,251,254,0.05) 29px);
 }
 .aside-top, .aside-bottom {
   display: flex; justify-content: space-between;
-  color: var(--paper-deep);
+  color: var(--on-ink-muted);
 }
 .aside-top .label-eyebrow,
 .aside-top .mono-line,
-.aside-bottom .mono-line { color: var(--amber); }
+.aside-bottom .mono-line { color: var(--on-ink-muted); }
 .aside-mark {
   margin: auto 0;
   text-align: center;
 }
-.aside-logo {
-  width: 96px;
-  filter: invert(95%) sepia(20%) saturate(300%) hue-rotate(0deg) brightness(0.95);
-  opacity: 0.92;
-  margin-bottom: 18px;
-}
-.aside-name {
-  font-family: var(--font-display);
-  font-size: 3rem;
-  font-variation-settings: "opsz" 144, "SOFT" 90, "WONK" 1;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  color: var(--paper-warm);
-}
+.aside-logo { margin: 0 auto 18px; }
+.aside-name { font-size: 3rem; color: var(--surface-page); }
 .aside-sub {
   font-family: var(--font-display);
   font-style: italic;
   font-size: 0.95rem;
-  color: var(--amber-soft);
+  color: var(--on-ink-muted);
   margin-top: 6px;
 }
 .aside-quote {
-  border-top: 1px solid rgba(244,239,230,0.25);
+  border-top: 1px solid rgba(250,251,254,0.25);
   padding-top: 16px;
   margin-top: 24px;
 }
@@ -269,10 +257,10 @@ const loginWithGoogle = async () => {
   font-style: italic;
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--paper-deep);
+  color: var(--on-ink-muted);
   margin: 0;
 }
-.quote-mark { color: var(--amber); }
+.quote-mark { color: var(--surface-page); }
 
 /* Form */
 .login-form-panel {
@@ -297,13 +285,13 @@ const loginWithGoogle = async () => {
 }
 .form-title em {
   font-style: italic;
-  color: var(--amber);
+  color: var(--brand);
   font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
 .form-sub {
   font-family: var(--font-display);
   font-style: italic;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   font-size: 1.05rem;
   margin: 0;
 }
@@ -314,13 +302,13 @@ const loginWithGoogle = async () => {
   font-family: var(--font-body);
   font-size: 0.78rem;
   background: none; border: none;
-  color: var(--forest);
+  color: var(--brand);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.error-note { border-color: var(--crimson) !important; }
+.error-note { border-color: var(--error) !important; }
 
 /* Rule with the word set into it, rather than a plain <hr> — matches the editorial
    rules used elsewhere in the card. */
@@ -340,7 +328,7 @@ const loginWithGoogle = async () => {
   font-family: var(--font-display);
   font-style: italic;
   font-size: 0.9rem;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 
 .form-foot {
@@ -350,9 +338,9 @@ const loginWithGoogle = async () => {
 .form-link {
   font-family: var(--font-display);
   font-style: italic;
-  color: var(--amber);
+  color: var(--brand);
   text-decoration: none;
-  border-bottom: 1px solid var(--amber);
+  border-bottom: 1px solid var(--brand);
   font-size: 0.98rem;
 }
 </style>

@@ -2,7 +2,10 @@
   <v-footer color="transparent" class="footer-shell px-6 px-md-10 py-8">
     <div class="footer-row">
       <div class="footer-col">
-        <div class="font-display footer-mark">{{ site.name }}</div>
+        <div class="footer-brand">
+          <BrandMark :size="30" variant="on-ink" />
+          <span class="brand-word footer-mark">{{ site.name }}</span>
+        </div>
         <div class="mono-line mt-2">
           A drug-interaction reference for pharmacists · Est. {{ site.establishedYear }}
         </div>
@@ -52,19 +55,20 @@
 
 <script setup>
 import { site, footerLinks, socials } from '@/config/site'
+import BrandMark from '@/components/BrandMark.vue'
 
 const year = new Date().getFullYear()
 </script>
 
 <style scoped>
 .footer-shell {
-  border-top: 3px solid var(--amber);
-  background-color: var(--forest) !important;
-  color: var(--paper);
+  border-top: 3px solid var(--brand);
+  background-color: var(--ink) !important;
+  color: var(--surface-page);
   flex-direction: column;
   align-items: stretch !important;
 }
-.footer-shell .label-eyebrow { color: var(--amber-soft); }
+.footer-shell .label-eyebrow { color: var(--on-ink-muted); }
 .footer-row {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
@@ -77,45 +81,41 @@ const year = new Date().getFullYear()
 @media (max-width: 520px) {
   .footer-row { grid-template-columns: 1fr; gap: 24px; }
 }
-.footer-mark {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  letter-spacing: -0.02em;
-  color: var(--paper-warm);
-  line-height: 1;
-}
+.footer-brand { display: flex; align-items: center; gap: 12px; }
+.footer-mark { font-size: 1.8rem; color: var(--surface-page); }
 .mono-line {
   font-family: var(--font-body);
   font-size: 0.82rem;
-  color: rgba(244, 239, 230, 0.65);
+  color: var(--on-ink-muted);
   letter-spacing: 0.01em;
 }
 .footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .footer-link {
   font-family: var(--font-body);
   font-size: 0.9rem;
-  color: var(--paper-deep);
+  color: var(--on-ink-muted);
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.footer-link:hover { color: var(--amber-soft); border-bottom-color: var(--amber-soft); }
+.footer-link:hover { color: var(--surface-page); border-bottom-color: var(--surface-page); }
 .footer-email {
-  color: var(--paper-warm);
+  color: var(--surface-page);
   text-decoration: none;
-  border-bottom: 1px solid rgba(244, 239, 230, 0.3);
+  border-bottom: 1px solid rgba(250, 251, 254, 0.3);
 }
-.footer-email:hover { color: var(--amber-soft); border-bottom-color: var(--amber-soft); }
+.footer-email:hover { border-bottom-color: var(--surface-page); }
 .footer-icon {
   width: 36px; height: 36px;
-  border: 1px solid rgba(244, 239, 230, 0.35);
+  border: 1px solid rgba(250, 251, 254, 0.35);
   display: inline-flex; align-items: center; justify-content: center;
-  color: var(--paper-deep);
-  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  color: var(--on-ink-muted);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
-.footer-icon:hover { background: var(--amber); color: var(--forest); border-color: var(--amber); }
+.footer-icon:hover { background: var(--surface-page); color: var(--ink); border-color: var(--surface-page); }
 .footer-rule {
-  border-top: 1px solid rgba(244, 239, 230, 0.2);
+  border-top: 1px solid rgba(250, 251, 254, 0.2);
   margin-top: 24px;
   width: 100%;
 }
