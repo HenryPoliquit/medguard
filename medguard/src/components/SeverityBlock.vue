@@ -1,111 +1,93 @@
 <template>
-  <div class="severity-block" :class="display.blockClass">
-    <div class="severity-head">
-      <v-icon :color="display.color" aria-hidden="true">{{ display.icon }}</v-icon>
-      <h4 class="severity-pair">{{ left }} <span class="amp">+</span> {{ right }}</h4>
-      <span class="severity-tag mono-line">{{ display.label }}</span>
-    </div>
-
-    <!-- Plain-language line (drug-reference style): what this severity means. -->
-    <p class="severity-note">{{ display.note }}</p>
-
-    <div v-if="interaction.class_name_1 || interaction.class_name_2" class="class-tags">
-      <span v-if="interaction.class_name_1" class="class-tag mono-line">
-        {{ interaction.drug_1 }} · {{ interaction.class_atc_1 }} {{ interaction.class_name_1 }}
+  <details class="sev-row" :class="[`sev-row--${badge.tone}`, { 'is-fresh': fresh }]">
+    <summary class="sev-row-head">
+      <span class="sev-badge" :class="`sev-badge--${badge.tone}`">
+        <v-icon size="14" aria-hidden="true">{{ badge.icon }}</v-icon>
+        {{ badge.label }}
       </span>
-      <span v-if="interaction.class_name_2" class="class-tag mono-line">
-        {{ interaction.drug_2 }} · {{ interaction.class_atc_2 }} {{ interaction.class_name_2 }}
-      </span>
-    </div>
+      <span class="sev-pair">{{ interaction.drug_1 }} + {{ interaction.drug_2 }}</span>
+      <span v-if="fresh" class="sev-new">New</span>
+      <span class="sev-level data-token">{{ interaction.level }}</span>
+      <span class="fold-mark" aria-hidden="true">▸</span>
+    </summary>
 
-    <dl class="severity-detail">
-      <div><dt>Severity</dt><dd>{{ display.label }}</dd></div>
-      <div><dt>DDInter level</dt><dd>{{ interaction.level }}</dd></div>
-      <!-- No Mechanism row: DDInter's bulk export carries no per-pair mechanism, so
-           the API no longer returns the field. Re-add if that data is ever sourced. -->
-      <div><dt>Source</dt><dd class="mono-line">DDInter 2.0</dd></div>
-    </dl>
-  </div>
+    <div class="sev-row-body">
+      <!-- Plain-language line (drug-reference style): what this severity means. -->
+      <p class="sev-note">{{ badge.note }}</p>
+      <div v-if="interaction.class_name_1 || interaction.class_name_2" class="class-tags">
+        <span v-if="interaction.class_name_1" class="class-tag mono-line">
+          {{ interaction.drug_1 }} · {{ interaction.class_atc_1 }} {{ interaction.class_name_1 }}
+        </span>
+        <span v-if="interaction.class_name_2" class="class-tag mono-line">
+          {{ interaction.drug_2 }} · {{ interaction.class_atc_2 }} {{ interaction.class_name_2 }}
+        </span>
+      </div>
+    </div>
+  </details>
 </template>
 
 <script setup>
-// Renders one interaction. The shape (icon) + text label carry the severity so it
-// reads without colour; the colour is redundant reinforcement, never the only cue.
+// One interaction as a compact row: badge, pair and DDInter level, with the plain-language
+// note and the drug classes behind the disclosure. The badge's label and form carry the
+// severity, so it reads without colour; colour is reinforcement, never the only cue.
 import { computed } from 'vue'
-import { severityFor } from '@/config/severity'
+import { badgeFor } from '@/config/severity'
 
 const props = defineProps({
   interaction: { type: Object, required: true },
-  left: { type: String, required: true },  // active-regimen drug
-  right: { type: String, required: true }, // candidate drug
+  // Present now and absent from the previous check on this page visit.
+  fresh: { type: Boolean, default: false },
 })
 
-const display = computed(() => severityFor(props.interaction.severity))
+const badge = computed(() => badgeFor(props.interaction))
 </script>
 
 <style scoped>
-/* Base .severity-block / .warn / .danger live in medguard.css. */
-.severity-head {
+.sev-row {
+  background: var(--surface-card);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--rule);
+}
+.sev-row--critical { border-left-color: var(--sev-critical); }
+.sev-row--caution { border-left-color: var(--sev-caution); }
+.sev-row--ungraded { border-left: 4px dashed var(--sev-caution-text); }
+/* A change the pharmacist caused, shown once: the tint fades; the chip stays until the
+   next check, so the cue does not depend on seeing the animation. */
+.sev-row.is-fresh { animation: fresh-tint var(--dur-tint) var(--ease-out); }
+@keyframes fresh-tint { from { background-color: var(--brand-tint); } }
+
+.sev-row-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 6px 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
 }
-.severity-pair {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 450;
-  margin: 0;
-  flex: 1;
-}
-.severity-pair .amp { color: var(--amber); font-style: italic; }
-.severity-tag {
+.sev-row-head::-webkit-details-marker { display: none; }
+.sev-pair { flex: 1 1 12rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.sev-new {
   font-size: 0.66rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 3px 10px;
-  color: var(--paper-warm);
-  background: var(--moss);
-  white-space: nowrap;
+  color: var(--brand-strong);
+  background: var(--brand-tint);
+  border: 1px solid var(--brand);
+  padding: 0 5px;
 }
-.severity-block.danger .severity-tag { background: var(--crimson); }
-.severity-block.warn .severity-tag { background: var(--amber); }
-.severity-block:not(.warn):not(.danger) .severity-tag { background: var(--moss); }
+.sev-level { font-size: var(--step-mono); color: var(--ink-muted); }
+.fold-mark { color: var(--ink-muted); transition: transform var(--dur-base) var(--ease-out); }
+.sev-row[open] .fold-mark { transform: rotate(90deg); }
 
-.severity-note {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 0.95rem;
-  line-height: 1.45;
-  color: var(--ink-soft);
-  margin: 0 0 10px;
-}
-
-.class-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.sev-row-body { padding: 0 14px 12px; }
+.sev-note { font-size: 0.9rem; line-height: 1.5; color: var(--ink-muted); margin: 0 0 8px; }
+.class-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .class-tag {
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-soft);
-  border: 1px solid var(--ink-mute);
-  padding: 2px 7px;
-}
-
-.severity-detail { margin: 0; display: grid; gap: 8px; }
-.severity-detail > div { display: grid; grid-template-columns: 110px 1fr; gap: 14px; }
-.severity-detail dt {
-  font-family: var(--font-body);
   font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
-  padding-top: 3px;
-}
-.severity-detail dd {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--ink);
+  color: var(--ink-muted);
+  border: 1px solid var(--rule);
+  padding: 2px 7px;
 }
 </style>

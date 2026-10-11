@@ -268,20 +268,35 @@ body {
   position: relative;
 }
 
-/* ---------- Interaction severity blocks ---------- */
-/* Filled, color-tiered cards (green/amber/red) in the manner of a clinical
-   interaction checker — the tint + solid badge reinforce a severity that is still
-   carried by icon shape + text label, never colour alone. Sharp geometry kept. */
-.severity-block {
-  border: 1px solid var(--moss);
-  border-left: 4px solid var(--moss);
-  padding: 18px 22px;
-  background: var(--tint-moss); /* moss tint = compatible */
-  box-shadow: var(--shadow-soft);
+/* ---------- Severity badges ----------
+   Findings only. Severity is carried three ways: the label, the form (solid, dashed,
+   outlined, hatched) and the colour, so it reads in greyscale and to a colour-blind eye. */
+.sev-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border: 1.5px solid transparent;
+  white-space: nowrap;
 }
-.severity-block + .severity-block { margin-top: 12px; }
-.severity-block.warn   { border-color: var(--amber);   border-left-color: var(--amber);   background: var(--tint-amber); }
-.severity-block.danger { border-color: var(--crimson); border-left-color: var(--crimson); background: var(--tint-crimson); }
+.sev-badge--critical { background: var(--sev-critical); color: var(--surface-card); }
+.sev-badge--caution  { background: var(--sev-caution); color: var(--ink); }
+.sev-badge--ungraded {
+  background: var(--surface-card);
+  color: var(--sev-caution-text);
+  border: 1.5px dashed var(--sev-caution-text);
+}
+.sev-badge--ok { background: var(--sev-ok-tint); color: var(--sev-ok-text); border-color: var(--sev-ok-text); }
+.sev-badge--gap {
+  color: var(--ink);
+  border-color: var(--sev-gap);
+  background: repeating-linear-gradient(135deg, var(--sev-gap-stripe) 0 4px, var(--surface-card) 4px 8px);
+}
 
 /* ---------- Animations ---------- */
 @keyframes ink-rise {
@@ -406,7 +421,7 @@ body {
   .editorial-container { max-width: none; padding: 0; }
 
   /* Never split a finding across a page break — half an interaction is a misread one. */
-  .severity-block,
+  .sev-row,
   .paper-card,
   .dup-panel,
   .cleared-panel,
