@@ -280,6 +280,9 @@ onUnmounted(() => {
 
 /* Readout keeps its first finding flush with the top of the bench. */
 .check-readout > :first-child { margin-top: 0; }
+/* The phone link down to the findings must land below the fixed 84 px app bar, or the
+   first thing under it (often the "not in the reference data" warning) is hidden. */
+.check-readout { scroll-margin-top: 100px; }
 
 .paste-fold { margin: 18px 0 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
 .paste-summary {
