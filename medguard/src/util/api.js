@@ -21,7 +21,9 @@ async function authHeaders() {
 }
 
 async function request(path, { method = 'GET', body } = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(await authHeaders()) }
+  // Only a request that carries a body may say it is JSON: Fastify answers 400 to a
+  // declared JSON body that is empty, which is what every DELETE used to send.
+  const headers = { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(await authHeaders()) }
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers,
