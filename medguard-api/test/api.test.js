@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { buildApp, AUTH } from './helper.js';
+import Fastify from 'fastify';
+import rateLimit from '@fastify/rate-limit';
 import config from '../src/config/index.js';
 
 test('protected route rejects requests without a token', async () => {
@@ -345,4 +347,33 @@ test('interactions/check carries duplications through the envelope', async () =>
   assert.equal(body.duplications[0].atc_code, 'C10AA');
   // A shared class is not an interaction and must not be counted as one.
   assert.equal(body.count, 0);
+});
+
+// Cloud Run's front end APPENDS the address it saw to X-Forwarded-For, after whatever the
+// client wrote there, so these requests arrive the way Cloud Run delivers them.
+async function limitedApp() {
+  const app = Fastify({ trustProxy: config.server.trustProxy });
+  await app.register(rateLimit, { max: 2, timeWindow: '1 minute' });
+  app.get('/', async () => ({ ok: true }));
+  return app;
+}
+
+test('a client cannot pick its own rate-limit bucket by writing X-Forwarded-For', async () => {
+  const app = await limitedApp();
+  const codes = [];
+  for (const spoofed of ['1.1.1.1', '2.2.2.2', '3.3.3.3']) {
+    const res = await app.inject({ url: '/', headers: { 'x-forwarded-for': `${spoofed}, 203.0.113.9` } });
+    codes.push(res.statusCode);
+  }
+  assert.deepEqual(codes, [200, 200, 429]);
+});
+
+test('two real clients behind the proxy still get a bucket each', async () => {
+  const app = await limitedApp();
+  const codes = [];
+  for (const client of ['203.0.113.1', '203.0.113.2', '203.0.113.3']) {
+    const res = await app.inject({ url: '/', headers: { 'x-forwarded-for': client } });
+    codes.push(res.statusCode);
+  }
+  assert.deepEqual(codes, [200, 200, 200]);
 });

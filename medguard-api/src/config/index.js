@@ -12,7 +12,15 @@ export default {
   isProd,
   server: {
     port: process.env.PORT || 3000,
-    host: process.env.HOST || '0.0.0.0'
+    host: process.env.HOST || '0.0.0.0',
+    // On Cloud Run every request arrives from Google's front end, so without this
+    // request.ip is the proxy's address and the rate limits bucket everyone together.
+    // Trust the immediate peer and nothing behind it, not `true`: the front end appends
+    // the address it saw to X-Forwarded-For, after whatever the client wrote there, and
+    // `true` takes the left-most entry, which let any client choose its own bucket. Not
+    // the hop count `1` either: Fastify 5.12 treats a number as "trust nothing", which
+    // is the shared bucket again. On Cloud Run the immediate peer is always the front end.
+    trustProxy: (address, hop) => hop === 0
   },
   cors: {
     // Comma-separated list, or '*' for any origin (dev only).

@@ -16,11 +16,8 @@ import publicRoutes from './routes/public.js';
 import meRoutes from './routes/me.js';
 import healthRoutes from './routes/health.js';
 
-// trustProxy: on Cloud Run every request arrives from the load balancer, so without
-// this request.ip is the proxy's address for everyone — the rate limit below would
-// then bucket the whole internet into one shared counter (useless as a limit, and a
-// self-inflicted DoS on the public routes). With it, X-Forwarded-For is honoured.
-const fastify = Fastify({ logger: true, trustProxy: true });
+// trustProxy: see config.server; the rate limits below key on request.ip.
+const fastify = Fastify({ logger: true, trustProxy: config.server.trustProxy });
 
 // CORS. In production, honor the explicit allowlist (config throws if unset).
 // In development, also accept any localhost/127.0.0.1 origin so the Vite dev
