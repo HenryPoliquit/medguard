@@ -52,7 +52,8 @@
 >   reviewed. Ibuprofen and indomethacin are NSAIDs again, celecoxib a coxib rather than an
 >   antineoplastic, and 70 route variants show their route's class (topical lidocaine was an
 >   antiarrhythmic, eye-drop chloramphenicol a gynaecological antibiotic). The PNF's ATC can
->   still take precedence for PNF drugs on 23 October (§2.8).
+>   still take precedence for PNF drugs on 23 October (§2.8). Applied to Cloud SQL the same
+>   day; its display classes match local, and the live API serves them.
 > - **L3 / plan A3 decided and built 2026-10-11**, without a `display_name` column: after a
 >   search, every surface shows the name the medicine was found by (Biogesic, Aspirin) with
 >   the reference name beneath. The shelf keeps it as `patient_medications.label`, stored only
