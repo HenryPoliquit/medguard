@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="editorial-container editorial-container--narrow ink-rise">
+    <div class="editorial-container editorial-container--narrow">
       <EditorialHeader
         eyebrow="Privacy"
         :meta="`Last revised ${today}`"

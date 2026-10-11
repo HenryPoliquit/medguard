@@ -3,7 +3,7 @@
     <NavBar />
     <v-main>
       <router-view v-slot="{ Component }">
-        <transition name="page" mode="out-in">
+        <transition name="page">
           <keep-alive :exclude="['InteractionsView']">
             <component :is="Component" />
           </keep-alive>

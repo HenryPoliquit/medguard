@@ -94,14 +94,20 @@
   outline-offset: 2px;
 }
 
-/* Honour a reader's reduced-motion preference. */
+/* Honour a reader's reduced-motion preference: drop what moves, keep what fades or changes
+   colour. The re-check cues ("Updating…", the dim, the "New" tint) are carried by opacity
+   and colour, so they still read. Home's moment is skipped outright. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
     scroll-behavior: auto !important;
   }
+  /* Kept: a colour change that marks what the last re-check added. */
+  .sev-row.is-fresh { animation-duration: var(--dur-tint) !important; }
+  .btn-ink:active,
+  .btn-ghost:active { transform: none !important; }
 }
 
 /* ---------- Type system ---------- */
@@ -281,28 +287,10 @@ body {
   background: repeating-linear-gradient(135deg, var(--sev-gap-stripe) 0 4px, var(--surface-card) 4px 8px);
 }
 
-/* ---------- Animations ---------- */
-@keyframes ink-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.ink-rise { animation: ink-rise 0.9s cubic-bezier(.22,.61,.36,1) both; }
-.delay-1 { animation-delay: 0.08s; }
-.delay-2 { animation-delay: 0.18s; }
-.delay-3 { animation-delay: 0.30s; }
-.delay-4 { animation-delay: 0.44s; }
-.delay-5 { animation-delay: 0.60s; }
-
-@keyframes ledger-stamp {
-  0%   { transform: rotate(-6deg) scale(1.4); opacity: 0; }
-  60%  { transform: rotate(-6deg) scale(0.95); opacity: 1; }
-  100% { transform: rotate(-6deg) scale(1); opacity: 1; }
-}
-.stamp { animation: ledger-stamp 0.6s cubic-bezier(.4,1.6,.6,1) both; }
-
-/* page transition */
-.page-enter-active, .page-leave-active { transition: opacity 0.4s ease; }
-.page-enter-from, .page-leave-to       { opacity: 0; }
+/* Route change: the new page fades in and the old one leaves at once, so nothing waits on
+   an exit before a click is answered. */
+.page-enter-active { transition: opacity var(--dur-base) var(--ease-out); }
+.page-enter-from { opacity: 0; }
 
 /* ---------- Selection ---------- */
 ::selection { background: var(--brand-tint); color: var(--ink); }

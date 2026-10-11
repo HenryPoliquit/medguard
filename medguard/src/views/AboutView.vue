@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="editorial-container editorial-container--narrow ink-rise">
+    <div class="editorial-container editorial-container--narrow">
       <EditorialHeader
         eyebrow="About MedGuard"
         title="A second set of eyes at the counter."
