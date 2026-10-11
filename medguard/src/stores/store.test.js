@@ -8,10 +8,17 @@ vi.mock('firebase/auth', () => ({
   signInWithPopup: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
   onAuthStateChanged: vi.fn(),
+  EmailAuthProvider: { credential: vi.fn((email, password) => ({ email, password })) },
+  reauthenticateWithCredential: vi.fn(),
+  reauthenticateWithPopup: vi.fn(),
+  deleteUser: vi.fn(),
 }))
 vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn(), del: vi.fn() } }))
 
-import { signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
+import {
+  signInWithEmailAndPassword, signInWithPopup, signOut,
+  EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser,
+} from 'firebase/auth'
 import { googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
 import { useAuthStore, useInteractionsStore, useMedicationsStore } from './store'
@@ -66,6 +73,80 @@ describe('auth store', () => {
     await auth.logout()
     expect(auth.isAuthenticated).toBe(false)
     expect(signOut).toHaveBeenCalled()
+  })
+})
+
+describe('account deletion', () => {
+  const passwordUser = { email: 'p@b.c', providerData: [{ providerId: 'password' }] }
+  const googleUser = { email: 'g@b.c', providerData: [{ providerId: 'google.com' }] }
+
+  function signedIn(u) {
+    const auth = useAuthStore()
+    auth.user = u
+    auth.isAuthenticated = true
+    return auth
+  }
+
+  beforeEach(() => {
+    reauthenticateWithCredential.mockResolvedValue({})
+    reauthenticateWithPopup.mockResolvedValue({})
+    deleteUser.mockResolvedValue(undefined)
+    api.del.mockResolvedValue({ success: true })
+  })
+
+  it('removes the sign-in as well as the data, so the email does not survive', async () => {
+    const auth = signedIn(passwordUser)
+    await auth.deleteAccount('pw')
+    expect(api.del).toHaveBeenCalledWith('/api/me')
+    expect(deleteUser).toHaveBeenCalledWith(passwordUser)
+    expect(auth.isAuthenticated).toBe(false)
+  })
+
+  it('confirms the password before anything is erased, and erases the data before the sign-in', async () => {
+    const auth = signedIn(passwordUser)
+    await auth.deleteAccount('pw')
+    expect(EmailAuthProvider.credential).toHaveBeenCalledWith('p@b.c', 'pw')
+    const [confirmed] = reauthenticateWithCredential.mock.invocationCallOrder
+    const [erased] = api.del.mock.invocationCallOrder
+    const [signInGone] = deleteUser.mock.invocationCallOrder
+    expect(confirmed).toBeLessThan(erased)
+    expect(erased).toBeLessThan(signInGone)
+  })
+
+  it('a wrong password erases nothing', async () => {
+    reauthenticateWithCredential.mockRejectedValue(
+      Object.assign(new Error('bad'), { code: 'auth/invalid-credential' }),
+    )
+    const auth = signedIn(passwordUser)
+    await expect(auth.deleteAccount('nope')).rejects.toMatchObject({ code: 'auth/invalid-credential' })
+    expect(api.del).not.toHaveBeenCalled()
+    expect(deleteUser).not.toHaveBeenCalled()
+    expect(auth.isAuthenticated).toBe(true)
+  })
+
+  it('a Google account confirms in a popup, not with a password', async () => {
+    const auth = signedIn(googleUser)
+    await auth.deleteAccount()
+    expect(reauthenticateWithPopup).toHaveBeenCalledWith(googleUser, googleProvider)
+    expect(reauthenticateWithCredential).not.toHaveBeenCalled()
+    expect(deleteUser).toHaveBeenCalledWith(googleUser)
+  })
+
+  it('keeps the sign-in when the data could not be erased, so a retry is still possible', async () => {
+    // The reverse order would leave health data behind a sign-in that no longer
+    // exists, with no way left to sign in and delete it.
+    api.del.mockRejectedValue(new Error('Request failed (500)'))
+    const auth = signedIn(passwordUser)
+    await expect(auth.deleteAccount('pw')).rejects.toThrow('Request failed (500)')
+    expect(deleteUser).not.toHaveBeenCalled()
+  })
+
+  it('reports that the data is already gone when only the sign-in removal failed', async () => {
+    deleteUser.mockRejectedValue(
+      Object.assign(new Error('offline'), { code: 'auth/network-request-failed' }),
+    )
+    const auth = signedIn(passwordUser)
+    await expect(auth.deleteAccount('pw')).rejects.toMatchObject({ dataDeleted: true })
   })
 })
 

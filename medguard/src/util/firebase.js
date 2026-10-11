@@ -18,3 +18,11 @@ export const auth = getAuth(app)
 // reuse whichever account the browser signed in with last.
 export const googleProvider = new GoogleAuthProvider()
 googleProvider.setCustomParameters({ prompt: 'select_account' })
+
+// Firebase surfaces a closed or superseded popup as an error. Closing it is a choice,
+// not a failure, so callers show nothing for these codes.
+export const POPUP_CANCELLED = new Set([
+  'auth/popup-closed-by-user',
+  'auth/cancelled-popup-request',
+  'auth/user-cancelled',
+])

@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { signInWithEmailAndPassword, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth'
+import {
+  signInWithEmailAndPassword, signInWithPopup, signOut, onAuthStateChanged,
+  EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser,
+} from 'firebase/auth'
 import { auth, googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
 
@@ -100,9 +103,33 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(null)
   }
 
+  // Erase the account: the API's rows (the medicine list cascades), then the Firebase
+  // sign-in, so the email does not survive and the next sign-in cannot quietly re-create
+  // an empty account. Identity is confirmed BEFORE either, because Firebase refuses
+  // deleteUser without a recent sign-in, and asking first means a cancelled popup or a
+  // wrong password erases nothing. The rows go first because the reverse failure is the
+  // bad one: a sign-in left behind can be deleted on a retry, health data left behind a
+  // deleted sign-in cannot. `password` is unused for a Google account, which confirms in
+  // a popup instead.
+  async function deleteAccount(password) {
+    const u = user.value
+    if (isPasswordAccount.value) {
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password))
+    } else {
+      await reauthenticateWithPopup(u, googleProvider)
+    }
+    await api.del('/api/me')
+    try {
+      await deleteUser(u) // also signs out
+    } catch (e) {
+      throw Object.assign(e, { dataDeleted: true })
+    }
+    setSession(null)
+  }
+
   return {
     user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount,
-    init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout,
+    init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout, deleteAccount,
   }
 })
 

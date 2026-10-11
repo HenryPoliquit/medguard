@@ -58,7 +58,8 @@
         </p>
         <p>
           <strong>Delete my account and data</strong> on your dashboard erases your account
-          row and every medicine recorded against it, immediately and irreversibly. Removing a
+          row, every medicine recorded against it and the sign-in itself, immediately and
+          irreversibly. Removing a
           single medicine deletes that row outright rather than marking it hidden — MedGuard
           keeps no soft-deleted copies and no history of what your list used to contain.
         </p>

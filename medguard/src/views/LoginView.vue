@@ -123,6 +123,7 @@
 import { ref, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
+import { POPUP_CANCELLED } from '@/util/firebase'
 import { validateEmail, validatePassword } from '@/util/validation'
 import medguardLogo from '@/assets/images/medguard-logo.svg'
 import { mdiGoogle } from '@mdi/js'
@@ -169,14 +170,6 @@ const login = async () => {
   }
 }
 
-// Firebase surfaces cancellation as an error. Closing the popup is a choice, not a
-// failure, so it must not leave a red alert on screen.
-const GOOGLE_CANCELLED = new Set([
-  'auth/popup-closed-by-user',
-  'auth/cancelled-popup-request',
-  'auth/user-cancelled',
-])
-
 const GOOGLE_ERRORS = {
   'auth/operation-not-allowed':
     'Google sign-in is not enabled for this project yet. Use email and password, or ask an administrator to enable it.',
@@ -195,7 +188,7 @@ const loginWithGoogle = async () => {
     await authStore.loginWithGoogle()
     router.push(landing())
   } catch (error) {
-    if (GOOGLE_CANCELLED.has(error.code)) return
+    if (POPUP_CANCELLED.has(error.code)) return
     errorMessage.value = GOOGLE_ERRORS[error.code] || error.message || 'Google sign-in failed.'
   } finally {
     googleLoading.value = false

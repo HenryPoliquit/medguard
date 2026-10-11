@@ -121,7 +121,7 @@
         </div>
 
         <div class="danger-zone">
-          <button class="delete-link" @click="confirmDelete = true">Delete my account and data</button>
+          <button class="delete-link" @click="deleteError = ''; confirmDelete = true">Delete my account and data</button>
         </div>
       </section>
 
@@ -166,12 +166,21 @@
       <div class="paper-card confirm-card">
         <span class="label-eyebrow">Delete everything</span>
         <p class="editorial-prose">
-          This erases your account and every medicine you have recorded. It cannot be
-          undone.
+          This erases your account, your sign-in and every medicine you have recorded. It
+          cannot be undone.
         </p>
+        <div v-if="authStore.isPasswordAccount" class="mt-4">
+          <label class="field-label" for="delete-password">Your password, to confirm it is you</label>
+          <v-text-field id="delete-password" v-model="deletePassword" type="password"
+                        autocomplete="current-password" hide-details class="editorial-input" />
+        </div>
+        <p v-else class="editorial-prose">Google will ask you to confirm it is you.</p>
+        <p v-if="deleteError" class="error-strip mt-4">{{ deleteError }}</p>
         <div class="confirm-actions">
           <v-btn class="btn-ghost" @click="confirmDelete = false">Keep my account</v-btn>
-          <v-btn class="btn-ink" :loading="deleting" @click="deleteAccount">Delete it all</v-btn>
+          <v-btn class="btn-ink" :loading="deleting"
+                 :disabled="authStore.isPasswordAccount && !deletePassword"
+                 @click="deleteAccount">Delete it all</v-btn>
         </div>
       </div>
     </v-dialog>
@@ -191,7 +200,7 @@ import { useAuthStore, useMedicationsStore } from '@/stores/store'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import { useEditorialDate } from '@/composables/useEditorialDate'
 import { PATIENT_DISCLAIMER } from '@/config/site'
-import { api } from '@/util/api'
+import { POPUP_CANCELLED } from '@/util/firebase'
 
 // window.print() is not a template global in Vue, so it needs a real handler.
 // The browser's print-to-PDF is the export; no PDF library is involved.
@@ -214,6 +223,8 @@ const adding = ref(false)
 const addError = ref('')
 const confirmDelete = ref(false)
 const deleting = ref(false)
+const deletePassword = ref('')
+const deleteError = ref('')
 const applyOpen = ref(false)
 const applyName = ref('')
 const applyLicence = ref('')
@@ -248,15 +259,31 @@ async function addPicked() {
   if (!addError.value) picked.value = null
 }
 
+const DELETE_ERRORS = {
+  'auth/invalid-credential': 'That password is not right.',
+  'auth/wrong-password': 'That password is not right.',
+  'auth/user-mismatch': 'That is a different Google account from the one signed in here.',
+  'auth/too-many-requests': 'Too many attempts. Wait a few minutes, then try again.',
+  'auth/popup-blocked': 'Your browser blocked the confirmation popup. Allow popups for this site and try again.',
+}
+
+// The message must say whether anything was erased: "it failed" alone leaves someone
+// who asked for their health data to be deleted not knowing whether it was.
 async function deleteAccount() {
   deleting.value = true
+  deleteError.value = ''
   try {
-    await api.del('/api/me')
+    await authStore.deleteAccount(deletePassword.value)
     store.clear()
-    await authStore.logout()
     router.push('/')
+  } catch (e) {
+    if (POPUP_CANCELLED.has(e.code)) return
+    deleteError.value = e.dataDeleted
+      ? 'Your medicines and account details are erased, but the sign-in itself could not be removed. Try again to finish.'
+      : `Nothing was deleted. ${DELETE_ERRORS[e.code] || e.message}`
   } finally {
     deleting.value = false
+    deletePassword.value = ''
   }
 }
 
