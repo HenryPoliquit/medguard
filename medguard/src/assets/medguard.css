@@ -423,13 +423,17 @@ body {
   /* Never split a finding across a page break — half an interaction is a misread one. */
   .sev-row,
   .paper-card,
+  .summary-bar,
+  .gap-panel,
   .dup-panel,
   .cleared-panel,
   .unresolved-strip { break-inside: avoid; page-break-inside: avoid; }
 
-  /* Cautions fold away on screen for triage. On paper the sheet must be complete. */
-  details { display: block !important; }
-  details > summary { display: none !important; }
+  /* Cautions fold away on screen for triage; on paper the sheet must be complete.
+     InteractionReadout opens every <details> on beforeprint (a closed one prints closed in
+     every browser); here the fold's own summary line and the disclosure arrows go. */
+  .caution-fold > summary,
+  .fold-mark { display: none !important; }
 
   a { text-decoration: none; color: inherit; }
   @page { margin: 18mm 16mm; }

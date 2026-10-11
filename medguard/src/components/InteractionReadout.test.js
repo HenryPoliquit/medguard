@@ -94,12 +94,12 @@ describe('duplications', () => {
 describe('cautions are never hidden behind a fold when they are the only findings', () => {
   it('opens the fold when there is no critical to lead with', () => {
     const w = readout({ interactions: [caution], foldCautions: true })
-    expect(w.find('details').attributes('open')).toBeDefined()
+    expect(w.find('.caution-fold').attributes('open')).toBeDefined()
   })
 
   it('closes it when criticals are there to be seen first', () => {
     const w = readout({ interactions: [critical, caution], foldCautions: true })
-    expect(w.find('details').attributes('open')).toBeUndefined()
+    expect(w.find('.caution-fold').attributes('open')).toBeUndefined()
   })
 })
 
@@ -124,7 +124,7 @@ describe('the printed sheet', () => {
 })
 
 describe('the third negative: absence that carries no information', () => {
-  // DDInter publishes no bulk file for ATC C, J, M or N, so a pair with both drugs
+  // DDInter publishes no bulk file for ATC C, G, J, M, N or S, so a pair with both drugs
   // inside them is absent whatever the evidence says. On screen that looks exactly
   // like an all-clear, which is the one thing it must never be read as.
   const gap = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }]
@@ -160,5 +160,61 @@ describe('the third negative: absence that carries no information', () => {
     const pharm = readout({ interactions: [], unpublished: gap, tone: 'pharmacist' }).text()
     const pat = readout({ interactions: [], unpublished: gap, tone: 'patient' }).text()
     expect(pharm).not.toBe(pat)
+  })
+})
+
+describe('the summary bar', () => {
+  it('counts ungraded rows apart and names the source once, not on every row', () => {
+    const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
+    const w = readout({ interactions: [critical, caution, ungraded] })
+    const bar = w.find('.summary-bar').text()
+    expect(bar).toMatch(/1 Critical/)
+    expect(bar).toMatch(/1 Caution/)
+    expect(bar).toMatch(/1 Not graded/)
+    // Once in the summary line, once in the print header; never per row.
+    expect(w.text().match(/DDInter 2.0/g)).toHaveLength(2)
+  })
+
+  it('puts a graded caution above an ungraded one', () => {
+    const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
+    const w = readout({ interactions: [ungraded, caution], foldCautions: false })
+    const levels = w.findAllComponents({ name: 'SeverityBlock' }).map((b) => b.props('interaction').level)
+    expect(levels).toEqual(['Moderate', 'Unknown'])
+  })
+})
+
+describe('re-checking', () => {
+  it('marks nothing on the first result, then only the pairs a re-check added', async () => {
+    const w = readout({ interactions: [critical] })
+    expect(w.findAll('.sev-new')).toHaveLength(0)
+    await w.setProps({ interactions: [critical, caution] })
+    const fresh = w.findAllComponents({ name: 'SeverityBlock' }).filter((b) => b.props('fresh'))
+    expect(fresh).toHaveLength(1)
+    expect(fresh[0].props('interaction')).toEqual(caution)
+  })
+
+  it('keeps the last result on screen, dimmed, and says it is updating', async () => {
+    const w = readout({ interactions: [critical], updating: true })
+    expect(w.classes()).toContain('is-updating')
+    expect(w.findAllComponents({ name: 'SeverityBlock' })).toHaveLength(1)
+    expect(w.find('.updating-line').attributes('role')).toBe('status')
+    expect(w.find('.updating-line').text()).toBe('Updating…')
+    await w.setProps({ updating: false })
+    expect(w.find('.updating-line').text()).toBe('')
+  })
+})
+
+describe('printing', () => {
+  it('opens every closed disclosure for the sheet and closes them again after', () => {
+    // A closed <details> prints closed: without this the folded cautions, and the classes
+    // behind every row, would be missing from the paper with nothing to say so.
+    const w = readout({ interactions: [critical, caution], foldCautions: true })
+    const closed = () => w.findAll('details').filter((d) => !d.element.open).length
+    expect(closed()).toBe(3) // the critical row, the fold, the caution row inside it
+    window.dispatchEvent(new Event('beforeprint'))
+    expect(closed()).toBe(0)
+    window.dispatchEvent(new Event('afterprint'))
+    expect(closed()).toBe(3)
+    w.unmount()
   })
 })

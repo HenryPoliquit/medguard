@@ -1,11 +1,11 @@
 <template>
-  <div class="readout">
+  <div ref="root" class="readout" :class="{ 'is-updating': updating }">
     <!-- Print only. A sheet outlives the screen it came from and is the artefact most
          likely to be read later as authoritative, so it states when it was produced, what
          it was produced from, and what it is not. Screen readers see it too — it is
          hidden by CSS, not by aria-hidden, because none of it is decorative. -->
     <div class="print-only print-meta">
-      <h2 class="print-title">MedGuard — interaction check</h2>
+      <h2 class="print-title"><BrandMark :size="24" />MedGuard — interaction check</h2>
       <p class="print-line">
         Produced {{ printedAt }}<span v-if="subjectCount"> · {{ subjectCount }} medicines</span>
       </p>
@@ -16,121 +16,125 @@
       <p v-if="disclaimer" class="print-disclaimer">{{ disclaimer }}</p>
     </div>
 
-    <!-- A name the reference data doesn't contain was never checked. It comes FIRST, and
-         it never lets the all-clear panel stand in for it: an unrecognised drug is not a
-         compatible one, and the two are opposite clinical answers. -->
-    <div v-if="unresolved.length" class="warn-strip mono-line unresolved-strip" role="alert">
-      ⚠ {{ words.unresolved(unresolved) }}
-    </div>
+    <!-- A re-check is running. Always in the DOM so the change is announced; the last
+         result stays on screen, dimmed, until the new one replaces it. -->
+    <p class="updating-line mono-line no-print" role="status">{{ updating ? 'Updating…' : '' }}</p>
 
-    <template v-if="interactions.length">
-      <div class="results-summary paper-card" role="status">
-        <div class="results-summary-head">
-          <h3 class="results-title">
-            {{ summary.total }} interaction{{ summary.total === 1 ? '' : 's' }} found
-          </h3>
-          <span v-if="subjectCount" class="mono-line">among {{ subjectCount }} medicines</span>
-        </div>
-        <!-- Chips carry the severity's own colour on BOTH surfaces. They used to be
-             unstyled here and coloured on the other one, which is the drift this
-             component exists to end. -->
-        <div class="severity-counts">
-          <span v-if="summary.critical" class="count-chip count-critical">
-            {{ summary.critical }} Critical
-          </span>
-          <span v-if="summary.caution" class="count-chip count-caution">
-            {{ summary.caution }} Caution
-          </span>
-        </div>
+    <div class="readout-body">
+      <!-- A name the reference data doesn't contain was never checked. It comes FIRST, and
+           it never lets the all-clear panel stand in for it: an unrecognised drug is not a
+           compatible one, and the two are opposite clinical answers. -->
+      <div v-if="unresolved.length" class="warn-strip mono-line unresolved-strip" role="alert">
+        ⚠ {{ words.unresolved(unresolved) }}
       </div>
 
-      <!-- Criticals are always shown and always first. -->
-      <div v-if="critical.length" class="crit-group">
-        <SeverityBlock
-          v-for="(it, i) in critical"
-          :key="`c${i}`"
-          :interaction="it"
-          :left="it.drug_1"
-          :right="it.drug_2"
-        />
-      </div>
+      <template v-if="interactions.length">
+        <!-- The answer first: how many, how bad, and where it comes from, said once here
+             rather than on every row. -->
+        <div class="summary-bar" role="status">
+          <div class="summary-head">
+            <h3 class="summary-title">
+              {{ summary.total }} interaction{{ summary.total === 1 ? '' : 's' }} found
+            </h3>
+            <span v-if="subjectCount" class="mono-line">among {{ subjectCount }} medicines</span>
+          </div>
+          <SeverityCounts :interactions="interactions" />
+          <p class="summary-source mono-line">
+            Source: DDInter 2.0. Every severity is a fixed lookup against that published data,
+            never generated advice.
+          </p>
+        </div>
 
-      <!-- Cautions. Folded only where the caller asks for it, and never folded when they
-           are the only findings — hiding the entire answer behind a disclosure triangle
-           would read as "nothing found". -->
-      <details v-if="caution.length && foldCautions" class="caution-fold" :open="!critical.length">
-        <summary class="caution-summary">
-          <span class="fold-mark" aria-hidden="true">▸</span>
-          {{ caution.length }} caution interaction{{ caution.length === 1 ? '' : 's' }}
-        </summary>
-        <SeverityBlock
-          v-for="(it, i) in caution"
-          :key="`w${i}`"
-          :interaction="it"
-          :left="it.drug_1"
-          :right="it.drug_2"
-        />
-      </details>
-      <template v-else>
-        <SeverityBlock
-          v-for="(it, i) in caution"
-          :key="`w${i}`"
-          :interaction="it"
-          :left="it.drug_1"
-          :right="it.drug_2"
-        />
+        <!-- Criticals are always shown and always first. -->
+        <div v-if="critical.length" class="row-group">
+          <SeverityBlock
+            v-for="it in critical"
+            :key="pairKey(it)"
+            :interaction="it"
+            :fresh="fresh.has(pairKey(it))"
+          />
+        </div>
+
+        <!-- The rest. Folded only where the caller asks for it, and never folded when they
+             are the only findings — hiding the entire answer behind a disclosure triangle
+             would read as "nothing found". -->
+        <details v-if="caution.length && foldCautions" class="caution-fold" :open="!critical.length">
+          <summary class="caution-summary">
+            <span class="fold-mark" aria-hidden="true">▸</span>
+            {{ caution.length }} non-critical interaction{{ caution.length === 1 ? '' : 's' }}
+          </summary>
+          <div class="row-group">
+            <SeverityBlock
+              v-for="it in caution"
+              :key="pairKey(it)"
+              :interaction="it"
+              :fresh="fresh.has(pairKey(it))"
+            />
+          </div>
+        </details>
+        <div v-else-if="caution.length" class="row-group">
+          <SeverityBlock
+            v-for="it in caution"
+            :key="pairKey(it)"
+            :interaction="it"
+            :fresh="fresh.has(pairKey(it))"
+          />
+        </div>
       </template>
-    </template>
 
-    <!-- All-clear ONLY when every name resolved AND every pair could actually be looked
-         up. An unresolved name and an unpublishable pair are different reasons for the
-         same thing: part of this set was never checked, so a green panel beside either
-         would contradict it. -->
-    <div
-      v-else-if="!unresolved.length && !unpublished.length"
-      class="cleared-panel paper-card"
-      role="status"
-    >
-      <v-icon size="34" color="success" aria-hidden="true">{{ mdiCheckDecagram }}</v-icon>
-      <div>
-        <div class="cleared-title">{{ words.clearedTitle }}</div>
-        <div class="cleared-sub">{{ words.clearedBody(subjectCount) }}</div>
+      <!-- All-clear ONLY when every name resolved AND every pair could actually be looked
+           up. An unresolved name and an unpublishable pair are different reasons for the
+           same thing: part of this set was never checked, so a green panel beside either
+           would contradict it. -->
+      <div
+        v-else-if="!unresolved.length && !unpublished.length"
+        class="cleared-panel"
+        role="status"
+      >
+        <v-icon size="30" color="success" aria-hidden="true">{{ mdiCheckDecagram }}</v-icon>
+        <div>
+          <div class="cleared-title">{{ words.clearedTitle }}</div>
+          <div class="cleared-sub">{{ words.clearedBody(subjectCount) }}</div>
+        </div>
       </div>
-    </div>
 
-    <!-- Not checkable. DDInter publishes no bulk file for four ATC categories, so when both
-         drugs of a pair sit inside them the absence of a row is evidence of nothing. It sits
-         outside the chain above for the same reason the duplication panel does: it is not an
-         interaction and carries NO severity. Amber, never crimson, and never worded as an
-         all-clear — this is the one finding a reader is most likely to mistake for one. -->
-    <div v-if="unpublished.length" class="gap-panel paper-card" role="status">
-      <h3 class="dup-title">{{ words.gapTitle }}</h3>
-      <p class="dup-lede">{{ words.gap }}</p>
-      <div v-for="(p, i) in unpublished" :key="`g${i}`" class="dup-row">
-        <span class="dup-drugs">{{ p.drug_1 }} + {{ p.drug_2 }}</span>
-        <span class="dup-class mono-line">not published in this dataset</span>
+      <!-- Not checkable. DDInter publishes no bulk file for six ATC categories (C G J M N S),
+           so when both drugs of a pair sit inside them the absence of a row is evidence of
+           nothing. It sits outside the chain above for the same reason the duplication
+           panel does: it is not an interaction and carries NO severity. Hatched, never a
+           severity colour, and never worded as an all-clear — this is the one finding a
+           reader is most likely to mistake for one. -->
+      <div v-if="unpublished.length" class="gap-panel" role="status">
+        <h3 class="panel-title">{{ words.gapTitle }}</h3>
+        <p class="panel-lede">{{ words.gap }}</p>
+        <div v-for="p in unpublished" :key="pairKey(p)" class="panel-row">
+          <span class="sev-badge sev-badge--gap">Not checkable</span>
+          <span class="panel-drugs">{{ p.drug_1 }} + {{ p.drug_2 }}</span>
+        </div>
       </div>
-    </div>
 
-    <!-- Shared drug class. Deliberately outside the chain above: a different kind of
-         finding, it carries NO severity, and it shows whether or not any interaction was
-         found. Amber, never crimson, and never worded as a warning about safety. -->
-    <div v-if="duplications.length" class="dup-panel paper-card" role="status">
-      <h3 class="dup-title">Same drug class</h3>
-      <p class="dup-lede">{{ words.duplication }}</p>
-      <div v-for="d in duplications" :key="d.atc_code" class="dup-row">
-        <span class="dup-drugs">{{ d.drugs.join(' + ') }}</span>
-        <span class="dup-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
+      <!-- Shared drug class. Deliberately outside the chain above: a different kind of
+           finding, it carries NO severity, and it shows whether or not any interaction was
+           found. A plain rule, never a severity colour, and never worded as a warning. -->
+      <div v-if="duplications.length" class="dup-panel" role="status">
+        <h3 class="panel-title">Same drug class</h3>
+        <p class="panel-lede">{{ words.duplication }}</p>
+        <div v-for="d in duplications" :key="d.atc_code" class="panel-row">
+          <span class="panel-drugs">{{ d.drugs.join(' + ') }}</span>
+          <span class="panel-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mdiCheckDecagram } from '@mdi/js'
+import BrandMark from '@/components/BrandMark.vue'
 import SeverityBlock from '@/components/SeverityBlock.vue'
-import { severitySummary, severityRank } from '@/config/severity'
+import SeverityCounts from '@/components/SeverityCounts.vue'
+import { freshPairs, levelRank, pairKey, severityRank, severitySummary } from '@/config/severity'
 
 // One readout for both surfaces that show interaction findings: the pharmacist's /check
 // and the patient's /dashboard. They render the SAME envelope — { interactions,
@@ -195,6 +199,9 @@ const props = defineProps({
   // Printed at the top of the sheet. The screen shows this through ReferenceNote; on
   // paper it has to travel with the findings, because the sheet is what gets kept.
   disclaimer: { type: String, default: '' },
+  // A re-check is running. The last result stays on screen, dimmed, rather than being
+  // swapped for a spinner, so the page does not collapse and regrow under the reader.
+  updating: { type: Boolean, default: false },
 })
 
 // Captured once per render rather than reactively: a sheet records when it was produced,
@@ -210,21 +217,67 @@ const summary = computed(() => severitySummary(props.interactions))
 // ascends. Getting this backwards is the same trap the backend documents for
 // `ORDER BY i.severity`, and the patient dashboard had it inverted — sorting descending
 // under a comment that said "Criticals first", so a non-clinician saw cautions above
-// criticals.
+// criticals. Within a severity, DDInter's own level: Moderate, Minor, then ungraded.
 const ranked = computed(() =>
-  [...props.interactions].sort((a, b) => severityRank(a.severity) - severityRank(b.severity)),
+  [...props.interactions].sort((a, b) =>
+    severityRank(a.severity) - severityRank(b.severity) || levelRank(a.level) - levelRank(b.level)),
 )
 const critical = computed(() => ranked.value.filter((i) => i.severity === 'critical'))
 const caution = computed(() => ranked.value.filter((i) => i.severity !== 'critical'))
+
+// Pairs the last re-check added. The first result this readout shows marks nothing: "new"
+// only means something against a result the reader has already seen.
+const fresh = ref(new Set())
+watch(() => props.interactions, (next, prev) => {
+  fresh.value = freshPairs(prev, next)
+})
+
+// A closed <details> prints closed in every browser: a folded caution or a collapsed row
+// would be missing from the sheet with nothing to say so. Open them for printing, then
+// close exactly the ones that were closed.
+const root = ref(null)
+let reopened = []
+function openForPrint() {
+  reopened = [...(root.value?.querySelectorAll('details:not([open])') ?? [])]
+  for (const d of reopened) d.open = true
+}
+function closeAfterPrint() {
+  for (const d of reopened) d.open = false
+  reopened = []
+}
+onMounted(() => {
+  window.addEventListener('beforeprint', openForPrint)
+  window.addEventListener('afterprint', closeAfterPrint)
+})
+onUnmounted(() => {
+  window.removeEventListener('beforeprint', openForPrint)
+  window.removeEventListener('afterprint', closeAfterPrint)
+})
 </script>
 
 <style scoped>
-.readout { display: flex; flex-direction: column; gap: 18px; }
+.readout { position: relative; }
+/* Sits in the space above the readout, so announcing an update moves nothing. */
+.updating-line { position: absolute; top: -1.75rem; right: 0; margin: 0; color: var(--ink-muted); }
+.readout-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.readout.is-updating .readout-body { opacity: 0.55; }
 
 /* Shown only by the @media print block in medguard.css. */
 .print-meta { border-bottom: 1px solid var(--ink); padding-bottom: 10px; margin-bottom: 6px; }
-.print-title { font-family: var(--font-display); font-size: 1.3rem; margin: 0 0 4px; }
-.print-line { font-size: 0.78rem; color: var(--ink-soft); margin: 0 0 2px; }
+.print-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  margin: 0 0 4px;
+}
+.print-line { font-size: 0.78rem; color: var(--ink-muted); margin: 0 0 2px; }
 .print-disclaimer {
   font-size: 0.76rem;
   line-height: 1.45;
@@ -235,64 +288,64 @@ const caution = computed(() => ranked.value.filter((i) => i.severity !== 'critic
 
 .unresolved-strip { line-height: 1.5; }
 
-.results-summary { padding: 16px 18px; }
-.results-summary-head {
+.summary-bar {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface-panel);
+  border: 1px solid var(--rule);
+}
+.summary-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
 }
-.results-title {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  margin: 0;
-}
-.severity-counts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.count-chip {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 2px 8px;
-  border: 1px solid var(--rule);
-}
-.count-critical { border-color: var(--crimson); color: var(--crimson); }
-.count-caution { border-color: var(--amber); color: var(--ink-soft); }
+.summary-title { font-family: var(--font-body); font-size: 1.1rem; font-weight: 700; margin: 0; }
+.summary-source { margin: 0; }
 
-.crit-group { display: flex; flex-direction: column; gap: 14px; }
+.row-group { display: flex; flex-direction: column; gap: 8px; }
 
 .caution-fold { border-top: 1px solid var(--rule); padding-top: 12px; }
 .caution-summary {
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-muted);
   list-style: none;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .caution-summary::-webkit-details-marker { display: none; }
-.fold-mark { display: inline-block; transition: transform 0.2s ease; margin-right: 6px; }
-details[open] .fold-mark { transform: rotate(90deg); }
+.fold-mark { display: inline-block; transition: transform var(--dur-base) var(--ease-out); margin-right: 6px; }
+.caution-fold[open] > .caution-summary .fold-mark { transform: rotate(90deg); }
 
-.cleared-panel { display: flex; align-items: center; gap: 16px; padding: 18px; }
-.cleared-title { font-family: var(--font-display); font-size: 1.1rem; }
-.cleared-sub { color: var(--ink-soft); font-size: 0.9rem; margin-top: 2px; }
-
-.dup-panel,
-.gap-panel { padding: 16px 18px; border-left: 3px solid var(--amber); }
-.dup-title { font-family: var(--font-display); font-size: 1rem; margin: 0 0 6px; }
-.dup-lede { color: var(--ink-soft); font-size: 0.88rem; margin: 0 0 10px; line-height: 1.5; }
-.dup-row {
+.cleared-panel {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--sev-ok-tint);
+  border: 1px solid var(--sev-ok-text);
+}
+.cleared-title { font-family: var(--font-body); font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.cleared-sub { color: var(--ink-muted); font-size: 0.9rem; margin-top: 2px; }
+
+.gap-panel,
+.dup-panel { padding: 14px 16px; background: var(--surface-card); border: 1px solid var(--rule); }
+.gap-panel { border-left: 4px solid var(--sev-gap); }
+.dup-panel { border-left: 4px solid var(--rule); }
+.panel-title { font-family: var(--font-body); font-size: 1rem; font-weight: 700; margin: 0 0 6px; }
+.panel-lede { color: var(--ink-muted); font-size: 0.88rem; margin: 0 0 10px; line-height: 1.5; }
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
   flex-wrap: wrap;
   padding: 6px 0;
   border-top: 1px solid var(--rule);
 }
-.dup-drugs { font-weight: 600; }
-.dup-class { color: var(--ink-mute); font-size: 0.78rem; }
+.panel-drugs { font-weight: 600; overflow-wrap: anywhere; }
+.panel-class { color: var(--ink-muted); font-size: 0.78rem; margin-left: auto; }
 </style>
