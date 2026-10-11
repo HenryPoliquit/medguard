@@ -45,7 +45,12 @@
 >     body with a JSON content type is a 400 in Fastify), so neither account deletion nor
 >     removing a medicine had ever worked; and a reload of a signed-in page redirected to
 >     /login, because the router started before the session was restored. Both fixed.
-> - **Redesign implemented** per [the plan](./2026-10-10-brand-redesign-plan.md) on `feature/prescription-ink`: answers L1, L4 (Ask), L5–L9 and M1–M8. Still open from §5: L2, L3 (plan A3), L4 (Compare and typeahead), L10–L15.
+> - **Redesign implemented** per [the plan](./2026-10-10-brand-redesign-plan.md) on `feature/prescription-ink`: answers L1, L4 (Ask), L5–L9 and M1–M8. Still open from §5: L2, L4 (Compare and typeahead), L10–L15.
+> - **L3 / plan A3 decided and built 2026-10-11**, without a `display_name` column: after a
+>   search, every surface shows the name the medicine was found by (Biogesic, Aspirin) with
+>   the reference name beneath. The shelf keeps it as `patient_medications.label`, stored only
+>   if it names the same drug. Cloud SQL rebuilt the same day from committed inputs; its
+>   reference data matches local in content.
 
 Six questions, answered from commands rather than documents: what is still open, what the
 Philippine National Formulary (PNF-EML, November 2022 PDF) tells us before the Excel arrives on

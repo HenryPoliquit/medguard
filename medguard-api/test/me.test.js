@@ -89,7 +89,7 @@ describe('the medicine shelf', () => {
     const app = buildApp(mockQuery([
       ...PATIENT_ROW,
       ['FROM medguard.patient_medications', () => ({
-        rows: [{ drug_id: 1, drug_name: 'Warfarin', generic_name: 'warfarin', class_atc: 'B01AA', class_name: 'Vitamin K antagonists', note: null, added_at: '2026-08-30T00:00:00Z' }],
+        rows: [{ drug_id: 1, drug_name: 'Warfarin', label: 'Coumadin', generic_name: 'warfarin', class_atc: 'B01AA', class_name: 'Vitamin K antagonists', note: null, added_at: '2026-08-30T00:00:00Z' }],
         rowCount: 1,
       })],
     ]), {}, 'patient');
@@ -98,6 +98,26 @@ describe('the medicine shelf', () => {
     assert.strictEqual(res.statusCode, 200);
     assert.strictEqual(body.count, 1);
     assert.strictEqual(body.data[0].drug_name, 'Warfarin');
+    // The name it was picked by survives the response schema, which drops unknown fields.
+    assert.strictEqual(body.data[0].label, 'Coumadin');
+    await app.close();
+  });
+
+  test('a label that is not one of the medicine\'s own names is refused, and nothing is stored', async () => {
+    let inserted = false;
+    const app = buildApp(mockQuery([
+      shelfCount(0),
+      ...PATIENT_ROW,
+      ['FROM medguard.drugs', () => ({ rows: [{ drug_id: 42, drug_name: 'Warfarin', label_ok: false }], rowCount: 1 })],
+      ['INSERT INTO medguard.patient_medications', () => { inserted = true; return { rows: [], rowCount: 1 }; }],
+    ]), {}, 'patient');
+    const res = await app.inject({
+      method: 'POST', url: '/api/me/medications', headers: AUTH,
+      payload: { drug: 'Warfarin', label: 'my blood thinner' },
+    });
+    assert.strictEqual(res.statusCode, 400);
+    assert.match(JSON.parse(res.payload).error, /not a name of Warfarin/);
+    assert.strictEqual(inserted, false);
     await app.close();
   });
 

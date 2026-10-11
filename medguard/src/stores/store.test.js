@@ -329,6 +329,14 @@ describe('medications store', () => {
     expect(store.interactions[0].severity).toBe('critical')
   })
 
+  it('records the name a medicine was picked by beside the medicine itself', async () => {
+    api.post.mockResolvedValue({ success: true })
+    api.get.mockResolvedValue({ data: [] })
+    const store = useMedicationsStore()
+    await store.add('Acetaminophen', 'Panadol')
+    expect(api.post).toHaveBeenCalledWith('/api/me/medications', { drug: 'Acetaminophen', label: 'Panadol' })
+  })
+
   it('returns the message when a medicine is not in the reference data', async () => {
     // Not a crash and not silence: the form shows this inline. "Not in the reference
     // data" is an ordinary answer, and it must never read as reassurance.

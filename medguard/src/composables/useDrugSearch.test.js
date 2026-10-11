@@ -19,13 +19,16 @@ describe('suggestion shape', () => {
     return search.items.value
   }
 
-  it('headlines the generic and demotes the matched brand to the subtitle', async () => {
+  it('lists the generic first, and keeps the brand it was found by for once it is picked', async () => {
     const [item] = await load([
       { drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_brand: 'Panadol' },
     ])
-    expect(item.title).toBe('Acetaminophen')
-    expect(item.value).toBe('Acetaminophen')
+    // The list row leads with the generic and demotes the brand to the subtitle...
+    expect(item.heading).toBe('Acetaminophen')
     expect(item.subtitle).toBe('Brand: Panadol')
+    // ...and the field, once it is picked, shows the name the user typed.
+    expect(item.title).toBe('Panadol')
+    expect(item.value).toBe('Acetaminophen')
   })
 
   it('keeps the alias the user typed as the title', async () => {
@@ -33,6 +36,7 @@ describe('suggestion shape', () => {
       { drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_alias: 'Paracetamol' },
     ])
     expect(item.title).toBe('Paracetamol')
+    expect(item.heading).toBe('Paracetamol')
     expect(item.value).toBe('Acetaminophen')
     expect(item.subtitle).toBe('acetaminophen')
   })
@@ -42,6 +46,7 @@ describe('suggestion shape', () => {
       { drug_name: 'Warfarin', generic_name: 'warfarin', matched_brand: null },
     ])
     expect(item.title).toBe('Warfarin')
+    expect(item.heading).toBe('Warfarin')
     expect(item.value).toBe('Warfarin')
     // Subtitle would only repeat the title, so it's dropped.
     expect(item.subtitle).toBeNull()
@@ -56,8 +61,44 @@ describe('suggestion shape', () => {
     const [item] = await load([
       { drug_name: 'Abacavir', generic_name: null, matched_brand: 'Ziagen' },
     ])
-    expect(item.title).toBe('Abacavir')
+    expect(item.heading).toBe('Abacavir')
+    expect(item.title).toBe('Ziagen')
     expect(item.subtitle).toBe('Brand: Ziagen')
+  })
+
+  it('keeps a medicine found through its generic under that name', async () => {
+    // "Aspirin" finds the row DDInter files as "Acetylsalicylic acid" through RxNorm's
+    // generic. Once picked it must stay "Aspirin", or the answer renames what was typed.
+    vi.useFakeTimers()
+    try {
+      api.get.mockResolvedValue({
+        data: [
+          { drug_name: 'Acetylsalicylic acid', generic_name: 'aspirin' },
+          { drug_name: 'Aspirin and dipyridamole', generic_name: 'aspirin / dipyridamole' },
+        ],
+      })
+      const search = useDrugSearch()
+      search.onSearch('Aspir')
+      await vi.advanceTimersByTimeAsync(200)
+      const [viaGeneric, viaName] = search.items.value
+      expect(viaGeneric.heading).toBe('Acetylsalicylic acid')
+      expect(viaGeneric.title).toBe('Aspirin')
+      expect(viaGeneric.value).toBe('Acetylsalicylic acid')
+      // The reference name itself matched, so it is the name it was found by.
+      expect(viaName.title).toBe('Aspirin and dipyridamole')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('names a picked value by what it was found as, and nothing for one it never listed', async () => {
+    api.get.mockResolvedValue({
+      data: [{ drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_brand: 'Panadol' }],
+    })
+    const search = useDrugSearch()
+    await search.loadInitial()
+    expect(search.labelFor('Acetaminophen')).toBe('Panadol')
+    expect(search.labelFor('Warfarin')).toBeNull()
   })
 })
 

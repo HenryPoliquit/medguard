@@ -43,14 +43,13 @@
         <ul v-if="store.medications.length" class="shelf">
           <li v-for="m in store.medications" :key="m.drug_id" class="shelf-item paper-card">
             <div class="shelf-main">
-              <span class="shelf-name">{{ m.drug_name }}</span>
-              <span v-if="m.generic_name && m.generic_name.toLowerCase() !== m.drug_name.toLowerCase()"
-                    class="shelf-generic">{{ m.generic_name }}</span>
+              <span class="shelf-name">{{ m.label || m.drug_name }}</span>
+              <span v-if="refName(m)" class="shelf-generic">{{ refName(m) }}</span>
               <span v-if="m.class_atc" class="data-token shelf-class">{{ m.class_atc }}</span>
             </div>
             <button
               class="shelf-remove"
-              :aria-label="`Remove ${m.drug_name}`"
+              :aria-label="`Remove ${m.label || m.drug_name}`"
               @click="store.remove(m.drug_id)"
             >
               <v-icon size="18">{{ mdiClose }}</v-icon>
@@ -150,6 +149,7 @@
             :subject-count="store.medications.length"
             :disclaimer="PATIENT_DISCLAIMER"
             :updating="store.loading"
+            :labels="shelfLabels"
             tone="patient"
           />
 
@@ -186,7 +186,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { mdiClose } from '@mdi/js'
 import EditorialHeader from '@/components/EditorialHeader.vue'
@@ -211,12 +211,26 @@ const { long: today } = useEditorialDate()
 
 // The public endpoint, not /api/drugs: a patient account is refused there with 403.
 // Identity-only search is exactly what this field needs anyway.
-const { items, loading: searching, onSearch, loadInitial } = useDrugSearch({
+const { items, loading: searching, onSearch, loadInitial, labelFor } = useDrugSearch({
   endpoint: '/api/public/drugs',
   limit: 20,
 })
 
 const picked = ref(null)
+const pickName = (v) => (typeof v === 'object' ? v?.value : v)
+// The name it was picked by (Biogesic), read as the pick happens: the shelf shows it, with
+// the reference name beneath, because that is the name on the patient's box.
+const pickedLabel = ref(null)
+watch(picked, (v) => { pickedLabel.value = labelFor(pickName(v)) })
+
+// Beneath the headline: the reference name when it was picked by another, else the
+// generic. Nothing when it would only repeat the headline.
+function refName(m) {
+  const head = (m.label || m.drug_name).toLowerCase()
+  return [m.drug_name, m.generic_name].find((n) => n && n.toLowerCase() !== head) || null
+}
+const shelfLabels = computed(() =>
+  Object.fromEntries(store.medications.filter((m) => m.label).map((m) => [m.drug_name, m.label])))
 const adding = ref(false)
 const addError = ref('')
 const confirmDelete = ref(false)
@@ -249,10 +263,10 @@ async function submitApplication() {
 
 
 async function addPicked() {
-  const name = typeof picked.value === 'object' ? picked.value?.value : picked.value
+  const name = pickName(picked.value)
   if (!name) return
   adding.value = true
-  addError.value = await store.add(name) || ''
+  addError.value = await store.add(name, pickedLabel.value) || ''
   adding.value = false
   if (!addError.value) picked.value = null
 }

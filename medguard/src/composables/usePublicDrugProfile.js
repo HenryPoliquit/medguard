@@ -7,6 +7,11 @@ import { debounce } from '@/util/debounce'
 // when the user types freely. Resolve either to a name to look up.
 export const nameOf = (v) => (v && typeof v === 'object' ? v.value : v)
 
+// The name the reader looked it up BY: a picked suggestion's title (the brand or alias it
+// was found as), or the text they typed. "You looked up" echoes this, not the reference
+// name, which the card shows as the active ingredient.
+export const labelOf = (v) => (v && typeof v === 'object' ? v.title : v) ?? null
+
 // Compare's verdict for two identity profiles: same active ingredient = the same
 // medicine, else the same class = related, else different. Returns null until both
 // sides are loaded. Pure and exported so it can be tested without mounting the view.
@@ -100,12 +105,14 @@ export function usePublicDrugProfile() {
   const error = ref('')
   let seq = 0
 
-  async function lookup(name) {
+  // The label is captured with the request, so a heading always names the medicine whose
+  // profile is beneath it, even while the next lookup is still in flight.
+  async function lookup(name, label) {
     const mine = ++seq
     loading.value = true
     try {
       const { data } = await api.get(`/api/public/drugs/${encodeURIComponent(name)}`)
-      if (mine === seq) { profile.value = data; error.value = '' }
+      if (mine === seq) { profile.value = { ...data, lookedUp: label }; error.value = '' }
     } catch {
       if (mine === seq) {
         profile.value = null
@@ -126,7 +133,7 @@ export function usePublicDrugProfile() {
       profile.value = null
       return
     }
-    runLookup(name)
+    runLookup(name, labelOf(v))
   })
 
   return { value, profile, loading, error, items, onSearch, loadInitial }

@@ -15,28 +15,42 @@ export function useDrugSearch({
   const items = ref([])
   const loading = ref(false)
 
-  // { title, value, subtitle }: title is the generic name — or the alias (Paracetamol)
-  // the user typed, which is the name they use; value stays the canonical drug name the
-  // interactions table is keyed on; subtitle is the matched brand (never the headline),
-  // else the active ingredient to tell look-alike names apart — omitted when it would
-  // just repeat the title (name already is the generic).
-  function toItems(rows) {
+  // { title, heading, value, subtitle }. The list row leads with `heading`: the generic
+  // name, or the alias (Paracetamol) the user typed, which is the name they use. Once
+  // picked, the field and every answer show `title`: the name the medicine was found by,
+  // so a brand typed in stays the brand on screen. value stays the canonical drug name
+  // the interactions table is keyed on; subtitle is the matched brand (never the list
+  // headline), else the active ingredient to tell look-alike names apart — omitted when
+  // it would just repeat the heading (name already is the generic).
+  function toItems(rows, q = '') {
+    const typed = q.toLowerCase()
     return rows.map((d) => {
       // The API keeps alias and brand apart so neither is ever described as the other.
-      const title = d.matched_alias || d.drug_name
-      if (d.matched_brand) return { title, value: d.drug_name, subtitle: `Brand: ${d.matched_brand}` }
+      const heading = d.matched_alias || d.drug_name
+      if (d.matched_brand) {
+        return { title: d.matched_brand, heading, value: d.drug_name, subtitle: `Brand: ${d.matched_brand}` }
+      }
       const ingredient = d.generic_name || d.drug_name
       const subtitle =
-        ingredient && ingredient.toLowerCase() !== title.toLowerCase() ? ingredient : null
-      return { title, value: d.drug_name, subtitle }
+        ingredient && ingredient.toLowerCase() !== heading.toLowerCase() ? ingredient : null
+      // Found through RxNorm's generic, not DDInter's name ("Aspirin" for "Acetylsalicylic
+      // acid"): that generic is the name it was found by. The API reports no match for it.
+      const viaGeneric = typed && d.generic_name && !heading.toLowerCase().includes(typed)
+        && d.generic_name.toLowerCase().includes(typed)
+      const title = viaGeneric ? d.generic_name[0].toUpperCase() + d.generic_name.slice(1) : heading
+      return { title, heading, value: d.drug_name, subtitle }
     })
   }
 
-  async function fetchItems(url) {
+  // The name a picked value was found by. Read it as the pick happens: the next search
+  // replaces the list it came from.
+  const labelFor = (value) => items.value.find((i) => i.value === value)?.title ?? null
+
+  async function fetchItems(url, q) {
     loading.value = true
     try {
       const { data } = await api.get(url)
-      items.value = toItems(data)
+      items.value = toItems(data, q)
     } catch {
       items.value = []
     } finally {
@@ -45,7 +59,7 @@ export function useDrugSearch({
   }
 
   const runSearch = debounce(
-    (q) => fetchItems(`${endpoint}?q=${encodeURIComponent(q)}&limit=${limit}`),
+    (q) => fetchItems(`${endpoint}?q=${encodeURIComponent(q)}&limit=${limit}`, q),
     delay,
   )
 
@@ -65,5 +79,5 @@ export function useDrugSearch({
     await fetchItems(`${endpoint}?limit=${initialLimit}`)
   }
 
-  return { items, loading, onSearch, loadInitial }
+  return { items, loading, onSearch, loadInitial, labelFor }
 }

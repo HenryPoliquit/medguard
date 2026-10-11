@@ -218,3 +218,24 @@ describe('printing', () => {
     w.unmount()
   })
 })
+
+describe('the names the medicines were picked by', () => {
+  // A3: a reader who picked "Aspirin" must not find it renamed "Acetylsalicylic acid" in the
+  // answer. The reference name still shows, beneath, so nothing is hidden.
+  const labels = { 'Acetylsalicylic acid': 'Aspirin' }
+
+  it('passes them to every row', () => {
+    const w = readout({ interactions: [{ ...critical, drug_2: 'Acetylsalicylic acid' }], labels })
+    expect(w.findComponent({ name: 'SeverityBlock' }).props('labels')).toEqual(labels)
+  })
+
+  it('uses them in the not-checkable and same-class panels', () => {
+    const w = readout({
+      unpublished: [{ drug_1: 'Digoxin', drug_2: 'Acetylsalicylic acid' }],
+      duplications: [{ atc_code: 'B01AC', class_name: 'Platelet aggregation inhibitors', drugs: ['Acetylsalicylic acid', 'Clopidogrel'] }],
+      labels,
+    })
+    expect(w.find('.gap-panel').text()).toContain('Digoxin + Aspirin')
+    expect(w.find('.dup-panel').text()).toContain('Aspirin + Clopidogrel')
+  })
+})

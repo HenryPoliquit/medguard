@@ -249,10 +249,11 @@ export const useMedicationsStore = defineStore('medications', () => {
 
   // Returns the error message rather than throwing, because "that medicine is not in
   // the reference data" is an ordinary answer the form shows inline, not a failure.
-  async function add(drugName) {
+  // `label` is the name it was picked by (Panadol), which the shelf shows as its headline.
+  async function add(drugName, label) {
     error.value = null
     try {
-      await api.post('/api/me/medications', { drug: drugName })
+      await api.post('/api/me/medications', { drug: drugName, ...(label ? { label } : {}) })
       await load()
       return null
     } catch (e) {

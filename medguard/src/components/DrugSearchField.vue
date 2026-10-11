@@ -13,7 +13,13 @@
     :item-props="(item) => ({ subtitle: item.subtitle })"
     @update:search="$emit('search', $event)"
     @update:focused="onFocused"
-  />
+  >
+    <!-- The list leads with the generic; once picked, the field shows the item's title,
+         the name it was found by (a brand typed in stays the brand). -->
+    <template #item="{ props: row, item }">
+      <v-list-item v-bind="row" :title="item.raw.heading ?? item.title" />
+    </template>
+  </component>
 </template>
 
 <script setup>

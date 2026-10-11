@@ -280,6 +280,10 @@ CREATE TABLE IF NOT EXISTS medguard.patient_medications (
   CONSTRAINT fk_pm_drug FOREIGN KEY (drug_id)
     REFERENCES medguard.drugs(drug_id) ON DELETE CASCADE
 );
+-- The name the patient picked the medicine by (Panadol, not Acetaminophen), so the shelf
+-- shows the name on their box. Still not free text: the API stores it only if it names
+-- the same drug in the reference data (nameMatches), so it is a name the data already holds.
+ALTER TABLE medguard.patient_medications ADD COLUMN IF NOT EXISTS label VARCHAR(200);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_patient_medications_pair
   ON medguard.patient_medications(patient_id, drug_id);
 CREATE INDEX IF NOT EXISTS idx_patient_medications_patient_id

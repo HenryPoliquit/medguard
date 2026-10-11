@@ -25,6 +25,8 @@ const medicationRow = {
   properties: {
     drug_id: { type: 'integer' },
     drug_name: { type: 'string' },
+    // The name it was picked by (Panadol); null when added by its reference name.
+    label: nullableString,
     generic_name: nullableString,
     class_atc: nullableString,
     class_name: nullableString,
@@ -85,12 +87,16 @@ async function routes(fastify) {
         'Resolves the name against drug name, generic, brand and INN alias, exactly as the '
         + 'pharmacist lookups do. A name that does not resolve is REPORTED and not stored: a '
         + 'shelf holding a drug the reference data has never heard of would produce an '
-        + 'interaction check that looks complete and is not.',
+        + 'interaction check that looks complete and is not. `label` is the name it was '
+        + 'picked by (a brand or alias), stored only if it names the same drug.',
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
         required: ['drug'],
-        properties: { drug: { type: 'string', minLength: 1, maxLength: 200 } },
+        properties: {
+          drug: { type: 'string', minLength: 1, maxLength: 200 },
+          label: { type: 'string', minLength: 1, maxLength: 200 },
+        },
       },
       response: {
         200: {
@@ -106,6 +112,7 @@ async function routes(fastify) {
             },
           },
         },
+        400: { ...errorResponse, description: 'The label is not a name of that medicine' },
         404: { ...errorResponse, description: 'Not in the reference data' },
         409: { ...errorResponse, description: 'The list is already at its maximum size' },
         403: { ...errorResponse, description: 'Not a patient account' },
@@ -116,7 +123,15 @@ async function routes(fastify) {
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
-    const { added, unresolved, limit } = await addMedication(fastify.pg, patientId, request.body.drug);
+    const { added, unresolved, limit, badLabel } = await addMedication(
+      fastify.pg, patientId, request.body.drug, request.body.label
+    );
+    if (badLabel) {
+      return reply.code(400).send({
+        success: false,
+        error: `"${badLabel}" is not a name of ${request.body.drug} in the reference data, so it was not added.`,
+      });
+    }
     if (limit) {
       return reply.code(409).send({
         success: false,

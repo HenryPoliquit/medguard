@@ -18,8 +18,8 @@
           Two things, and nothing else. Your <strong>account</strong>: the email address you
           signed in with, managed by Firebase Authentication, and which tier that address
           holds. And, if you add any, <strong>the medicines you record</strong> on your
-          dashboard — stored as references to entries in the public drug list, never as free
-          text you typed.
+          dashboard — stored as references to entries in the public drug list, with the
+          name you picked each one by, never as free text you typed.
         </p>
         <p>
           A list of the medicines a named person takes is health data, and is treated as

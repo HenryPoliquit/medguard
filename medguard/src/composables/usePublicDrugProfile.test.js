@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 
-import { nameOf, verdictFor, countryName, supplyLabel, marketsFor } from './usePublicDrugProfile'
+import { api } from '@/util/api'
+import {
+  nameOf, labelOf, usePublicDrugProfile, verdictFor, countryName, supplyLabel, marketsFor,
+} from './usePublicDrugProfile'
 
 describe('nameOf', () => {
   it('reads the canonical value off a picked suggestion', () => {
@@ -16,6 +20,33 @@ describe('nameOf', () => {
   it('is falsy for an empty field', () => {
     expect(nameOf(null)).toBeNull()
     expect(nameOf('')).toBe('')
+  })
+})
+
+describe('the name the reader looked up', () => {
+  it('reads a picked suggestion by the name it was found as, and echoes typed text', () => {
+    expect(labelOf({ title: 'Panadol', value: 'Acetaminophen' })).toBe('Panadol')
+    expect(labelOf('panadol')).toBe('panadol')
+    expect(labelOf(null)).toBeNull()
+  })
+
+  it('travels with the profile it was looked up for, so a heading never names another medicine', async () => {
+    vi.useFakeTimers()
+    try {
+      api.get.mockResolvedValue({ data: { drugName: 'Acetaminophen', genericName: 'acetaminophen' } })
+      const field = usePublicDrugProfile()
+      field.value.value = { title: 'Panadol', value: 'Acetaminophen' }
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(field.profile.value.lookedUp).toBe('Panadol')
+
+      // A new entry does not relabel the profile still on screen while its own lookup waits.
+      field.value.value = 'Advil'
+      await nextTick()
+      expect(field.profile.value.lookedUp).toBe('Panadol')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

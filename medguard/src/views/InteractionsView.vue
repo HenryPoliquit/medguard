@@ -19,6 +19,7 @@
               v-for="(slot, i) in slots"
               :key="slot.id"
               v-model="slot.name"
+              v-model:label="slot.label"
               :letter="letterFor(i)"
               :removable="slots.length > 2"
               :exclude="drugs.filter((n) => n !== slot.name)"
@@ -117,6 +118,7 @@
             :subject-count="drugs.length"
             :disclaimer="DISCLAIMER"
             :updating="interactionsStore.loading"
+            :labels="labels"
             fold-cautions
           />
 
@@ -158,12 +160,13 @@ const interactionsStore = useInteractionsStore()
 // appends more up to the hyperpolypharmacy ceiling so the pairwise grid stays sane.
 const MAX_SLOTS = 10
 let uid = 0
-const slots = ref([{ id: uid++, name: null }, { id: uid++, name: null }])
+// name is the canonical drug name; label the name it was picked by (Panadol), or null.
+const slots = ref([{ id: uid++, name: null, label: null }, { id: uid++, name: null, label: null }])
 
 const letterFor = (i) => String.fromCharCode(65 + i) // A, B, C…
 
 function addSlot() {
-  if (slots.value.length < MAX_SLOTS) slots.value.push({ id: uid++, name: null })
+  if (slots.value.length < MAX_SLOTS) slots.value.push({ id: uid++, name: null, label: null })
 }
 function removeSlot(id) {
   if (slots.value.length <= 2) return // keep the two-medicine minimum
@@ -206,6 +209,11 @@ const drugs = computed(() => {
   }
   return out
 })
+// Canonical name -> the name it was picked by, so the findings say "Aspirin", as the slot
+// did, rather than DDInter's "Acetylsalicylic acid".
+const labels = computed(() =>
+  Object.fromEntries(slots.value.filter((s) => s.name && s.label).map((s) => [s.name, s.label])))
+
 // Re-check only when the distinct set changes (not when an empty slot is added).
 // Needs ≥2 drugs for a pair; errors surface inline via interactionsStore.error.
 // Join on a delimiter that can't appear in a drug name, so ['ab','c'] and

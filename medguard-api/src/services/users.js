@@ -163,7 +163,7 @@ async function getPatientId(pg, userId) {
 // checkInteractions() takes and what the UI shows.
 async function listMedications(pg, patientId) {
   const res = await pg.query(
-    `SELECT pm.drug_id, d.drug_name, d.generic_name, d.class_atc, d.class_name,
+    `SELECT pm.drug_id, d.drug_name, pm.label, d.generic_name, d.class_atc, d.class_name,
             pm.note, pm.added_at
        FROM medguard.patient_medications pm
        JOIN medguard.drugs d ON d.drug_id = pm.drug_id
@@ -181,8 +181,14 @@ async function listMedications(pg, patientId) {
 // unresolved name is REPORTED, never stored as free text and never silently dropped:
 // a shelf containing a drug the reference data has never heard of would produce an
 // interaction check that looks complete and is not.
-async function addMedication(pg, patientId, drugName) {
+//
+// `label` is the name the patient picked it by (Panadol). It is stored only if it names
+// this same drug, through the same nameMatches every lookup uses, so the shelf still holds
+// nothing but names the reference data already has. Anything else is refused as
+// `badLabel` and nothing is stored.
+async function addMedication(pg, patientId, drugName, label = null) {
   const name = String(drugName || '').trim();
+  const asked = label == null ? null : String(label).trim() || null;
   if (!name) return { added: null, unresolved: null, limit: null };
 
   const { rows: [{ n }] } = await pg.query(
@@ -192,22 +198,24 @@ async function addMedication(pg, patientId, drugName) {
   if (n >= MAX_SHELF) return { added: null, unresolved: null, limit: MAX_SHELF };
 
   const found = await pg.query(
-    `SELECT d.drug_id, d.drug_name
+    `SELECT d.drug_id, d.drug_name, ${nameMatches('d', 'lower($2)')} AS label_ok
        FROM medguard.drugs d
       WHERE ${nameMatches('d', 'lower($1)')}
       LIMIT 1`,
-    [name]
+    [name, asked]
   );
   if (!found.rows.length) return { added: null, unresolved: name, limit: null };
 
-  const drug = found.rows[0];
-  // Adding the same medicine twice is a no-op, not a failure: the shelf ends up in
-  // the state the caller asked for either way.
+  const { label_ok: labelOk, ...drug } = found.rows[0];
+  if (asked && !labelOk) return { added: null, unresolved: null, limit: null, badLabel: asked };
+
+  // Adding the same medicine twice is not a failure: the shelf ends up in the state the
+  // caller asked for, so a second add by another of its names renames it.
   await pg.query(
-    `INSERT INTO medguard.patient_medications (patient_id, drug_id)
-          VALUES ($1, $2)
-     ON CONFLICT (patient_id, drug_id) DO NOTHING`,
-    [patientId, drug.drug_id]
+    `INSERT INTO medguard.patient_medications (patient_id, drug_id, label)
+          VALUES ($1, $2, $3)
+     ON CONFLICT (patient_id, drug_id) DO UPDATE SET label = EXCLUDED.label`,
+    [patientId, drug.drug_id, asked]
   );
   return { added: drug, unresolved: null, limit: null };
 }

@@ -29,6 +29,21 @@ describe('compact interaction row', () => {
     expect(fresh.classes()).toContain('is-fresh')
   })
 
+  it('headlines the names the medicines were picked by, with the reference names beneath', () => {
+    const w = row(
+      { drug_1: 'Acetylsalicylic acid', drug_2: 'Warfarin', class_atc_1: 'B01AC', class_name_1: 'Platelet aggregation inhibitors' },
+      { labels: { 'Acetylsalicylic acid': 'Aspirin' } },
+    )
+    expect(w.find('.sev-pair-names').text()).toBe('Aspirin + Warfarin')
+    expect(w.find('.sev-pair-ref').text()).toBe('Acetylsalicylic acid + Warfarin')
+    expect(w.find('.sev-row-body').text()).toContain('Aspirin · B01AC')
+  })
+
+  it('adds no second line when every name is already the reference name', () => {
+    expect(row().find('.sev-pair-names').text()).toBe('Warfarin + Aspirin')
+    expect(row().find('.sev-pair-ref').exists()).toBe(false)
+  })
+
   it('keeps the classes and the note behind the disclosure', () => {
     const w = row({ class_atc_1: 'B01AA', class_name_1: 'Vitamin K antagonists' })
     expect(w.find('summary').text()).not.toContain('Vitamin K antagonists')

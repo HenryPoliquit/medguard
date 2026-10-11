@@ -5,7 +5,11 @@
         <v-icon size="14" aria-hidden="true">{{ badge.icon }}</v-icon>
         {{ badge.label }}
       </span>
-      <span class="sev-pair">{{ interaction.drug_1 }} + {{ interaction.drug_2 }}</span>
+      <span class="sev-pair">
+        <span class="sev-pair-names">{{ name1 }} + {{ name2 }}</span>
+        <!-- The reference names, when either medicine was picked by another name. -->
+        <span v-if="renamed" class="sev-pair-ref">{{ interaction.drug_1 }} + {{ interaction.drug_2 }}</span>
+      </span>
       <span v-if="fresh" class="sev-new">New</span>
       <span class="sev-level data-token">{{ interaction.level }}</span>
       <span class="fold-mark" aria-hidden="true">▸</span>
@@ -16,10 +20,10 @@
       <p class="sev-note">{{ badge.note }}</p>
       <div v-if="interaction.class_name_1 || interaction.class_name_2" class="class-tags">
         <span v-if="interaction.class_name_1" class="class-tag mono-line">
-          {{ interaction.drug_1 }} · {{ interaction.class_atc_1 }} {{ interaction.class_name_1 }}
+          {{ name1 }} · {{ interaction.class_atc_1 }} {{ interaction.class_name_1 }}
         </span>
         <span v-if="interaction.class_name_2" class="class-tag mono-line">
-          {{ interaction.drug_2 }} · {{ interaction.class_atc_2 }} {{ interaction.class_name_2 }}
+          {{ name2 }} · {{ interaction.class_atc_2 }} {{ interaction.class_name_2 }}
         </span>
       </div>
     </div>
@@ -37,9 +41,14 @@ const props = defineProps({
   interaction: { type: Object, required: true },
   // Present now and absent from the previous check on this page visit.
   fresh: { type: Boolean, default: false },
+  // Canonical name -> the name the reader picked it by (Aspirin for Acetylsalicylic acid).
+  labels: { type: Object, default: () => ({}) },
 })
 
 const badge = computed(() => badgeFor(props.interaction))
+const name1 = computed(() => props.labels[props.interaction.drug_1] || props.interaction.drug_1)
+const name2 = computed(() => props.labels[props.interaction.drug_2] || props.interaction.drug_2)
+const renamed = computed(() => name1.value !== props.interaction.drug_1 || name2.value !== props.interaction.drug_2)
 </script>
 
 <style scoped>
@@ -66,7 +75,9 @@ const badge = computed(() => badgeFor(props.interaction))
   list-style: none;
 }
 .sev-row-head::-webkit-details-marker { display: none; }
-.sev-pair { flex: 1 1 12rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.sev-pair { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.sev-pair-names { display: block; font-weight: 600; color: var(--ink); }
+.sev-pair-ref { display: block; font-size: 0.8rem; color: var(--ink-muted); }
 .sev-new {
   font-size: 0.66rem;
   font-weight: 700;

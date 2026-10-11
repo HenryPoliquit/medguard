@@ -25,17 +25,21 @@
         @focus="loadInitial"
       />
     </div>
+    <!-- Picked by a brand or alias: the reference name it resolved to, beneath. -->
+    <p v-if="model && label && label !== model" class="slot-ref">{{ model }}</p>
   </div>
 </template>
 
 <script setup>
 import { mdiClose, mdiMagnify } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import DrugSearchField from '@/components/DrugSearchField.vue'
 
-// v-model carries the canonical drug name (a string) once one is picked.
+// v-model carries the canonical drug name (a string) once one is picked; v-model:label
+// the name it was picked by (Panadol), which the findings echo.
 const model = defineModel({ default: null })
+const label = defineModel('label', { default: null })
 
 const props = defineProps({
   letter: { type: String, required: true },
@@ -47,7 +51,10 @@ const props = defineProps({
 defineEmits(['remove'])
 
 // One search instance per slot so open dropdowns never share results.
-const { items, loading, onSearch, loadInitial } = useDrugSearch()
+const { items, loading, onSearch, loadInitial, labelFor } = useDrugSearch()
+
+// Read the name at the moment of the pick: the search that follows replaces the list.
+watch(model, (v) => { label.value = v ? labelFor(v) : null })
 
 // Hide medicines already picked in another slot so the same one can't be added twice.
 const visibleItems = computed(() => items.value.filter((i) => !props.exclude.includes(i.value)))
@@ -102,6 +109,8 @@ const visibleItems = computed(() => items.value.filter((i) => !props.exclude.inc
   padding-top: 2px;
 }
 .slot-icon { color: var(--ink-muted); flex: none; }
+/* Aligned with the field's text, past the search icon. */
+.slot-ref { margin: -4px 0 6px 32px; font-size: 0.8rem; color: var(--ink-muted); }
 .slot-input { flex: 1; }
 .slot-input :deep(.v-field) { border-bottom: none !important; padding-bottom: 0; }
 .slot-input :deep(.v-field__input) {

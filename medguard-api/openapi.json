@@ -1441,6 +1441,12 @@
                           "drug_name": {
                             "type": "string"
                           },
+                          "label": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
                           "generic_name": {
                             "type": [
                               "null",
@@ -1552,7 +1558,7 @@
         "tags": [
           "Account"
         ],
-        "description": "Resolves the name against drug name, generic, brand and INN alias, exactly as the pharmacist lookups do. A name that does not resolve is REPORTED and not stored: a shelf holding a drug the reference data has never heard of would produce an interaction check that looks complete and is not.",
+        "description": "Resolves the name against drug name, generic, brand and INN alias, exactly as the pharmacist lookups do. A name that does not resolve is REPORTED and not stored: a shelf holding a drug the reference data has never heard of would produce an interaction check that looks complete and is not. `label` is the name it was picked by (a brand or alias), stored only if it names the same drug.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1564,6 +1570,11 @@
                 ],
                 "properties": {
                   "drug": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
@@ -1601,6 +1612,28 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The label is not a name of that medicine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "The label is not a name of that medicine"
                 }
               }
             }

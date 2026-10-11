@@ -52,6 +52,7 @@
             :key="pairKey(it)"
             :interaction="it"
             :fresh="fresh.has(pairKey(it))"
+            :labels="labels"
           />
         </div>
 
@@ -69,6 +70,7 @@
               :key="pairKey(it)"
               :interaction="it"
               :fresh="fresh.has(pairKey(it))"
+            :labels="labels"
             />
           </div>
         </details>
@@ -78,6 +80,7 @@
             :key="pairKey(it)"
             :interaction="it"
             :fresh="fresh.has(pairKey(it))"
+            :labels="labels"
           />
         </div>
       </template>
@@ -109,7 +112,7 @@
         <p class="panel-lede">{{ words.gap }}</p>
         <div v-for="p in unpublished" :key="pairKey(p)" class="panel-row">
           <span class="sev-badge sev-badge--gap">Not checkable</span>
-          <span class="panel-drugs">{{ p.drug_1 }} + {{ p.drug_2 }}</span>
+          <span class="panel-drugs">{{ nameFor(p.drug_1) }} + {{ nameFor(p.drug_2) }}</span>
         </div>
       </div>
 
@@ -120,7 +123,7 @@
         <h3 class="panel-title">Same drug class</h3>
         <p class="panel-lede">{{ words.duplication }}</p>
         <div v-for="d in duplications" :key="d.atc_code" class="panel-row">
-          <span class="panel-drugs">{{ d.drugs.join(' + ') }}</span>
+          <span class="panel-drugs">{{ d.drugs.map(nameFor).join(' + ') }}</span>
           <span class="panel-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
         </div>
       </div>
@@ -202,7 +205,12 @@ const props = defineProps({
   // A re-check is running. The last result stays on screen, dimmed, rather than being
   // swapped for a spinner, so the page does not collapse and regrow under the reader.
   updating: { type: Boolean, default: false },
+  // Canonical name -> the name the reader picked it by. The answer echoes the name they
+  // used; each row still shows the reference name beneath it.
+  labels: { type: Object, default: () => ({}) },
 })
+
+const nameFor = (n) => props.labels[n] || n
 
 // Captured once per render rather than reactively: a sheet records when it was produced,
 // and a clock that ticks after printing would date the paper wrongly.

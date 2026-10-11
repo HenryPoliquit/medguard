@@ -98,7 +98,7 @@
             <article v-for="(p, i) in profiles" :key="i" class="med-card">
               <div class="med-card-head">
                 <span class="label-eyebrow">You looked up</span>
-                <h2 class="med-name">{{ p.drugName }}</h2>
+                <h2 class="med-name">{{ p.lookedUp || p.drugName }}</h2>
                 <span v-if="p.className" class="class-badge mono-line">{{ p.className }}</span>
               </div>
 

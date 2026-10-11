@@ -266,6 +266,39 @@ describe('the medicine shelf', () => {
     assert.strictEqual(meds.length, 1);
   });
 
+  test('the shelf keeps the name a medicine was picked by', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}label1`);
+    const { added } = await addMedication(db, patientId, 'Acetaminophen', 'Paracetamol');
+    assert.strictEqual(added.drug_name, 'Acetaminophen');
+    const [med] = await listMedications(db, patientId);
+    assert.strictEqual(med.label, 'Paracetamol');
+  });
+
+  test('A LABEL IS STORED ONLY IF IT NAMES THE SAME MEDICINE — NEVER FREE TEXT', async (t) => {
+    // The shelf holds references to the reference data, never text a user typed: the
+    // privacy page says so. A label passes only if it resolves to the very drug being
+    // added, so a note, or another medicine's real name, is refused and nothing is stored.
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}label2`);
+    const note = await addMedication(db, patientId, 'Warfarin', 'my blood thinner');
+    assert.strictEqual(note.added, null);
+    assert.strictEqual(note.badLabel, 'my blood thinner');
+    const other = await addMedication(db, patientId, 'Warfarin', 'Paracetamol');
+    assert.strictEqual(other.added, null);
+    assert.deepStrictEqual(await listMedications(db, patientId), []);
+  });
+
+  test('adding a medicine again by another of its names renames it', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}label3`);
+    await addMedication(db, patientId, 'Acetaminophen', 'Paracetamol');
+    await addMedication(db, patientId, 'Acetaminophen', 'Acetaminophen');
+    const meds = await listMedications(db, patientId);
+    assert.strictEqual(meds.length, 1);
+    assert.strictEqual(meds[0].label, 'Acetaminophen');
+  });
+
   test('an unknown name is reported, not stored', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf2`);
