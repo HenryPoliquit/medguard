@@ -1,33 +1,74 @@
 /* ============================================================
-   MedGuard — Apothecary Editorial design system
-   Bone paper · forest ink · amber accent · ruled-journal layout
+   MedGuard — "Prescription ink" design system
+   Colour is a clinical signal first and a brand second.
+   Spec: docs/audit/2026-10-10-brand-redesign-spec.md
    ============================================================ */
 
 :root {
+  /* ---------- Surfaces ---------- */
+  --surface-page:  #FAFBFE;
+  --surface-panel: #F3F4FA;
+  --surface-card:  #FFFFFF;
+  --rule:          #D3D5DF;
+  /* 3:1 on page and card: the borders that outline a control. */
+  --rule-strong:   #8A8FA3;
+
+  /* ---------- Text ---------- */
+  --ink:           #1A1E30;
+  --ink-muted:     #5F6272;
+  /* Secondary text on an --ink surface: the footer and the sign-in panel. */
+  --on-ink-muted:  #B4B8CC;
+
+  /* ---------- Brand ----------
+     Blue-violet, from the widest arc of the hue circle no clinical colour uses, so the
+     brand can never be read as a finding. */
+  --brand:         #3B4598;
+  --brand-strong:  #272E74;
+  --brand-tint:    #E7ECFF;
+  /* The right half of the mark, and nothing else. */
+  --brand-half:    #8790D6;
+  --focus:         #6373E4;
+
+  /* ---------- Failure ----------
+     A request that did not work. The same red as critical text under another name,
+     because a failure is never a finding. */
+  --error:         #9E2D28;
+  --error-tint:    #FFEFED;
+
+  /* ---------- Severity: findings only ----------
+     Used where the data says so and nowhere else. Each is also carried by a label and a
+     form (solid, dashed, outlined, hatched), never by colour alone. */
+  --sev-critical:      #9C2623;
+  --sev-critical-text: #9E2D28;
+  --sev-critical-tint: #FFEFED;
+  --sev-caution:       #F0B550;
+  --sev-caution-text:  #97570D;
+  --sev-caution-tint:  #FFF4E0;
+  --sev-ok-text:       #247448;
+  --sev-ok-tint:       #EAFAEF;
+  --sev-gap:           #6A6E80;
+  --sev-gap-stripe:    #E9EAF0;
+
+  /* Old palette. Components still read these until Task 6 of the redesign plan migrates
+     the last of them; Task 6 deletes this block and a grep proves nothing survives. */
   --paper:        #F4EFE6;
   --paper-warm:   #FBF7EE;
   --paper-deep:   #E8DFCF;
-  --ink:          #1A1714;
   --ink-soft:     #4A4338;
   --ink-mute:     #8A8276;
   --forest:       #1F3A2E;
   --forest-soft:  #2E5240;
   --amber:        #C8732A;
   --amber-soft:   #E5A05B;
-  --rule:         #1A171422;
-  --rule-strong:  #1A171455;
   --crimson:      #8B2A2A;
   --moss:         #3F6B4A;
-
-  /* Severity / verdict tints — the filled backgrounds behind the moss / amber /
-     crimson states. One definition so every tinted surface stays in sync. */
   --tint-moss:    #EEF3EC;
   --tint-amber:   #FBF1E2;
   --tint-crimson: #F6E5E2;
 
   /* Type families — change a face here, not in fifty scoped blocks. */
   --font-display: 'Fraunces', 'Times New Roman', serif;
-  --font-body:    'Inter Tight', system-ui, sans-serif;
+  --font-body:    'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --font-mono:    'JetBrains Mono', ui-monospace, monospace;
 
   /* Type scale — one documented ladder, used across every view instead of
@@ -40,9 +81,16 @@
   --step-small:   0.82rem;
   --step-mono:    0.72rem;
 
-  /* Warm elevation — depth without greyness, so surfaces lift off the paper. */
-  --shadow-soft: 0 2px 4px rgba(26, 23, 20, 0.04), 0 10px 26px rgba(26, 23, 20, 0.07);
-  --shadow-lift: 0 4px 8px rgba(26, 23, 20, 0.06), 0 18px 40px rgba(26, 23, 20, 0.10);
+  /* Elevation, in the ink's own hue. */
+  --shadow-soft: 0 2px 4px rgba(26, 30, 48, 0.04), 0 10px 26px rgba(26, 30, 48, 0.07);
+  --shadow-lift: 0 4px 8px rgba(26, 30, 48, 0.06), 0 18px 40px rgba(26, 30, 48, 0.10);
+
+  /* Motion: one curve, four durations. No component types its own. */
+  --ease-out:  cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast:  120ms;
+  --dur-base:  150ms;
+  --dur-brand: 500ms;
+  --dur-tint:  600ms;
 }
 
 /* ---------- Editorial page container ---------- */
@@ -57,9 +105,9 @@
 
 /* ---------- Quality floor ---------- */
 /* Visible keyboard focus everywhere interactive. */
-:where(a, button, input, textarea, select, [tabindex]):focus-visible,
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible,
 .v-btn:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -77,9 +125,8 @@
 .v-application,
 body {
   font-family: var(--font-body) !important;
-  font-feature-settings: "ss01", "cv11";
   color: var(--ink);
-  letter-spacing: -0.005em;
+  background: var(--surface-page);
 }
 
 .font-display {
@@ -99,7 +146,7 @@ body {
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
   font-weight: 600;
 }
 /* Small utility/meta line — Inter, sentence case. Mono is reserved for data tokens. */
@@ -107,32 +154,13 @@ body {
   font-family: var(--font-body);
   font-size: 0.8rem;
   letter-spacing: 0.01em;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 /* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
 .data-token {
   font-family: var(--font-mono);
   font-feature-settings: "ss02", "ss03";
   letter-spacing: 0.02em;
-}
-
-/* ---------- Paper backdrop with grain ---------- */
-.paper-bg {
-  background-color: var(--paper);
-  background-image:
-    radial-gradient(circle at 18% 12%, rgba(200, 115, 42, 0.06) 0, transparent 38%),
-    radial-gradient(circle at 82% 88%, rgba(31, 58, 46, 0.08) 0, transparent 42%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  background-size: auto, auto, 180px 180px;
-  position: relative;
-}
-
-.paper-bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(244,239,230,0) 0%, rgba(244,239,230,0) 60%, rgba(232,223,207,0.6) 100%);
 }
 
 /* ---------- Buttons ---------- */
@@ -146,20 +174,29 @@ body {
   box-shadow: none !important;
 }
 
+/* Primary action. Named for the ink fill it had before the palette changed; renaming the
+   class would touch every view for no change in behaviour. The transitions are !important
+   because Vuetify's own .v-btn transition loads after this file. */
 .btn-ink {
-  background: var(--ink) !important;
-  color: var(--paper-warm) !important;
-  border: 1px solid var(--ink);
-  transition: transform 0.25s ease, background 0.25s ease;
+  background: var(--brand) !important;
+  color: var(--surface-card) !important;
+  border: 1px solid var(--brand);
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out) !important;
 }
-.btn-ink:hover { background: var(--forest) !important; transform: translateY(-1px); }
-
 .btn-ghost {
   background: transparent !important;
-  color: var(--ink) !important;
-  border: 1px solid var(--ink) !important;
+  color: var(--brand) !important;
+  border: 1px solid var(--brand) !important;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out) !important;
 }
-.btn-ghost:hover { background: var(--ink) !important; color: var(--paper-warm) !important; }
+/* Hover only where the pointer can hover: on a touch screen it sticks after the tap.
+   The press is for everyone. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-ink:hover { background: var(--brand-strong) !important; }
+  .btn-ghost:hover { background: var(--brand-tint) !important; }
+}
+.btn-ink:active,
+.btn-ghost:active { transform: scale(0.97); }
 
 /* ---------- Inputs ---------- */
 .v-field {
@@ -178,7 +215,7 @@ body {
   font-size: 1rem;
   padding-top: 14px !important;
 }
-.editorial-input .v-label { color: var(--ink-mute) !important; opacity: 1 !important; }
+.editorial-input .v-label { color: var(--ink-muted) !important; opacity: 1 !important; }
 
 /* Form field label — shared by the Login / Contact / Chat / Compare fields. */
 .field-label {
@@ -187,51 +224,38 @@ body {
   font-size: 0.82rem;
   font-weight: 500;
   letter-spacing: 0;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   margin-bottom: 4px;
 }
 
-/* Inline error strip — shared by the interaction checker and Compare views.
+/* A request that failed. --error, never a severity colour: a failure is not a finding.
    Pair with .mono-line for the meta typography. */
 .error-strip {
-  border: 1px solid var(--crimson);
-  background: var(--tint-crimson);
-  color: var(--crimson);
+  border: 1px solid var(--error);
+  background: var(--error-tint);
+  color: var(--error);
   padding: 10px 14px;
   font-size: 0.8rem;
 }
 
-/* Amber sibling of .error-strip, for a state that is a caution rather than a
-   failure — e.g. a drug name the reference data doesn't contain, which was
-   therefore never cross-checked. Amber carries the state on the border; the text
-   stays --ink-soft because --amber on --tint-amber is only ~3.5:1 (fails AA),
-   which is also why .reference-block sets its copy this way. */
+/* A result that was NOT looked up, which is not a failure: a name the reference data
+   does not contain, or a chat answer with no lookup behind it. The caution colours carry
+   the state; the text stays --ink so it reads. */
 .warn-strip {
-  border: 1px solid var(--amber);
-  border-left: 3px solid var(--amber);
-  background: var(--tint-amber);
-  color: var(--ink-soft);
+  border: 1px solid var(--sev-caution);
+  border-left: 3px solid var(--sev-caution-text);
+  background: var(--sev-caution-tint);
+  color: var(--ink);
   padding: 10px 14px;
   font-size: 0.8rem;
 }
 
 /* ---------- Cards ---------- */
 .paper-card {
-  background: var(--paper-warm);
+  background: var(--surface-card);
   border: 1px solid var(--ink);
   box-shadow: var(--shadow-soft);
   position: relative;
-}
-
-/* ---------- Chips ---------- */
-.v-chip {
-  border-radius: 0 !important;
-  font-family: var(--font-mono) !important;
-  letter-spacing: 0.04em;
-  font-size: 0.74rem !important;
-  border: 1px solid var(--ink) !important;
-  background: var(--paper-warm) !important;
-  color: var(--ink) !important;
 }
 
 /* ---------- Interaction severity blocks ---------- */
@@ -287,7 +311,7 @@ body {
 .page-enter-from, .page-leave-to       { opacity: 0; }
 
 /* ---------- Selection ---------- */
-::selection { background: var(--amber); color: var(--paper-warm); }
+::selection { background: var(--brand-tint); color: var(--ink); }
 
 /* ---------- Long-form prose (About / Privacy / Terms) ---------- */
 .editorial-prose { max-width: 68ch; }
@@ -304,22 +328,22 @@ body {
 .editorial-prose li {
   font-size: 1rem;
   line-height: 1.7;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 .editorial-prose p { margin: 0 0 14px; }
 .editorial-prose ul { margin: 0 0 16px; padding-left: 20px; }
 .editorial-prose li { margin-bottom: 6px; }
-.editorial-prose li::marker { color: var(--amber); }
+.editorial-prose li::marker { color: var(--brand); }
 .editorial-prose a {
-  color: var(--amber);
+  color: var(--brand);
   text-decoration: none;
-  border-bottom: 1px solid var(--amber);
+  border-bottom: 1px solid var(--brand);
 }
 .editorial-prose strong { color: var(--ink); }
 .editorial-prose .prose-note {
   font-family: var(--font-display);
   font-style: italic;
-  color: var(--ink-mute);
+  color: var(--ink-muted);
   font-size: 0.92rem;
   border-top: 1px solid var(--rule);
   padding-top: 14px;
@@ -356,7 +380,7 @@ body {
   .print-only { display: block !important; }
 
   /* Ink on white. Screen tints cost toner and print as muddy grey. */
-  :root { --paper: #fff; --paper-warm: #fff; }
+  :root { --surface-page: #fff; --surface-panel: #fff; --surface-card: #fff; }
   body, .v-application, .v-application__wrap {
     background: #fff !important;
     color: #000;

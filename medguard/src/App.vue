@@ -1,7 +1,7 @@
 <template>
   <v-app>
     <NavBar />
-    <v-main class="paper-bg">
+    <v-main>
       <router-view v-slot="{ Component }">
         <transition name="page" mode="out-in">
           <keep-alive :exclude="['InteractionsView']">

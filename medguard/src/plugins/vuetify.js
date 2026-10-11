@@ -29,21 +29,22 @@ export default createVuetify({
     VAutocomplete: { variant: 'plain', color: 'primary', noDataText: 'Type to search…' },
   },
   theme: {
-    defaultTheme: 'apothecary',
+    defaultTheme: 'medguard',
     themes: {
-      apothecary: {
+      // Mirrors the tokens in src/assets/medguard.css; change the two together.
+      medguard: {
         dark: false,
         colors: {
-          primary:    '#1F3A2E', // forest ink
-          secondary:  '#E8DFCF', // aged paper
-          accent:     '#C8732A', // apothecary amber
-          background: '#F4EFE6', // bone
-          surface:    '#FBF7EE', // cream
-          'on-surface': '#1A1714',
-          error:      '#8B2A2A', // matches --crimson, so v-alert danger reads like the severity blocks
-          info:       '#3A5A7A',
-          success:    '#3F6B4A',
-          warning:    '#C8732A',
+          primary:         '#3B4598', // --brand
+          secondary:       '#F3F4FA', // --surface-panel
+          background:      '#FAFBFE', // --surface-page
+          surface:         '#FFFFFF', // --surface-card
+          'on-surface':    '#1A1E30', // --ink
+          'on-background': '#1A1E30', // --ink
+          error:           '#9E2D28', // --error: v-alert type="error" is a failed request
+          info:            '#3B4598', // --brand: information is not a severity
+          success:         '#247448', // --sev-ok-text
+          warning:         '#97570D', // --sev-caution-text, never the brand
         },
       },
     },
