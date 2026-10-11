@@ -428,6 +428,31 @@ test('the display class on a drug is one it actually has', async (t) => {
                          WHERE c.drug_id = d.drug_id AND c.atc_code = d.class_atc)`), 0);
 });
 
+test('a drug is shown under its main class, not whichever sorts first', async (t) => {
+  if (!guard(t)) return;
+  // The public Compare page called ibuprofen (Advil) "Other cardiac preparations", its use
+  // in closing a newborn's ductus arteriosus. A route variant shared its parent's classes
+  // and showed the systemic one: topical lidocaine was an antiarrhythmic.
+  const expected = {
+    Ibuprofen: 'M01AE', // was C01EB, Other cardiac preparations
+    Indomethacin: 'M01AB', // was C01EB
+    Celecoxib: 'M01AH', // was L01XX, Other antineoplastic agents
+    Terbinafine: 'D01BA', // was D01AE, Other antifungals for topical use
+    'Lidocaine (topical)': 'D04AB', // was C01BB, Antiarrhythmics, class Ib
+    'Timolol (ophthalmic)': 'S01ED', // was C07AA, the systemic beta blockers
+    'Chloramphenicol (ophthalmic)': 'S01AA', // was G01AA, the gynaecological antibiotics
+    'Budesonide (nasal)': 'R01AD', // was A07EA, intestinal corticosteroids
+    // Not a catch-all to skip: the other class, V10XA, is iodine-131's.
+    'Iobenguane (I-123)': 'V09IX',
+  };
+  const { rows } = await pool.query(
+    'SELECT drug_name, class_atc FROM medguard.drugs WHERE drug_name = ANY($1)',
+    [Object.keys(expected)]
+  );
+  assert.equal(rows.length, Object.keys(expected).length, 'each name is a DDInter drug');
+  for (const r of rows) assert.equal(r.class_atc, expected[r.drug_name], r.drug_name);
+});
+
 test('every pooled brand is also recorded against a country', async (t) => {
   if (!guard(t)) return;
   // drugs.brand_names is the RESOLUTION column (all countries pooled); drug_brands is

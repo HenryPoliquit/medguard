@@ -169,11 +169,11 @@ async function resolveDrug(name, ddinterNames) {
     tty: identity.tty,
     generic: identity.name,
     brands: [...new Set(brands)],
-    // One class for display, and ALL of them for anything that reasons over classes.
-    // A drug commonly carries several: ibuprofen is M01AE (propionic acid derivatives),
-    // M02AA (topical), G02CC, R02AX and C01EB (ductus arteriosus). Storing only one
-    // made therapeutic-duplication detection miss two NSAIDs together, which is the
-    // textbook case it exists to catch.
+    // ALL of them, for anything that reasons over classes. A drug commonly carries
+    // several: ibuprofen is M01AE (propionic acid derivatives), M02AA (topical), G02CC,
+    // R02AX and C01EB (ductus arteriosus). Storing only one made therapeutic-duplication
+    // detection miss two NSAIDs together, which is the textbook case it exists to catch.
+    // atc_code keeps the cache's shape; the class shown is SET_DISPLAY_CLASS's choice.
     atc_code: atcAll[0]?.code || null,
     atc_name: atcAll[0]?.name || null,
     atc_all: atcAll,
@@ -200,18 +200,42 @@ async function resolveAtc(rxcui) {
       seen.set(item.classId, { code: item.classId, name: item.className });
     }
   }
-  // Order only decides which one gets displayed; every entry is stored either way.
-  // ATC groups that describe a ROUTE rather than a therapeutic role sort last, so a
-  // systemic classification is preferred for display: naproxen shows as a propionic
-  // acid derivative rather than as a vaginal anti-inflammatory. Where a drug has
-  // several genuinely systemic classes the choice stays arbitrary, which is why
-  // nothing that makes a decision reads this field.
-  const routeSpecific = (code) => /^(D|S)/.test(code) || /^(M02|G02C|R02|A01)/.test(code);
-  return [...seen.values()].sort((a, b) => {
-    const byRoute = Number(routeSpecific(a.code)) - Number(routeSpecific(b.code));
-    return byRoute || a.code.localeCompare(b.code);
-  });
+  return [...seen.values()];
 }
+
+// The one class a drug is SHOWN under: Compare, the class tags on /check, the shelf.
+// drug_classes keeps every class, and nothing that decides anything reads this one.
+// It was whichever sorted first, so the public Compare page called ibuprofen "Other
+// cardiac preparations" (C01EB, for closing a newborn's ductus arteriosus), and topical
+// lidocaine, which shares lidocaine's classes, an antiarrhythmic. Each key below is true
+// for the less suitable class:
+//   1. not the route a variant is named for: "Timolol (ophthalmic)" is S01ED, not C07AA;
+//   2. a route-specific group, the ones findDuplications skips: naproxen is M01AE, not
+//      the vaginal G02CC;
+//   3. an "Other ..." catch-all, except in V, where one holds specific agents: V09IX is
+//      iobenguane I-123's own class, and its alternative, V10XA, is iodine-131's;
+//   4. then the code, so the choice is stable.
+// Only rows that change are written, so the count it reports is what changed.
+const SET_DISPLAY_CLASS = `
+  UPDATE medguard.drugs d
+     SET class_atc = p.atc_code, class_name = p.class_name
+    FROM (SELECT DISTINCT ON (c.drug_id) c.drug_id, c.atc_code, c.class_name
+            FROM medguard.drug_classes c
+            JOIN medguard.drugs x ON x.drug_id = c.drug_id
+           WHERE c.atc_code IS NOT NULL
+           ORDER BY c.drug_id,
+                    CASE lower(substring(x.drug_name from '\\(([^()]*)\\)\\s*$'))
+                      WHEN 'topical'    THEN c.atc_code !~ '^(D|M02)'
+                      WHEN 'ophthalmic' THEN c.atc_code !~ '^S01'
+                      WHEN 'nasal'      THEN c.atc_code !~ '^R01'
+                      WHEN 'otic'       THEN c.atc_code !~ '^S02'
+                      ELSE false
+                    END,
+                    c.atc_code ~ '^(D|S|M02|G02C|R02|A01)',
+                    c.class_name ~ '^(Other|Various) ' AND c.atc_code !~ '^V',
+                    c.atc_code) p
+   WHERE p.drug_id = d.drug_id
+     AND (d.class_atc, d.class_name) IS DISTINCT FROM (p.atc_code, p.class_name)`;
 
 async function main() {
   const pool = new Pool(adminPoolConfig());
@@ -267,12 +291,12 @@ async function main() {
       hits++;
       await pool.query(
         `UPDATE medguard.drugs
-           SET generic_name = $2, brand_names = $3, class_atc = $4, class_name = $5
+           SET generic_name = $2, brand_names = $3
          WHERE drug_id = $1`,
-        [drug_id, info.generic, info.brands.length ? info.brands : null, info.atc_code, info.atc_name]
+        [drug_id, info.generic, info.brands.length ? info.brands : null]
       );
       // All of them, not just the display one. Anything that reasons over drug class
-      // (therapeutic duplication, the public same-class verdict) reads this table.
+      // (therapeutic duplication, the not-checkable flag) reads this table.
       for (const cls of info.atc_all?.length ? info.atc_all : [{ code: info.atc_code, name: info.atc_name }]) {
         if (!cls.code) continue;
         await pool.query(
@@ -290,8 +314,12 @@ async function main() {
   }
 
   saveCache(cache);
+  // Over every drug, not just this run's, so a rule change reaches a database already
+  // enriched.
+  const shown = await pool.query(SET_DISPLAY_CLASS);
   await pool.end();
   console.log(`Enrichment pass complete: ${done} processed, ${hits} resolved.`);
+  console.log(`Display class changed on ${shown.rowCount} drug(s).`);
   // Reported, never dropped silently: each of these keeps NULL enrichment, so it resolves
   // only by its DDInter name and carries no class.
   if (misses.length) console.log(`No exact RxNorm match for ${misses.length}: ${misses.join(', ')}`);

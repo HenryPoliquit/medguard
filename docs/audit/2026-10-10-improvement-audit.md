@@ -45,7 +45,14 @@
 >     body with a JSON content type is a 400 in Fastify), so neither account deletion nor
 >     removing a medicine had ever worked; and a reload of a signed-in page redirected to
 >     /login, because the router started before the session was restored. Both fixed.
-> - **Redesign implemented** per [the plan](./2026-10-10-brand-redesign-plan.md) on `feature/prescription-ink`: answers L1, L4 (Ask), L5–L9 and M1–M8. Still open from §5: L2, L4 (Compare and typeahead), L10–L15.
+> - **Redesign implemented** per [the plan](./2026-10-10-brand-redesign-plan.md) on `feature/prescription-ink`: answers L1, L4 (Ask), L5–L9 and M1–M8. Still open from §5: L4 (Compare and typeahead), L10–L15.
+> - **L2 fixed 2026-10-11** in `db:enrich`: the display class is chosen on a rule. The rule,
+>   in order: the route a variant is named for; then systemic before route-specific; then a
+>   named group before an "Other …" catch-all; then the code. 79 drugs changed, each one
+>   reviewed. Ibuprofen and indomethacin are NSAIDs again, celecoxib a coxib rather than an
+>   antineoplastic, and 70 route variants show their route's class (topical lidocaine was an
+>   antiarrhythmic, eye-drop chloramphenicol a gynaecological antibiotic). The PNF's ATC can
+>   still take precedence for PNF drugs on 23 October (§2.8).
 > - **L3 / plan A3 decided and built 2026-10-11**, without a `display_name` column: after a
 >   search, every surface shows the name the medicine was found by (Biogesic, Aspirin) with
 >   the reference name beneath. The shelf keeps it as `patient_medications.label`, stored only
