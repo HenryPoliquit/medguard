@@ -850,7 +850,7 @@
         "tags": [
           "Interactions"
         ],
-        "description": "Every known interaction among the supplied names, each with its fixed-lookup severity. A pair that is absent has no known interaction. **Names listed in `unresolved` were never looked up** — the set is not fully checked, and that is not a finding of compatibility.",
+        "description": "Every known interaction among the supplied names, each with its fixed-lookup severity. A pair that is absent has no known interaction, EXCEPT where it is listed in `unpublished`. **Names listed in `unresolved` were never looked up** — the set is not fully checked, and that is not a finding of compatibility.",
         "requestBody": {
           "required": true,
           "content": {
@@ -952,6 +952,21 @@
                         "type": "string"
                       },
                       "description": "Supplied names that matched no drug, in the spelling given"
+                    },
+                    "unpublished": {
+                      "type": "array",
+                      "description": "Pairs whose absence carries no information: BOTH drugs sit wholly inside the six ATC categories DDInter publishes no bulk file for (C, G, J, M, N, S), so no lookup of that pair was possible. This is not a finding of compatibility and not a severity. Digoxin with amiodarone is the worked example.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug_1": {
+                            "type": "string"
+                          },
+                          "drug_2": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     },
                     "duplications": {
                       "type": "array",
@@ -1837,7 +1852,7 @@
         "tags": [
           "Account"
         ],
-        "description": "Runs the same fixed severity lookup the pharmacist checker uses, over the caller's own saved medicines only. Severity is never computed here; it is read from the row DDInter supplied. Returns `unresolved` and `duplications` in the same envelope as POST /api/interactions/check so the two surfaces cannot drift apart.",
+        "description": "Runs the same fixed severity lookup the pharmacist checker uses, over the caller's own saved medicines only. Severity is never computed here; it is read from the row DDInter supplied. Returns `unresolved`, `duplications` and `unpublished` in the same envelope as POST /api/interactions/check so the two surfaces cannot drift apart.",
         "security": [
           {
             "bearerAuth": []
@@ -1868,6 +1883,13 @@
                       }
                     },
                     "duplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "unpublished": {
                       "type": "array",
                       "items": {
                         "type": "object",
