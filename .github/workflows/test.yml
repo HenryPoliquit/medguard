@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20 # Fastify 5 floor, matches package.json engines
+          node-version: 24 # matches package.json engines and the Docker images
           cache: npm
           cache-dependency-path: medguard-api/package-lock.json
       - run: npm ci
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: medguard-mcp/package-lock.json
       - run: npm ci
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: medguard/package-lock.json
       - run: npm ci

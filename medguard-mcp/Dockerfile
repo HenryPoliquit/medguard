@@ -1,7 +1,7 @@
 # MedGuard MCP server — Cloud Run image.
 # Cloud Run sets PORT; bin/http.js reads process.env.PORT and binds 0.0.0.0.
 # Pinned to a specific patch tag for reproducible builds — bump deliberately.
-FROM node:20.18.1-slim
+FROM node:24.21.0-slim
 
 WORKDIR /app
 

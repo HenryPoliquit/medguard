@@ -51,7 +51,7 @@ interactions, drug classes) hold no personal data at all and are never written a
   53 seeded INN/BAN aliases so non-US names like `Paracetamol` resolve. The bulk data is
   CC BY-NC-SA 4.0: attribution required, non-commercial only.
 
-Node **20.12+** required (`process.loadEnvFile`).
+Node **24+** required (Node 20 reached end of life on 30 April 2026).
 
 The API's OpenAPI spec is served at `/openapi.json` in every environment; the browsable UI at
 `/docs` is a devDependency and appears outside production only.
