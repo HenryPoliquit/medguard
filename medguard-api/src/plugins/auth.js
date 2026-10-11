@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import fastifyPlugin from 'fastify-plugin';
-import admin from 'firebase-admin';
+import { initializeApp, getApps, applicationDefault } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getOrProvisionUser } from '../services/users.js';
 
 // Constant-time compare of two strings. timingSafeEqual throws on a length
@@ -26,12 +27,12 @@ async function authPlugin(fastify) {
   if (process.env.NODE_ENV === 'production' && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
     throw new Error('FIREBASE_AUTH_EMULATOR_HOST must not be set in production (it accepts forged tokens).');
   }
-  if (!admin.apps.length) {
+  if (!getApps().length) {
     const projectId = process.env.FIREBASE_PROJECT_ID || 'medguard-dev';
     const useDefaultCreds = !!process.env.GOOGLE_APPLICATION_CREDENTIALS;
-    admin.initializeApp({
+    initializeApp({
       projectId,
-      ...(useDefaultCreds ? { credential: admin.credential.applicationDefault() } : {}),
+      ...(useDefaultCreds ? { credential: applicationDefault() } : {}),
     });
     if (process.env.FIREBASE_AUTH_EMULATOR_HOST) {
       fastify.log.info(`Firebase Auth emulator: ${process.env.FIREBASE_AUTH_EMULATOR_HOST}`);
@@ -52,7 +53,7 @@ async function authPlugin(fastify) {
       return reply.code(401).send({ success: false, error: 'Unauthorized' });
     }
     try {
-      request.user = await admin.auth().verifyIdToken(token);
+      request.user = await getAuth().verifyIdToken(token);
     } catch (err) {
       request.log.warn({ err }, 'Firebase token verification failed');
       return reply.code(401).send({ success: false, error: 'Unauthorized' });
