@@ -32,6 +32,19 @@
 >     ATC class 90.4% (was 87.9%), US brands 73.9% (was 72.0%).
 >   - The report still quotes the old figures (abstract, §5.4, the conclusion and the
 >     data-provenance appendix); that update is the owner's call.
+> - **S1, S2 and S3 fixed (2026-10-11), on `fix/security`; not yet deployed.**
+>   - S1: deletion re-authenticates, then erases the rows, then the Firebase sign-in.
+>     Verified end to end with throwaway accounts.
+>   - S2: `trustProxy` trusts only the immediate peer. The audit's suggested `1` would have
+>     been wrong: Fastify 5.12 treats a hop count as "trust nothing", one shared bucket.
+>   - S3: patches applied (the API and MCP have no production advisory left, the API through
+>     firebase-admin 14); Node 24 in the images, CI and `engines`. The website's four
+>     remaining highs are Firestore's bundled gRPC, which no Firebase release fixes and
+>     which the build was checked not to contain.
+>   - Found while verifying: no DELETE from the website ever reached the API (an empty JSON
+>     body with a JSON content type is a 400 in Fastify), so neither account deletion nor
+>     removing a medicine had ever worked; and a reload of a signed-in page redirected to
+>     /login, because the router started before the session was restored. Both fixed.
 > - **Redesign implemented** per [the plan](./2026-10-10-brand-redesign-plan.md) on `feature/prescription-ink`: answers L1, L4 (Ask), L5–L9 and M1–M8. Still open from §5: L2, L3 (plan A3), L4 (Compare and typeahead), L10–L15.
 
 Six questions, answered from commands rather than documents: what is still open, what the
