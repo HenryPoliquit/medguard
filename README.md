@@ -47,7 +47,7 @@ interactions, drug classes) hold no personal data at all and are never written a
   emulator).
 - **Data** — the **DDInter 2.0** dataset (1,939 drugs / 160,235 interactions, from all eight
   ATC category files DDInter publishes), optionally enriched with brand/generic names and ATC
-  drug-class tags from RxNorm/RxClass (generic name 96.4%, ATC class 87.9%, brands 72.0%), plus
+  drug-class tags from RxNorm/RxClass (generic name 98.6%, ATC class 90.4%, brands 73.9%, measured 2026-10-11), plus
   53 seeded INN/BAN aliases so non-US names like `Paracetamol` resolve. The bulk data is
   CC BY-NC-SA 4.0: attribution required, non-commercial only.
 
