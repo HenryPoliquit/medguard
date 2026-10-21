@@ -50,20 +50,14 @@ function bySet(rows) {
 }
 
 /**
- * @returns {{ entries: {key: string, name: string, kind: 'drug'|'product', productId: number|null,
- *             ingredients: {drugId: number, drugName: string}[]}[],
- *             unresolved: string[],
- *             ambiguous: {name: string, candidates: {productId: number, brand: string,
- *             countryCodes: string[], ingredients: string[]}[]}[] }}
+ * The lookups behind resolution, per lowered name: the drugs a name is the name of, else
+ * the ingredient sets of the products it is the brand of, with every reported product's
+ * ingredients. Shared with parsePrescription(), which resolves every word window of a
+ * prescription at once.
+ *
+ * @param {string[]} wanted lowered, trimmed names
  */
-async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
-  const spelling = new Map(); // lowered name -> the first spelling given
-  for (const n of names) {
-    const s = String(n ?? '').trim();
-    if (s && !spelling.has(s.toLowerCase())) spelling.set(s.toLowerCase(), s);
-  }
-  const wanted = [...spelling.keys()];
-
+async function lookupNames(pg, wanted) {
   const drugHits = new Map(); // lowered name -> drugs
   if (wanted.length) {
     const { rows } = await pg.query(
@@ -95,6 +89,27 @@ async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
     }
   }
 
+  const groups = new Map([...brandHits].map(([name, rows]) => [name, bySet(rows)]));
+  const ingredients = await ingredientsOf(pg, [...groups.values()].flat().map((s) => s.productId));
+  return { drugHits, groups, ingredients };
+}
+
+/**
+ * @returns {{ entries: {key: string, name: string, kind: 'drug'|'product', productId: number|null,
+ *             ingredients: {drugId: number, drugName: string}[]}[],
+ *             unresolved: string[],
+ *             ambiguous: {name: string, candidates: {productId: number, brand: string,
+ *             countryCodes: string[], ingredients: string[]}[]}[] }}
+ */
+async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
+  const spelling = new Map(); // lowered name -> the first spelling given
+  for (const n of names) {
+    const s = String(n ?? '').trim();
+    if (s && !spelling.has(s.toLowerCase())) spelling.set(s.toLowerCase(), s);
+  }
+  const wanted = [...spelling.keys()];
+  const { drugHits, groups, ingredients } = await lookupNames(pg, wanted);
+
   const ids = [...new Set(productIds)];
   const validIds = ids.filter(Number.isInteger);
   const idRows = new Map();
@@ -105,14 +120,9 @@ async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
       [validIds]
     );
     for (const r of rows) idRows.set(r.product_id, r);
+    const missing = [...idRows.keys()].filter((id) => !ingredients.has(id));
+    for (const [id, list] of await ingredientsOf(pg, missing)) ingredients.set(id, list);
   }
-
-  const groups = new Map([...brandHits].map(([name, rows]) => [name, bySet(rows)]));
-  const reported = [
-    ...[...groups.values()].flat().map((s) => s.productId),
-    ...idRows.keys(),
-  ];
-  const ingredients = await ingredientsOf(pg, [...new Set(reported)]);
 
   const entries = [];
   const seen = new Set();
@@ -164,4 +174,4 @@ async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
   return { entries, unresolved, ambiguous };
 }
 
-export { resolveEntries };
+export { resolveEntries, lookupNames };

@@ -21,7 +21,9 @@ test('auth/me echoes the decoded Firebase user', async () => {
 
 test('drugs search passes through service rows', async () => {
   const rows = [{ drug_id: 1, drug_name: 'Warfarin', generic_name: 'warfarin' }];
-  const app = buildApp(async () => ({ rows, rowCount: rows.length }));
+  // The drug query answers; the product-brand query that follows it finds nothing.
+  const app = buildApp(async (text) => (text.includes('FROM medguard.products p')
+    ? { rows: [], rowCount: 0 } : { rows, rowCount: rows.length }));
   const res = await app.inject({ method: 'GET', url: '/api/drugs?q=warf', headers: AUTH });
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
@@ -307,16 +309,28 @@ test('public drugs search works WITHOUT a token', async () => {
   assert.equal(body.data[0].drug_id, undefined); // minimal shape, no internal id leaked
 });
 
+// The public profile's queries, answered by shape: the resolver's drug-name pass
+// (src/services/resolve.js), then the profile's own queries (src/services/drugs.js).
+function profileMock(drugRow, { formularies = [] } = {}) {
+  return async (text, params) => {
+    if (text.includes('AS q(name)') && text.includes('JOIN medguard.drugs d')) {
+      const rows = params[0].map((name) => ({ name, drug_id: drugRow.drug_id, drug_name: drugRow.drug_name }));
+      return { rows, rowCount: rows.length };
+    }
+    if (text.includes('FROM medguard.drug_formulary')) {
+      return { rows: formularies.map((source) => ({ source })), rowCount: formularies.length };
+    }
+    if (text.includes('WHERE d.drug_id = $1')) return { rows: [drugRow], rowCount: 1 };
+    return { rows: [], rowCount: 0 };
+  };
+}
+
 test('public drug profile exposes identity only — no interaction/severity fields', async () => {
   const drugRow = {
     drug_id: 1, drug_name: 'Panadol', ddinter_id: 'DDInter1', generic_name: 'acetaminophen',
     brand_names: ['Tylenol', 'Biogesic'], class_atc: 'N02BE01', class_name: 'Analgesics',
   };
-  const app = buildApp(async (text) => {
-    if (text.includes('FROM medguard.drug_classes')) return { rows: [], rowCount: 0 };
-    if (text.includes('FROM medguard.drug_formulary')) return { rows: [], rowCount: 0 };
-    return { rows: [drugRow], rowCount: 1 };
-  });
+  const app = buildApp(profileMock(drugRow));
   const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Panadol' });
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
@@ -335,14 +349,50 @@ test('public drug profile names the formularies that list the drug', async () =>
     drug_id: 14, drug_name: 'Acetaminophen', ddinter_id: 'DDInter20', generic_name: 'acetaminophen',
     brand_names: ['Biogesic'], class_atc: 'N02BE', class_name: 'Anilides',
   };
-  const app = buildApp(async (text) => {
-    if (text.includes('FROM medguard.drug_formulary')) return { rows: [{ source: 'pndf' }], rowCount: 1 };
-    if (text.includes('FROM medguard.drugs')) return { rows: [drugRow], rowCount: 1 };
-    return { rows: [], rowCount: 0 };
-  });
+  const app = buildApp(profileMock(drugRow, { formularies: ['pndf'] }));
   const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Biogesic' });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(JSON.parse(res.payload).data.formularies, ['pndf']);
+});
+
+test('public product profile exposes identity only — no interaction/severity fields', async () => {
+  const app = buildApp(async (text) => {
+    if (text.includes('WHERE product_id = ANY($1)')) {
+      return { rows: [{ product_id: 7, brand: 'Augmentin', country_code: 'US', ingredient_key: '1+2' }], rowCount: 1 };
+    }
+    if (text.includes('FROM medguard.product_ingredients pi')) {
+      return {
+        rows: [
+          { product_id: 7, drug_id: 1, drug_name: 'Amoxicillin' },
+          { product_id: 7, drug_id: 2, drug_name: 'Clavulanic acid' },
+        ],
+        rowCount: 2,
+      };
+    }
+    if (text.includes('COALESCE(generic_name')) {
+      return {
+        rows: [
+          { generic_name: 'amoxicillin', class_name: 'Penicillins', class_atc: 'J01CR' },
+          { generic_name: 'clavulanic acid', class_name: 'Beta-lactamase inhibitors', class_atc: 'J01CG' },
+        ],
+        rowCount: 2,
+      };
+    }
+    if (text.includes('FROM medguard.formulary_combinations')) return { rows: [{ source: 'pndf' }], rowCount: 1 };
+    if (text.includes('FROM medguard.products WHERE ingredient_key')) {
+      return { rows: [{ country_code: 'US', brands: ['Augmentin'] }], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/public/products/7' }); // no auth header
+  assert.equal(res.statusCode, 200);
+  const { data } = JSON.parse(res.payload);
+  assert.equal(data.kind, 'product');
+  assert.deepEqual(data.ingredients.map((i) => i.genericName), ['amoxicillin', 'clavulanic acid']);
+  assert.deepEqual(data.formularies, ['pndf']);
+  for (const k of ['severity', 'level', 'mechanism', 'drug_id', 'product_id', 'ddinter_id']) {
+    assert.equal(k in data, false, `public product profile must not expose ${k}`);
+  }
 });
 
 test('public drug profile returns 404 when unresolved', async () => {
@@ -352,8 +402,14 @@ test('public drug profile returns 404 when unresolved', async () => {
 });
 
 test('drugs/parse returns what it recognised, and rejects an empty body', async () => {
-  const rows = [{ drug_id: 1, drug_name: 'Warfarin', gram: 'warfarin' }];
-  const app = buildApp(async () => ({ rows, rowCount: rows.length }));
+  // Only "warfarin" is a drug's name; every other word window resolves to nothing.
+  const app = buildApp(async (text, params) => {
+    if (text.includes('AS q(name)') && text.includes('JOIN medguard.drugs d')) {
+      const rows = params[0].filter((g) => g === 'warfarin').map((name) => ({ name, drug_id: 1, drug_name: 'Warfarin' }));
+      return { rows, rowCount: rows.length };
+    }
+    return { rows: [], rowCount: 0 };
+  });
   const res = await app.inject({
     method: 'POST', url: '/api/drugs/parse', headers: AUTH, payload: { text: 'Warfarin 5mg OD' },
   });

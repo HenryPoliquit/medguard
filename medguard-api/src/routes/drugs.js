@@ -1,15 +1,31 @@
 import { searchDrugs, getDrug, parsePrescription } from '../services/drugs.js';
 import {
-  nameParams, searchSchema, nullableString,
+  nameParams, searchSchema, nullableString, ambiguousCandidate, ambiguousResponse,
   commonErrors, notFound, drugSearchRow, listResponse, objectResponse,
 } from './schemas.js';
 
 // Full profile from GET /api/drugs/:name — everything the drugs table holds for one
 // drug, plus its class tags. Pharmacist-facing; the public equivalent in public.js
-// deliberately exposes less.
+// deliberately exposes less. A combination is kind 'product', its drugs in `ingredients`.
 const drugProfile = {
   type: 'object',
   properties: {
+    kind: { type: 'string', enum: ['drug', 'product'] },
+    product_id: { type: 'integer' },
+    brand: { type: 'string' },
+    country_codes: { type: 'array', items: { type: 'string' } },
+    ingredients: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          drug_name: { type: 'string' },
+          generic_name: nullableString,
+          class_atc: nullableString,
+          class_name: nullableString,
+        },
+      },
+    },
     drug_id: { type: 'integer' },
     drug_name: { type: 'string' },
     ddinter_id: { ...nullableString, description: 'DDInter concept id, e.g. DDInter1951' },
@@ -61,12 +77,15 @@ async function routes(fastify) {
         + 'class tags. No interaction data.',
       security: [{ bearerAuth: [] }],
       ...nameParams,
-      response: { 200: objectResponse(drugProfile), 404: notFound, ...commonErrors },
+      response: { 200: objectResponse(drugProfile), 404: notFound, 409: ambiguousResponse, ...commonErrors },
     },
     preHandler: [fastify.authenticateClient],
   }, async (request, reply) => {
     const drug = await getDrug(fastify.pg, request.params.name);
     if (!drug) return reply.code(404).send({ success: false, error: 'Drug not found' });
+    if (drug.kind === 'ambiguous') {
+      return reply.code(409).send({ success: false, error: 'ambiguous', candidates: drug.candidates });
+    }
     return { success: true, data: drug };
   });
 
@@ -99,7 +118,16 @@ async function routes(fastify) {
         200: listResponse({
           type: 'object',
           properties: {
-            drug_name: { type: 'string', description: 'Canonical name, ready for the check' },
+            kind: { type: 'string', enum: ['drug', 'product', 'ambiguous'] },
+            drug_name: { type: 'string', description: 'A drug: its canonical name, ready for the check' },
+            product_id: { type: 'integer', description: 'A product: the id to check it by' },
+            brand: { type: 'string' },
+            ingredients: { type: 'array', items: { type: 'string' } },
+            candidates: {
+              type: 'array',
+              items: ambiguousCandidate,
+              description: 'Ambiguous: the products the words could mean, for the pharmacist to pick',
+            },
             matched_text: { type: 'string', description: 'The words in the text that matched' },
           },
         }),

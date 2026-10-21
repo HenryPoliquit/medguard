@@ -1,54 +1,56 @@
-import { nameMatches } from './nameMatch.js';
+import { resolveEntries, lookupNames } from './resolve.js';
 
 // Drug lookups. Single source of truth for drug data; REST routes, MCP tools,
 // and the chat endpoint all call these — they never write their own SQL.
 // Each function takes the pg wrapper (fastify.pg) so it stays framework-free
 // and unit-testable with a mocked query().
+//
+// Since the product model (docs/audit/2026-10-21-combination-products-spec.md), a brand is
+// a PRODUCT with one or more ingredients rather than a name stored on a drug. Search and
+// parsing return product rows beside drug rows, and a profile is a drug's or a
+// combination's.
 
-// Search drugs by name, generic name, or brand name (brand<->generic feature).
-// `q` is a case-insensitive substring; empty/absent q returns the full list.
+// A product's ingredient set, as products.ingredient_key stores it.
+const keyOf = (drugIds) => [...drugIds].sort((a, b) => a - b).join('+');
+
+// Search by a drug's own names (DDInter's label, the generic, the aliases) and by product
+// brand. `q` is a case-insensitive substring; an empty or absent q lists the drugs.
+//
+// Drug rows, { kind: 'drug', drug_id, drug_name, generic_name, matched_alias }, come first,
+// ranked generic first: exact generic, exact alias, generic substring, alias substring,
+// prefix, then name. Without it "statin" listed Octreotide (via the brand Sandostatin)
+// above Simvastatin. A brand hit is a product row now, and every drug row precedes every
+// product row.
+//
+// Product rows, { kind: 'product', product_id, brand, country_codes, ingredients }: one per
+// brand and ingredient set, whichever countries list it, ranked exact, prefix, substring.
+// An EXACT drug hit drops products whose brand merely contains the query. Real registry
+// data forced this: Singapore lists "AXCEL PARACETAMOL-120 (CHERRY)", so a search for the
+// INN "Paracetamol" matched a trade name by substring and would have shown that box to
+// someone who typed a generic name. An INN is not a trade name.
 async function searchDrugs(pg, q, limit = 50) {
   if (!q || !q.trim()) {
     const all = await pg.query(
       'SELECT drug_id, drug_name, generic_name FROM medguard.drugs ORDER BY drug_name LIMIT $1',
       [limit]
     );
-    return all.rows;
+    return all.rows.map((r) => ({ kind: 'drug', ...r, matched_alias: null }));
   }
-  const like = `%${q.trim()}%`;
-  const res = await pg.query(
-    // matched_brand: the brand a query hit, but only when the drug/generic name
-    // didn't already match — so a brand search ("The Itch Eraser") can be shown as
-    // the brand, while a generic search still shows the generic.
-    //
-    // An EXACT alias hit suppresses the brand entirely. Real registry data made this
-    // necessary rather than theoretical: Singapore lists "AXCEL PARACETAMOL-120
-    // (CHERRY)", so a search for the INN "Paracetamol" matched a trade name by
-    // substring and would have shown that box to someone who typed a generic name.
-    // An INN is not a trade name, and naming one that merely contains it is a false
-    // statement about the medicine.
-    //
-    // Within each kind, an exact hit is preferred over an alphabetically-first
-    // substring one: searching "Panadol" should return Panadol, not "Panadol Extra".
-    //
-    // Rows are ranked generic first: exact generic, exact alias, generic substring,
-    // alias substring, and only then drugs reached solely through a brand. Without it
-    // "statin" listed Octreotide (via the brand Sandostatin) above Simvastatin.
+  const term = q.trim();
+  const low = term.toLowerCase();
+  const like = `%${term}%`;
+  const drugRes = await pg.query(
     `SELECT drug_id, drug_name, generic_name,
-            CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
-                 WHEN EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE lower(a) = $4) THEN NULL
-                 ELSE (SELECT b FROM unnest(brand_names) b WHERE b ILIKE $1
-                        ORDER BY (lower(b) = $4) DESC, b LIMIT 1)
-            END AS matched_brand,
             CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
                  ELSE (SELECT a FROM unnest(alt_names) a WHERE a ILIKE $1
                         ORDER BY (lower(a) = $4) DESC, a LIMIT 1)
-            END AS matched_alias
+            END AS matched_alias,
+            (lower(drug_name) = $4 OR lower(generic_name) = $4
+             OR EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE lower(a) = $4)) AS exact
        FROM medguard.drugs
       WHERE drug_name ILIKE $1
          OR generic_name ILIKE $1
-         OR EXISTS (SELECT 1 FROM unnest(brand_names) b WHERE b ILIKE $1)
-         OR EXISTS (SELECT 1 FROM unnest(alt_names)  a WHERE a ILIKE $1)
+         OR EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE a ILIKE $1)
       ORDER BY (lower(drug_name) = $4 OR lower(generic_name) = $4) DESC,
                EXISTS (SELECT 1 FROM unnest(alt_names) a WHERE lower(a) = $4) DESC,
                (drug_name ILIKE $1 OR generic_name ILIKE $1) DESC,
@@ -56,57 +58,110 @@ async function searchDrugs(pg, q, limit = 50) {
                (drug_name ILIKE $2) DESC,
                drug_name
       LIMIT $3`,
-    [like, `${q.trim()}%`, limit, q.trim().toLowerCase()]
+    [like, `${term}%`, limit, low]
   );
-  return res.rows;
+  const drugRows = drugRes.rows.map(({ exact, ...r }) => ({ kind: 'drug', ...r }));
+  const room = limit - drugRows.length;
+  if (room <= 0) return drugRows;
+
+  const exactDrug = drugRes.rows.some((r) => r.exact);
+  const productRes = await pg.query(
+    `SELECT g.product_id, g.brand, g.country_codes,
+            (SELECT array_agg(d.drug_name ORDER BY d.drug_name)
+               FROM medguard.product_ingredients pi
+               JOIN medguard.drugs d ON d.drug_id = pi.drug_id
+              WHERE pi.product_id = g.product_id) AS ingredients
+       FROM (SELECT min(p.product_id) AS product_id, min(p.brand) AS brand,
+                    array_agg(DISTINCT p.country_code::text ORDER BY p.country_code::text) AS country_codes,
+                    lower(p.brand) AS lowered
+               FROM medguard.products p
+              WHERE p.brand ILIKE $1 ${exactDrug ? 'AND lower(p.brand) = $3' : ''}
+              GROUP BY lower(p.brand), p.ingredient_key) g
+      ORDER BY (g.lowered = $3) DESC, (g.lowered LIKE $2) DESC, g.brand, g.product_id
+      LIMIT $4`,
+    [like, `${low}%`, low, room]
+  );
+  return [...drugRows, ...productRes.rows.map((r) => ({ kind: 'product', ...r }))];
 }
 
-// Full profile for one drug (by name, generic, or brand), including class tags.
-// Returns null if not found.
-async function getDrug(pg, name) {
+// One drug's profile by id: identity, the brands of the single-ingredient products it is,
+// and its class tags.
+async function drugProfile(pg, drugId) {
   const res = await pg.query(
-    `SELECT d.drug_id, d.drug_name, d.ddinter_id, d.generic_name, d.brand_names,
-            d.class_atc, d.class_name
+    `SELECT d.drug_id, d.drug_name, d.ddinter_id, d.generic_name, d.class_atc, d.class_name,
+            (SELECT array_agg(s.brand ORDER BY s.brand)
+               FROM (SELECT DISTINCT ON (lower(p.brand)) p.brand::text AS brand
+                       FROM medguard.products p
+                      WHERE p.ingredient_key = d.drug_id::text
+                      ORDER BY lower(p.brand), p.brand) s) AS brand_names
        FROM medguard.drugs d
-      WHERE ${nameMatches('d', 'lower($1)')}
-      LIMIT 1`,
-    [name]
+      WHERE d.drug_id = $1`,
+    [drugId]
   );
   const drug = res.rows[0];
   if (!drug) return null;
-
   const classes = await pg.query(
     'SELECT atc_code, class_name, source FROM medguard.drug_classes WHERE drug_id = $1 ORDER BY atc_code',
     [drug.drug_id]
   );
-  return { ...drug, classes: classes.rows };
+  return { kind: 'drug', ...drug, classes: classes.rows };
 }
 
-// Public, lay-facing projection of a drug's IDENTITY only: generic (active
-// ingredient), the brands it's sold as, and its drug class. Deliberately drops
-// internal ids and never touches the interactions table — the general-public view
-// must not expose interaction/severity data. Returns null if not found.
+// Full profile by any name: { kind: 'drug', ... } for a drug or a single-ingredient
+// product (the drug it contains); { kind: 'product', ... } for a combination, with each
+// ingredient's identity and class; { kind: 'ambiguous', candidates } for a brand with
+// several ingredient sets, reported rather than guessed. Null if not found.
+async function getDrug(pg, name) {
+  const { entries, ambiguous } = await resolveEntries(pg, { names: [name] });
+  if (ambiguous.length) return { kind: 'ambiguous', candidates: ambiguous[0].candidates };
+  const [entry] = entries;
+  if (!entry) return null;
+  if (entry.kind === 'product' && entry.ingredients.length > 1) {
+    const ids = entry.ingredients.map((i) => i.drugId);
+    const [ingredients, countries] = await Promise.all([
+      pg.query(
+        `SELECT drug_name, generic_name, class_atc, class_name
+           FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY drug_name`,
+        [ids]
+      ),
+      pg.query(
+        `SELECT array_agg(DISTINCT country_code::text ORDER BY country_code::text) AS codes
+           FROM medguard.products WHERE lower(brand) = lower($1) AND ingredient_key = $2`,
+        [entry.name, keyOf(ids)]
+      ),
+    ]);
+    return {
+      kind: 'product',
+      product_id: entry.productId,
+      brand: entry.name,
+      country_codes: countries.rows[0]?.codes ?? [],
+      ingredients: ingredients.rows,
+    };
+  }
+  return drugProfile(pg, entry.ingredients[0].drugId);
+}
+
+// The public, lay-facing projection of a drug's IDENTITY only: generic (active
+// ingredient), the brands it is sold as, and its drug class. Deliberately drops internal
+// ids and never touches the interactions table — the general-public view must not expose
+// interaction or severity data.
 //
-// `markets` is what makes the brand answer usable: a brand is only a fact about a
-// country, and RxNorm's are American. Each entry names the country, the brands
-// registered there, and the legal supply statuses recorded for it.
-//
-// legalStatuses is an ARRAY and is not collapsed here. One ingredient legitimately
-// carries different statuses across preparations, and picking one would state something
-// false about the other; how to word "it varies" is a display decision, so it belongs to
-// the view, not to this layer.
+// `markets` is what makes the brand answer usable: a brand is only a fact about a country,
+// and RxNorm's are American. Each entry names the country, the brands registered there, and
+// the legal supply statuses recorded for it. legalStatuses is an ARRAY and is not collapsed
+// here: one ingredient legitimately carries different statuses across preparations, and
+// picking one would state something false about the other.
 //
 // `formularies` names the national formularies that list the drug ("pndf"). Empty is not
 // "unlisted": a formulary name that matched no drug leaves no row either.
-async function getPublicDrug(pg, name) {
-  const drug = await getDrug(pg, name);
+async function publicDrugProfile(pg, drugId) {
+  const drug = await drugProfile(pg, drugId);
   if (!drug) return null;
-
   const [brands, statuses, formularies] = await Promise.all([
     pg.query(
-      `SELECT country_code, array_agg(brand ORDER BY brand) AS brands
-         FROM medguard.drug_brands WHERE drug_id = $1 GROUP BY country_code`,
-      [drug.drug_id]
+      `SELECT country_code::text AS country_code, array_agg(DISTINCT brand::text ORDER BY brand::text) AS brands
+         FROM medguard.products WHERE ingredient_key = $1 GROUP BY country_code`,
+      [String(drug.drug_id)]
     ),
     pg.query(
       `SELECT country_code, array_agg(status ORDER BY status) AS statuses
@@ -131,6 +186,7 @@ async function getPublicDrug(pg, name) {
   }
 
   return {
+    kind: 'drug',
     drugName: drug.drug_name,
     genericName: drug.generic_name,
     // Kept: the pooled, all-countries list the existing view already renders.
@@ -139,16 +195,65 @@ async function getPublicDrug(pg, name) {
     classAtc: drug.class_atc,
     markets: [...byCountry.values()].sort((a, b) => a.country.localeCompare(b.country)),
     formularies: formularies.rows.map((r) => r.source),
+    ingredients: [{ genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],
   };
 }
 
-// Pull drug names out of free-typed prescription text.
+// A combination's public profile: each ingredient with its class, the brands with exactly
+// this ingredient set in each country (Compare's "also sold as"), and the formularies that
+// list the set as a whole (formulary_combinations).
+async function combinationProfile(pg, entry) {
+  const ids = entry.ingredients.map((i) => i.drugId);
+  const key = keyOf(ids);
+  const [ingredients, markets, formularies] = await Promise.all([
+    pg.query(
+      `SELECT COALESCE(generic_name, lower(drug_name)) AS generic_name, class_name, class_atc
+         FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY 1`,
+      [ids]
+    ),
+    pg.query(
+      `SELECT country_code::text AS country_code, array_agg(DISTINCT brand::text ORDER BY brand::text) AS brands
+         FROM medguard.products WHERE ingredient_key = $1 GROUP BY country_code ORDER BY 1`,
+      [key]
+    ),
+    pg.query(
+      'SELECT source FROM medguard.formulary_combinations WHERE ingredient_key = $1 ORDER BY source',
+      [key]
+    ),
+  ]);
+  return {
+    kind: 'product',
+    brand: entry.name,
+    ingredients: ingredients.rows.map((r) => ({
+      genericName: r.generic_name, className: r.class_name, classAtc: r.class_atc,
+    })),
+    markets: markets.rows.map((r) => ({ country: r.country_code, brands: r.brands, legalStatuses: [] })),
+    formularies: formularies.rows.map((r) => r.source),
+  };
+}
+
+// The public profile for a name or a product id: a drug's, a combination's, or
+// { kind: 'ambiguous', candidates }. Null if not found.
+async function getPublicProfile(pg, { name = null, productId = null } = {}) {
+  const { entries, ambiguous } = await resolveEntries(
+    pg, name != null ? { names: [name] } : { productIds: [productId] }
+  );
+  if (ambiguous.length) return { kind: 'ambiguous', candidates: ambiguous[0].candidates };
+  const [entry] = entries;
+  if (!entry) return null;
+  if (entry.kind === 'product' && entry.ingredients.length > 1) return combinationProfile(pg, entry);
+  return publicDrugProfile(pg, entry.ingredients[0].drugId);
+}
+
+// Pull medicine names out of free-typed prescription text.
 //
 // Deterministic: the text is split into word runs and every 1-to-3 word window is
-// matched exactly against the same four name columns the rest of the system resolves
-// on. No model is involved, which means this cannot invent a drug that is not in the
-// reference data, needs no credential, and is testable. "Amoxil 500mg TID" matches
-// because Amoxil is a brand name on file, not because anything guessed.
+// resolved exactly as a typed name is (src/services/resolve.js): a drug's own names, then
+// product brands. No model is involved, which means this cannot invent a medicine that is
+// not in the reference data, needs no credential, and is testable. "Amoxil 500mg TID"
+// matches because Amoxil is a product on file, not because anything guessed. A brand with
+// several ingredient sets comes back as { kind: 'ambiguous', candidates } for the
+// pharmacist to pick; a combination comes back whole, never as one of its ingredients.
 //
 // What it deliberately does NOT do is report what it failed to understand. Every
 // unmatched word in a prescription is not a missed drug, and listing dosages and
@@ -177,33 +282,56 @@ async function parsePrescription(pg, text) {
   }
   if (!candidates.size) return [];
 
-  const res = await pg.query(
-    `SELECT DISTINCT d.drug_id, d.drug_name, g.gram
-       FROM unnest($1::text[]) AS g(gram)
-       JOIN medguard.drugs d ON ${nameMatches('d', 'g.gram')}`,
-    [[...candidates.keys()]]
-  );
+  const grams = [...candidates.keys()];
+  const { drugHits, groups, ingredients } = await lookupNames(pg, grams);
+  const namesOf = (productId) => (ingredients.get(productId) ?? []).map((i) => i.drugName);
+  const matches = [];
+  for (const gram of grams) {
+    const span = candidates.get(gram);
+    if (drugHits.has(gram)) {
+      for (const d of drugHits.get(gram)) {
+        matches.push({ ...span, key: `drug:${d.drug_id}`, row: { kind: 'drug', drug_name: d.drug_name, matched_text: gram } });
+      }
+    } else if (groups.has(gram)) {
+      const sets = groups.get(gram);
+      if (sets.length === 1) {
+        const [s] = sets;
+        matches.push({
+          ...span,
+          key: `product:${s.brand.toLowerCase()}:${s.key}`,
+          row: { kind: 'product', product_id: s.productId, brand: s.brand, ingredients: namesOf(s.productId), matched_text: gram },
+        });
+      } else {
+        matches.push({
+          ...span,
+          key: `ambiguous:${gram}`,
+          row: {
+            kind: 'ambiguous',
+            matched_text: gram,
+            candidates: sets.map((s) => ({
+              productId: s.productId, brand: s.brand, countryCodes: s.countryCodes, ingredients: namesOf(s.productId),
+            })),
+          },
+        });
+      }
+    }
+  }
 
   // Longest match wins, and a matched span is consumed. Without this, "acetylsalicylic
   // acid" would also return the shorter "salicylic acid" sitting inside it.
-  const matches = res.rows
-    .map((r) => ({ ...r, ...candidates.get(r.gram) }))
-    .sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
-
+  matches.sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
   const taken = new Set();
+  const seen = new Set();
   const out = [];
-  const seenDrugs = new Set();
   for (const m of matches) {
     let overlaps = false;
     for (let i = m.start; i < m.end; i++) if (taken.has(i)) overlaps = true;
-    if (overlaps || seenDrugs.has(m.drug_id)) continue;
+    if (overlaps || seen.has(m.key)) continue;
     for (let i = m.start; i < m.end; i++) taken.add(i);
-    seenDrugs.add(m.drug_id);
-    out.push({ drug_name: m.drug_name, matched_text: m.gram, position: m.start });
+    seen.add(m.key);
+    out.push(m);
   }
-  return out.sort((a, b) => a.position - b.position).map(({ drug_name, matched_text }) => ({
-    drug_name, matched_text,
-  }));
+  return out.sort((a, b) => a.start - b.start).map((m) => m.row);
 }
 
-export { searchDrugs, getDrug, getPublicDrug, parsePrescription };
+export { searchDrugs, getDrug, getPublicProfile, parsePrescription };

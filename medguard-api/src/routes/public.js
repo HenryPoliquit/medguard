@@ -1,6 +1,6 @@
-import { searchDrugs, getPublicDrug } from '../services/drugs.js';
+import { searchDrugs, getPublicProfile } from '../services/drugs.js';
 import {
-  nameParams, searchSchema, nullableString,
+  nameParams, searchSchema, nullableString, ambiguousResponse,
   errorResponse, notFound, listResponse, objectResponse,
 } from './schemas.js';
 
@@ -14,19 +14,44 @@ const publicRateLimit = { rateLimit: { max: 30, timeWindow: '1 minute' } };
 // Response schemas are enforced, which makes them a second, structural guarantee of the
 // public boundary: even if a future service change started returning severity data,
 // fast-json-stringify would strip it before it left the process.
+// A drug row (found by its own names) or a product row (found by its brand). A product's id
+// is the one unambiguous handle on it, since one brand string can be several products; it
+// reveals nothing the row does not already show.
 const publicSearchRow = {
   type: 'object',
   properties: {
+    kind: { type: 'string', enum: ['drug', 'product'] },
     drug_name: { type: 'string' },
     generic_name: nullableString,
-    matched_brand: nullableString,
     matched_alias: nullableString,
+    product_id: { type: 'integer' },
+    brand: { type: 'string' },
+    country_codes: { type: 'array', items: { type: 'string' } },
+    ingredients: { type: 'array', items: { type: 'string' } },
   },
 };
 
 const publicProfile = {
   type: 'object',
   properties: {
+    kind: {
+      type: 'string',
+      enum: ['drug', 'product'],
+      description: 'A drug (or a one-ingredient product, which is that drug), or a combination product',
+    },
+    brand: { type: 'string', description: 'A combination: its brand' },
+    ingredients: {
+      type: 'array',
+      description: 'The active ingredients, each with its drug class. One for a drug.',
+      items: {
+        type: 'object',
+        properties: {
+          genericName: nullableString,
+          className: nullableString,
+          classAtc: nullableString,
+        },
+      },
+    },
     drugName: { type: 'string' },
     genericName: { ...nullableString, description: 'Active ingredient' },
     brandNames: {
@@ -73,6 +98,15 @@ const publicErrors = {
   500: { ...errorResponse, description: 'Internal server error' },
 };
 
+// The one answer for both profile lookups: not found, ambiguous, or the profile.
+function sendProfile(reply, profile) {
+  if (!profile) return reply.code(404).send({ success: false, error: 'Drug not found' });
+  if (profile.kind === 'ambiguous') {
+    return reply.code(409).send({ success: false, error: 'ambiguous', candidates: profile.candidates });
+  }
+  return { success: true, data: profile };
+}
+
 async function routes(fastify) {
   // GET /api/public/drugs?q=&limit= — typeahead over drug / generic / brand names.
   // Returns a minimal shape (no interaction data).
@@ -90,12 +124,13 @@ async function routes(fastify) {
   }, async (request) => {
     const { q, limit } = request.query;
     const rows = await searchDrugs(fastify.pg, q, limit);
-    const data = rows.map((r) => ({
-      drug_name: r.drug_name,
-      generic_name: r.generic_name,
-      matched_brand: r.matched_brand || null,
-      matched_alias: r.matched_alias || null,
-    }));
+    const data = rows.map((r) => (r.kind === 'product'
+      ? {
+        kind: 'product', product_id: r.product_id, brand: r.brand, country_codes: r.country_codes, ingredients: r.ingredients,
+      }
+      : {
+        kind: 'drug', drug_name: r.drug_name, generic_name: r.generic_name, matched_alias: r.matched_alias || null,
+      }));
     return { success: true, data, count: data.length };
   });
 
@@ -109,14 +144,31 @@ async function routes(fastify) {
         'What a medicine actually is: active ingredient, drug class, and the other brands it '
         + 'is sold as. Identity only — it does NOT say whether two medicines are safe together.',
       ...nameParams,
+      response: { 200: objectResponse(publicProfile), 404: notFound, 409: ambiguousResponse, ...publicErrors },
+    },
+    config: publicRateLimit,
+  }, async (request, reply) => sendProfile(reply, await getPublicProfile(fastify.pg, { name: request.params.name })));
+
+  // GET /api/public/products/:id — the same identity profile for the exact product the user
+  // picked from search, which is how the website asks: a brand string can name several
+  // products with different ingredients, and an id cannot.
+  fastify.get('/api/public/products/:id', {
+    schema: {
+      tags: ['Public'],
+      summary: 'Get one product identity (no auth)',
+      description:
+        'What a product actually is: its active ingredients with their drug classes, and the '
+        + 'other brands with exactly the same ingredients. Identity only — it does NOT say whether '
+        + 'two medicines are safe together.',
+      params: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'integer', minimum: 1 } },
+      },
       response: { 200: objectResponse(publicProfile), 404: notFound, ...publicErrors },
     },
     config: publicRateLimit,
-  }, async (request, reply) => {
-    const drug = await getPublicDrug(fastify.pg, request.params.name);
-    if (!drug) return reply.code(404).send({ success: false, error: 'Drug not found' });
-    return { success: true, data: drug };
-  });
+  }, async (request, reply) => sendProfile(reply, await getPublicProfile(fastify.pg, { productId: request.params.id })));
 }
 
 export default routes;

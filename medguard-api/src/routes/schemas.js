@@ -61,14 +61,43 @@ const notFound = { ...errorResponse, description: 'Not found' };
 
 // A row from GET /api/drugs. `matched_brand` appears only when the query matched a brand
 // rather than the drug/generic name, so it is present-but-null or absent.
+// A drug row is found by the drug's own names; a product row by its brand
+// (docs/audit/2026-10-21-combination-products-spec.md). Drug rows come first.
 const drugSearchRow = {
   type: 'object',
   properties: {
+    kind: { type: 'string', enum: ['drug', 'product'] },
     drug_id: { type: 'integer' },
     drug_name: { type: 'string' },
     generic_name: nullableString,
-    matched_brand: { ...nullableString, description: 'The brand the query hit, when it was not the drug/generic name' },
     matched_alias: { ...nullableString, description: 'The alternative name (INN/BAN) the query hit, e.g. Paracetamol for Acetaminophen. Not a brand.' },
+    product_id: { type: 'integer', description: 'A product row: the id to check or profile it by' },
+    brand: { type: 'string', description: 'A product row: the brand the query hit' },
+    country_codes: { type: 'array', items: { type: 'string' }, description: 'A product row: the countries listing this brand with these ingredients' },
+    ingredients: { type: 'array', items: { type: 'string' }, description: 'A product row: the drugs it contains' },
+  },
+};
+
+// One of the products a name could mean, when it means several.
+const ambiguousCandidate = {
+  type: 'object',
+  properties: {
+    productId: { type: 'integer' },
+    brand: { type: 'string' },
+    countryCodes: { type: 'array', items: { type: 'string' } },
+    ingredients: { type: 'array', items: { type: 'string' } },
+  },
+};
+
+// 409: the name matches several products with different ingredients. Nothing was looked
+// up; name one, by its product id.
+const ambiguousResponse = {
+  type: 'object',
+  description: 'The name matches several products with different ingredients. Name one by its product id.',
+  properties: {
+    success: { type: 'boolean' },
+    error: { type: 'string' },
+    candidates: { type: 'array', items: ambiguousCandidate },
   },
 };
 
@@ -172,18 +201,7 @@ const checkExtras = {
       type: 'object',
       properties: {
         name: { type: 'string' },
-        candidates: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              productId: { type: 'integer' },
-              brand: { type: 'string' },
-              countryCodes: { type: 'array', items: { type: 'string' } },
-              ingredients: { type: 'array', items: { type: 'string' } },
-            },
-          },
-        },
+        candidates: { type: 'array', items: ambiguousCandidate },
       },
     },
   },
@@ -253,6 +271,8 @@ const publicEntries = (entries) => entries.map((e) => ({
 export {
   checkExtras,
   publicEntries,
+  ambiguousCandidate,
+  ambiguousResponse,
   nameParams,
   searchSchema,
   nullableString,

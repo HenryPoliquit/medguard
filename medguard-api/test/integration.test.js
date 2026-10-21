@@ -165,17 +165,18 @@ test('getDrug returns a drug profile', async (t) => {
   assert.ok(Array.isArray(drug.classes));
 });
 
-test('searchDrugs resolves a brand name to its canonical drug (if any enriched)', async (t) => {
+test('searchDrugs resolves a brand name to its product and its ingredient', async (t) => {
   if (!guard(t)) return;
+  // A brand is a product now (docs/audit/2026-10-21-combination-products-spec.md): its
+  // row names the drugs it contains rather than standing in for one of them.
   const { rows } = await pool.query(
-    "SELECT drug_name, brand_names[1] AS brand FROM medguard.drugs WHERE brand_names IS NOT NULL AND array_length(brand_names,1) > 0 LIMIT 1"
+    `SELECT p.brand, d.drug_name FROM medguard.products p
+       JOIN medguard.drugs d ON d.drug_id::text = p.ingredient_key
+      ORDER BY p.product_id LIMIT 1`
   );
-  if (rows.length === 0) {
-    t.skip('no enriched drugs with brand names yet');
-    return;
-  }
   const found = await drugs.searchDrugs(pg, rows[0].brand);
-  assert.ok(found.some((d) => d.drug_name === rows[0].drug_name), `brand ${rows[0].brand} should resolve to ${rows[0].drug_name}`);
+  assert.ok(found.some((r) => r.kind === 'product' && r.ingredients.includes(rows[0].drug_name)),
+    `brand ${rows[0].brand} should be found as a product containing ${rows[0].drug_name}`);
 });
 
 // ---------- INN / BAN aliases (db/seed-aliases.js) ----------
@@ -224,13 +225,13 @@ test('a generic-name hit is never listed after a brand-only hit', async (t) => {
   if (!guard(t)) return;
   // "statin" reaches Octreotide only through its brand Sandostatin. Alphabetically that
   // sorts before Simvastatin, so brand hits used to bury the generics the pharmacist
-  // was looking for. matched_brand is set only when the generic did not match.
+  // was looking for. A brand hit is a product row now, and every drug row comes first.
   for (const q of ['statin', 'pril', 'pam']) {
     const rows = await drugs.searchDrugs(pg, q, 50);
-    const firstBrandOnly = rows.findIndex((r) => r.matched_brand);
-    const lastGeneric = rows.findLastIndex((r) => !r.matched_brand && !r.matched_alias);
-    assert.ok(firstBrandOnly !== -1 && lastGeneric !== -1, `"${q}" should mix both kinds`);
-    assert.ok(lastGeneric < firstBrandOnly, `"${q}": a generic hit follows a brand-only hit`);
+    const firstProduct = rows.findIndex((r) => r.kind === 'product');
+    const lastDrug = rows.findLastIndex((r) => r.kind === 'drug');
+    assert.ok(firstProduct !== -1 && lastDrug !== -1, `"${q}" should mix both kinds`);
+    assert.ok(lastDrug < firstProduct, `"${q}": a drug hit follows a product hit`);
   }
 });
 
@@ -289,7 +290,9 @@ test('prescription text yields the drugs it names', async (t) => {
 test('parsing resolves brands and aliases, not just canonical names', async (t) => {
   if (!guard(t)) return;
   const found = await drugs.parsePrescription(pg, 'pt takes coumadin and paracetamol daily');
-  assert.deepEqual(found.map((d) => d.drug_name).sort(), ['Acetaminophen', 'Warfarin']);
+  // Coumadin is a product whose one ingredient is warfarin; paracetamol is a drug alias.
+  const named = found.flatMap((r) => (r.kind === 'product' ? r.ingredients : [r.drug_name]));
+  assert.deepEqual(named.sort(), ['Acetaminophen', 'Warfarin']);
 });
 
 test('parsing prefers the longest name and does not also return the one inside it', async (t) => {
@@ -355,12 +358,55 @@ test('a brand resolves to the drug it belongs to, and to no neighbour', async (t
   if (!guard(t)) return;
   // While Omeprazole's generic was stored as esomeprazole it also carried Nexium, so a
   // regimen with Nexium was checked as omeprazole too; trastuzumab deruxtecan carried
-  // Herceptin. A combination keeps every ingredient: Augmentin is both drugs it contains.
-  const names = async (q) => (await drugs.searchDrugs(pg, q, 20)).map((r) => r.drug_name);
-  assert.deepEqual(await names('Nexium'), ['Esomeprazole']);
-  assert.ok(!(await names('Herceptin')).some((n) => /deruxtecan|emtansine/i.test(n)));
-  const augmentin = await names('Augmentin');
-  assert.ok(augmentin.includes('Amoxicillin') && augmentin.includes('Clavulanic acid'));
+  // Herceptin. A brand is a product now, so it names exactly the drugs it contains.
+  const products = async (q) => (await drugs.searchDrugs(pg, q, 20))
+    .filter((r) => r.kind === 'product' && r.brand.toLowerCase() === q.toLowerCase());
+  const nexium = await products('Nexium');
+  assert.ok(nexium.length && nexium.every((r) => r.ingredients.join() === 'Esomeprazole'), JSON.stringify(nexium));
+  const herceptin = await drugs.searchDrugs(pg, 'Herceptin', 20);
+  assert.ok(!herceptin.some((r) => (r.ingredients ?? [r.drug_name]).some((n) => /deruxtecan|emtansine/i.test(n))));
+  const [augmentin] = await products('Augmentin');
+  assert.deepStrictEqual(augmentin.ingredients, ['Amoxicillin', 'Clavulanic acid']);
+});
+
+test('searching a brand returns one row per product', async (t) => {
+  if (!guard(t)) return;
+  // One row for a brand with one ingredient set, whichever countries list it, so a
+  // combination is picked once and never as one of its ingredients.
+  const rows = (await drugs.searchDrugs(pg, 'Augmentin', 20))
+    .filter((r) => r.kind === 'product' && r.brand.toLowerCase() === 'augmentin');
+  assert.strictEqual(rows.length, 1);
+  assert.ok(Array.isArray(rows[0].country_codes) && rows[0].country_codes.includes('US'));
+});
+
+test('an exact generic hit hides products that merely contain it', async (t) => {
+  if (!guard(t)) return;
+  // Singapore registers "Axcel Paracetamol-120": someone who typed the INN must not be
+  // shown a trade name that merely contains it.
+  const rows = await drugs.searchDrugs(pg, 'Paracetamol', 50);
+  assert.ok(rows.some((r) => r.kind === 'drug' && r.drug_name === 'Acetaminophen'));
+  assert.deepStrictEqual(rows.filter((r) => r.kind === 'product' && r.brand.toLowerCase() !== 'paracetamol'), []);
+});
+
+test('a combination profile lists each ingredient with its class', async (t) => {
+  if (!guard(t)) return;
+  const profile = await drugs.getPublicProfile(pg, { name: 'Augmentin' });
+  assert.strictEqual(profile.kind, 'product');
+  assert.strictEqual(profile.brand, 'Augmentin');
+  assert.deepStrictEqual(profile.ingredients.map((i) => i.genericName), ['amoxicillin', 'clavulanic acid']);
+  // Each ingredient carries its class; clavulanic acid has none on file (its only ATC code
+  // is the combination's, J01CR02), so its class is null rather than borrowed.
+  assert.ok(profile.ingredients.every((i) => 'className' in i && 'classAtc' in i));
+  assert.ok(profile.ingredients.find((i) => i.genericName === 'amoxicillin').className);
+  assert.ok(profile.formularies.includes('pndf'), 'the PNDF lists co-amoxiclav');
+});
+
+test('parsing a combination brand returns the product, not one ingredient', async (t) => {
+  if (!guard(t)) return;
+  const found = await drugs.parsePrescription(pg, 'Augmentin 625 mg BID');
+  assert.strictEqual(found.length, 1);
+  assert.strictEqual(found[0].kind, 'product');
+  assert.deepStrictEqual(found[0].ingredients, ['Amoxicillin', 'Clavulanic acid']);
 });
 
 // Products, rebuilt from RxNorm's own product records
@@ -835,8 +881,8 @@ test('a look-alike never takes another medicine\'s PNDF name', async (t) => {
 test('the public profile names the formularies that list a medicine, and only those', async (t) => {
   if (!guard(t)) return;
   // Looked up by a brand, as on Compare: Biogesic is acetaminophen.
-  assert.deepEqual((await drugs.getPublicDrug(pg, 'Biogesic')).formularies, ['pndf']);
-  assert.deepEqual((await drugs.getPublicDrug(pg, 'Sildenafil')).formularies, []);
+  assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Biogesic' })).formularies, ['pndf']);
+  assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Sildenafil' })).formularies, []);
 });
 
 test('the PNDF classes a drug that had no class, and never adds to one that had', async (t) => {
