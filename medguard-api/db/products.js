@@ -15,6 +15,31 @@ export function ingredientKey(drugIds) {
 }
 
 /**
+ * RxNorm's branded drugs under one brand, grouped into products: one entry per distinct
+ * ingredient set, listing the branded drugs that have it. A brand family (one name, two
+ * formulations) is therefore two products; RxNorm decides, the brand string does not.
+ *
+ * An ingredient is { in, pin, name }: the ingredient concept, the precise ingredient it
+ * was formulated as (or null), and the ingredient's name. Sets compare on both ids, so a
+ * precise identity is never discarded here; two salts that map to one DDInter drug merge
+ * later, when syncProducts compares products by drug ids.
+ *
+ * @param {{rxcui: string, ingredients: {in: string, pin: string|null, name: string}[]}[]} sbds
+ */
+export function productSets(sbds) {
+  const sets = new Map(); // set key -> { sbds, ingredients }
+  for (const { rxcui, ingredients } of sbds) {
+    const sorted = [...ingredients].sort((a, b) => Number(a.in) - Number(b.in) || byCodePoint(a.pin ?? '', b.pin ?? ''));
+    const key = sorted.map((i) => `${i.in}/${i.pin ?? ''}`).join('+');
+    if (!sets.has(key)) sets.set(key, { sbds: [], ingredients: sorted });
+    sets.get(key).sbds.push(rxcui);
+  }
+  return [...sets]
+    .sort(([a], [b]) => byCodePoint(a, b))
+    .map(([, s]) => ({ sbds: [...s.sbds].sort(byCodePoint), ingredients: s.ingredients }));
+}
+
+/**
  * Splits candidates into products every ingredient of which is a DDInter drug, and the
  * ingredients that are not.
  *

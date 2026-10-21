@@ -31,6 +31,7 @@ import {
 import {
   fullName, rxnormIdentity, searchNames, misdirected,
 } from './pndf-names.js';
+import { get, each } from './rxnav.js';
 
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,33 +39,9 @@ loadEnv(path.join(__dirname, '..', '.env'));
 
 const data = (file) => path.join(__dirname, 'data', file);
 const OUT = data('pndf-aliases.json');
-const RXNAV = 'https://rxnav.nlm.nih.gov/REST';
 
-// One RxNav GET, retried; a request that still fails throws, so a failed run writes nothing.
-async function get(p) {
-  let last;
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    try {
-      const res = await fetch(RXNAV + p);
-      if (res.ok) return await res.json();
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((r) => setTimeout(r, 500 * attempt));
-  }
-  throw new Error(`RxNav ${p}: ${last}`);
-}
 const memo = new Map();
 const rxnav = (p) => memo.get(p) ?? memo.set(p, get(p)).get(p);
-
-// fn over items, six at a time: RxNav asks for no more than 20 requests a second.
-async function each(items, fn) {
-  const queue = [...items];
-  await Promise.all(Array.from({ length: 6 }, async () => {
-    while (queue.length) await fn(queue.shift());
-  }));
-}
 
 const q = (s) => encodeURIComponent(s.toLowerCase());
 const related = async (rxcui, tty) => ((await rxnav(`/rxcui/${rxcui}/related.json?tty=${tty}`))

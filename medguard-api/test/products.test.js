@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ingredientKey, partitionProducts } from '../db/products.js';
+import { ingredientKey, partitionProducts, productSets } from '../db/products.js';
 import { writeMissingIngredients } from '../db/missing-ingredients.js';
 
 test('ingredientKey sorts ids numerically and drops repeats', () => {
@@ -62,4 +62,27 @@ test('the list keeps at most ten brands per ingredient, with the full count', ()
     assert.strictEqual(hsa.x.products, 12);
     assert.deepStrictEqual(hsa.x.brands, brands.slice(0, 10));
   });
+});
+
+const ing = (rxcui, name, pin = null) => ({ in: rxcui, pin, name });
+
+test('branded drugs with the same ingredients are one product, listing both', () => {
+  const sets = productSets([
+    { rxcui: '2', ingredients: [ing('723', 'amoxicillin'), ing('48203', 'clavulanate')] },
+    { rxcui: '1', ingredients: [ing('48203', 'clavulanate'), ing('723', 'amoxicillin')] },
+  ]);
+  assert.deepStrictEqual(sets, [
+    { sbds: ['1', '2'], ingredients: [ing('723', 'amoxicillin'), ing('48203', 'clavulanate')] },
+  ]);
+});
+
+test('branded drugs with different ingredients under one brand are different products', () => {
+  // A brand family: one name, two formulations.
+  const sets = productSets([
+    { rxcui: '10', ingredients: [ing('161', 'acetaminophen')] },
+    { rxcui: '11', ingredients: [ing('161', 'acetaminophen'), ing('3498', 'diphenhydramine')] },
+  ]);
+  assert.deepStrictEqual(sets.map((s) => s.ingredients.map((i) => i.name)), [
+    ['acetaminophen'], ['acetaminophen', 'diphenhydramine'],
+  ]);
 });

@@ -20,6 +20,7 @@
     "db:hsa": "node db/import-hsa.js",
     "db:pndf": "node db/import-pndf.js",
     "db:pndf-aliases": "node db/pndf-aliases.js",
+    "db:rxnorm-products": "node db/rxnorm-products.js",
     "db:aliases": "node db/seed-aliases.js",
     "db:rebuild": "node db/rebuild.js"
   },
