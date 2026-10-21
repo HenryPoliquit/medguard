@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { NotFoundError } from './client.js';
+import { NotFoundError, AmbiguousError } from './client.js';
 
 // Builds an MCP server over a MedGuard REST client. Every tool is a projection of a
 // REST endpoint — this package holds no database handle and writes no SQL, so it can
@@ -36,13 +36,120 @@ function unresolvedText(names) {
 // absence is evidence of nothing. Neither "compatible" nor "no known interaction" may
 // appear here: both are findings, and this is the absence of one.
 function unpublishedText(pairs) {
-  const listed = pairs.map((p) => `${p.drug_1} + ${p.drug_2}`).join('; ');
+  const listed = pairs.map((p) => `${p.drug_1} + ${p.drug_2}${insideOnly(p) ? ` (only inside ${joinAnd(p.inside)})` : ''}`).join('; ');
   return `NOT CHECKABLE (${listed}): DDInter publishes no data file for the ATC categories `
     + 'both of these drugs belong to (it ships eight of the fourteen, omitting '
     + 'cardiovascular, genito-urinary, systemic anti-infective, musculoskeletal, nervous '
     + 'system and sensory organs), so no interaction lookup of this pair was possible. The absence of a '
     + 'result here is NOT a finding of compatibility, safety, or absence of risk. Consult '
     + 'another reference for this pair.';
+}
+
+// ---------- products (docs/audit/2026-10-21-combination-products-spec.md) ----------
+// A brand is a product that may hold several drugs. The API says which entered medicines
+// brought each pair together (`between`) and which product holds it itself (`inside`); it
+// reports one drug reached through two products (`sameIngredient`) and names that match
+// several products (`ambiguous`). Each is phrased once, here, so no tool can let a model
+// read a same-ingredient finding as an interaction, or an ambiguity as an all-clear.
+
+const joinAnd = (xs) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+// A pair only the maker combined: no two different entries bring it together.
+const insideOnly = (r) => !(r.between || []).length && (r.inside || []).length > 0;
+
+function via(r) {
+  const between = r.between || [];
+  if (!between.length) return '';
+  const also = (r.inside || []).length ? ` (also inside ${joinAnd(r.inside)})` : '';
+  return ` — via ${between.map(([a, b]) => `${a} + ${b}`).join(', ')}${also}`;
+}
+
+// A classification, never a severity: the same drug entered twice. It must not read as
+// an interaction, and it must never be graded.
+function sameIngredientText(list) {
+  return `SAME INGREDIENT (not an interaction, and not graded): ${
+    list.map((s) => `${s.drug} is in ${joinAnd(s.entries)}`).join('; ')
+  }. Report this as two products containing one ingredient.`;
+}
+
+// The DDInter level is DDInter's own record, relayed; MedGuard's labels are not applied,
+// because these pairs are not something the pharmacist combined.
+function insideOnlyText(rows) {
+  return 'ONLY INSIDE ONE PRODUCT (the maker combined these; not something to change at the counter): '
+    + `${rows.map((r) => `${r.drug_1} + ${r.drug_2} in ${joinAnd(r.inside)} (DDInter level: ${r.level})`).join('; ')}.`;
+}
+
+// A non-lookup, like "not in the reference data": nothing was checked for the name.
+function ambiguousText(list, retry = 'call again with its product id') {
+  const each = list.map((a) => `AMBIGUOUS: "${a.name}" matches several products (${
+    a.candidates.map((c) => `${c.brand}: ${(c.ingredients || []).join(' + ')} [product ${c.productId}]`).join('; ')
+  }).`);
+  return `${each.join(' ')} Nothing was checked for ${list.length === 1 ? 'it' : 'them'}; ${retry}.`;
+}
+
+// The answer for a set of medicines, shared by checkInteractions and by checkInteraction
+// when a combination is involved, so the two can never phrase one result differently.
+// `asked` is how many medicines were given, names and product ids together.
+function regimenAnswer(res, asked) {
+  const rows = res.data || [];
+  const unresolved = res.unresolved || [];
+  const ambiguous = res.ambiguous || [];
+  const duplications = res.duplications || [];
+  const unpublished = res.unpublished || [];
+  const sameIngredient = res.sameIngredient || [];
+  const interactions = rows.filter((r) => !insideOnly(r));
+  const inside = rows.filter(insideOnly);
+  const critical = interactions.filter((r) => r.severity === 'critical');
+  const caution = interactions.filter((r) => r.severity !== 'critical');
+  const pair = (r) => `${r.drug_1} + ${r.drug_2} (DDInter level: ${r.level})${via(r)}`;
+
+  // Criticals first and named explicitly — a model summarising a long list should
+  // not have to infer which findings matter most.
+  const lines = [
+    `Checked ${asked - unresolved.length - ambiguous.length} of ${asked} drugs: `
+      + `${interactions.length} known interaction(s) — ${critical.length} critical, ${caution.length} caution.`,
+  ];
+  if (critical.length) lines.push(`CRITICAL: ${critical.map(pair).join('; ')}.`);
+  if (caution.length) lines.push(`CAUTION: ${caution.map(pair).join('; ')}.`);
+  if (sameIngredient.length) lines.push(sameIngredientText(sameIngredient));
+  if (inside.length) lines.push(insideOnlyText(inside));
+  // An all-clear only when nothing at all came back: no pair, no gap, nothing taken twice,
+  // and nothing left unlooked-up.
+  if (!rows.length && !unresolved.length && !ambiguous.length && !unpublished.length && !sameIngredient.length) {
+    lines.push('No recorded interaction among these drugs (compatible).');
+  }
+  // Before the shared-class and unresolved notes: this is the one a reader is most
+  // likely to mistake for an all-clear.
+  if (unpublished.length) lines.push(unpublishedText(unpublished));
+  // A separate kind of finding, so it is phrased so a model cannot fold it into the
+  // interaction list or attach a severity to it. Sharing a class is not an interaction.
+  if (duplications.length) {
+    lines.push(
+      `SAME CLASS (not an interaction, and not graded): ${
+        duplications.map((d) => `${d.drugs.join(' + ')} are both ${d.class_name} (${d.atc_code})`).join('; ')
+      }. Report this as a shared classification only.`
+    );
+  }
+  if (ambiguous.length) lines.push(ambiguousText(ambiguous));
+  // Always last, so it is the note the model ends on.
+  if (unresolved.length) lines.push(unresolvedText(unresolved));
+
+  return {
+    content: [{ type: 'text', text: lines.join(' ') }],
+    structuredContent: {
+      count: interactions.length,
+      criticalCount: critical.length,
+      cautionCount: caution.length,
+      interactions,
+      inside,
+      duplications,
+      unpublished,
+      sameIngredient,
+      ambiguous,
+      unresolved,
+      entries: res.entries || [],
+    },
+  };
 }
 
 // An upstream failure must read as a failure, never as an absence of findings. A
@@ -81,7 +188,12 @@ function buildMcpServer(client) {
         'report the gap, never an all-clear.\n' +
         '4. an error — the API failed. Nothing was checked; say so rather than answering.\n' +
         'listInteractionsBySeverity is paged and returns a capped page, never the full set; ' +
-        'read its total before treating a page as complete.',
+        'read its total before treating a page as complete.\n' +
+        'A brand is a product, and may hold several drugs. A check names the products behind ' +
+        'each pair. SAME INGREDIENT means one drug arrives through two products: a ' +
+        'classification, never an interaction and never graded. ONLY INSIDE ONE PRODUCT lists ' +
+        'pairs the maker combined. AMBIGUOUS means a name matches several products and nothing ' +
+        'was checked for it: name one by its product id from searchDrugs.',
     }
   );
 
@@ -108,21 +220,35 @@ function buildMcpServer(client) {
         return upstreamError(err);
       }
       const unresolved = res.unresolved || [];
+      const ambiguous = res.ambiguous || [];
+      const retry = 'call checkInteractions with its product id';
       if (unresolved.length) {
-        return {
-          content: [{ type: 'text', text: unresolvedText(unresolved) }],
-          structuredContent: { unresolved },
-        };
+        const text = unresolvedText(unresolved) + (ambiguous.length ? ` ${ambiguousText(ambiguous, retry)}` : '');
+        return { content: [{ type: 'text', text }], structuredContent: { unresolved, ambiguous } };
       }
+      if (ambiguous.length) {
+        return { content: [{ type: 'text', text: ambiguousText(ambiguous, retry) }], structuredContent: { ambiguous } };
+      }
+      // A combination brings several pairs, so the one-row answer below would drop all but
+      // the first: answer as a regimen instead.
+      if ((res.entries || []).some((e) => (e.ingredients || []).length > 1)) return regimenAnswer(res, 2);
       const row = (res.data || [])[0];
       if (!row) {
-        // Order matters: an unpublishable pair reaches this branch looking identical to a
-        // genuine all-clear, so it is checked first.
+        // Order matters: an unpublishable pair, and two products holding the same drug,
+        // both reach this branch looking identical to a genuine all-clear, so they are
+        // checked first.
         const unpublished = res.unpublished || [];
         if (unpublished.length) {
           return {
             content: [{ type: 'text', text: unpublishedText(unpublished) }],
             structuredContent: { unpublished },
+          };
+        }
+        const sameIngredient = res.sameIngredient || [];
+        if (sameIngredient.length) {
+          return {
+            content: [{ type: 'text', text: sameIngredientText(sameIngredient) }],
+            structuredContent: { sameIngredient },
           };
         }
         return {
@@ -147,65 +273,32 @@ function buildMcpServer(client) {
         'checkable, which means DDInter publishes nothing for them. Also reports drugs in ' +
         'the set that share an ATC class, which is a shared classification and NOT an ' +
         'interaction: it carries no severity, so never give it one. ' +
-        'Any name reported unresolved was never looked up, so the regimen is NOT fully checked.',
+        'Any name reported unresolved was never looked up, so the regimen is NOT fully checked. ' +
+        'A brand may be a combination: pairs are listed with the products that bring them ' +
+        'together, and one drug in two products is reported as SAME INGREDIENT, never graded. ' +
+        'Pass `products` (ids from searchDrugs) for a brand reported as AMBIGUOUS.',
       inputSchema: {
-        drugs: z.array(z.string().min(1)).min(2).max(25),
+        drugs: z.array(z.string().min(1)).max(25).optional(),
+        products: z.array(z.number().int().min(1)).max(25).optional()
+          .describe('Product ids from searchDrugs, for a brand that matches several products'),
       },
       annotations: READ_ONLY,
     },
-    async ({ drugs }) => {
+    async ({ drugs = [], products = [] }) => {
+      const asked = drugs.length + products.length;
+      if (asked < 2 || asked > 25) {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: 'checkInteractions takes 2 to 25 medicines in all: names plus product ids.' }],
+        };
+      }
       let res;
       try {
-        res = await client.checkInteractions(drugs);
+        res = await client.checkInteractions(drugs, products);
       } catch (err) {
         return upstreamError(err);
       }
-      const interactions = res.data || [];
-      const unresolved = res.unresolved || [];
-      const duplications = res.duplications || [];
-      const unpublished = res.unpublished || [];
-      const critical = interactions.filter((r) => r.severity === 'critical');
-      const caution = interactions.filter((r) => r.severity !== 'critical');
-      const pair = (r) => `${r.drug_1} + ${r.drug_2} (DDInter level: ${r.level})`;
-
-      // Criticals first and named explicitly — a model summarising a long list should
-      // not have to infer which findings matter most.
-      const lines = [
-        `Checked ${drugs.length - unresolved.length} of ${drugs.length} drugs: `
-          + `${interactions.length} known interaction(s) — ${critical.length} critical, ${caution.length} caution.`,
-      ];
-      if (critical.length) lines.push(`CRITICAL: ${critical.map(pair).join('; ')}.`);
-      if (caution.length) lines.push(`CAUTION: ${caution.map(pair).join('; ')}.`);
-      if (!interactions.length && !unresolved.length && !unpublished.length) {
-        lines.push('No recorded interaction among these drugs (compatible).');
-      }
-      // Before the shared-class and unresolved notes: this is the one a reader is most
-      // likely to mistake for an all-clear.
-      if (unpublished.length) lines.push(unpublishedText(unpublished));
-      // A separate kind of finding, so it is phrased so a model cannot fold it into the
-      // interaction list or attach a severity to it. Sharing a class is not an interaction.
-      if (duplications.length) {
-        lines.push(
-          `SAME CLASS (not an interaction, and not graded): ${
-            duplications.map((d) => `${d.drugs.join(' + ')} are both ${d.class_name} (${d.atc_code})`).join('; ')
-          }. Report this as a shared classification only.`
-        );
-      }
-      // Always last, so it is the note the model ends on.
-      if (unresolved.length) lines.push(unresolvedText(unresolved));
-
-      return {
-        content: [{ type: 'text', text: lines.join(' ') }],
-        structuredContent: {
-          count: interactions.length,
-          criticalCount: critical.length,
-          cautionCount: caution.length,
-          interactions,
-          duplications,
-          unpublished,
-          unresolved,
-        },
-      };
+      return regimenAnswer(res, asked);
     }
   );
 
@@ -216,6 +309,8 @@ function buildMcpServer(client) {
       description:
         'Resolve a partial or misspelled name to the canonical names the other tools accept. ' +
         'The recovery path when a tool reports a drug is not in the reference data. ' +
+        'A brand comes back as a product, with the drugs it contains and its product id, ' +
+        'which checkInteractions accepts in `products`. ' +
         'IDENTITY only — no interaction or severity data, and not a safety check.',
       inputSchema: {
         q: z.string().min(1).describe('Partial name, generic, or brand'),
@@ -239,6 +334,7 @@ function buildMcpServer(client) {
       }
       const text = rows
         .map((r) => {
+          if (r.kind === 'product') return `${r.brand} (${(r.ingredients || []).join(' + ')}) [product ${r.product_id}]`;
           const hit = r.matched_brand || r.matched_alias;
           return hit ? `${hit} -> ${r.drug_name}` : r.drug_name;
         })
@@ -265,13 +361,29 @@ function buildMcpServer(client) {
       try {
         res = await client.getDrug(name);
       } catch (err) {
-        // A 404 here is an answer, not a failure: the drug simply isn't on file.
+        // A 404 here is an answer, not a failure: the drug simply isn't on file. So is a
+        // 409: the name matches several products, and the caller must say which.
         if (err instanceof NotFoundError) {
           return { content: [{ type: 'text', text: `No drug found matching "${name}".` }] };
+        }
+        if (err instanceof AmbiguousError) {
+          const ambiguous = [{ name, candidates: err.candidates }];
+          return {
+            content: [{ type: 'text', text: ambiguousText(ambiguous, 'ask about the product id you mean') }],
+            structuredContent: { ambiguous },
+          };
         }
         return upstreamError(err);
       }
       const drug = res.data;
+      if (drug.kind === 'product') {
+        const parts = (drug.ingredients || []).map((i) => `${i.drug_name} (${
+          i.class_name ? `${i.class_name}, ${i.class_atc}` : 'no class on file'})`);
+        const where = (drug.country_codes || []).length ? ` (${drug.country_codes.join(', ')})` : '';
+        const text = `${drug.brand}${where} — a product containing ${joinAnd(parts)}. `
+          + 'Check it against other medicines with checkInteractions.';
+        return { content: [{ type: 'text', text }], structuredContent: drug };
+      }
       const classNames = (drug.classes || []).map((c) => `${c.class_name} (${c.atc_code})`).join('; ') || 'none on file';
       const brands = (drug.brand_names || []).join(', ') || 'none on file';
       const text = `${drug.drug_name} — generic: ${drug.generic_name || 'n/a'}; brands: ${brands}; classes: ${classNames}.`;
@@ -313,6 +425,18 @@ function buildMcpServer(client) {
           };
         }
         return upstreamError(err);
+      }
+
+      // A combination is not one drug, so it has no list: name its ingredients instead.
+      if (res.combination) {
+        return {
+          content: [{
+            type: 'text',
+            text: `${res.combination.name} is a combination of ${joinAnd(res.combination.ingredients)}. `
+              + 'Ask about each ingredient by name, or check them together with checkInteractions.',
+          }],
+          structuredContent: { combination: res.combination },
+        };
       }
 
       const rows = res.data || [];

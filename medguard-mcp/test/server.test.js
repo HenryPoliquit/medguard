@@ -419,3 +419,143 @@ test('the server instructions name all four negatives', async () => {
   assert.match(instructions, /publishes no/i);
   await client.close();
 });
+
+// ---------- products (docs/audit/2026-10-21-combination-products-spec.md) ----------
+
+const unknownRow = (drug1, drug2, between, inside) => ({
+  drug_1: drug1, drug_2: drug2, severity: 'caution', level: 'Unknown', mechanism: null, between, inside,
+});
+// The spec's worked example: Biogesic + Neozep + Medicol.
+const VIA_ROW = unknownRow('Acetaminophen', 'Ibuprofen', [['Biogesic', 'Medicol'], ['Medicol', 'Neozep']], []);
+const ALSO_INSIDE_ROW = unknownRow('Acetaminophen', 'Chlorpheniramine', [['Biogesic', 'Neozep']], ['Neozep']);
+const INSIDE_ROW = unknownRow('Phenylephrine', 'Chlorpheniramine', [], ['Neozep']);
+// The sentence of `text` that starts at `head`.
+const sentence = (text, head) => text.slice(text.indexOf(head)).split(/(?<=\.) /)[0];
+
+test('checkInteractions passes product ids through to the API', async () => {
+  const stub = stubClient({ rows: [], known: ['medicol'] });
+  const client = await connect(stub);
+  await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Medicol'], products: [12] } });
+  assert.deepEqual(stub.calls[0], ['checkInteractions', ['Medicol'], [12]]);
+  await client.close();
+});
+
+test('checkInteractions names the products that bring each pair together', async () => {
+  const client = await connect(stubClient({ rows: [VIA_ROW, ALSO_INSIDE_ROW], known: ['biogesic', 'neozep', 'medicol'] }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Biogesic', 'Neozep', 'Medicol'] } });
+  const text = res.content[0].text;
+  assert.match(text, /Acetaminophen \+ Ibuprofen \(DDInter level: Unknown\) — via Biogesic \+ Medicol, Medicol \+ Neozep/);
+  assert.match(text, /Acetaminophen \+ Chlorpheniramine \(DDInter level: Unknown\) — via Biogesic \+ Neozep \(also inside Neozep\)/);
+  await client.close();
+});
+
+test('one ingredient through two products is reported, never graded, never an all-clear', async () => {
+  const sameIngredient = [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Tylenol'] }];
+  const client = await connect(stubClient({ rows: [], known: ['tylenol', 'biogesic'], sameIngredient }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Tylenol', 'Biogesic'] } });
+  const text = res.content[0].text;
+  assert.match(text, /SAME INGREDIENT \(not an interaction, and not graded\): Acetaminophen is in Biogesic and Tylenol\./);
+  assert.doesNotMatch(sentence(text, 'SAME INGREDIENT'), /compatible|critical|caution/i);
+  assert.doesNotMatch(text, /compatible/i, 'the same drug twice is not an all-clear');
+  assert.deepEqual(res.structuredContent.sameIngredient, sameIngredient);
+  await client.close();
+});
+
+test('pairs found only inside one product are reported apart, never among the findings', async () => {
+  const client = await connect(stubClient({ rows: [INSIDE_ROW], known: ['neozep', 'medicol'] }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Neozep', 'Medicol'] } });
+  const text = res.content[0].text;
+  assert.match(text, /ONLY INSIDE ONE PRODUCT \(the maker combined these; not something to change at the counter\): Phenylephrine \+ Chlorpheniramine in Neozep \(DDInter level: Unknown\)\./);
+  assert.doesNotMatch(text, /CAUTION:/, 'a pair the maker combined is not listed as a finding between products');
+  assert.doesNotMatch(text, /compatible/i);
+  await client.close();
+});
+
+test('an ambiguous name is reported with its candidates, and nothing is called compatible', async () => {
+  const ambiguous = [{
+    name: 'Zz',
+    candidates: [
+      { productId: 3, brand: 'Zz', countryCodes: ['US'], ingredients: ['Acetaminophen'] },
+      { productId: 4, brand: 'Zz', countryCodes: ['SG'], ingredients: ['Acetaminophen', 'Ibuprofen'] },
+    ],
+  }];
+  const client = await connect(stubClient({ rows: [], known: ['warfarin'], ambiguous }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Zz', 'Warfarin'] } });
+  const text = res.content[0].text;
+  assert.match(text, /AMBIGUOUS: "Zz" matches several products \(Zz: Acetaminophen \[product 3\]; Zz: Acetaminophen \+ Ibuprofen \[product 4\]\)\. Nothing was checked for it; call again with its product id\./);
+  assert.doesNotMatch(text, /compatible/i);
+  await client.close();
+});
+
+test('checkInteraction never calls two sources of one ingredient compatible', async () => {
+  const sameIngredient = [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Tylenol'] }];
+  const client = await connect(stubClient({ rows: [], known: ['tylenol', 'biogesic'], sameIngredient }));
+  const res = await client.callTool({ name: 'checkInteraction', arguments: { drugA: 'Tylenol', drugB: 'Biogesic' } });
+  assert.match(res.content[0].text, /SAME INGREDIENT/);
+  assert.doesNotMatch(res.content[0].text, /compatible/i);
+  await client.close();
+});
+
+test('checkInteraction reports every pair a combination brings, not just the first', async () => {
+  const entries = [
+    { name: 'Neozep', kind: 'product', productId: 12, ingredients: ['Acetaminophen', 'Chlorpheniramine', 'Phenylephrine'] },
+    { name: 'Medicol', kind: 'product', productId: 13, ingredients: ['Ibuprofen'] },
+  ];
+  const rows = [
+    unknownRow('Acetaminophen', 'Ibuprofen', [['Medicol', 'Neozep']], []),
+    unknownRow('Chlorpheniramine', 'Ibuprofen', [['Medicol', 'Neozep']], []),
+  ];
+  const client = await connect(stubClient({ rows, known: ['neozep', 'medicol'], entries }));
+  const res = await client.callTool({ name: 'checkInteraction', arguments: { drugA: 'Neozep', drugB: 'Medicol' } });
+  assert.match(res.content[0].text, /Acetaminophen \+ Ibuprofen/);
+  assert.match(res.content[0].text, /Chlorpheniramine \+ Ibuprofen/);
+  await client.close();
+});
+
+test('searchDrugs lists a product with its ingredients and its id', async () => {
+  const searchRows = [
+    { kind: 'drug', drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_alias: 'Paracetamol' },
+    { kind: 'product', product_id: 12, brand: 'Neozep', country_codes: ['PH'], ingredients: ['Acetaminophen', 'Chlorpheniramine', 'Phenylephrine'] },
+  ];
+  const client = await connect(stubClient({ searchRows }));
+  const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'neo' } });
+  assert.match(res.content[0].text, /Paracetamol -> Acetaminophen/);
+  assert.match(res.content[0].text, /Neozep \(Acetaminophen \+ Chlorpheniramine \+ Phenylephrine\) \[product 12\]/);
+  await client.close();
+});
+
+test('getDrugInfo describes a combination product by its ingredients', async () => {
+  const drug = {
+    kind: 'product', product_id: 7, brand: 'Augmentin', country_codes: ['US'],
+    ingredients: [
+      { drug_name: 'Amoxicillin', generic_name: 'amoxicillin', class_atc: 'J01CA', class_name: 'Penicillins with extended spectrum' },
+      { drug_name: 'Clavulanic acid', generic_name: 'clavulanic acid', class_atc: null, class_name: null },
+    ],
+  };
+  const client = await connect(stubClient({ drug }));
+  const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Augmentin' } });
+  assert.match(res.content[0].text, /Augmentin \(US\) — a product containing Amoxicillin \(Penicillins with extended spectrum, J01CA\) and Clavulanic acid \(no class on file\)/);
+  await client.close();
+});
+
+test('getDrugInfo reports an ambiguous name with its candidates', async () => {
+  const ambiguousDrug = [
+    { productId: 3, brand: 'Zz', countryCodes: ['US'], ingredients: ['Acetaminophen'] },
+    { productId: 4, brand: 'Zz', countryCodes: ['SG'], ingredients: ['Acetaminophen', 'Ibuprofen'] },
+  ];
+  const client = await connect(stubClient({ ambiguousDrug }));
+  const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Zz' } });
+  assert.match(res.content[0].text, /AMBIGUOUS: "Zz" matches several products/);
+  assert.equal(res.isError, undefined, 'an ambiguity is an answer, not an upstream failure');
+  await client.close();
+});
+
+test('listInteractionsBySeverity answers a combination with its ingredients', async () => {
+  const combination = { name: 'Neozep', ingredients: ['Acetaminophen', 'Chlorpheniramine', 'Phenylephrine'] };
+  const client = await connect(stubClient({ known: ['neozep'], combination }));
+  const res = await client.callTool({ name: 'listInteractionsBySeverity', arguments: { drug: 'Neozep' } });
+  assert.equal(res.content[0].text,
+    'Neozep is a combination of Acetaminophen, Chlorpheniramine and Phenylephrine. '
+    + 'Ask about each ingredient by name, or check them together with checkInteractions.');
+  await client.close();
+});

@@ -1,7 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { buildMcpServer } from '../src/server.js';
-import { NotFoundError } from '../src/client.js';
+import { NotFoundError, AmbiguousError } from '../src/client.js';
 
 // A stub MedGuard REST client. Tests declare what the API would answer, so the tool
 // layer is exercised without a network or a database — the same role test/helper.js
@@ -20,6 +20,10 @@ function stubClient({
   // Pairs whose absence carries no information, because DDInter publishes no file
   // that could have held them. See the third-negative tests.
   unpublished = [],
+  // The product model (docs/audit/2026-10-21-combination-products-spec.md): one drug
+  // through two entries, names that match several products, what was entered, a
+  // combination asked about as one drug, and a profile lookup that is ambiguous.
+  sameIngredient = [], ambiguous = [], entries = [], combination = null, ambiguousDrug = null,
 } = {}) {
   listRows = listRows || rows;
   const calls = [];
@@ -27,12 +31,18 @@ function stubClient({
 
   return {
     calls,
-    async checkInteractions(drugs) {
-      calls.push(['checkInteractions', drugs]);
-      const unresolved = missing(drugs);
-      // Mirror the real API: fewer than two resolved names means nothing was compared.
-      const data = drugs.length - unresolved.length >= 2 ? rows : [];
-      return { success: true, data, count: data.length, unresolved, duplications, unpublished };
+    async checkInteractions(drugs, products = []) {
+      calls.push(['checkInteractions', drugs, ...(products.length ? [products] : [])]);
+      // An ambiguous name is reported as ambiguous, not as unresolved, as the API does.
+      const vague = ambiguous.map((a) => a.name.toLowerCase());
+      const unresolved = missing(drugs).filter((n) => !vague.includes(String(n).toLowerCase()));
+      // Mirror the real API: fewer than two resolved entries means nothing was compared.
+      const resolved = drugs.length - unresolved.length - vague.length + products.length;
+      const data = resolved >= 2 ? rows : [];
+      return {
+        success: true, data, count: data.length, unresolved, ambiguous, duplications, unpublished,
+        sameIngredient, entries,
+      };
     },
     async searchDrugs(q, limit) {
       calls.push(['searchDrugs', q, limit]);
@@ -41,6 +51,7 @@ function stubClient({
     },
     async getDrug(name) {
       calls.push(['getDrug', name]);
+      if (ambiguousDrug) throw new AmbiguousError('ambiguous', ambiguousDrug);
       if (!drug) throw new NotFoundError('Drug not found');
       return { success: true, data: drug };
     },
@@ -50,6 +61,11 @@ function stubClient({
       calls.push(['listForDrug', name, { severity, limit, offset }]);
       if (missing([name]).length) {
         throw new NotFoundError(`Drug not found in the reference data: ${name}`);
+      }
+      if (combination) {
+        return {
+          success: true, data: [], count: 0, total: 0, counts: { critical: 0, caution: 0 }, limit, offset, combination,
+        };
       }
       const src = listRows.length ? listRows : [];
       const all = severity ? src.filter((r) => r.severity === severity) : src;

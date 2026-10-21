@@ -23,6 +23,16 @@ class NotFoundError extends Error {
   }
 }
 
+// A 409 that names candidates: the name matches several products with different
+// ingredients. An answer, not a failure: the caller is told which products to choose from.
+class AmbiguousError extends Error {
+  constructor(message, candidates) {
+    super(message);
+    this.name = 'AmbiguousError';
+    this.candidates = candidates;
+  }
+}
+
 function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
   if (!baseUrl) throw new Error('MEDGUARD_API_URL is required');
   const base = baseUrl.replace(/\/+$/, '');
@@ -46,6 +56,9 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
 
     const json = await res.json().catch(() => ({}));
     if (res.status === 404) throw new NotFoundError(json.error || 'Not found');
+    if (res.status === 409 && Array.isArray(json.candidates)) {
+      throw new AmbiguousError(json.error || 'ambiguous', json.candidates);
+    }
     if (!res.ok) throw new Error(json.error || `MedGuard API request failed (${res.status})`);
     return json;
   }
@@ -69,7 +82,11 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
     // POST /api/interactions/check — every interaction among the supplied names.
     // The envelope carries `unresolved`, which callers MUST surface: it names the
     // drugs that were never looked up, and dropping it turns a typo into an all-clear.
-    checkInteractions: (drugs) => request('/api/interactions/check', { method: 'POST', body: { drugs } }),
+    // `products` are product ids from searchDrugs: the unambiguous way to name a brand
+    // that matches several products.
+    checkInteractions: (drugs, products = []) => request('/api/interactions/check', {
+      method: 'POST', body: products.length ? { drugs, products } : { drugs },
+    }),
 
     // GET /api/interactions/:drug — one PAGE of what a drug interacts with, plus
     // `total` and `counts` for the whole set. Paging happens server-side precisely so
@@ -80,4 +97,4 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
   };
 }
 
-export { createClient, NotFoundError };
+export { createClient, NotFoundError, AmbiguousError };
