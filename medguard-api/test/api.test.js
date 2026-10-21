@@ -121,6 +121,24 @@ test('interactions/check caps the drug list', async () => {
   assert.equal(res.statusCode, 400);
 });
 
+test('interactions/check caps names and products together at 25 entries', async () => {
+  const app = buildApp(interactionsMock([], []));
+  const over = await app.inject({
+    method: 'POST', url: '/api/interactions/check', headers: AUTH,
+    payload: {
+      drugs: Array.from({ length: 20 }, (_, i) => `Drug${i}`),
+      products: Array.from({ length: 6 }, (_, i) => i + 1),
+    },
+  });
+  assert.equal(over.statusCode, 400);
+  // Products alone are a valid check: the website sends the products the user picked.
+  const productsOnly = await app.inject({
+    method: 'POST', url: '/api/interactions/check', headers: AUTH,
+    payload: { drugs: [], products: [1, 2] },
+  });
+  assert.equal(productsOnly.statusCode, 200);
+});
+
 test('interactions/:drug 404s for a drug absent from the reference data', async () => {
   // An empty list must mean "nothing on record for a known drug" — an unknown drug
   // is a different answer and gets a different status.

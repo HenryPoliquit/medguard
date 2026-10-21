@@ -1,9 +1,14 @@
 import { checkInteractions, listForDrug } from '../services/interactions.js';
 import {
-  commonErrors, notFound, errorResponse,
+  commonErrors, notFound, errorResponse, checkExtras, publicEntries,
   interactionPairRow, interactionListRow, severityCounts, listResponse,
 } from './schemas.js';
 
+// What a check may be given: names, and the product ids the website sends for what the
+// user picked. Capped so the resolve + pairwise queries can't be handed an unbounded
+// ANY($1) array: 25 entries in all, well clear of the UI's 10-slot ceiling. Each array is
+// capped here and the two together in the handler, since JSON Schema cannot sum them.
+const MAX_ENTRIES = 25;
 const checkSchema = {
   body: {
     type: 'object',
@@ -12,10 +17,12 @@ const checkSchema = {
       drugs: {
         type: 'array',
         items: { type: 'string', minLength: 1, maxLength: 200 },
-        minItems: 1,
-        // Capped so the resolve + pairwise queries can't be handed an unbounded
-        // ANY($1) array. 25 is well clear of the UI's 10-slot ceiling.
-        maxItems: 25,
+        maxItems: MAX_ENTRIES,
+      },
+      products: {
+        type: 'array',
+        items: { type: 'integer', minimum: 1 },
+        maxItems: MAX_ENTRIES,
       },
     },
   },
@@ -63,56 +70,31 @@ async function routes(fastify) {
       security: [{ bearerAuth: [] }],
       ...checkSchema,
       response: {
-        200: listResponse(interactionPairRow, {
-          unresolved: {
-            type: 'array',
-            items: { type: 'string' },
-            description: 'Supplied names that matched no drug, in the spelling given',
-          },
-          unpublished: {
-            type: 'array',
-            description:
-              'Pairs whose absence carries no information: BOTH drugs sit wholly inside the '
-              + 'six ATC categories DDInter publishes no bulk file for (C, G, J, M, N, S), so '
-              + 'no lookup of that pair was possible. This is not a finding of compatibility '
-              + 'and not a severity. Digoxin with amiodarone is the worked example.',
-            items: {
-              type: 'object',
-              properties: {
-                drug_1: { type: 'string' },
-                drug_2: { type: 'string' },
-              },
-            },
-          },
-          duplications: {
-            type: 'array',
-            description:
-              'Drugs in this set that share an ATC class. A grouping of published '
-              + 'classifications, not a severity and not a recommendation.',
-            items: {
-              type: 'object',
-              properties: {
-                atc_code: { type: 'string' },
-                class_name: { type: 'string' },
-                drugs: { type: 'array', items: { type: 'string' } },
-              },
-            },
-          },
-        }),
+        200: listResponse(interactionPairRow, checkExtras),
         ...commonErrors,
       },
     },
     preHandler: [fastify.authenticateClient],
-  }, async (request) => {
-    const { interactions, unresolved, duplications, unpublished } =
-      await checkInteractions(fastify.pg, request.body.drugs);
+  }, async (request, reply) => {
+    const drugs = request.body.drugs;
+    const products = request.body.products ?? [];
+    if (!drugs.length && !products.length) {
+      return reply.code(400).send({ success: false, error: 'Enter at least one medicine to check' });
+    }
+    if (drugs.length + products.length > MAX_ENTRIES) {
+      return reply.code(400).send({ success: false, error: `A check takes at most ${MAX_ENTRIES} medicines` });
+    }
+    const r = await checkInteractions(fastify.pg, drugs, products);
     return {
       success: true,
-      data: interactions,
-      count: interactions.length,
-      unresolved,
-      duplications,
-      unpublished,
+      data: r.interactions,
+      count: r.interactions.length,
+      unresolved: r.unresolved,
+      ambiguous: r.ambiguous,
+      duplications: r.duplications,
+      unpublished: r.unpublished,
+      sameIngredient: r.sameIngredient,
+      entries: publicEntries(r.entries),
     };
   });
 
@@ -137,6 +119,16 @@ async function routes(fastify) {
           counts: severityCounts,
           limit: { type: 'integer' },
           offset: { type: 'integer' },
+          combination: {
+            type: ['object', 'null'],
+            description:
+              'Set when the name is a combination product: no list is given for it, because '
+              + 'it is not one drug. Ask about each ingredient, or check them together.',
+            properties: {
+              name: { type: 'string' },
+              ingredients: { type: 'array', items: { type: 'string' } },
+            },
+          },
         }),
         400: { ...errorResponse, description: 'Invalid severity filter' },
         404: notFound,
@@ -149,14 +141,16 @@ async function routes(fastify) {
     if (severity && !severityValues.includes(severity)) {
       return reply.code(400).send({ success: false, error: `severity must be one of ${severityValues.join(', ')}` });
     }
-    const { interactions, total, counts, unresolved } =
+    const { interactions, total, counts, unresolved, combination } =
       await listForDrug(fastify.pg, request.params.drug, { severity, limit, offset });
     if (unresolved.length) {
       return reply.code(404).send({ success: false, error: `Drug not found in the reference data: ${unresolved[0]}` });
     }
     // `count` is this page; `total` is everything matching. A caller that reads only
     // `count` and concludes it has the whole list is the failure this shape prevents.
-    return { success: true, data: interactions, count: interactions.length, total, counts, limit, offset };
+    return {
+      success: true, data: interactions, count: interactions.length, total, counts, limit, offset, combination,
+    };
   });
 }
 

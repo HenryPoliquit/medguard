@@ -6,6 +6,7 @@ import path from 'node:path';
 import { ingredientKey, partitionProducts, productSets } from '../db/products.js';
 import { writeMissingIngredients } from '../db/missing-ingredients.js';
 import { productCandidates } from '../db/hsa-normalise.js';
+import { attributePairs, sameIngredient } from '../src/services/attribution.js';
 
 test('ingredientKey sorts ids numerically and drops repeats', () => {
   assert.strictEqual(ingredientKey([340, 12, 12]), '12+340');
@@ -101,4 +102,27 @@ test('a register row joined with && is one candidate holding every ingredient', 
   ]);
   assert.strictEqual(counts.combination, 1);
   assert.strictEqual(counts.single, 1);
+});
+
+// The worked example of docs/audit/2026-10-21-combination-products-spec.md §5.2.
+const entry = (name, ...drugs) => ({ name, ingredients: drugs.map((drugName) => ({ drugName })) });
+const workedExample = [
+  entry('Biogesic', 'Acetaminophen'),
+  entry('Neozep', 'Phenylephrine', 'Chlorpheniramine', 'Acetaminophen'),
+  entry('Medicol', 'Ibuprofen'),
+];
+
+test('a pair names the products that bring it together, and the product that holds it', () => {
+  const [ac, ai, pc] = attributePairs([
+    { drug_1: 'Acetaminophen', drug_2: 'Chlorpheniramine' },
+    { drug_1: 'Acetaminophen', drug_2: 'Ibuprofen' },
+    { drug_1: 'Phenylephrine', drug_2: 'Chlorpheniramine' },
+  ], workedExample);
+  assert.deepStrictEqual([ac.between, ac.inside], [[['Biogesic', 'Neozep']], ['Neozep']]);
+  assert.deepStrictEqual([ai.between, ai.inside], [[['Biogesic', 'Medicol'], ['Medicol', 'Neozep']], []]);
+  assert.deepStrictEqual([pc.between, pc.inside], [[], ['Neozep']]);
+});
+
+test('one ingredient through two products is a same-ingredient finding', () => {
+  assert.deepStrictEqual(sameIngredient(workedExample), [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }]);
 });

@@ -74,6 +74,21 @@ const drugSearchRow = {
 
 // A pair row from POST /api/interactions/check — both sides, with ATC class for each.
 // The SPA renders every field here (SeverityBlock.vue).
+// Which entered medicines a pair came through (src/services/attribution.js). Not a
+// severity: `between` is what the user combined, `inside` what a product's maker did.
+const pairSources = {
+  between: {
+    type: 'array',
+    description: 'Pairs of entered medicines that bring these two drugs together',
+    items: { type: 'array', items: { type: 'string' } },
+  },
+  inside: {
+    type: 'array',
+    description: 'Entered products that contain both drugs themselves',
+    items: { type: 'string' },
+  },
+};
+
 const interactionPairRow = {
   type: 'object',
   properties: {
@@ -85,6 +100,7 @@ const interactionPairRow = {
     class_name_2: nullableString,
     severity: { type: 'string', enum: ['critical', 'caution'], description: 'Fixed lookup from the DDInter level — never model-generated' },
     level: { type: 'string', description: 'Raw DDInter level: Major | Moderate | Minor | Unknown' },
+    ...pairSources,
   },
 };
 
@@ -138,7 +154,105 @@ function objectResponse(dataSchema) {
   };
 }
 
+// The parts of a check's answer beside its interactions, shared by POST
+// /api/interactions/check and the shelf check so the two cannot drift. Two say what was NOT
+// looked up (unresolved, ambiguous); the rest are findings that carry no severity.
+const checkExtras = {
+  unresolved: {
+    type: 'array',
+    items: { type: 'string' },
+    description: 'Supplied names that matched no drug, in the spelling given',
+  },
+  ambiguous: {
+    type: 'array',
+    description:
+      'Names that match several products with different ingredients. Nothing was checked for '
+      + 'them: this is not a finding of compatibility. Name one product (by its product_id) to check it.',
+    items: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        candidates: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              productId: { type: 'integer' },
+              brand: { type: 'string' },
+              countryCodes: { type: 'array', items: { type: 'string' } },
+              ingredients: { type: 'array', items: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  },
+  unpublished: {
+    type: 'array',
+    description:
+      'Pairs whose absence carries no information: BOTH drugs sit wholly inside the '
+      + 'six ATC categories DDInter publishes no bulk file for (C, G, J, M, N, S), so '
+      + 'no lookup of that pair was possible. This is not a finding of compatibility '
+      + 'and not a severity. Digoxin with amiodarone is the worked example.',
+    items: {
+      type: 'object',
+      properties: {
+        drug_1: { type: 'string' },
+        drug_2: { type: 'string' },
+        ...pairSources,
+      },
+    },
+  },
+  duplications: {
+    type: 'array',
+    description:
+      'Drugs in this set that share an ATC class. A grouping of published '
+      + 'classifications, not a severity and not a recommendation.',
+    items: {
+      type: 'object',
+      properties: {
+        atc_code: { type: 'string' },
+        class_name: { type: 'string' },
+        drugs: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+  sameIngredient: {
+    type: 'array',
+    description:
+      'One drug reached through two or more entered medicines: the same ingredient taken twice. '
+      + 'A classification, not a severity and not an interaction.',
+    items: {
+      type: 'object',
+      properties: {
+        drug: { type: 'string' },
+        entries: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+  entries: {
+    type: 'array',
+    description: 'What was entered, as resolved: each drug or product with its ingredients',
+    items: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        kind: { type: 'string', enum: ['drug', 'product'] },
+        productId: { type: ['integer', 'null'] },
+        ingredients: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+};
+
+// The service's entries without the internal drug ids, which no caller needs.
+const publicEntries = (entries) => entries.map((e) => ({
+  name: e.name, kind: e.kind, productId: e.productId, ingredients: e.ingredients.map((i) => i.drugName),
+}));
+
 export {
+  checkExtras,
+  publicEntries,
   nameParams,
   searchSchema,
   nullableString,

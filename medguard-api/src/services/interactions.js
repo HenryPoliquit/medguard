@@ -1,5 +1,6 @@
 import { findDuplications, findUnpublishedCategoryDrugs } from './classes.js';
 import { resolveEntries } from './resolve.js';
+import { attributePairs, sameIngredient } from './attribution.js';
 
 // Interaction lookups. Single source of truth; the REST routes call these, and
 // everything else (the SPA, medguard-mcp, the agent) reaches them through REST.
@@ -42,19 +43,39 @@ async function resolveDrugIds(pg, names) {
   };
 }
 
-// Every known interaction among the supplied drug names (candidate + regimen).
-// Names are resolved to canonical drugs first, so brand/generic/case all work;
-// returned drug_1/drug_2 are the canonical names.
+// A check's ceiling on DISTINCT ingredients, beside the 25-entry cap on what is entered:
+// a combination brings several drugs, and every one joins the pairwise query.
+const MAX_INGREDIENTS = 60;
+
+// Every known interaction among what was entered (candidate + regimen): drug names,
+// brand names, and the product ids the website sends for what the user picked. Each is
+// resolved to an entry first (src/services/resolve.js), so a combination is checked by
+// checking its ingredients; returned drug_1/drug_2 are the canonical drug names.
 //
-// Returns { interactions, unresolved }. An empty `interactions` means "no recorded
-// interaction" ONLY when `unresolved` is empty too — otherwise part of the input
-// was never looked up at all.
-async function checkInteractions(pg, drugNames) {
-  if (!Array.isArray(drugNames) || drugNames.length < 1) {
-    return { interactions: [], unresolved: [], duplications: [], unpublished: [] };
+// Returns { interactions, unresolved, ambiguous, duplications, unpublished,
+// sameIngredient, entries }. An empty `interactions` means "no recorded interaction"
+// ONLY when `unresolved` and `ambiguous` are empty too — otherwise part of the input was
+// never looked up at all. Each interaction and unpublished pair says which entries
+// brought it together (`between`) and which hold it themselves (`inside`); a drug reached
+// through two entries is a same-ingredient finding. Neither is a severity.
+async function checkInteractions(pg, drugNames, productIds = []) {
+  const names = Array.isArray(drugNames) ? drugNames : [];
+  const none = {
+    interactions: [], unresolved: [], ambiguous: [], duplications: [], unpublished: [],
+    sameIngredient: [], entries: [],
+  };
+  if (!names.length && !productIds.length) return none;
+  const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names, productIds });
+  const ids = [...new Set(entries.flatMap((e) => e.ingredients.map((i) => i.drugId)))];
+  if (ids.length > MAX_INGREDIENTS) {
+    const err = new Error(
+      `These medicines contain ${ids.length} different ingredients; one check takes at most ${MAX_INGREDIENTS}.`
+    );
+    err.statusCode = 400;
+    throw err;
   }
-  const { ids, unresolved } = await resolveDrugIds(pg, drugNames);
-  if (ids.length < 2) return { interactions: [], unresolved, duplications: [], unpublished: [] };
+  const found = { ...none, unresolved, ambiguous, entries, sameIngredient: sameIngredient(entries) };
+  if (ids.length < 2) return found;
   // Shared-class duplication is a second, independent finding over the same resolved
   // set. It reuses these ids rather than resolving again, so the two answers can never
   // disagree about which drugs were actually found.
@@ -69,10 +90,10 @@ async function checkInteractions(pg, drugNames) {
     [ids]
   );
   return {
-    interactions: res.rows,
-    unresolved,
+    ...found,
+    interactions: attributePairs(res.rows, entries),
     duplications,
-    unpublished: await unpublishedPairs(pg, ids, res.rows),
+    unpublished: attributePairs(await unpublishedPairs(pg, ids, res.rows), entries),
   };
 }
 
@@ -134,10 +155,21 @@ async function unpublishedPairs(pg, ids, rows) {
 //
 // Ordering is most-severe-first and must stay that way: with paging, alphabetical
 // ordering ('caution' < 'critical') would bury every critical past row 700.
+//
+// A combination is not one drug, so it gets no list: the answer names its ingredients
+// (`combination`) for the caller to ask about each, or to check them together.
 async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) {
+  const { entries } = await resolveEntries(pg, { names: [name] });
+  const combo = entries.find((e) => e.kind === 'product' && e.ingredients.length > 1);
+  if (combo) {
+    return {
+      interactions: [], total: 0, counts: { critical: 0, caution: 0 }, unresolved: [],
+      combination: { name: combo.name, ingredients: combo.ingredients.map((i) => i.drugName) },
+    };
+  }
   const { ids, unresolved } = await resolveDrugIds(pg, [name]);
   if (!ids.length) {
-    return { interactions: [], total: 0, counts: { critical: 0, caution: 0 }, unresolved };
+    return { interactions: [], total: 0, counts: { critical: 0, caution: 0 }, unresolved, combination: null };
   }
 
   const params = [ids];
@@ -175,7 +207,7 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
       LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length}`,
     pageParams
   );
-  return { interactions: res.rows, total, counts, unresolved };
+  return { interactions: res.rows, total, counts, unresolved, combination: null };
 }
 
-export { checkInteractions, listForDrug };
+export { checkInteractions, listForDrug, MAX_INGREDIENTS };

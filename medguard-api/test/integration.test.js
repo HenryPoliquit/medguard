@@ -478,6 +478,32 @@ test('a product id resolves to that product', async (t) => {
   assert.deepStrictEqual(unresolved, ['#999999999']);
 });
 
+test('one ingredient through two products is reported, with both products', async (t) => {
+  if (!guard(t)) return;
+  const r = await interactions.checkInteractions(pg, ['Tylenol', 'Excedrin']);
+  assert.deepStrictEqual(r.unresolved, []);
+  assert.deepStrictEqual(r.ambiguous, []);
+  const acetaminophen = r.sameIngredient.find((s) => s.drug === 'Acetaminophen');
+  assert.ok(acetaminophen, JSON.stringify(r.sameIngredient));
+  assert.deepStrictEqual([...acetaminophen.entries].sort(), ['Excedrin', 'Tylenol']);
+});
+
+test('the same product entered twice is one entry', async (t) => {
+  if (!guard(t)) return;
+  const r = await interactions.checkInteractions(pg, ['Excedrin', 'EXCEDRIN']);
+  assert.strictEqual(r.entries.length, 1);
+  assert.deepStrictEqual(r.sameIngredient, []);
+});
+
+test('more than 60 ingredients is refused', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query('SELECT drug_name FROM medguard.drugs ORDER BY drug_id LIMIT 61');
+  await assert.rejects(
+    interactions.checkInteractions(pg, rows.map((r) => r.drug_name)),
+    (err) => err.statusCode === 400
+  );
+});
+
 test('a combination the PNDF lists is recorded by its ingredient set', async (t) => {
   if (!guard(t)) return;
   assert.ok(await count(
@@ -715,7 +741,9 @@ test('the third negative carries no severity, like a duplication', async (t) => 
   for (const row of unpublished) {
     assert.equal(row.severity, undefined);
     assert.equal(row.level, undefined);
-    assert.deepEqual(Object.keys(row).sort(), ['drug_1', 'drug_2']);
+    // `between` and `inside` say which entered medicines brought the pair together; they
+    // are attribution, not a grade (src/services/attribution.js).
+    assert.deepEqual(Object.keys(row).sort(), ['between', 'drug_1', 'drug_2', 'inside']);
   }
 });
 
