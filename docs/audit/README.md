@@ -9,6 +9,24 @@ is have moved to [`archive/`](./archive/).
 
 ## Current
 
+- **[`2026-10-21-pndf-import.md`](./2026-10-21-pndf-import.md) — the DOH formulary, imported.**
+  The record covers:
+  - what the September 2026 PNDF release contains;
+  - the matching rules;
+  - the measured result: 443 drugs flagged, and 20.8% of their pairs not checkable;
+  - the names still open for a pharmacist;
+  - the source errors worth reporting to DOH.
+
+  Local database only so far.
+
+- **[`2026-10-21-pndf-names-spec.md`](./2026-10-21-pndf-names-spec.md) — the PNDF's names,
+  corrected.** The owner's "Wrong spellings we correct" made into a design:
+  - every name swept against RxNorm, and ten misspellings checked against WHO's ATC index;
+  - identity through RxNorm, with the PNDF's ATC class as a second key;
+  - the generated alias file that makes the PNDF's names searchable.
+
+  Its [plan](./2026-10-21-pndf-names-plan.md) has seven tasks.
+
 - **[`2026-10-10-improvement-audit.md`](./2026-10-10-improvement-audit.md) — what is left, and
   what to improve.** Status board (branch, data, report, deployment, release blockers, where
   `CLAUDE.md` is now wrong); the PNF-EML PDF measured against MedGuard (88% of drug entries
