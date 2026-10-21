@@ -362,6 +362,39 @@ test('a brand resolves to the drug it belongs to, and to no neighbour', async (t
   assert.ok(augmentin.includes('Amoxicillin') && augmentin.includes('Clavulanic acid'));
 });
 
+// Products, rebuilt from RxNorm's own product records
+// (docs/audit/2026-10-21-combination-products-spec.md).
+const productIngredients = (where, params = []) => pool.query(
+  `SELECT p.product_id, array_agg(d.drug_name ORDER BY d.drug_name) AS ingredients
+     FROM medguard.products p
+     JOIN medguard.product_ingredients pi USING (product_id)
+     JOIN medguard.drugs d USING (drug_id)
+    WHERE ${where}
+    GROUP BY p.product_id ORDER BY p.product_id`, params);
+
+test('Augmentin is one US product: amoxicillin and clavulanic acid', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await productIngredients("p.country_code = 'US' AND lower(p.brand) = 'augmentin'");
+  assert.deepStrictEqual(rows.map((r) => r.ingredients), [['Amoxicillin', 'Clavulanic acid']]);
+});
+
+test('Amoxicillin is the single ingredient of a US product', async (t) => {
+  if (!guard(t)) return;
+  assert.ok(await count(
+    `SELECT count(*) AS n FROM medguard.products p
+      WHERE p.country_code = 'US'
+        AND p.ingredient_key = (SELECT drug_id::text FROM medguard.drugs WHERE drug_name = 'Amoxicillin')`) > 0,
+  'RxNorm sells amoxicillin alone under brands; none here means the US import lost them');
+});
+
+test('Excedrin is a US product containing acetaminophen', async (t) => {
+  if (!guard(t)) return;
+  // Later tests rely on a US combination containing acetaminophen.
+  const { rows } = await productIngredients("p.country_code = 'US' AND lower(p.brand) = 'excedrin'");
+  assert.ok(rows.some((r) => r.ingredients.includes('Acetaminophen') && r.ingredients.length > 1),
+    JSON.stringify(rows));
+});
+
 test('brand coverage across the dataset stays above the level it was fixed to', async (t) => {
   if (!guard(t)) return;
   // A floor, not a target. Most drugs without brands genuinely have none in RxNorm, so

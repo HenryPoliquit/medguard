@@ -1,0 +1,1740 @@
+{
+  "rxnorm": {
+    "6-O-palmitoylascorbic acid": {
+      "products": 1,
+      "brands": [
+        "Carni Q-Gel Forte"
+      ]
+    },
+    "Bifidobacterium animalis": {
+      "products": 1,
+      "brands": [
+        "Florajen3"
+      ]
+    },
+    "Bifidobacterium longum": {
+      "products": 1,
+      "brands": [
+        "Florajen3"
+      ]
+    },
+    "D-biotin": {
+      "products": 1,
+      "brands": [
+        "Rena-Vite"
+      ]
+    },
+    "Haemophilus influenzae b (Ross strain) capsular polysaccharide meningococcal protein conjugate vaccine": {
+      "products": 1,
+      "brands": [
+        "Vaxelis"
+      ]
+    },
+    "Haemophilus influenzae type b, capsular polysaccharide inactivated tetanus toxoid conjugate vaccine": {
+      "products": 1,
+      "brands": [
+        "Pentacel"
+      ]
+    },
+    "L1 protein, human papillomavirus type 16 vaccine": {
+      "products": 2,
+      "brands": [
+        "Gardasil",
+        "Gardasil 9"
+      ]
+    },
+    "L1 protein, human papillomavirus type 18 vaccine": {
+      "products": 2,
+      "brands": [
+        "Gardasil",
+        "Gardasil 9"
+      ]
+    },
+    "L1 protein, human papillomavirus type 31 vaccine": {
+      "products": 1,
+      "brands": [
+        "Gardasil 9"
+      ]
+    },
+    "L1 protein, human papillomavirus type 33 vaccine": {
+      "products": 1,
+      "brands": [
+        "Gardasil 9"
+      ]
+    },
+    "L1 protein, human papillomavirus type 45 vaccine": {
+      "products": 1,
+      "brands": [
+        "Gardasil 9"
+      ]
+    },
+    "L1 protein, human papillomavirus type 52 vaccine": {
+      "products": 1,
+      "brands": [
+        "Gardasil 9"
+      ]
+    },
+    "L1 protein, human papillomavirus type 58 vaccine": {
+      "products": 1,
+      "brands": [
+        "Gardasil 9"
+      ]
+    },
+    "L1 protein, human papillomavirus type 6 vaccine": {
+      "products": 2,
+      "brands": [
+        "Gardasil",
+        "Gardasil 9"
+      ]
+    },
+    "Peruvian balsam": {
+      "products": 1,
+      "brands": [
+        "Venelex"
+      ]
+    },
+    "acellular pertussis vaccine, inactivated": {
+      "products": 3,
+      "brands": [
+        "Kinrix",
+        "PEDIARIX",
+        "Pentacel"
+      ]
+    },
+    "acellular pertussis vaccine, inactivated (precise form 1300186)": {
+      "products": 6,
+      "brands": [
+        "Adacel",
+        "Boostrix",
+        "Daptacel",
+        "Infanrix",
+        "Quadracel",
+        "Vaxelis"
+      ]
+    },
+    "acetic acid": {
+      "products": 3,
+      "brands": [
+        "Fem pH",
+        "Mal-A-Ket",
+        "Relagard"
+      ]
+    },
+    "afoxolaner": {
+      "products": 1,
+      "brands": [
+        "NexGard Plus"
+      ]
+    },
+    "alanine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "allantoin": {
+      "products": 1,
+      "brands": [
+        "Shing-Releev"
+      ]
+    },
+    "aloe polysaccharide": {
+      "products": 2,
+      "brands": [
+        "Alcortin A",
+        "Quinja"
+      ]
+    },
+    "alpha hydroxy acids": {
+      "products": 1,
+      "brands": [
+        "Hydrasyn25"
+      ]
+    },
+    "alpha tocopherol": {
+      "products": 3,
+      "brands": [
+        "Vital E- A + D3",
+        "Vital E- Newborn",
+        "Vital E- Repro"
+      ]
+    },
+    "alpha tocopherol (precise form 1046243)": {
+      "products": 3,
+      "brands": [
+        "Carni Q-Gel Forte",
+        "Infuvite",
+        "Infuvite Pediatric"
+      ]
+    },
+    "aluminum magnesium silicate": {
+      "products": 2,
+      "brands": [
+        "Inon Ace Solution",
+        "Inon Ace Tablet"
+      ]
+    },
+    "aluminum sulfate": {
+      "products": 1,
+      "brands": [
+        "Domeboro"
+      ]
+    },
+    "amivantamab (precise form 2729288)": {
+      "products": 1,
+      "brands": [
+        "Rybrevant Faspro"
+      ]
+    },
+    "amylase": {
+      "products": 7,
+      "brands": [
+        "Creon",
+        "PanaKare",
+        "PancrePlus",
+        "Pancreaze",
+        "Pertzye",
+        "Viokace",
+        "Zenpep"
+      ]
+    },
+    "arginine": {
+      "products": 33,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "aspartate": {
+      "products": 12,
+      "brands": [
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free",
+        "Aminosyn-PF 7%",
+        "Clinisol 15",
+        "Plenamine",
+        "PremaSol",
+        "Prosol"
+      ]
+    },
+    "avibactam": {
+      "products": 2,
+      "brands": [
+        "Avycaz",
+        "Emblaveo"
+      ]
+    },
+    "benzenesulfonic acid": {
+      "products": 1,
+      "brands": [
+        "Oxy Gard"
+      ]
+    },
+    "benzethonium (precise form 40036)": {
+      "products": 2,
+      "brands": [
+        "Calagel",
+        "StaphAseptic"
+      ]
+    },
+    "benzoate (precise form 18989)": {
+      "products": 2,
+      "brands": [
+        "Hyophen",
+        "Uribel Tabs"
+      ]
+    },
+    "benzyl alcohol": {
+      "products": 1,
+      "brands": [
+        "Shing-Releev"
+      ]
+    },
+    "berahyaluronidase alfa (precise form 2723755)": {
+      "products": 1,
+      "brands": [
+        "Keytruda Qlex"
+      ]
+    },
+    "biotin": {
+      "products": 8,
+      "brands": [
+        "Concept OB",
+        "Dialyvite 800",
+        "Dialyvite 800 with Iron",
+        "Dialyvite 800 with Zinc",
+        "Hemax",
+        "Infuvite",
+        "Infuvite Pediatric",
+        "Irospan Tablet"
+      ]
+    },
+    "boron": {
+      "products": 1,
+      "brands": [
+        "Folgard OS"
+      ]
+    },
+    "butamben": {
+      "products": 1,
+      "brands": [
+        "Cetacaine"
+      ]
+    },
+    "calcium ascorbate": {
+      "products": 5,
+      "brands": [
+        "Encora AM Tablet",
+        "Encora PM Tablet",
+        "Ferrex 150 Forte Plus",
+        "Multigen",
+        "Multigen Plus"
+      ]
+    },
+    "calcium threonate": {
+      "products": 3,
+      "brands": [
+        "Ferrex 150 Forte Plus",
+        "Multigen",
+        "Multigen Plus"
+      ]
+    },
+    "camphor": {
+      "products": 5,
+      "brands": [
+        "Dragon",
+        "Flexall Ultra Plus",
+        "Inflammation OTC Deep Pain Care Hot",
+        "Katinko",
+        "Wong To Yick"
+      ]
+    },
+    "candesartan (precise form 135481)": {
+      "products": 1,
+      "brands": [
+        "Atacand HCT"
+      ]
+    },
+    "capsaicin": {
+      "products": 9,
+      "brands": [
+        "Atomic Balm",
+        "Dendracin Neurodendraxcin",
+        "Doloracin with Lidocaine",
+        "LidoPro",
+        "Medi-Derm",
+        "Medi-Derm with Lidocaine",
+        "Medrox",
+        "Xoten-C",
+        "ZIKS Pain Relief"
+      ]
+    },
+    "carbachol": {
+      "products": 1,
+      "brands": [
+        "Yuvezzi"
+      ]
+    },
+    "carbidopa": {
+      "products": 6,
+      "brands": [
+        "Crexont",
+        "Dhivy",
+        "Duopa",
+        "Rytary",
+        "Sinemet",
+        "Stalevo"
+      ]
+    },
+    "carbidopa (precise form 2695774)": {
+      "products": 1,
+      "brands": [
+        "Vyalev"
+      ]
+    },
+    "chloroxylenol": {
+      "products": 2,
+      "brands": [
+        "Absorbine Veterinary Liniment",
+        "Cortane-B"
+      ]
+    },
+    "cilastatin": {
+      "products": 2,
+      "brands": [
+        "Primaxin",
+        "Recarbrio"
+      ]
+    },
+    "clorsulon": {
+      "products": 4,
+      "brands": [
+        "Bimectin Plus",
+        "Ivermax Plus",
+        "Ivomec Plus",
+        "Vetrimec Plus"
+      ]
+    },
+    "copper sulfate": {
+      "products": 10,
+      "brands": [
+        "Concept OB",
+        "Hemax",
+        "Hemocyte Plus",
+        "Lactocal",
+        "Macuvite with Lutein",
+        "Multitrace-4",
+        "Multitrace-5",
+        "Multrys",
+        "Tandem Plus",
+        "Tralement"
+      ]
+    },
+    "cupric oxide": {
+      "products": 2,
+      "brands": [
+        "NicAzel",
+        "Nicomide"
+      ]
+    },
+    "cuprous oxide": {
+      "products": 5,
+      "brands": [
+        "Ocuvite",
+        "Ocuvite Lutein",
+        "PreserVision",
+        "PreserVision with Lutein",
+        "Vitafol-One"
+      ]
+    },
+    "cysteine": {
+      "products": 6,
+      "brands": [
+        "Freamine III 10",
+        "Hepatamine 8",
+        "PremaSol",
+        "ProcalAmine 3",
+        "Trophamine 10 %",
+        "Trophamine 6 %"
+      ]
+    },
+    "dexpanthenol": {
+      "products": 4,
+      "brands": [
+        "Eldertonic",
+        "Ellis Tonic",
+        "Infuvite",
+        "Infuvite Pediatric"
+      ]
+    },
+    "dextran 70": {
+      "products": 1,
+      "brands": [
+        "Tears Naturale Forte"
+      ]
+    },
+    "dibasic potassium phosphate": {
+      "products": 6,
+      "brands": [
+        "Clinimix E 2.75/5",
+        "Clinimix E 4.25/10",
+        "Clinimix E 4.25/5",
+        "Clinimix E 5/15",
+        "Clinimix E 5/20",
+        "Isolyte P"
+      ]
+    },
+    "didecyldimethylammonium chloride": {
+      "products": 1,
+      "brands": [
+        "CHG Teat Dip"
+      ]
+    },
+    "dihydrostreptomycin": {
+      "products": 1,
+      "brands": [
+        "Quartermaster"
+      ]
+    },
+    "dimethicone": {
+      "products": 2,
+      "brands": [
+        "Rash Relief Antibacterial",
+        "Rash Relief Antifungal"
+      ]
+    },
+    "dimethyl sulfoxide": {
+      "products": 2,
+      "brands": [
+        "Fungizyl",
+        "Synotic"
+      ]
+    },
+    "diphtheria toxoid vaccine, inactivated": {
+      "products": 11,
+      "brands": [
+        "Adacel",
+        "Boostrix",
+        "Daptacel",
+        "Infanrix",
+        "Kinrix",
+        "PEDIARIX",
+        "Pentacel",
+        "Quadracel",
+        "Tdvax",
+        "Tenivac"
+      ]
+    },
+    "docosahexaenoate (precise form 144450)": {
+      "products": 1,
+      "brands": [
+        "Ocean Blue Nutritionals Omega-3 1450"
+      ]
+    },
+    "dodecyl sulfate (precise form 9871)": {
+      "products": 1,
+      "brands": [
+        "Trimo San"
+      ]
+    },
+    "dodecylbenzenesulfonic acid": {
+      "products": 1,
+      "brands": [
+        "Valiant Barrier"
+      ]
+    },
+    "doramectin": {
+      "products": 1,
+      "brands": [
+        "Valcor"
+      ]
+    },
+    "efgartigimod alfa (precise form 2639944)": {
+      "products": 1,
+      "brands": [
+        "Vyvgart Hytrulo"
+      ]
+    },
+    "emodepside": {
+      "products": 1,
+      "brands": [
+        "Profender"
+      ]
+    },
+    "enmetazobactam": {
+      "products": 1,
+      "brands": [
+        "Exblifep"
+      ]
+    },
+    "eprinomectin": {
+      "products": 1,
+      "brands": [
+        "NexGard Combo"
+      ]
+    },
+    "esafoxolaner": {
+      "products": 1,
+      "brands": [
+        "NexGard Combo"
+      ]
+    },
+    "eucalyptol": {
+      "products": 2,
+      "brands": [
+        "Listerine Antiseptic",
+        "Listerine Ultraclean"
+      ]
+    },
+    "factor VII (precise form 1426164)": {
+      "products": 1,
+      "brands": [
+        "Kcentra"
+      ]
+    },
+    "factor VII (precise form 2643196)": {
+      "products": 1,
+      "brands": [
+        "Balfaxar"
+      ]
+    },
+    "febantel": {
+      "products": 1,
+      "brands": [
+        "Drontal Plus"
+      ]
+    },
+    "fenbendazole": {
+      "products": 1,
+      "brands": [
+        "GiarcidiaZap-Wormer"
+      ]
+    },
+    "ferrous asparto glycinate": {
+      "products": 3,
+      "brands": [
+        "Ferrex 150 Forte Plus",
+        "Multigen",
+        "Multigen Plus"
+      ]
+    },
+    "ferrous bisglycinate": {
+      "products": 1,
+      "brands": [
+        "Irospan Tablet"
+      ]
+    },
+    "florfenicol": {
+      "products": 4,
+      "brands": [
+        "Florfinasone",
+        "Klentz",
+        "Osurnia",
+        "Simplera"
+      ]
+    },
+    "fluorescein (precise form 57789)": {
+      "products": 1,
+      "brands": [
+        "Altafluor"
+      ]
+    },
+    "formic acid": {
+      "products": 1,
+      "brands": [
+        "Irospan Tablet"
+      ]
+    },
+    "fructose": {
+      "products": 1,
+      "brands": [
+        "Emetrol"
+      ]
+    },
+    "gluconolactone": {
+      "products": 1,
+      "brands": [
+        "Renacidin"
+      ]
+    },
+    "glycine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "guaiacol": {
+      "products": 1,
+      "brands": [
+        "Methagual"
+      ]
+    },
+    "guaiacolsulfonate": {
+      "products": 1,
+      "brands": [
+        "Hy-KXP"
+      ]
+    },
+    "guaifenesin": {
+      "products": 15,
+      "brands": [
+        "Allfen CX",
+        "Ambifed CD",
+        "Ambifed-G CD",
+        "Biotussin",
+        "Bronkaid",
+        "Cheratussin",
+        "Hycofenix",
+        "Lortuss EX",
+        "M-Clear WC",
+        "Mar-cof CG"
+      ]
+    },
+    "hepatitis A vaccine (inactivated) strain HM175": {
+      "products": 1,
+      "brands": [
+        "Twinrix"
+      ]
+    },
+    "heptanoic acid": {
+      "products": 1,
+      "brands": [
+        "Valiant Shield"
+      ]
+    },
+    "histidine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "hydrogen peroxide": {
+      "products": 3,
+      "brands": [
+        "Astri-UC",
+        "Oxy Gard",
+        "Pur-Oxy"
+      ]
+    },
+    "hydroquinone": {
+      "products": 1,
+      "brands": [
+        "Tri-Luma"
+      ]
+    },
+    "hypromellose": {
+      "products": 1,
+      "brands": [
+        "Tears Naturale Forte"
+      ]
+    },
+    "icodextrin": {
+      "products": 1,
+      "brands": [
+        "Extraneal"
+      ]
+    },
+    "inositol": {
+      "products": 1,
+      "brands": [
+        "Pregnitude"
+      ]
+    },
+    "insulin aspart protamine, human": {
+      "products": 1,
+      "brands": [
+        "NovoLog Mix"
+      ]
+    },
+    "insulin isophane (precise form 253181)": {
+      "products": 2,
+      "brands": [
+        "Humulin",
+        "Novolin"
+      ]
+    },
+    "insulin lispro protamine, human": {
+      "products": 1,
+      "brands": [
+        "Humalog Mix"
+      ]
+    },
+    "iron carbonyl": {
+      "products": 6,
+      "brands": [
+        "Ferralet 90",
+        "Ferraplus",
+        "Hemax",
+        "Icar C",
+        "Icar-C Plus",
+        "Vitron-C Reformulated Jul 2016"
+      ]
+    },
+    "islatravir": {
+      "products": 1,
+      "brands": [
+        "Idvynso"
+      ]
+    },
+    "isoflupredone (precise form 1364586)": {
+      "products": 1,
+      "brands": [
+        "Neo-Predef"
+      ]
+    },
+    "isoleucine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "isopropyl alcohol": {
+      "products": 3,
+      "brands": [
+        "ChloraPrep",
+        "Prevantics",
+        "Soluprep"
+      ]
+    },
+    "leucine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "levomenthol": {
+      "products": 1,
+      "brands": [
+        "Tact"
+      ]
+    },
+    "linoleate (precise form 6400)": {
+      "products": 1,
+      "brands": [
+        "Encora Capsule"
+      ]
+    },
+    "lipase": {
+      "products": 7,
+      "brands": [
+        "Creon",
+        "PanaKare",
+        "PancrePlus",
+        "Pancreaze",
+        "Pertzye",
+        "Viokace",
+        "Zenpep"
+      ]
+    },
+    "liver stomach concentrate": {
+      "products": 2,
+      "brands": [
+        "Ferocon",
+        "Multigen"
+      ]
+    },
+    "lufenuron": {
+      "products": 1,
+      "brands": [
+        "Sentinel Spectrum"
+      ]
+    },
+    "luteinizing hormone": {
+      "products": 2,
+      "brands": [
+        "Menopur",
+        "Pluset"
+      ]
+    },
+    "lysine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "magnesium acetate": {
+      "products": 5,
+      "brands": [
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Normosol-M",
+        "Nutrilyte",
+        "Plasma-Lyte 56 in 5 % Dextrose",
+        "ProcalAmine 3"
+      ]
+    },
+    "magnesium salicylate": {
+      "products": 3,
+      "brands": [
+        "Backprin",
+        "Doans PM",
+        "Pamprin Cramp Formula"
+      ]
+    },
+    "magnesium trisilicate": {
+      "products": 1,
+      "brands": [
+        "Gaviscon Chewable"
+      ]
+    },
+    "manganese sulfate": {
+      "products": 9,
+      "brands": [
+        "Concept OB",
+        "Eldertonic",
+        "Ellis Tonic",
+        "Hemocyte Plus",
+        "Multitrace-4",
+        "Multitrace-5",
+        "Multrys",
+        "Tandem Plus",
+        "Tralement"
+      ]
+    },
+    "measles virus vaccine live, attenuated Schwarz strain": {
+      "products": 1,
+      "brands": [
+        "Priorix"
+      ]
+    },
+    "menthol": {
+      "products": 46,
+      "brands": [
+        "Absorbine Veterinary Liniment",
+        "ActivOn Arthritis",
+        "Alo",
+        "Arthricare for Women Pain Relieving Nighttime",
+        "Arthritis Hot Pain Relief",
+        "Bucalsep",
+        "Buckley's Bedtime Formula",
+        "Castiva Cooling",
+        "Cepastat Sore Throat & Cough",
+        "Chloraseptic Sore Throat + Cough"
+      ]
+    },
+    "methylnicotinate": {
+      "products": 1,
+      "brands": [
+        "Arthricare for Women Pain Relieving Nighttime"
+      ]
+    },
+    "methylsulfonylmethane": {
+      "products": 1,
+      "brands": [
+        "Novipet Joint Support"
+      ]
+    },
+    "milbemycin oxime": {
+      "products": 2,
+      "brands": [
+        "Interceptor Plus",
+        "Sentinel Spectrum"
+      ]
+    },
+    "mineral oil, light": {
+      "products": 1,
+      "brands": [
+        "Soothe Mineral Oil"
+      ]
+    },
+    "mometasone": {
+      "products": 3,
+      "brands": [
+        "Mometamax",
+        "Mometavet",
+        "Motazol"
+      ]
+    },
+    "mometasone (precise form 30145)": {
+      "products": 7,
+      "brands": [
+        "Dulera",
+        "Florfinasone",
+        "Klentz",
+        "Mometamax Single",
+        "Posatex",
+        "Ryaltris",
+        "Simplera"
+      ]
+    },
+    "monofluorophosphate (precise form 56501)": {
+      "products": 1,
+      "brands": [
+        "Monocal"
+      ]
+    },
+    "moxidectin": {
+      "products": 3,
+      "brands": [
+        "NexGard Plus",
+        "Quest Plus",
+        "Simparica TRIO"
+      ]
+    },
+    "netarsudil": {
+      "products": 1,
+      "brands": [
+        "Rocklatan"
+      ]
+    },
+    "nitrogen": {
+      "products": 3,
+      "brands": [
+        "INOmax",
+        "Noxivent",
+        "Ulspira"
+      ]
+    },
+    "omega-3 acid ethyl esters (USP)": {
+      "products": 3,
+      "brands": [
+        "Animi-3 with Vitamin D",
+        "Encora Capsule",
+        "Ocean Blue Nutritionals Omega-3 1450"
+      ]
+    },
+    "orbifloxacin": {
+      "products": 1,
+      "brands": [
+        "Posatex"
+      ]
+    },
+    "pamabrom": {
+      "products": 4,
+      "brands": [
+        "Backaid",
+        "Pamprin Cramp Formula",
+        "Pamprin Multi-Symptom",
+        "Premsyn PMS"
+      ]
+    },
+    "pantethine": {
+      "products": 1,
+      "brands": [
+        "Endur-Thine"
+      ]
+    },
+    "pantothenate": {
+      "products": 3,
+      "brands": [
+        "Dialyvite 800",
+        "Dialyvite 800 with Iron",
+        "Dialyvite 800 with Zinc"
+      ]
+    },
+    "pantothenate (precise form 1918)": {
+      "products": 4,
+      "brands": [
+        "Concept OB",
+        "Irospan Tablet",
+        "Rena-Vite",
+        "Tandem Plus"
+      ]
+    },
+    "pantothenic acid": {
+      "products": 1,
+      "brands": [
+        "Hemocyte Plus"
+      ]
+    },
+    "petrolatum": {
+      "products": 7,
+      "brands": [
+        "Altalube",
+        "Lubrifresh P.M.",
+        "RectiCare Advance Cream",
+        "Soothe Night Time",
+        "Stye",
+        "Tears Naturale PM",
+        "Vusion"
+      ]
+    },
+    "pheniramine (precise form 266959)": {
+      "products": 1,
+      "brands": [
+        "Alahist D"
+      ]
+    },
+    "phenol": {
+      "products": 1,
+      "brands": [
+        "Chloraseptic Max Spray"
+      ]
+    },
+    "phenylalanine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "phosphoric acid": {
+      "products": 5,
+      "brands": [
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Emetrol",
+        "Freamine III 10",
+        "Hepatamine 8",
+        "ProcalAmine 3"
+      ]
+    },
+    "phytosterols": {
+      "products": 1,
+      "brands": [
+        "Animi-3 with Vitamin D"
+      ]
+    },
+    "pibrentasvir": {
+      "products": 1,
+      "brands": [
+        "Mavyret"
+      ]
+    },
+    "poliovirus vaccine inactivated, type 2 (MEF-1)": {
+      "products": 6,
+      "brands": [
+        "Ipol",
+        "Kinrix",
+        "PEDIARIX",
+        "Pentacel",
+        "Quadracel",
+        "Vaxelis"
+      ]
+    },
+    "poliovirus vaccine inactivated, type 3 (Saukett)": {
+      "products": 6,
+      "brands": [
+        "Ipol",
+        "Kinrix",
+        "PEDIARIX",
+        "Pentacel",
+        "Quadracel",
+        "Vaxelis"
+      ]
+    },
+    "polyethylene glycol 3350": {
+      "products": 7,
+      "brands": [
+        "GaviLyte-C",
+        "GaviLyte-N",
+        "Gavilyte-G",
+        "Gavilyte-H",
+        "Golytely",
+        "MoviPrep",
+        "TriLyte"
+      ]
+    },
+    "polysaccharide iron complex": {
+      "products": 11,
+      "brands": [
+        "Concept OB",
+        "Ferrex 150 Forte",
+        "Ferrex 150 Forte Plus",
+        "Ferrex 150 Plus",
+        "Folivane-F",
+        "Iferex 150 Forte",
+        "Integra F",
+        "Poly Iron 150 Forte",
+        "TANDEM",
+        "Tandem Plus"
+      ]
+    },
+    "polyvinyl alcohol": {
+      "products": 1,
+      "brands": [
+        "Hypotears"
+      ]
+    },
+    "potassium bitartrate": {
+      "products": 3,
+      "brands": [
+        "Ceo-Two",
+        "Phexx",
+        "Phexxi"
+      ]
+    },
+    "potassium nitrate": {
+      "products": 2,
+      "brands": [
+        "Avoca",
+        "Styptstix"
+      ]
+    },
+    "pramoxine (precise form 57555)": {
+      "products": 14,
+      "brands": [
+        "Analpram HC",
+        "Calaclear",
+        "Caladryl Clear",
+        "Cortane-B",
+        "Cuadriderma",
+        "Epifoam",
+        "Lanabiotic",
+        "Mycitracin Plus Pain Reliever",
+        "Novacort",
+        "Pramosone"
+      ]
+    },
+    "proline": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "propylene glycol": {
+      "products": 1,
+      "brands": [
+        "Soothe Lubricant Eye Drops"
+      ]
+    },
+    "protease": {
+      "products": 7,
+      "brands": [
+        "Creon",
+        "PanaKare",
+        "PancrePlus",
+        "Pancreaze",
+        "Pertzye",
+        "Viokace",
+        "Zenpep"
+      ]
+    },
+    "protein S (precise form 1426165)": {
+      "products": 1,
+      "brands": [
+        "Kcentra"
+      ]
+    },
+    "protein S (precise form 2643200)": {
+      "products": 1,
+      "brands": [
+        "Balfaxar"
+      ]
+    },
+    "prothrombin (precise form 1441689)": {
+      "products": 1,
+      "brands": [
+        "Kcentra"
+      ]
+    },
+    "prothrombin (precise form 2643202)": {
+      "products": 1,
+      "brands": [
+        "Balfaxar"
+      ]
+    },
+    "relatlimab (precise form 2596772)": {
+      "products": 1,
+      "brands": [
+        "Opdualag"
+      ]
+    },
+    "relebactam": {
+      "products": 1,
+      "brands": [
+        "Recarbrio"
+      ]
+    },
+    "riboflavin": {
+      "products": 17,
+      "brands": [
+        "Concept OB",
+        "Dialyvite 800",
+        "Dialyvite 800 with Iron",
+        "Dialyvite 800 with Zinc",
+        "Eldertonic",
+        "Ellis Tonic",
+        "Hemocyte Plus",
+        "Infuvite",
+        "Infuvite Pediatric",
+        "Irospan Tablet"
+      ]
+    },
+    "salicylamide": {
+      "products": 6,
+      "brands": [
+        "Anabar",
+        "By Ache",
+        "Ed Flex",
+        "Exaprin",
+        "Frenadol",
+        "Saleto"
+      ]
+    },
+    "samidorphan": {
+      "products": 1,
+      "brands": [
+        "Lybalvi"
+      ]
+    },
+    "sarolaner": {
+      "products": 1,
+      "brands": [
+        "Simparica TRIO"
+      ]
+    },
+    "segesterone (precise form 2055977)": {
+      "products": 1,
+      "brands": [
+        "Annovera"
+      ]
+    },
+    "selenious acid": {
+      "products": 3,
+      "brands": [
+        "Multitrace-5",
+        "Multrys",
+        "Tralement"
+      ]
+    },
+    "selenite (precise form 56519)": {
+      "products": 1,
+      "brands": [
+        "Macuvite with Lutein"
+      ]
+    },
+    "sennosides, USP": {
+      "products": 5,
+      "brands": [
+        "Colace w/Sennosides",
+        "Laxacin",
+        "SENOKOT-S",
+        "Senexon S",
+        "SenoSol-SS"
+      ]
+    },
+    "serdexmethylphenidate": {
+      "products": 1,
+      "brands": [
+        "Azstarys"
+      ]
+    },
+    "serine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "sodium ascorbate": {
+      "products": 3,
+      "brands": [
+        "Hemocyte Plus",
+        "MoviPrep",
+        "Tandem Plus"
+      ]
+    },
+    "sodium bisulfite": {
+      "products": 1,
+      "brands": [
+        "Freamine III 10"
+      ]
+    },
+    "sodium fluoride": {
+      "products": 2,
+      "brands": [
+        "Florical",
+        "MVC-Fluoride"
+      ]
+    },
+    "sodium gluconate": {
+      "products": 9,
+      "brands": [
+        "Isolyte S",
+        "Isolyte S in 5 % Dextrose",
+        "Normosol-R",
+        "Normosol-R in 5 % Dextrose",
+        "Nutrilyte",
+        "Physiolyte",
+        "Physiosol",
+        "Plasma-lyte 148",
+        "Plasmalyte A"
+      ]
+    },
+    "sodium metabisulfite": {
+      "products": 2,
+      "brands": [
+        "Trophamine 10 %",
+        "Trophamine 6 %"
+      ]
+    },
+    "sodium phosphate": {
+      "products": 1,
+      "brands": [
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free"
+      ]
+    },
+    "sodium phosphate (precise form 314837)": {
+      "products": 1,
+      "brands": [
+        "Tis-U-Sol"
+      ]
+    },
+    "sodium phosphate, dibasic": {
+      "products": 5,
+      "brands": [
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Isolyte S",
+        "Isolyte S in 5 % Dextrose",
+        "K-Phos Neutral",
+        "Phospha 250 Neutral"
+      ]
+    },
+    "sodium selenate": {
+      "products": 1,
+      "brands": [
+        "Ocuvite"
+      ]
+    },
+    "succinic acid": {
+      "products": 3,
+      "brands": [
+        "Ferrex 150 Forte Plus",
+        "Multigen",
+        "Multigen Plus"
+      ]
+    },
+    "sulbactam": {
+      "products": 1,
+      "brands": [
+        "Unasyn"
+      ]
+    },
+    "sulfur": {
+      "products": 14,
+      "brands": [
+        "Ala Seb T",
+        "Avar",
+        "BP 10-Wash",
+        "BP Cleansing Wash",
+        "Clenia",
+        "Fostex Bar",
+        "Pernox Scrub Cleanser",
+        "Plexion",
+        "Rosanil",
+        "Rosula"
+      ]
+    },
+    "sulopenem (precise form 2717834)": {
+      "products": 1,
+      "brands": [
+        "Orlynvah"
+      ]
+    },
+    "taurine": {
+      "products": 5,
+      "brands": [
+        "Aminosyn-PF 10 %, Sulfite-Free",
+        "Aminosyn-PF 7%",
+        "PremaSol",
+        "Trophamine 10 %",
+        "Trophamine 6 %"
+      ]
+    },
+    "taurolidine": {
+      "products": 1,
+      "brands": [
+        "Defencath"
+      ]
+    },
+    "taurursodiol": {
+      "products": 1,
+      "brands": [
+        "Relyvrio"
+      ]
+    },
+    "tazobactam": {
+      "products": 2,
+      "brands": [
+        "Zerbaxa",
+        "Zosyn"
+      ]
+    },
+    "tenofovir alafenamide": {
+      "products": 5,
+      "brands": [
+        "Biktarvy",
+        "Descovy",
+        "Genvoya",
+        "Odefsey",
+        "Symtuza"
+      ]
+    },
+    "tenofovir disoproxil (precise form 322248)": {
+      "products": 8,
+      "brands": [
+        "Atripla",
+        "Cimduo",
+        "Complera",
+        "Delstrigo",
+        "Stribild",
+        "Symfi",
+        "Temixys",
+        "Truvada"
+      ]
+    },
+    "thiamine": {
+      "products": 9,
+      "brands": [
+        "Dialyvite 800",
+        "Dialyvite 800 with Iron",
+        "Dialyvite 800 with Zinc",
+        "Eldertonic",
+        "Ellis Tonic",
+        "Hemocyte Plus",
+        "MVC-Fluoride",
+        "Poly-Vi-Sol",
+        "Rena-Vite"
+      ]
+    },
+    "thiamine (precise form 10456)": {
+      "products": 4,
+      "brands": [
+        "Concept OB",
+        "Lactocal",
+        "Tandem Plus",
+        "Vitafol-One"
+      ]
+    },
+    "thiamine (precise form 235355)": {
+      "products": 4,
+      "brands": [
+        "Infuvite",
+        "Infuvite Pediatric",
+        "Irospan Tablet",
+        "Multi-Delyn"
+      ]
+    },
+    "thiosulfate (precise form 36726)": {
+      "products": 2,
+      "brands": [
+        "Exoderm",
+        "Versiclear"
+      ]
+    },
+    "thonzonium (precise form 221171)": {
+      "products": 1,
+      "brands": [
+        "Cortisporin-TC"
+      ]
+    },
+    "thonzylamine (precise form 1360720)": {
+      "products": 1,
+      "brands": [
+        "Nasopen PE"
+      ]
+    },
+    "threonine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "thrombin (precise form 825006)": {
+      "products": 7,
+      "brands": [
+        "Artiss",
+        "EVARREST",
+        "Evicel",
+        "Raplixa",
+        "TachoSil",
+        "Tisseel",
+        "Vistaseal"
+      ]
+    },
+    "thymol": {
+      "products": 2,
+      "brands": [
+        "Listerine Antiseptic",
+        "Listerine Ultraclean"
+      ]
+    },
+    "tocopherol": {
+      "products": 1,
+      "brands": [
+        "Novipet Joint Support"
+      ]
+    },
+    "trenbolone": {
+      "products": 1,
+      "brands": [
+        "Revalor"
+      ]
+    },
+    "trenbolone (precise form 1484277)": {
+      "products": 2,
+      "brands": [
+        "Revalor",
+        "Synovex"
+      ]
+    },
+    "tricalcium phosphate": {
+      "products": 1,
+      "brands": [
+        "Caltrate Gummy Bites"
+      ]
+    },
+    "tulathromycin": {
+      "products": 1,
+      "brands": [
+        "Draxxin KP"
+      ]
+    },
+    "tyrosine": {
+      "products": 29,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "ubidecarenone": {
+      "products": 6,
+      "brands": [
+        "Carni Q-Gel Forte",
+        "Liq-10",
+        "NeoQ10",
+        "Q-Gel",
+        "Q-Gel with Lipoic Acid",
+        "Q-Up"
+      ]
+    },
+    "vaborbactam": {
+      "products": 1,
+      "brands": [
+        "Vabomere"
+      ]
+    },
+    "valine": {
+      "products": 32,
+      "brands": [
+        "Aminosyn 10%, Sulfite-Free",
+        "Aminosyn 3.5 % M, Sulfite Free",
+        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn 8.5%, Sulfite-Free",
+        "Aminosyn II 10 %",
+        "Aminosyn II 15%",
+        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+        "Aminosyn II 8.5 %, Sulfite-Free",
+        "Aminosyn-HBC 7 %, Sulfite-Free",
+        "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "varicella-zoster virus vaccine live (Oka-Merck) strain": {
+      "products": 1,
+      "brands": [
+        "ProQuad"
+      ]
+    },
+    "vitamin B6": {
+      "products": 7,
+      "brands": [
+        "Folbee",
+        "Folbic",
+        "Folgard",
+        "Foltabs",
+        "MVC-Fluoride",
+        "Poly-Vi-Sol",
+        "Somnicin"
+      ]
+    },
+    "vitamin K": {
+      "products": 1,
+      "brands": [
+        "Viactiv Calcium Plus D"
+      ]
+    },
+    "xanomeline": {
+      "products": 1,
+      "brands": [
+        "Cobenfy"
+      ]
+    },
+    "zinc citrate": {
+      "products": 1,
+      "brands": [
+        "Dialyvite 800 with Zinc"
+      ]
+    },
+    "zinc oxide": {
+      "products": 11,
+      "brands": [
+        "Macuvite with Lutein",
+        "NicAzel",
+        "Nicomide",
+        "Ocuvite",
+        "Ocuvite Lutein",
+        "PreserVision",
+        "PreserVision with Lutein",
+        "Rash Relief Antibacterial",
+        "Rash Relief Antifungal",
+        "Vitafol-One"
+      ]
+    }
+  }
+}

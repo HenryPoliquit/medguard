@@ -24,6 +24,7 @@ const steps = [
   'seed-aliases.js',    // INN/BAN names
   'enrich-rxnorm.js',   // generic names, US brands, ATC classes (cache first)
   'sync-brands.js',     // record enrich's brands in drug_brands before any country import
+  'import-rxnorm-products.js', // US products from RxNorm's own records (committed file)
   'import-hsa.js',      // Singapore brands and legal status, from the cached CSV
   'import-pndf.js',     // Philippine formulary listings; after enrich, which it reads classes from
   'pipeline-stats.js',  // the funnel, to compare with docs/report/appendices/data-provenance.md
