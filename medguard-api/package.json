@@ -16,7 +16,7 @@
     "db:import": "node db/import-ddinter.js",
     "db:enrich": "node db/enrich-rxnorm.js",
     "openapi": "node scripts/openapi.js",
-    "db:brands": "node db/sync-brands.js",
+    "db:contract-brands": "node db/contract-brands.js",
     "db:hsa": "node db/import-hsa.js",
     "db:pndf": "node db/import-pndf.js",
     "db:pndf-aliases": "node db/pndf-aliases.js",

@@ -70,10 +70,18 @@ async function main() {
 
   const pool = new Pool(adminPoolConfig());
   let drugs;
+  let brandRows;
   let classRows;
   try {
     ({ rows: drugs } = await pool.query(
-      'SELECT drug_id, drug_name, generic_name, brand_names FROM medguard.drugs'
+      'SELECT drug_id, drug_name, generic_name FROM medguard.drugs'
+    ));
+    // Every live product's brand, against each drug it contains: a name already in use,
+    // which a new search name must not take over.
+    ({ rows: brandRows } = await pool.query(
+      `SELECT pi.drug_id, p.brand FROM medguard.products p
+         JOIN medguard.product_ingredients pi ON pi.product_id = p.product_id
+        WHERE p.retired_at IS NULL`
     ));
     ({ rows: classRows } = await pool.query(
       'SELECT drug_id, atc_code FROM medguard.drug_classes WHERE atc_code IS NOT NULL'
@@ -152,9 +160,9 @@ async function main() {
   for (const d of drugs) {
     note(d.drug_name, d.drug_id);
     note(d.generic_name, d.drug_id);
-    for (const b of d.brand_names ?? []) note(b, d.drug_id);
     for (const a of curated[d.drug_name] ?? []) note(a, d.drug_id);
   }
+  for (const r of brandRows) note(r.brand, r.drug_id);
   const { names, collisions } = searchNames(matches, { resolves: rx.resolves, known });
 
   console.log(`PNDF: ${singles.length} single-ingredient generics; ${matches.length - bridged.length} by name, `

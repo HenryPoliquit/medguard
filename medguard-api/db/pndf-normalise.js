@@ -146,7 +146,7 @@ export function combinationGenerics({ masterlist, generics, ingredients, salts }
 const squash = (s) => s.toLowerCase().replace(/[\s-]+/g, '');
 
 // Returns entry -> drug_id, or null. Exact matching only, on the three columns a brand
-// importer uses (drug_name, alt_names, generic_name; never brand_names), tried first as
+// importer uses (drug_name, alt_names, generic_name; never a brand), tried first as
 // written and then with spacing and hyphens ignored ("Interferon Alfa 2B"). Never a near
 // miss: Somatostatin must not find Somatotropin.
 //

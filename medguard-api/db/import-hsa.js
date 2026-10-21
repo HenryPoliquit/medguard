@@ -5,9 +5,9 @@
 // Licence: open, via data.gov.sg. Attributed on the SPA About page — that is a licence
 //          obligation, not a courtesy.
 //
-// Why this exists: drugs.brand_names comes from RxNorm and is therefore American. A
-// Singaporean searching "Panadol" got nothing and was offered "Tylenol". Brand identity
-// is jurisdictional; drug_brands records the jurisdiction.
+// Why this exists: RxNorm's brands are American. A Singaporean searching "Panadol" got
+// nothing and was offered "Tylenol". Brand identity is jurisdictional, so each brand is
+// stored as a product of the country that registered it (db/products.js).
 //
 // Like db/enrich-rxnorm.js this is BEST-EFFORT and non-blocking: the interaction data is
 // fully usable without it, unmatched products are reported rather than guessed, and the
@@ -30,7 +30,6 @@ import {
   isCombination, isVeterinary, ingredientsOf, normaliseIngredient, brandFrom, legalStatus,
   productCandidates,
 } from './hsa-normalise.js';
-import { REBUILD_BRAND_NAMES } from './brand-columns.js';
 import { titleCaseBrand } from './brand-case.js';
 import { partitionProducts, syncProducts } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
@@ -159,11 +158,11 @@ async function main() {
     const names = [...new Set([...candidates.keys(), ...statuses.keys()])];
     // Resolved in the same one query: the ingredients of every product, combinations too.
     const allNames = [...new Set([...names, ...products.candidates.flatMap((c) => c.ingredients)])];
-    // Deliberately NOT the shared four-column match: brand_names is excluded.
+    // Deliberately the three drug-name columns, never a brand.
     //
     // An HSA active-ingredient string is a generic name, so matching it against brand
-    // names is wrong on its own terms — and because this importer WRITES to
-    // brand_names, including it would make the import feed itself: each run would
+    // names is wrong on its own terms — and because this importer WRITES brands, as
+    // products, including them would make the import feed itself: each run would
     // resolve ingredients against brands the previous run stored, and the result would
     // depend on how many times it had been run. It does not converge in a way anyone
     // should have to reason about. Three columns, and the import is deterministic.
@@ -197,14 +196,6 @@ async function main() {
       .map((n) => [n, (candidates.get(n) || []).length])
       .sort((a, b) => b[1] - a[1]);
 
-    let pairs = 0;
-    const toStore = [];
-    for (const [ingredient, list] of candidates) {
-      const drugId = drugFor.get(ingredient);
-      if (!drugId) continue;
-      for (const { brand } of list) { toStore.push([drugId, brand]); pairs++; }
-    }
-
     // Over the single-ingredient names, so the figure stays comparable with earlier runs;
     // combination-only ingredients are counted on their own line.
     const resolvedSingles = names.filter((n) => drugFor.has(n)).length;
@@ -214,7 +205,6 @@ async function main() {
     console.log(`  combination-only ingredients: ${allNames.filter((n) => !names.includes(n) && drugFor.has(n)).length}/${comboOnly} resolved`);
     console.log(`  unresolved (top 10, by product count):`);
     for (const [n, c] of unresolved.slice(0, 10)) console.log(`    ${String(c).padStart(4)}  ${n}`);
-    console.log(`  ${pairs} brand rows to store, on ${drugFor.size} drugs`);
 
     const { complete, missing } = partitionProducts(products.candidates, drugFor);
     const combos = complete.filter((p) => p.drugIds.length > 1).length;
@@ -226,17 +216,6 @@ async function main() {
       console.log('--dry-run: nothing written.');
       return;
     }
-
-    // One statement, ON CONFLICT DO NOTHING against the (drug_id, country_code,
-    // lower(brand)) unique index — so a re-run is free and case variants collapse.
-    const res = await pool.query(
-      `INSERT INTO medguard.drug_brands (drug_id, brand, country_code, source)
-       SELECT v.drug_id, v.brand, 'SG', 'hsa'
-         FROM unnest($1::int[], $2::text[]) AS v(drug_id, brand)
-       ON CONFLICT DO NOTHING`,
-      [toStore.map((p) => p[0]), toStore.map((p) => p[1])]
-    );
-    console.log(`Stored ${res.rowCount} new SG brand rows.`);
 
     // One row per DISTINCT status: an ingredient sold both on prescription and over the
     // counter, in different preparations, produces two rows and the UI reports that it
@@ -257,8 +236,8 @@ async function main() {
     console.log(`Stored ${statusRes.rowCount} new SG legal-status rows `
       + `(${statusRows.length} total, on ${new Set(statusRows.map((r) => r[0])).size} drugs).`);
 
-    // The product model: the same brands as products, plus the combinations. Written in
-    // one transaction through the shared writer, which touches no other source's rows.
+    // The brands, as products, combinations included. Written in one transaction through
+    // the shared writer, which touches no other source's rows.
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -274,15 +253,14 @@ async function main() {
     }
     writeMissingIngredients('hsa', missing);
 
-    // drug_brands is the source of truth; drugs.brand_names is the derived resolution
-    // cache every lookup reads. Without this the SG brands would be recorded and still
-    // not findable, which is the opposite of the point.
-    await pool.query(REBUILD_BRAND_NAMES);
     const { rows: [tally] } = await pool.query(
-      `SELECT count(*) AS brands, count(DISTINCT drug_id) AS drugs
-         FROM medguard.drug_brands WHERE country_code = 'SG'`
+      `SELECT count(DISTINCT p.product_id) AS products, count(DISTINCT lower(p.brand)) AS brands,
+              count(DISTINCT pi.drug_id) AS drugs
+         FROM medguard.products p
+         JOIN medguard.product_ingredients pi ON pi.product_id = p.product_id
+        WHERE p.country_code = 'SG' AND p.retired_at IS NULL`
     );
-    console.log(`SG total: ${tally.brands} brands on ${tally.drugs} drugs. Resolution column rebuilt.`);
+    console.log(`SG total: ${tally.products} products under ${tally.brands} brands, on ${tally.drugs} drugs.`);
   } finally {
     await pool.end();
   }

@@ -15,7 +15,7 @@ import { poolConfig, adminPoolConfig } from '../src/config/db.js';
 import * as drugs from '../src/services/drugs.js';
 import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
-import { resolveEntries } from '../src/services/resolve.js';
+import { resolveEntries, lookupNames } from '../src/services/resolve.js';
 import { CORRECTIONS } from '../db/pndf-normalise.js';
 
 const { Pool } = pgLib;
@@ -147,15 +147,18 @@ test('an absent drug is reported as unresolved, not as compatible', async (t) =>
 
 test('a brand name resolves through checkInteractions (brand<->generic feature)', async (t) => {
   if (!guard(t)) return;
+  // A brand with one ingredient set, so it is a product rather than an ambiguity.
   const { rows } = await pool.query(
-    "SELECT brand_names[1] AS brand FROM medguard.drugs WHERE array_length(brand_names,1) > 0 LIMIT 1"
+    `SELECT min(brand) AS brand FROM medguard.products WHERE retired_at IS NULL
+      GROUP BY lower(brand) HAVING count(DISTINCT ingredient_key) = 1 ORDER BY 1 LIMIT 1`
   );
   if (rows.length === 0) {
-    t.skip('no enriched drugs with brand names yet');
+    t.skip('no products yet');
     return;
   }
-  const { unresolved } = await interactions.checkInteractions(pg, [rows[0].brand]);
+  const { unresolved, ambiguous } = await interactions.checkInteractions(pg, [rows[0].brand]);
   assert.deepEqual(unresolved, [], `brand ${rows[0].brand} should resolve`);
+  assert.deepEqual(ambiguous, []);
 });
 
 test('getDrug returns a drug profile', async (t) => {
@@ -564,14 +567,17 @@ test('brand coverage across the dataset stays above the level it was fixed to', 
   if (!guard(t)) return;
   // A floor, not a target. Most drugs without brands genuinely have none in RxNorm, so
   // this cannot reach 100%; it exists to catch a regression that silently drops a third
-  // of them again.
+  // of them again. Coverage is the share of drugs in at least one live product: 70.5%
+  // measured on 2026-10-22 after the product imports (combination-products plan, Task 4),
+  // so the floor sits five points under it. It read 77.9% as per-ingredient brand lists,
+  // which counted every ingredient of a combination, partial combinations too (spec §5.1).
   const { rows } = await pool.query(
-    `SELECT count(*) FILTER (WHERE brand_names IS NOT NULL)::int AS with_brands,
-            count(*)::int AS total
-       FROM medguard.drugs`
+    `SELECT (SELECT count(DISTINCT pi.drug_id) FROM medguard.product_ingredients pi
+               JOIN medguard.products p ON p.product_id = pi.product_id AND p.retired_at IS NULL)::int AS covered,
+            (SELECT count(*) FROM medguard.drugs)::int AS total`
   );
-  const share = rows[0].with_brands / rows[0].total;
-  assert.ok(share > 0.65, `brand coverage ${(share * 100).toFixed(1)}% is below the 65% floor`);
+  const share = rows[0].covered / rows[0].total;
+  assert.ok(share > 0.655, `brand coverage ${(share * 100).toFixed(1)}% is below the 65.5% floor`);
 });
 
 // ---------------------------------------------------------------------------
@@ -675,32 +681,43 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
   for (const r of rows) assert.equal(r.class_atc, expected[r.drug_name], r.drug_name);
 });
 
-test('every pooled brand is also recorded against a country', async (t) => {
+// The old pair, drug_brands and drugs.brand_names, was pinned in both directions: a brand
+// that resolved but never displayed, and one that displayed but no search could find.
+// Products are the one brand store now, so the same two promises are made of them.
+test('every product has at least one ingredient', async (t) => {
   if (!guard(t)) return;
-  // drugs.brand_names is the RESOLUTION column (all countries pooled); drug_brands is
-  // the jurisdiction one. A brand in the array with no row beside it would resolve but
-  // never display, which reads to a user as "we have never heard of that medicine".
-  // Run `npm run db:brands` after any enrichment to close this.
+  // A product with no ingredient would display as a brand of nothing.
   assert.equal(await count(
-    `SELECT count(*) AS n FROM (
-       SELECT d.drug_id, btrim(b) AS brand
-         FROM medguard.drugs d, unnest(d.brand_names) AS b
-        WHERE NULLIF(btrim(b), '') IS NOT NULL) v
-      WHERE NOT EXISTS (SELECT 1 FROM medguard.drug_brands db
-                         WHERE db.drug_id = v.drug_id
-                           AND lower(db.brand) = lower(v.brand))`), 0);
+    `SELECT count(*) AS n FROM medguard.products p
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.product_ingredients pi WHERE pi.product_id = p.product_id)`), 0);
 });
 
-test('every country-scoped brand is resolvable', async (t) => {
+test('every product brand resolves to its product', async (t) => {
   if (!guard(t)) return;
-  // The other direction. A drug_brands row with nothing in brand_names would display a
-  // brand that no search could find — worse than not showing it, because the user is
-  // told the name exists and then told it does not.
+  // A brand on file that no lookup reaches would be shown, then not found: the user is told
+  // the name exists and then told it does not. A typed name is a drug's own name first, so
+  // a brand that is also one must be that drug alone. One batch through lookupNames, the
+  // half of resolveEntries that maps each name to what it means.
+  const { rows } = await pool.query(
+    'SELECT product_id, lower(brand) AS name, ingredient_key FROM medguard.products WHERE retired_at IS NULL'
+  );
+  const { drugHits, groups } = await lookupNames(pg, [...new Set(rows.map((r) => r.name))]);
+  const lost = rows.filter((r) => (drugHits.has(r.name)
+    ? !drugHits.get(r.name).some((d) => String(d.drug_id) === r.ingredient_key)
+    : !(groups.get(r.name) ?? []).some((s) => s.key === r.ingredient_key)));
+  assert.deepEqual(lost.slice(0, 5), [], `${lost.length} product(s) that no lookup of their brand reaches`);
+});
+
+test('the old brand columns are gone', async (t) => {
+  if (!guard(t)) return;
+  // Products are the only brand store (combination-products plan, Task 14). A second copy
+  // would be a resolution cache that can disagree with what search and the check read.
   assert.equal(await count(
-    `SELECT count(*) AS n FROM medguard.drug_brands db
-      WHERE NOT EXISTS (
-        SELECT 1 FROM medguard.drugs d, unnest(d.brand_names) AS b
-         WHERE d.drug_id = db.drug_id AND lower(btrim(b)) = lower(db.brand))`), 0);
+    `SELECT count(*) AS n FROM information_schema.tables
+      WHERE table_schema = 'medguard' AND table_name = 'drug_brands'`), 0);
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM information_schema.columns
+      WHERE table_schema = 'medguard' AND table_name = 'drugs' AND column_name = 'brand_names'`), 0);
 });
 
 test('products and their ingredients agree on the ingredient key', async (t) => {

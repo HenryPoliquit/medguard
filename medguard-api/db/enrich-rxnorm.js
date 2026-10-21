@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Best-effort enrichment of imported drugs with brand<->generic names and ATC
-// drug-class tags, from the still-live RxNorm / RxClass public APIs (no key).
+// Best-effort enrichment of imported drugs with generic names and ATC drug-class tags,
+// from the still-live RxNorm / RxClass public APIs (no key). Each drug's brand names go
+// into the cache only, as the brands db/rxnorm-products.js asks RxNorm about; brands are
+// stored as products, never on the drug.
 //
 // This is OPTIONAL and NON-BLOCKING: the interaction data is fully usable
 // without it. Drugs that RxNorm can't resolve keep NULL enrichment columns.
@@ -212,19 +214,21 @@ async function main() {
   // for cache entries written before atc_all existed. It reuses the cached rxcui, so it
   // costs one request per drug instead of three.
   const classesOnly = process.argv.includes('--classes');
-  // --brands re-resolves drugs that came back with no brand names, ignoring what the
-  // cache holds for them. Needed once, after the ingredient re-anchoring fix: those
-  // entries were cached from a PIN concept that has no brand relations, so the cached
-  // empty list is wrong rather than merely absent.
+  // --brands re-resolves enriched drugs whose cache entry holds no brand names, ignoring
+  // that entry. Needed once, after the ingredient re-anchoring fix: those entries were
+  // cached from a PIN concept that has no brand relations, so the cached empty list is
+  // wrong rather than merely absent. The brands live only in the cache now, where
+  // db/rxnorm-products.js takes the brands it asks RxNorm about.
   const rebrand = process.argv.includes('--brands');
   const query = classesOnly
     ? 'SELECT drug_id, drug_name FROM medguard.drugs WHERE class_atc IS NOT NULL ORDER BY drug_id'
     : rebrand
-      ? 'SELECT drug_id, drug_name FROM medguard.drugs WHERE brand_names IS NULL AND generic_name IS NOT NULL ORDER BY drug_id'
+      ? 'SELECT drug_id, drug_name FROM medguard.drugs WHERE generic_name IS NOT NULL ORDER BY drug_id'
       // No generic means not enriched, even where db:pndf has since given the drug a class;
       // otherwise it would drop out of the unmatched report below.
       : 'SELECT drug_id, drug_name FROM medguard.drugs WHERE generic_name IS NULL ORDER BY drug_id';
-  const { rows } = await pool.query(query);
+  const { rows: selected } = await pool.query(query);
+  const rows = rebrand ? selected.filter((r) => !cache[r.drug_name]?.brands?.length) : selected;
   console.log(`${rows.length} drug(s) to enrich (cache has ${Object.keys(cache).length}).`);
   const { rows: all } = await pool.query('SELECT lower(drug_name) AS name FROM medguard.drugs');
   const ddinterNames = new Set(all.map((r) => r.name));
@@ -259,10 +263,8 @@ async function main() {
     if (info && info.rxcui) {
       hits++;
       await pool.query(
-        `UPDATE medguard.drugs
-           SET generic_name = $2, brand_names = $3
-         WHERE drug_id = $1`,
-        [drug_id, info.generic, info.brands.length ? info.brands : null]
+        'UPDATE medguard.drugs SET generic_name = $2 WHERE drug_id = $1',
+        [drug_id, info.generic]
       );
       // All of them, not just the display one. Anything that reasons over drug class
       // (therapeutic duplication, the not-checkable flag) reads this table.

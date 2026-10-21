@@ -170,16 +170,17 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "drug",
+                              "product"
+                            ]
+                          },
                           "drug_name": {
                             "type": "string"
                           },
                           "generic_name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
-                          },
-                          "matched_brand": {
                             "type": [
                               "null",
                               "string"
@@ -190,6 +191,24 @@
                               "null",
                               "string"
                             ]
+                          },
+                          "product_id": {
+                            "type": "integer"
+                          },
+                          "brand": {
+                            "type": "string"
+                          },
+                          "country_codes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         }
                       }
@@ -283,6 +302,45 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "drug",
+                            "product"
+                          ],
+                          "description": "A drug (or a one-ingredient product, which is that drug), or a combination product"
+                        },
+                        "brand": {
+                          "type": "string",
+                          "description": "A combination: its brand"
+                        },
+                        "ingredients": {
+                          "type": "array",
+                          "description": "The active ingredients, each with its drug class. One for a drug.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "genericName": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "className": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "classAtc": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              }
+                            }
+                          }
+                        },
                         "drugName": {
                           "type": "string"
                         },
@@ -342,6 +400,272 @@
                               }
                             }
                           }
+                        },
+                        "formularies": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "National formularies that list this drug: \"pndf\" is the Philippine National Drug Formulary. Empty means no listing was matched, not that the drug is unlisted."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name matches several products with different ingredients. Name one by its product id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The name matches several products with different ingredients. Name one by its product id.",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "candidates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "integer"
+                          },
+                          "brand": {
+                            "type": "string"
+                          },
+                          "countryCodes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — 30 requests/minute per client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Rate limited — 30 requests/minute per client"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/products/{id}": {
+      "get": {
+        "summary": "Get one product identity (no auth)",
+        "tags": [
+          "Public"
+        ],
+        "description": "What a product actually is: its active ingredients with their drug classes, and the other brands with exactly the same ingredients. Identity only — it does NOT say whether two medicines are safe together.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "drug",
+                            "product"
+                          ],
+                          "description": "A drug (or a one-ingredient product, which is that drug), or a combination product"
+                        },
+                        "brand": {
+                          "type": "string",
+                          "description": "A combination: its brand"
+                        },
+                        "ingredients": {
+                          "type": "array",
+                          "description": "The active ingredients, each with its drug class. One for a drug.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "genericName": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "className": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "classAtc": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "drugName": {
+                          "type": "string"
+                        },
+                        "genericName": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Active ingredient"
+                        },
+                        "brandNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Every brand, all countries pooled. Says nothing about WHERE — see markets."
+                        },
+                        "className": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "classAtc": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "markets": {
+                          "type": "array",
+                          "description": "Brands and legal supply status per country. A brand is only a fact about a country: the US names come from RxNorm, so presenting them to a reader elsewhere would name boxes they cannot buy.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "country": {
+                                "type": "string",
+                                "description": "ISO 3166-1 alpha-2"
+                              },
+                              "brands": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "legalStatuses": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rx",
+                                    "pharmacy",
+                                    "general"
+                                  ]
+                                },
+                                "description": "Every distinct status recorded in that country. More than one means it varies by preparation — deliberately not collapsed to a single value here, because choosing one would be false about the others."
+                              }
+                            }
+                          }
+                        },
+                        "formularies": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "National formularies that list this drug: \"pndf\" is the Philippine National Drug Formulary. Empty means no listing was matched, not that the drug is unlisted."
                         }
                       }
                     }
@@ -470,6 +794,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "drug",
+                              "product"
+                            ]
+                          },
                           "drug_id": {
                             "type": "integer"
                           },
@@ -482,19 +813,34 @@
                               "string"
                             ]
                           },
-                          "matched_brand": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "The brand the query hit, when it was not the drug/generic name"
-                          },
                           "matched_alias": {
                             "type": [
                               "null",
                               "string"
                             ],
                             "description": "The alternative name (INN/BAN) the query hit, e.g. Paracetamol for Acetaminophen. Not a brand."
+                          },
+                          "product_id": {
+                            "type": "integer",
+                            "description": "A product row: the id to check or profile it by"
+                          },
+                          "brand": {
+                            "type": "string",
+                            "description": "A product row: the brand the query hit"
+                          },
+                          "country_codes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "A product row: the countries listing this brand with these ingredients"
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "A product row: the drugs it contains"
                           }
                         }
                       }
@@ -593,6 +939,54 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "drug",
+                            "product"
+                          ]
+                        },
+                        "product_id": {
+                          "type": "integer"
+                        },
+                        "brand": {
+                          "type": "string"
+                        },
+                        "country_codes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "ingredients": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "drug_name": {
+                                "type": "string"
+                              },
+                              "generic_name": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "class_atc": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "class_name": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              }
+                            }
+                          }
+                        },
                         "drug_id": {
                           "type": "integer"
                         },
@@ -704,6 +1098,51 @@
               }
             }
           },
+          "409": {
+            "description": "The name matches several products with different ingredients. Name one by its product id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The name matches several products with different ingredients. Name one by its product id.",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "candidates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "integer"
+                          },
+                          "brand": {
+                            "type": "string"
+                          },
+                          "countryCodes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -777,9 +1216,57 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "drug",
+                              "product",
+                              "ambiguous"
+                            ]
+                          },
                           "drug_name": {
                             "type": "string",
-                            "description": "Canonical name, ready for the check"
+                            "description": "A drug: its canonical name, ready for the check"
+                          },
+                          "product_id": {
+                            "type": "integer",
+                            "description": "A product: the id to check it by"
+                          },
+                          "brand": {
+                            "type": "string"
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "candidates": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "integer"
+                                },
+                                "brand": {
+                                  "type": "string"
+                                },
+                                "countryCodes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "ingredients": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "description": "Ambiguous: the products the words could mean, for the pharmacist to pick"
                           },
                           "matched_text": {
                             "type": "string",
@@ -868,7 +1355,14 @@
                       "minLength": 1,
                       "maxLength": 200
                     },
-                    "minItems": 1,
+                    "maxItems": 25
+                  },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
                     "maxItems": 25
                   }
                 }
@@ -938,6 +1432,23 @@
                           "level": {
                             "type": "string",
                             "description": "Raw DDInter level: Major | Moderate | Minor | Unknown"
+                          },
+                          "between": {
+                            "type": "array",
+                            "description": "Pairs of entered medicines that bring these two drugs together",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "inside": {
+                            "type": "array",
+                            "description": "Entered products that contain both drugs themselves",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         }
                       }
@@ -953,6 +1464,44 @@
                       },
                       "description": "Supplied names that matched no drug, in the spelling given"
                     },
+                    "ambiguous": {
+                      "type": "array",
+                      "description": "Names that match several products with different ingredients. Nothing was checked for them: this is not a finding of compatibility. Name one product (by its product_id) to check it.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "candidates": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "integer"
+                                },
+                                "brand": {
+                                  "type": "string"
+                                },
+                                "countryCodes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "ingredients": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
                     "unpublished": {
                       "type": "array",
                       "description": "Pairs whose absence carries no information: BOTH drugs sit wholly inside the six ATC categories DDInter publishes no bulk file for (C, G, J, M, N, S), so no lookup of that pair was possible. This is not a finding of compatibility and not a severity. Digoxin with amiodarone is the worked example.",
@@ -964,6 +1513,23 @@
                           },
                           "drug_2": {
                             "type": "string"
+                          },
+                          "between": {
+                            "type": "array",
+                            "description": "Pairs of entered medicines that bring these two drugs together",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "inside": {
+                            "type": "array",
+                            "description": "Entered products that contain both drugs themselves",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         }
                       }
@@ -981,6 +1547,55 @@
                             "type": "string"
                           },
                           "drugs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "sameIngredient": {
+                      "type": "array",
+                      "description": "One drug reached through two or more entered medicines: the same ingredient taken twice. A classification, not a severity and not an interaction.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug": {
+                            "type": "string"
+                          },
+                          "entries": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entries": {
+                      "type": "array",
+                      "description": "What was entered, as resolved: each drug or product with its ingredients",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "drug",
+                              "product"
+                            ]
+                          },
+                          "productId": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ]
+                          },
+                          "ingredients": {
                             "type": "array",
                             "items": {
                               "type": "string"
@@ -1164,6 +1779,24 @@
                     },
                     "offset": {
                       "type": "integer"
+                    },
+                    "combination": {
+                      "type": [
+                        "null",
+                        "object"
+                      ],
+                      "description": "Set when the name is a combination product: no list is given for it, because it is not one drug. Ask about each ingredient, or check them together.",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "ingredients": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -1435,11 +2068,42 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "drug",
+                              "product"
+                            ]
+                          },
                           "drug_id": {
-                            "type": "integer"
+                            "type": [
+                              "null",
+                              "integer"
+                            ]
                           },
                           "drug_name": {
-                            "type": "string"
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "product_id": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ]
+                          },
+                          "brand": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           },
                           "label": {
                             "type": [
@@ -1565,14 +2229,16 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "drug"
-                ],
                 "properties": {
                   "drug": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "product_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The product picked from search"
                   },
                   "label": {
                     "type": "string",
@@ -1603,11 +2269,30 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "drug",
+                            "product"
+                          ]
+                        },
                         "drug_id": {
                           "type": "integer"
                         },
                         "drug_name": {
                           "type": "string"
+                        },
+                        "product_id": {
+                          "type": "integer"
+                        },
+                        "brand": {
+                          "type": "string"
+                        },
+                        "ingredients": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       }
                     }
@@ -1705,23 +2390,46 @@
             }
           },
           "409": {
-            "description": "The list is already at its maximum size",
+            "description": "The list is full, or the name matches several products",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "description": "The list is full, or the name matches several products",
                   "properties": {
                     "success": {
-                      "type": "boolean",
-                      "enum": [
-                        false
-                      ]
+                      "type": "boolean"
                     },
                     "error": {
                       "type": "string"
+                    },
+                    "candidates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "integer"
+                          },
+                          "brand": {
+                            "type": "string"
+                          },
+                          "countryCodes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
                     }
-                  },
-                  "description": "The list is already at its maximum size"
+                  }
                 }
               }
             }
@@ -1879,13 +2587,141 @@
         }
       }
     },
+    "/api/me/medications/products/{productId}": {
+      "delete": {
+        "summary": "Remove a product from my shelf",
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "in": "path",
+            "name": "productId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a patient account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a patient account"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not on this shelf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not on this shelf"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/medications/check": {
       "get": {
         "summary": "Interactions among the medicines on my shelf",
         "tags": [
           "Account"
         ],
-        "description": "Runs the same fixed severity lookup the pharmacist checker uses, over the caller's own saved medicines only. Severity is never computed here; it is read from the row DDInter supplied. Returns `unresolved`, `duplications` and `unpublished` in the same envelope as POST /api/interactions/check so the two surfaces cannot drift apart.",
+        "description": "Runs the same fixed severity lookup the pharmacist checker uses, over the caller's own saved medicines only. Severity is never computed here; it is read from the row DDInter supplied. Returns `unresolved`, `duplications`, `unpublished` and `sameIngredient` in the same envelope as POST /api/interactions/check so the two surfaces cannot drift apart.",
         "security": [
           {
             "bearerAuth": []
@@ -1906,31 +2742,218 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "additionalProperties": true
+                        "properties": {
+                          "drug_1": {
+                            "type": "string"
+                          },
+                          "drug_2": {
+                            "type": "string"
+                          },
+                          "class_atc_1": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_name_1": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_atc_2": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "class_name_2": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "critical",
+                              "caution"
+                            ],
+                            "description": "Fixed lookup from the DDInter level — never model-generated"
+                          },
+                          "level": {
+                            "type": "string",
+                            "description": "Raw DDInter level: Major | Moderate | Minor | Unknown"
+                          },
+                          "between": {
+                            "type": "array",
+                            "description": "Pairs of entered medicines that bring these two drugs together",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "inside": {
+                            "type": "array",
+                            "description": "Entered products that contain both drugs themselves",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
                       }
+                    },
+                    "count": {
+                      "type": "integer"
                     },
                     "unresolved": {
                       "type": "array",
                       "items": {
                         "type": "string"
-                      }
+                      },
+                      "description": "Supplied names that matched no drug, in the spelling given"
                     },
-                    "duplications": {
+                    "ambiguous": {
                       "type": "array",
+                      "description": "Names that match several products with different ingredients. Nothing was checked for them: this is not a finding of compatibility. Name one product (by its product_id) to check it.",
                       "items": {
                         "type": "object",
-                        "additionalProperties": true
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "candidates": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "integer"
+                                },
+                                "brand": {
+                                  "type": "string"
+                                },
+                                "countryCodes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "ingredients": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
                       }
                     },
                     "unpublished": {
                       "type": "array",
+                      "description": "Pairs whose absence carries no information: BOTH drugs sit wholly inside the six ATC categories DDInter publishes no bulk file for (C, G, J, M, N, S), so no lookup of that pair was possible. This is not a finding of compatibility and not a severity. Digoxin with amiodarone is the worked example.",
                       "items": {
                         "type": "object",
-                        "additionalProperties": true
+                        "properties": {
+                          "drug_1": {
+                            "type": "string"
+                          },
+                          "drug_2": {
+                            "type": "string"
+                          },
+                          "between": {
+                            "type": "array",
+                            "description": "Pairs of entered medicines that bring these two drugs together",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "inside": {
+                            "type": "array",
+                            "description": "Entered products that contain both drugs themselves",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
                       }
                     },
-                    "count": {
-                      "type": "integer"
+                    "duplications": {
+                      "type": "array",
+                      "description": "Drugs in this set that share an ATC class. A grouping of published classifications, not a severity and not a recommendation.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "atc_code": {
+                            "type": "string"
+                          },
+                          "class_name": {
+                            "type": "string"
+                          },
+                          "drugs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "sameIngredient": {
+                      "type": "array",
+                      "description": "One drug reached through two or more entered medicines: the same ingredient taken twice. A classification, not a severity and not an interaction.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "drug": {
+                            "type": "string"
+                          },
+                          "entries": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entries": {
+                      "type": "array",
+                      "description": "What was entered, as resolved: each drug or product with its ingredients",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "drug",
+                              "product"
+                            ]
+                          },
+                          "productId": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ]
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }

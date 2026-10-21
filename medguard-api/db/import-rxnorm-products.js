@@ -88,20 +88,6 @@ async function main() {
       + `removed ${r.removed}, kept for shelves ${r.keptForShelves}.`);
     console.log(`  held back: ${candidates.length - complete.length} set(s) with an ingredient DDInter lacks; `
       + `${missing.length} ingredient(s) listed in ingredients-not-in-ddinter.json.`);
-    // Transitional, until the old pair is retired: brands that resolve today only through
-    // the per-ingredient lists and now have no complete product (spec §5.1, intended).
-    const { rows: [{ old }] } = await client.query("SELECT to_regclass('medguard.drug_brands') IS NOT NULL AS old");
-    if (old) {
-      const { rows: [{ n }] } = await client.query(
-        `SELECT count(DISTINCT lower(b.brand))::int AS n FROM medguard.drug_brands b
-          WHERE b.country_code = 'US'
-            AND NOT EXISTS (SELECT 1 FROM medguard.products p
-                             WHERE p.country_code = 'US' AND p.source = 'rxnorm'
-                               AND lower(p.brand) = lower(b.brand))`
-      );
-      console.log(`  ${n} US brand(s) found today through drugs.brand_names have no complete product: `
-        + 'partial combinations, or brands with no branded drug in RxNorm.');
-    }
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;

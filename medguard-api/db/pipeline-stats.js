@@ -68,15 +68,26 @@ SELECT (SELECT count(*) FROM medguard.drugs) AS stored_drugs,
        (SELECT count(*) FROM medguard.interactions) AS stored_interactions,
        (SELECT count(*) FROM medguard.drug_classes) AS stored_class_rows;
 
-\\echo '--- brand coverage by country (drug_brands) ---'
-SELECT country_code, source,
-       count(*) AS brands,
-       count(DISTINCT drug_id) AS drugs,
-       round(100.0 * count(DISTINCT drug_id)
+\\echo '--- products by country (products, product_ingredients; live only) ---'
+SELECT p.country_code, p.source,
+       count(DISTINCT p.product_id) AS products,
+       count(DISTINCT lower(p.brand)) AS brands,
+       count(DISTINCT p.product_id) FILTER (WHERE p.ingredient_key LIKE '%+%') AS combinations,
+       count(DISTINCT pi.drug_id) AS drugs,
+       round(100.0 * count(DISTINCT pi.drug_id)
              / NULLIF((SELECT count(*) FROM medguard.drugs), 0), 1) AS pct_of_drugs
-  FROM medguard.drug_brands
- GROUP BY country_code, source
- ORDER BY country_code, source;
+  FROM medguard.products p
+  JOIN medguard.product_ingredients pi ON pi.product_id = p.product_id
+ WHERE p.retired_at IS NULL
+ GROUP BY p.country_code, p.source
+ ORDER BY p.country_code, p.source;
+
+\\echo '--- brand coverage: drugs in at least one live product ---'
+SELECT count(DISTINCT pi.drug_id) AS drugs,
+       round(100.0 * count(DISTINCT pi.drug_id)
+             / NULLIF((SELECT count(*) FROM medguard.drugs), 0), 1) AS pct_of_drugs
+  FROM medguard.product_ingredients pi
+  JOIN medguard.products p ON p.product_id = pi.product_id AND p.retired_at IS NULL;
 
 \\echo '--- national formulary listings (drug_formulary) ---'
 SELECT country_code, source, count(*) AS drugs
