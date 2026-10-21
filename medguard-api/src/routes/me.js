@@ -18,14 +18,23 @@ import {
   deleteAccount,
   applyForPharmacist,
 } from '../services/users.js';
-import { commonErrors, errorResponse, nullableString } from './schemas.js';
+import {
+  commonErrors, errorResponse, nullableString, checkExtras, publicEntries, ambiguousResponse,
+  interactionPairRow,
+} from './schemas.js';
 
+// A drug (picked by a generic or an alias) or a product (picked by its brand).
 const medicationRow = {
   type: 'object',
   properties: {
-    drug_id: { type: 'integer' },
-    drug_name: { type: 'string' },
-    // The name it was picked by (Panadol); null when added by its reference name.
+    kind: { type: 'string', enum: ['drug', 'product'] },
+    drug_id: { type: ['integer', 'null'] },
+    drug_name: nullableString,
+    product_id: { type: ['integer', 'null'] },
+    brand: nullableString,
+    ingredients: { type: 'array', items: { type: 'string' } },
+    // The name it was picked by: an alias for a drug, the brand for a product; null when a
+    // drug was added by its reference name.
     label: nullableString,
     generic_name: nullableString,
     class_atc: nullableString,
@@ -92,9 +101,9 @@ async function routes(fastify) {
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
-        required: ['drug'],
         properties: {
           drug: { type: 'string', minLength: 1, maxLength: 200 },
+          product_id: { type: 'integer', minimum: 1, description: 'The product picked from search' },
           label: { type: 'string', minLength: 1, maxLength: 200 },
         },
       },
@@ -106,15 +115,19 @@ async function routes(fastify) {
             data: {
               type: 'object',
               properties: {
+                kind: { type: 'string', enum: ['drug', 'product'] },
                 drug_id: { type: 'integer' },
                 drug_name: { type: 'string' },
+                product_id: { type: 'integer' },
+                brand: { type: 'string' },
+                ingredients: { type: 'array', items: { type: 'string' } },
               },
             },
           },
         },
         400: { ...errorResponse, description: 'The label is not a name of that medicine' },
         404: { ...errorResponse, description: 'Not in the reference data' },
-        409: { ...errorResponse, description: 'The list is already at its maximum size' },
+        409: { ...ambiguousResponse, description: 'The list is full, or the name matches several products' },
         403: { ...errorResponse, description: 'Not a patient account' },
         ...commonErrors,
       },
@@ -123,13 +136,24 @@ async function routes(fastify) {
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
-    const { added, unresolved, limit, badLabel } = await addMedication(
-      fastify.pg, patientId, request.body.drug, request.body.label
+    const { drug = null, product_id: productId = null, label = null } = request.body ?? {};
+    if ((drug == null) === (productId == null)) {
+      return reply.code(400).send({ success: false, error: 'Give either a medicine name or a product, not both.' });
+    }
+    const { added, unresolved, limit, badLabel, ambiguous } = await addMedication(
+      fastify.pg, patientId, { drug, productId, label }
     );
     if (badLabel) {
       return reply.code(400).send({
         success: false,
-        error: `"${badLabel}" is not a name of ${request.body.drug} in the reference data, so it was not added.`,
+        error: `"${badLabel}" is not a name of ${drug ?? 'that product'} in the reference data, so it was not added.`,
+      });
+    }
+    if (ambiguous) {
+      return reply.code(409).send({
+        success: false,
+        error: `"${ambiguous.name}" matches several products. Pick one, so the right ingredients are saved.`,
+        candidates: ambiguous.candidates,
       });
     }
     if (limit) {
@@ -170,7 +194,35 @@ async function routes(fastify) {
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
-    const removed = await removeMedication(fastify.pg, patientId, request.params.drugId);
+    const removed = await removeMedication(fastify.pg, patientId, { drugId: request.params.drugId });
+    if (!removed) {
+      return reply.code(404).send({ success: false, error: 'That medicine is not on your list.' });
+    }
+    return { success: true };
+  });
+
+  fastify.delete('/api/me/medications/products/:productId', {
+    schema: {
+      tags: ['Account'],
+      summary: 'Remove a product from my shelf',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: { productId: { type: 'integer' } },
+        required: ['productId'],
+      },
+      response: {
+        200: { type: 'object', properties: { success: { type: 'boolean' } } },
+        404: { ...errorResponse, description: 'Not on this shelf' },
+        403: { ...errorResponse, description: 'Not a patient account' },
+        ...commonErrors,
+      },
+    },
+    preHandler: [fastify.authenticate],
+  }, async (request, reply) => {
+    const patientId = await requirePatient(request, reply, fastify);
+    if (!patientId) return reply;
+    const removed = await removeMedication(fastify.pg, patientId, { productId: request.params.productId });
     if (!removed) {
       return reply.code(404).send({ success: false, error: 'That medicine is not on your list.' });
     }
@@ -184,8 +236,8 @@ async function routes(fastify) {
       description:
         'Runs the same fixed severity lookup the pharmacist checker uses, over the caller\'s '
         + 'own saved medicines only. Severity is never computed here; it is read from the row '
-        + 'DDInter supplied. Returns `unresolved`, `duplications` and `unpublished` in the same '
-        + 'envelope as '
+        + 'DDInter supplied. Returns `unresolved`, `duplications`, `unpublished` and `sameIngredient` '
+        + 'in the same envelope as '
         + 'POST /api/interactions/check so the two surfaces cannot drift apart.',
       security: [{ bearerAuth: [] }],
       response: {
@@ -193,11 +245,9 @@ async function routes(fastify) {
           type: 'object',
           properties: {
             success: { type: 'boolean' },
-            data: { type: 'array', items: { type: 'object', additionalProperties: true } },
-            unresolved: { type: 'array', items: { type: 'string' } },
-            duplications: { type: 'array', items: { type: 'object', additionalProperties: true } },
-            unpublished: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            data: { type: 'array', items: interactionPairRow },
             count: { type: 'integer' },
+            ...checkExtras,
           },
         },
         403: { ...errorResponse, description: 'Not a patient account' },
@@ -209,21 +259,31 @@ async function routes(fastify) {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
     const meds = await listMedications(fastify.pg, patientId);
-    const names = meds.map((m) => m.drug_name);
-    // One medicine cannot interact with itself, and checkInteractions would do the
-    // work to say so. Answer directly.
-    if (names.length < 2) {
-      return { success: true, data: [], unresolved: [], duplications: [], unpublished: [], count: 0 };
+    // One medicine is not a combination to check, as on /check, which asks for two.
+    // Answer directly, in the same envelope.
+    if (meds.length < 2) {
+      return {
+        success: true, data: [], count: 0, unresolved: [], ambiguous: [], duplications: [],
+        unpublished: [], sameIngredient: [], entries: [],
+      };
     }
-    const { interactions, unresolved, duplications, unpublished } =
-      await checkInteractions(fastify.pg, names);
+    // Drugs by their names, products by id: the shelf holds exactly what was picked, so a
+    // product is never re-resolved by its brand and can never come back ambiguous.
+    const r = await checkInteractions(
+      fastify.pg,
+      meds.filter((m) => m.kind === 'drug').map((m) => m.drug_name),
+      meds.filter((m) => m.kind === 'product').map((m) => m.product_id)
+    );
     return {
       success: true,
-      data: interactions,
-      unresolved,
-      duplications,
-      unpublished,
-      count: interactions.length,
+      data: r.interactions,
+      count: r.interactions.length,
+      unresolved: r.unresolved,
+      ambiguous: r.ambiguous,
+      duplications: r.duplications,
+      unpublished: r.unpublished,
+      sameIngredient: r.sameIngredient,
+      entries: publicEntries(r.entries),
     };
   });
 

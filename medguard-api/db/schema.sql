@@ -366,6 +366,28 @@ CREATE TABLE IF NOT EXISTS medguard.patient_medications (
 -- shows the name on their box. Still not free text: the API stores it only if it names
 -- the same drug in the reference data (nameMatches), so it is a name the data already holds.
 ALTER TABLE medguard.patient_medications ADD COLUMN IF NOT EXISTS label VARCHAR(200);
+-- A shelf entry is a DRUG (picked by a generic or an alias) or a PRODUCT (picked by its
+-- brand, which may hold several ingredients), never both
+-- (docs/audit/2026-10-21-combination-products-spec.md §6.3). So two products sharing an
+-- ingredient are two entries, and the shelf's check can say the ingredient is there twice.
+-- RESTRICT, not CASCADE: an import keeps a product a shelf references (db/products.js)
+-- rather than delete a patient's medicine under them.
+ALTER TABLE medguard.patient_medications ADD COLUMN IF NOT EXISTS product_id INTEGER;
+ALTER TABLE medguard.patient_medications ALTER COLUMN drug_id DROP NOT NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_pm_product') THEN
+    ALTER TABLE medguard.patient_medications
+      ADD CONSTRAINT fk_pm_product FOREIGN KEY (product_id)
+      REFERENCES medguard.products(product_id) ON DELETE RESTRICT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'patient_medications_one_kind_chk') THEN
+    ALTER TABLE medguard.patient_medications
+      ADD CONSTRAINT patient_medications_one_kind_chk CHECK ((drug_id IS NULL) <> (product_id IS NULL));
+  END IF;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_patient_medications_product
+  ON medguard.patient_medications(patient_id, product_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_patient_medications_pair
   ON medguard.patient_medications(patient_id, drug_id);
 CREATE INDEX IF NOT EXISTS idx_patient_medications_patient_id

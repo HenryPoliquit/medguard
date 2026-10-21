@@ -1,4 +1,5 @@
-import { nameMatches } from './nameMatch.js';
+import { drugNameMatches } from './nameMatch.js';
+import { resolveEntries } from './resolve.js';
 
 // Accounts and the medicine shelf. This is the ONLY service that writes.
 //
@@ -157,39 +158,51 @@ async function getPatientId(pg, userId) {
   return res.rows.length ? res.rows[0].patient_id : null;
 }
 
-// A patient's recorded medicines, newest first.
+// A patient's recorded medicines, newest first: each a drug (kind 'drug', picked by a
+// generic or an alias) or a product (kind 'product', picked by its brand), with the
+// ingredients it holds.
 //
-// Returns canonical drug names alongside the ids, because the names are what
-// checkInteractions() takes and what the UI shows.
+// Returns canonical drug names and product ids, because those are what
+// checkInteractions() takes, and what the UI shows.
 async function listMedications(pg, patientId) {
   const res = await pg.query(
-    `SELECT pm.drug_id, d.drug_name, pm.label, d.generic_name, d.class_atc, d.class_name,
-            pm.note, pm.added_at
+    `SELECT pm.drug_id, pm.product_id, d.drug_name, p.brand, pm.label,
+            d.generic_name, d.class_atc, d.class_name, pm.note, pm.added_at,
+            CASE WHEN pm.product_id IS NULL THEN ARRAY[d.drug_name::text]
+                 ELSE (SELECT array_agg(d2.drug_name::text ORDER BY d2.drug_name)
+                         FROM medguard.product_ingredients pi
+                         JOIN medguard.drugs d2 ON d2.drug_id = pi.drug_id
+                        WHERE pi.product_id = pm.product_id)
+            END AS ingredients
        FROM medguard.patient_medications pm
-       JOIN medguard.drugs d ON d.drug_id = pm.drug_id
+       LEFT JOIN medguard.drugs d ON d.drug_id = pm.drug_id
+       LEFT JOIN medguard.products p ON p.product_id = pm.product_id
       WHERE pm.patient_id = $1
-      ORDER BY pm.added_at DESC, d.drug_name`,
+      ORDER BY pm.added_at DESC, COALESCE(d.drug_name, p.brand)`,
     [patientId]
   );
-  return res.rows;
+  return res.rows.map((r) => ({ kind: r.product_id == null ? 'drug' : 'product', ...r }));
 }
 
-// Record a medicine by name.
+// Record a medicine, by name or by the product the patient picked.
 //
-// Resolution matches the same four columns every other lookup does (name, generic,
-// brand, alias) so a brand or an INN works here exactly as it does in /check. An
-// unresolved name is REPORTED, never stored as free text and never silently dropped:
-// a shelf containing a drug the reference data has never heard of would produce an
-// interaction check that looks complete and is not.
+// Resolution is the one every lookup uses (src/services/resolve.js): a drug's own names,
+// then product brands. So an INN works here exactly as it does in /check, and a brand
+// is saved as its product, combinations included. An unresolved name is REPORTED, never
+// stored as free text and never silently dropped: a shelf containing a medicine the
+// reference data has never heard of would produce an interaction check that looks complete
+// and is not. An ambiguous brand is reported too, with its candidates, and nothing stored.
 //
-// `label` is the name the patient picked it by (Panadol). It is stored only if it names
-// this same drug, through the same nameMatches every lookup uses, so the shelf still holds
-// nothing but names the reference data already has. Anything else is refused as
-// `badLabel` and nothing is stored.
-async function addMedication(pg, patientId, drugName, label = null) {
-  const name = String(drugName || '').trim();
+// `label` is the name the patient picked it by, and it is still never free text:
+// - for a drug, it is stored only if it is one of that same drug's own names
+//   (drugNameMatches), so "Paracetamol" may label Acetaminophen;
+// - for a product, it must be the product's own brand, ignoring case, and the brand is what
+//   is stored.
+// Anything else is refused as `badLabel`, and nothing is stored.
+async function addMedication(pg, patientId, { drug = null, productId = null, label = null } = {}) {
+  const name = String(drug ?? '').trim();
   const asked = label == null ? null : String(label).trim() || null;
-  if (!name) return { added: null, unresolved: null, limit: null };
+  if (!name && productId == null) return { added: null, unresolved: null, limit: null };
 
   const { rows: [{ n }] } = await pg.query(
     'SELECT count(*)::int AS n FROM medguard.patient_medications WHERE patient_id = $1',
@@ -197,35 +210,58 @@ async function addMedication(pg, patientId, drugName, label = null) {
   );
   if (n >= MAX_SHELF) return { added: null, unresolved: null, limit: MAX_SHELF };
 
-  const found = await pg.query(
-    `SELECT d.drug_id, d.drug_name, ${nameMatches('d', 'lower($2)')} AS label_ok
-       FROM medguard.drugs d
-      WHERE ${nameMatches('d', 'lower($1)')}
-      LIMIT 1`,
-    [name, asked]
+  const { entries, ambiguous } = await resolveEntries(
+    pg, productId != null ? { productIds: [productId] } : { names: [name] }
   );
-  if (!found.rows.length) return { added: null, unresolved: name, limit: null };
-
-  const { label_ok: labelOk, ...drug } = found.rows[0];
-  if (asked && !labelOk) return { added: null, unresolved: null, limit: null, badLabel: asked };
+  if (ambiguous.length) return { added: null, unresolved: null, limit: null, ambiguous: ambiguous[0] };
+  const [entry] = entries;
+  if (!entry) return { added: null, unresolved: name || `#${productId}`, limit: null };
 
   // Adding the same medicine twice is not a failure: the shelf ends up in the state the
   // caller asked for, so a second add by another of its names renames it.
+  if (entry.kind === 'product') {
+    if (asked && asked.toLowerCase() !== entry.name.toLowerCase()) {
+      return { added: null, unresolved: null, limit: null, badLabel: asked };
+    }
+    await pg.query(
+      `INSERT INTO medguard.patient_medications (patient_id, product_id, label)
+            VALUES ($1, $2, $3)
+       ON CONFLICT (patient_id, product_id) DO UPDATE SET label = EXCLUDED.label`,
+      [patientId, entry.productId, entry.name]
+    );
+    return {
+      added: {
+        kind: 'product', product_id: entry.productId, brand: entry.name,
+        ingredients: entry.ingredients.map((i) => i.drugName),
+      },
+      unresolved: null,
+      limit: null,
+    };
+  }
+
+  const drugId = entry.ingredients[0].drugId;
+  if (asked) {
+    const { rows: [named] } = await pg.query(
+      `SELECT ${drugNameMatches('d', 'lower($2)')} AS ok FROM medguard.drugs d WHERE d.drug_id = $1`,
+      [drugId, asked]
+    );
+    if (!named?.ok) return { added: null, unresolved: null, limit: null, badLabel: asked };
+  }
   await pg.query(
     `INSERT INTO medguard.patient_medications (patient_id, drug_id, label)
           VALUES ($1, $2, $3)
      ON CONFLICT (patient_id, drug_id) DO UPDATE SET label = EXCLUDED.label`,
-    [patientId, drug.drug_id, asked]
+    [patientId, drugId, asked]
   );
-  return { added: drug, unresolved: null, limit: null };
+  return { added: { kind: 'drug', drug_id: drugId, drug_name: entry.name }, unresolved: null, limit: null };
 }
 
-async function removeMedication(pg, patientId, drugId) {
+async function removeMedication(pg, patientId, { drugId = null, productId = null } = {}) {
   const res = await pg.query(
     `DELETE FROM medguard.patient_medications
-           WHERE patient_id = $1 AND drug_id = $2
-       RETURNING drug_id`,
-    [patientId, drugId]
+           WHERE patient_id = $1 AND ${productId != null ? 'product_id' : 'drug_id'} = $2
+       RETURNING patient_medication_id`,
+    [patientId, productId ?? drugId]
   );
   return res.rowCount > 0;
 }

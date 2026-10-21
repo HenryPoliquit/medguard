@@ -108,7 +108,9 @@ describe('the medicine shelf', () => {
     const app = buildApp(mockQuery([
       shelfCount(0),
       ...PATIENT_ROW,
-      ['FROM medguard.drugs', () => ({ rows: [{ drug_id: 42, drug_name: 'Warfarin', label_ok: false }], rowCount: 1 })],
+      // The resolver's drug-name pass (src/services/resolve.js), then the label check.
+      ['AS q(name)', () => ({ rows: [{ name: 'warfarin', drug_id: 42, drug_name: 'Warfarin' }], rowCount: 1 })],
+      ['WHERE d.drug_id = $1', () => ({ rows: [{ ok: false }], rowCount: 1 })],
       ['INSERT INTO medguard.patient_medications', () => { inserted = true; return { rows: [], rowCount: 1 }; }],
     ]), {}, 'patient');
     const res = await app.inject({
@@ -144,14 +146,39 @@ describe('the medicine shelf', () => {
     const app = buildApp(mockQuery([
       shelfCount(0),
       ...PATIENT_ROW,
-      ['FROM medguard.drugs', () => ({ rows: [{ drug_id: 42, drug_name: 'Warfarin' }], rowCount: 1 })],
+      ['AS q(name)', () => ({ rows: [{ name: 'warfarin', drug_id: 42, drug_name: 'Warfarin' }], rowCount: 1 })],
+      ['INSERT INTO medguard.patient_medications', () => ({ rows: [], rowCount: 1 })],
+    ]), {}, 'patient');
+    const res = await app.inject({
+      method: 'POST', url: '/api/me/medications', headers: AUTH, payload: { drug: 'warfarin' },
+    });
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(JSON.parse(res.payload).data.drug_name, 'Warfarin');
+    await app.close();
+  });
+
+  test('adding a brand saves its product, with the ingredients it holds', async () => {
+    // A brand is a product now (docs/audit/2026-10-21-combination-products-spec.md): no
+    // drug is named "coumadin", so the brand pass finds the product.
+    const app = buildApp(mockQuery([
+      shelfCount(0),
+      ...PATIENT_ROW,
+      // Most specific first: the ingredients query also joins medguard.drugs.
+      ['FROM medguard.product_ingredients pi', () => ({
+        rows: [{ product_id: 9, drug_id: 42, drug_name: 'Warfarin' }], rowCount: 1,
+      })],
+      ['JOIN medguard.products p', () => ({
+        rows: [{ name: 'coumadin', product_id: 9, brand: 'Coumadin', country_code: 'US', ingredient_key: '42' }], rowCount: 1,
+      })],
+      ['JOIN medguard.drugs d ON', () => ({ rows: [], rowCount: 0 })],
       ['INSERT INTO medguard.patient_medications', () => ({ rows: [], rowCount: 1 })],
     ]), {}, 'patient');
     const res = await app.inject({
       method: 'POST', url: '/api/me/medications', headers: AUTH, payload: { drug: 'coumadin' },
     });
     assert.strictEqual(res.statusCode, 200);
-    assert.strictEqual(JSON.parse(res.payload).data.drug_name, 'Warfarin');
+    const { data } = JSON.parse(res.payload);
+    assert.deepStrictEqual([data.kind, data.brand, data.ingredients], ['product', 'Coumadin', ['Warfarin']]);
     await app.close();
   });
 

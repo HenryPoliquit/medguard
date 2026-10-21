@@ -17,6 +17,8 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert';
 import pg from 'pg';
 import { poolConfig, adminPoolConfig } from '../src/config/db.js';
+import { checkInteractions } from '../src/services/interactions.js';
+import { syncProducts } from '../db/products.js';
 import {
   MAX_SHELF,
   getOrProvisionUser,
@@ -259,7 +261,7 @@ describe('the medicine shelf', () => {
   test('a brand name resolves to the canonical drug', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf1`);
-    const { added, unresolved } = await addMedication(db, patientId, 'Warfarin');
+    const { added, unresolved } = await addMedication(db, patientId, { drug: 'Warfarin' });
     assert.strictEqual(unresolved, null);
     assert.strictEqual(added.drug_name, 'Warfarin');
     const meds = await listMedications(db, patientId);
@@ -269,7 +271,7 @@ describe('the medicine shelf', () => {
   test('the shelf keeps the name a medicine was picked by', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}label1`);
-    const { added } = await addMedication(db, patientId, 'Acetaminophen', 'Paracetamol');
+    const { added } = await addMedication(db, patientId, { drug: 'Acetaminophen', label: 'Paracetamol' });
     assert.strictEqual(added.drug_name, 'Acetaminophen');
     const [med] = await listMedications(db, patientId);
     assert.strictEqual(med.label, 'Paracetamol');
@@ -281,10 +283,10 @@ describe('the medicine shelf', () => {
     // added, so a note, or another medicine's real name, is refused and nothing is stored.
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}label2`);
-    const note = await addMedication(db, patientId, 'Warfarin', 'my blood thinner');
+    const note = await addMedication(db, patientId, { drug: 'Warfarin', label: 'my blood thinner' });
     assert.strictEqual(note.added, null);
     assert.strictEqual(note.badLabel, 'my blood thinner');
-    const other = await addMedication(db, patientId, 'Warfarin', 'Paracetamol');
+    const other = await addMedication(db, patientId, { drug: 'Warfarin', label: 'Paracetamol' });
     assert.strictEqual(other.added, null);
     assert.deepStrictEqual(await listMedications(db, patientId), []);
   });
@@ -292,8 +294,8 @@ describe('the medicine shelf', () => {
   test('adding a medicine again by another of its names renames it', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}label3`);
-    await addMedication(db, patientId, 'Acetaminophen', 'Paracetamol');
-    await addMedication(db, patientId, 'Acetaminophen', 'Acetaminophen');
+    await addMedication(db, patientId, { drug: 'Acetaminophen', label: 'Paracetamol' });
+    await addMedication(db, patientId, { drug: 'Acetaminophen', label: 'Acetaminophen' });
     const meds = await listMedications(db, patientId);
     assert.strictEqual(meds.length, 1);
     assert.strictEqual(meds[0].label, 'Acetaminophen');
@@ -302,7 +304,7 @@ describe('the medicine shelf', () => {
   test('an unknown name is reported, not stored', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf2`);
-    const { added, unresolved } = await addMedication(db, patientId, 'Zzzznotadrug');
+    const { added, unresolved } = await addMedication(db, patientId, { drug: 'Zzzznotadrug' });
     assert.strictEqual(added, null);
     assert.strictEqual(unresolved, 'Zzzznotadrug');
     assert.deepStrictEqual(await listMedications(db, patientId), []);
@@ -311,17 +313,17 @@ describe('the medicine shelf', () => {
   test('adding the same medicine twice leaves one row', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf3`);
-    await addMedication(db, patientId, 'Warfarin');
-    await addMedication(db, patientId, 'Warfarin');
+    await addMedication(db, patientId, { drug: 'Warfarin' });
+    await addMedication(db, patientId, { drug: 'Warfarin' });
     assert.strictEqual((await listMedications(db, patientId)).length, 1);
   });
 
   test('removing reports whether anything was removed', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}shelf4`);
-    const { added } = await addMedication(db, patientId, 'Warfarin');
-    assert.strictEqual(await removeMedication(db, patientId, added.drug_id), true);
-    assert.strictEqual(await removeMedication(db, patientId, added.drug_id), false);
+    const { added } = await addMedication(db, patientId, { drug: 'Warfarin' });
+    assert.strictEqual(await removeMedication(db, patientId, { drugId: added.drug_id }), true);
+    assert.strictEqual(await removeMedication(db, patientId, { drugId: added.drug_id }), false);
   });
 
   test('the shelf is capped, so the uncapped check path cannot be reached', async (t) => {
@@ -335,17 +337,82 @@ describe('the medicine shelf', () => {
     );
     let refusals = 0;
     for (const r of rows) {
-      const { limit } = await addMedication(db, patientId, r.drug_name);
+      const { limit } = await addMedication(db, patientId, { drug: r.drug_name });
       if (limit) refusals += 1;
     }
     assert.strictEqual((await listMedications(db, patientId)).length, MAX_SHELF);
     assert.strictEqual(refusals, 3, 'the extras are refused, and say why');
   });
 
+  // Products on the shelf (docs/audit/2026-10-21-combination-products-spec.md §6.3).
+  const checkShelf = async (patientId) => {
+    const meds = await listMedications(db, patientId);
+    return checkInteractions(
+      db,
+      meds.filter((m) => m.kind === 'drug').map((m) => m.drug_name),
+      meds.filter((m) => m.kind === 'product').map((m) => m.product_id)
+    );
+  };
+
+  test('two products sharing an ingredient can both be on a shelf, and the check flags it', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}twosources`);
+    await addMedication(db, patientId, { drug: 'Tylenol' });
+    await addMedication(db, patientId, { drug: 'Excedrin' });
+    const meds = await listMedications(db, patientId);
+    assert.deepStrictEqual(meds.map((m) => m.kind), ['product', 'product']);
+    const { sameIngredient } = await checkShelf(patientId);
+    const acetaminophen = sameIngredient.find((s) => s.drug === 'Acetaminophen');
+    assert.ok(acetaminophen, JSON.stringify(sameIngredient));
+    assert.deepStrictEqual([...acetaminophen.entries].sort(), ['Excedrin', 'Tylenol']);
+  });
+
+  test("a product label must be the product's own brand", async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}productlabel`);
+    const note = await addMedication(db, patientId, { drug: 'Excedrin', label: 'my headache pills' });
+    assert.strictEqual(note.added, null);
+    assert.strictEqual(note.badLabel, 'my headache pills');
+    assert.deepStrictEqual(await listMedications(db, patientId), []);
+    const { added } = await addMedication(db, patientId, { drug: 'Excedrin', label: 'EXCEDRIN' });
+    assert.strictEqual(added.brand, 'Excedrin');
+    const [med] = await listMedications(db, patientId);
+    assert.strictEqual(med.label, 'Excedrin');
+  });
+
+  test('a shelf entry survives a re-import of its product', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}reimport`);
+    const client = await admin.connect();
+    const sync = async (products) => {
+      await client.query('BEGIN');
+      const r = await syncProducts(client, { countryCode: 'US', source: 'itest', products });
+      await client.query('COMMIT');
+      return r;
+    };
+    try {
+      const { rows: [w] } = await client.query("SELECT drug_id FROM medguard.drugs WHERE drug_name = 'Warfarin'");
+      const product = { brand: 'Itest Reimport', drugIds: [w.drug_id] };
+      await sync([product]);
+      const { rows: [p] } = await client.query(
+        "SELECT product_id FROM medguard.products WHERE source = 'itest' AND brand = 'Itest Reimport'"
+      );
+      await addMedication(db, patientId, { productId: p.product_id });
+      assert.strictEqual((await sync([product])).unchanged, 1, 'the same product keeps its row');
+      assert.strictEqual((await sync([])).keptForShelves, 1, 'a product on a shelf is never removed under it');
+      const [med] = await listMedications(db, patientId);
+      assert.strictEqual(med.product_id, p.product_id);
+    } finally {
+      await client.query("DELETE FROM medguard.patient_medications WHERE patient_id = $1", [patientId]);
+      await client.query("DELETE FROM medguard.products WHERE source = 'itest'");
+      client.release();
+    }
+  });
+
   test('deleting the account erases the shelf with it', async (t) => {
     if (!guard(t)) return;
     const { user, patientId } = await freshPatient(`${ITEST_PREFIX}shelf5`);
-    await addMedication(db, patientId, 'Warfarin');
+    await addMedication(db, patientId, { drug: 'Warfarin' });
     assert.strictEqual(await deleteAccount(db, user.user_id), true);
     const { rows } = await pool.query(
       'SELECT count(*)::int n FROM medguard.patient_medications WHERE patient_id = $1', [patientId]
