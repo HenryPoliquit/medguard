@@ -1,0 +1,176 @@
+// Pure helpers for db/import-pndf.js: reading the PNDF workbook's tables, and deciding
+// which MedGuard drug each listed generic is. No I/O, so every decision here is tested
+// without a database (test/pndf-normalise.test.js).
+//
+// The workbook's own Code Architecture sheet defines the codes read here.
+
+export const PNDF_FILE = 'pndf-2026-09.xlsx';
+
+// Misspellings in the September 2026 release, each keyed by the exact string in its field
+// (an ingredient name, one other-name token, or a salt) and checked against WHO's ATC
+// index, which names substances by their INN, and RxNorm. Applied as the release is read,
+// so nothing after this sees, matches or stores the wrong spelling. Leuproreline is the
+// French INN; WHO's English name is leuprorelin. "Petroleum" alone is another RxNorm
+// concept. The record: docs/audit/2026-10-21-pndf-names-spec.md §3.
+export const CORRECTIONS = {
+  Propylthiouracyl: 'Propylthiouracil',
+  'Mycophenolate Acid': 'Mycophenolic Acid',
+  Lumefantrin: 'Lumefantrine',
+  Leuproreline: 'Leuprorelin',
+  Ceftaxidime: 'Ceftazidime',
+  '5-fluoroyctosine': '5-fluorocytosine',
+  '4-methylprazole': '4-methylpyrazole',
+  Petroleum: 'Petroleum Jelly',
+  Tromethamol: 'Trometamol',
+  'Carmona retusa (Vahl) Masam (Fam. Boraglinaceae)': 'Carmona retusa (Vahl) Masam (Fam. Boraginaceae)',
+};
+const correct = (s) => CORRECTIONS[s] ?? s;
+const otherNamesOf = (s) => String(s ?? '').split(/\s*[,/]\s*/).filter(Boolean);
+
+// The four tables the import reads, each found by a column it must contain.
+export function pndfTables(book) {
+  return {
+    masterlist: tableOf(book.rows('Masterlist'), 'hprodid_short'),
+    generics: tableOf(book.rows('genlvl2'), 'c_genID'),
+    ingredients: tableOf(book.rows('genlvl1'), 's_genID'),
+    salts: tableOf(book.rows('salt_hydration'), 'salthy_ID'),
+  };
+}
+
+// Corrections whose wrong spelling no longer appears in the release: DOH fixed it, so
+// the entry can go. Reported by the importer so the list cannot rot.
+export function staleCorrections({ ingredients, salts }) {
+  const seen = new Set([
+    ...ingredients.flatMap((r) => [r.s_genname, ...otherNamesOf(r.s_othname)]),
+    ...salts.map((r) => r.salt_hydration),
+  ]);
+  return Object.keys(CORRECTIONS).filter((k) => !seen.has(k));
+}
+
+// The rows below the header row, as objects. Each sheet opens with a few title rows, so
+// the header is found by a column it must contain rather than by its position.
+export function tableOf(rows, key) {
+  const at = rows.findIndex((r) => r.includes(key));
+  if (at < 0) throw new Error(`no header row containing "${key}"`);
+  const header = rows[at];
+  return rows.slice(at + 1)
+    .filter((r) => r.some((c) => c !== null))
+    .map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? null])));
+}
+
+// "00310000660126000055x": ten characters per ingredient (4 ingredient id, 3 sub-generic,
+// 3 salt) up to the terminator x. Anything else means the coding changed, so it throws.
+export function componentsOf(refGenId) {
+  const head = String(refGenId).match(/^((?:\d{10})+)x/)?.[1];
+  if (!head) throw new Error(`unreadable RefGen_ID "${refGenId}"`);
+  return Array.from({ length: head.length / 10 }, (_, i) => ({
+    ingredient: Number(head.slice(i * 10, i * 10 + 4)),
+    salt: Number(head.slice(i * 10 + 7, i * 10 + 10)),
+  }));
+}
+
+// One entry per generic that has a preparation in the Masterlist and is a single
+// ingredient. A combination's ingredients are not entries: the formulary lists
+// co-amoxiclav, not clavulanic acid.
+export function singleGenerics({ masterlist, generics, ingredients, salts }) {
+  const ingredient = new Map(ingredients.map((r) => [Number(r.s_genID), r]));
+  const salt = new Map(salts.map((r) => [Number(r.salthy_ID), r.salt_hydration]));
+  const generic = new Map(generics.map((g) => [g.c_genID, g]));
+  const out = new Map(); // generic id -> entry, or null for a combination
+  for (const row of masterlist) {
+    const id = row.hprodid_short.slice(0, 6);
+    if (!out.has(id)) {
+      const g = generic.get(id);
+      if (!g) throw new Error(`${row.hprodid_short}: generic ${id} is not in genlvl2`);
+      const parts = componentsOf(g.RefGen_ID);
+      if (parts.length > 1) {
+        out.set(id, null);
+        continue;
+      }
+      const [{ ingredient: ingId, salt: saltId }] = parts;
+      const api = ingredient.get(ingId);
+      if (!api) throw new Error(`${id}: ingredient ${ingId} is not in genlvl1`);
+      if (saltId && !salt.has(saltId)) throw new Error(`${id}: salt ${saltId} is not in salt_hydration`);
+      out.set(id, {
+        id,
+        name: correct(api.s_genname),
+        salt: saltId ? correct(salt.get(saltId)) : null,
+        suffix: g.Suffix,
+        otherNames: otherNamesOf(api.s_othname).map(correct),
+        atc: [],
+      });
+    }
+    const entry = out.get(id);
+    if (entry && row.ATC && !entry.atc.includes(row.ATC)) entry.atc.push(row.ATC);
+  }
+  return [...out.values()].filter(Boolean);
+}
+
+const squash = (s) => s.toLowerCase().replace(/[\s-]+/g, '');
+
+// Returns entry -> drug_id, or null. Exact matching only, on the three columns a brand
+// importer uses (drug_name, alt_names, generic_name; never brand_names), tried first as
+// written and then with spacing and hyphens ignored ("Interferon Alfa 2B"). Never a near
+// miss: Somatostatin must not find Somatotropin.
+//
+// Candidates, in order: the salt form ("Lithium Carbonate"), the bare moiety, the vaccine
+// suffix ("Hepatitis A Vaccine"), then the other names the PNDF records. A name that
+// several drugs share goes to one, by the rule import-hsa.js uses: the drug of exactly
+// that name, then an alias match, then the lowest id. So "Dexamethasone" is Dexamethasone,
+// not "Dexamethasone (nasal)", which carries the same generic.
+export function matcher(drugs) {
+  const exact = new Map();
+  const loose = new Map();
+  for (const d of drugs) {
+    const named = [[0, [d.drug_name]], [1, d.alt_names ?? []], [2, d.generic_name ? [d.generic_name] : []]];
+    for (const [rank, names] of named) {
+      for (const n of names) {
+        for (const [index, key] of [[exact, n.toLowerCase()], [loose, squash(n)]]) {
+          if (!index.has(key)) index.set(key, []);
+          index.get(key).push({ rank, id: d.drug_id });
+        }
+      }
+    }
+  }
+  const drugNames = drugs.map((d) => d.drug_name.toLowerCase());
+  // Another salt form of the moiety held as its own drug: "Isosorbide mononitrate" beside
+  // Isosorbide, which is the osmotic diuretic. A route variant, "Dexamethasone (nasal)",
+  // is not one.
+  const saltForms = (stem) => drugNames.some((n) => n.startsWith(`${stem} `) && !n.startsWith(`${stem} (`));
+
+  return (entry) => {
+    const { name } = entry;
+    const candidates = [
+      entry.salt && `${name} ${entry.salt}`,
+      !(entry.salt && saltForms(name.toLowerCase())) && name,
+      entry.suffix && `${name} ${entry.suffix}`,
+      ...entry.otherNames,
+    ].filter(Boolean);
+    for (const [index, keyOf] of [[exact, (s) => s.toLowerCase()], [loose, squash]]) {
+      for (const c of candidates) {
+        const hits = index.get(keyOf(c));
+        if (hits) return hits.reduce((a, b) => (b.rank < a.rank || (b.rank === a.rank && b.id < a.id) ? b : a)).id;
+      }
+    }
+    return null;
+  };
+}
+
+// The PNDF's ATC codes become classes only for a drug with none: RxClass already classes
+// almost every PNDF drug, and the PNDF's codes are not clean enough to override it
+// (heparin injection is coded C05BA03, the topical vasoprotective). Stored at level 4,
+// the level every other class row is at, under the name the code already carries in
+// drug_classes. A code with no name on file is reported, never given an invented one.
+export function classesToAdd(matched, classed, classNames) {
+  const rows = new Map();
+  const unnamed = new Set();
+  for (const { drugId, atc } of matched) {
+    if (classed.has(drugId)) continue;
+    for (const code of atc.filter((c) => c.length >= 5).map((c) => c.slice(0, 5))) {
+      const name = classNames.get(code);
+      if (name) rows.set(`${drugId} ${code}`, { drugId, code, name });
+      else unnamed.add(code);
+    }
+  }
+  return { rows: [...rows.values()], unnamed: [...unnamed] };
+}

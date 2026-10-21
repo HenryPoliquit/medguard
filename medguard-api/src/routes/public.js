@@ -58,6 +58,13 @@ const publicProfile = {
         },
       },
     },
+    formularies: {
+      type: 'array',
+      items: { type: 'string' },
+      description:
+        'National formularies that list this drug: "pndf" is the Philippine National Drug '
+        + 'Formulary. Empty means no listing was matched, not that the drug is unlisted.',
+    },
   },
 };
 

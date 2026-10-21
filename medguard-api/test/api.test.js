@@ -294,6 +294,7 @@ test('public drug profile exposes identity only — no interaction/severity fiel
   };
   const app = buildApp(async (text) => {
     if (text.includes('FROM medguard.drug_classes')) return { rows: [], rowCount: 0 };
+    if (text.includes('FROM medguard.drug_formulary')) return { rows: [], rowCount: 0 };
     return { rows: [drugRow], rowCount: 1 };
   });
   const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Panadol' });
@@ -305,6 +306,23 @@ test('public drug profile exposes identity only — no interaction/severity fiel
   for (const k of ['severity', 'level', 'mechanism', 'drug_id', 'ddinter_id']) {
     assert.equal(k in body.data, false, `public profile must not expose ${k}`);
   }
+});
+
+test('public drug profile names the formularies that list the drug', async () => {
+  // The route's response schema is enforced, so a field it does not declare is dropped
+  // on the way out. This is the request Compare makes.
+  const drugRow = {
+    drug_id: 14, drug_name: 'Acetaminophen', ddinter_id: 'DDInter20', generic_name: 'acetaminophen',
+    brand_names: ['Biogesic'], class_atc: 'N02BE', class_name: 'Anilides',
+  };
+  const app = buildApp(async (text) => {
+    if (text.includes('FROM medguard.drug_formulary')) return { rows: [{ source: 'pndf' }], rowCount: 1 };
+    if (text.includes('FROM medguard.drugs')) return { rows: [drugRow], rowCount: 1 };
+    return { rows: [], rowCount: 0 };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Biogesic' });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(JSON.parse(res.payload).data.formularies, ['pndf']);
 });
 
 test('public drug profile returns 404 when unresolved', async () => {

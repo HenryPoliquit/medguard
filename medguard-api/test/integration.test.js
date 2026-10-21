@@ -4,6 +4,7 @@
 // on machines without the DB.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
+import fs from 'node:fs';
 import '../src/config/env.js';
 // pg is CommonJS: `import { Pool } from 'pg'` resolves to undefined. Import the
 // namespace and destructure. Named `pgLib` because `pg` is the query-wrapper below.
@@ -14,6 +15,7 @@ import { poolConfig } from '../src/config/db.js';
 import * as drugs from '../src/services/drugs.js';
 import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
+import { CORRECTIONS } from '../db/pndf-normalise.js';
 
 const { Pool } = pgLib;
 
@@ -195,6 +197,28 @@ test('an alias is reported as an alias, never as a brand', async (t) => {
   assert.equal(hit.matched_brand, null, 'an INN is not a brand name');
 });
 
+test('every alias comes from one of the two alias files', async (t) => {
+  if (!guard(t)) return;
+  // db/seed-aliases.js clears alt_names, then loads the curated inn-aliases.json and the
+  // generated pndf-aliases.json: no name outlives the file that put it there.
+  const allowed = new Map();
+  for (const file of ['inn-aliases.json', 'pndf-aliases.json']) {
+    const raw = JSON.parse(fs.readFileSync(new URL(`../db/data/${file}`, import.meta.url), 'utf8'));
+    delete raw._comment;
+    for (const [drug, names] of Object.entries(raw)) {
+      if (!allowed.has(drug)) allowed.set(drug, new Set());
+      for (const n of names) allowed.get(drug).add(n.toLowerCase());
+    }
+  }
+  const { rows } = await pool.query('SELECT drug_name, alt_names FROM medguard.drugs WHERE alt_names IS NOT NULL');
+  for (const r of rows) {
+    for (const a of r.alt_names) assert.ok(allowed.get(r.drug_name)?.has(a.toLowerCase()), `${r.drug_name}: "${a}" is in neither file`);
+  }
+  assert.equal(rows.length, await count(
+    'SELECT count(*) AS n FROM medguard.drugs WHERE drug_name = ANY($1)', [[...allowed.keys()]]
+  ), 'every key that names a drug is seeded');
+});
+
 test('a generic-name hit is never listed after a brand-only hit', async (t) => {
   if (!guard(t)) return;
   // "statin" reaches Octreotide only through its brand Sandostatin. Alphabetically that
@@ -362,8 +386,8 @@ test('brand coverage across the dataset stays above the level it was fixed to', 
 // docs/report/appendices/data-provenance.md.
 // ---------------------------------------------------------------------------
 
-async function count(sql) {
-  const { rows } = await pool.query(sql);
+async function count(sql, params) {
+  const { rows } = await pool.query(sql, params);
   return Number(rows[0].n);
 }
 
@@ -572,4 +596,99 @@ test('the unpublished set is the complement of the eight files, not a remembered
 
   // And the set itself, stated once so a future edit cannot quietly shrink it.
   assert.deepEqual([...classes.UNPUBLISHED_ATC].sort(), ['C', 'G', 'J', 'M', 'N', 'S']);
+});
+
+// ---------------------------------------------------------------------------
+// The Philippine National Drug Formulary (db/import-pndf.js).
+//
+// A flag is a statement about a medicine, so a flag on the wrong drug is the failure
+// that matters: a route variant, another salt form, or an ingredient the formulary
+// lists only inside a combination.
+// ---------------------------------------------------------------------------
+
+async function flagged(names) {
+  const { rows } = await pool.query(
+    `SELECT d.drug_name FROM medguard.drug_formulary f JOIN medguard.drugs d USING (drug_id)
+      WHERE f.country_code = 'PH' AND f.source = 'pndf' AND d.drug_name = ANY($1)
+      ORDER BY 1`,
+    [names]
+  );
+  return rows.map((r) => r.drug_name);
+}
+
+test('a medicine the PNDF lists is flagged, whichever of its names the PNDF uses', async (t) => {
+  if (!guard(t)) return;
+  // Paracetamol is an alias of Acetaminophen, "Lithium (as Carbonate)" a salt form,
+  // Suxamethonium reaches Succinylcholine through the PNDF's other-names column, and
+  // "Propylthiouracyl" is the PNDF's own misspelling.
+  const expected = ['Acetaminophen', 'Dexamethasone', 'Lithium carbonate', 'Propylthiouracil', 'Succinylcholine'];
+  assert.deepEqual(await flagged(expected), expected);
+});
+
+test('the formulary flags what it lists, never a neighbour of it', async (t) => {
+  if (!guard(t)) return;
+  assert.deepEqual(await flagged([
+    'Dexamethasone (nasal)', // a route variant that shares the generic
+    'Isosorbide', // the osmotic diuretic; the PNDF lists isosorbide mononitrate
+    'Clavulanic acid', // listed only inside co-amoxiclav
+    'Trimethoprim', // only inside co-trimoxazole
+    'Somatotropin', // the PNDF lists somatostatin
+    'Sildenafil', // not listed at all
+  ]), []);
+});
+
+test('a PNDF name in another spelling finds its medicine, and the medicine is flagged', async (t) => {
+  if (!guard(t)) return;
+  // The PNDF's names, confirmed by RxNorm and seeded from db/data/pndf-aliases.json.
+  for (const [name, drug] of [['Calcium Folinate', 'Leucovorin'], ['Aciclovir', 'Acyclovir'], ['Sodium Valproate', 'Valproic acid']]) {
+    const [hit] = await drugs.searchDrugs(pg, name, 5);
+    assert.equal(hit.drug_name, drug, `${name} should find ${drug}`);
+    assert.equal(hit.matched_alias, name);
+  }
+  const expected = ['Acyclovir', 'Leucovorin', 'Valproic acid'];
+  assert.deepEqual(await flagged(expected), expected);
+});
+
+test('no misspelling from the release is a name anywhere', async (t) => {
+  if (!guard(t)) return;
+  for (const wrong of Object.keys(CORRECTIONS)) {
+    const { unresolved } = await interactions.checkInteractions(pg, [wrong, 'Warfarin']);
+    assert.ok(unresolved.includes(wrong), `"${wrong}" resolves to a drug`);
+  }
+});
+
+test('a look-alike never takes another medicine\'s PNDF name', async (t) => {
+  if (!guard(t)) return;
+  // Butylscopolamine is not scopolamine, the enanthate is not the acetate, and the PNDF
+  // does not say which asparaginase it means.
+  for (const name of ['Hyoscine N-Butyl Bromide', 'Medroxyprogesterone Enanthate', 'Asparaginase']) {
+    const { unresolved } = await interactions.checkInteractions(pg, [name, 'Warfarin']);
+    assert.ok(unresolved.includes(name), `"${name}" resolves to a drug`);
+  }
+});
+
+test('the public profile names the formularies that list a medicine, and only those', async (t) => {
+  if (!guard(t)) return;
+  // Looked up by a brand, as on Compare: Biogesic is acetaminophen.
+  assert.deepEqual((await drugs.getPublicDrug(pg, 'Biogesic')).formularies, ['pndf']);
+  assert.deepEqual((await drugs.getPublicDrug(pg, 'Sildenafil')).formularies, []);
+});
+
+test('the PNDF classes a drug that had no class, and never adds to one that had', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT d.drug_name, c.atc_code, d.class_atc
+       FROM medguard.drug_classes c JOIN medguard.drugs d USING (drug_id)
+      WHERE c.source = 'PNDF' AND d.drug_name = ANY($1) ORDER BY 1`,
+    [['Mycophenolate mofetil', 'Vasopressin']]
+  );
+  assert.deepEqual(rows, [
+    { drug_name: 'Mycophenolate mofetil', atc_code: 'L04AA', class_atc: 'L04AA' },
+    { drug_name: 'Vasopressin', atc_code: 'H01BA', class_atc: 'H01BA' },
+  ]);
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.drug_classes p
+      WHERE p.source = 'PNDF'
+        AND EXISTS (SELECT 1 FROM medguard.drug_classes r
+                     WHERE r.drug_id = p.drug_id AND r.source <> 'PNDF')`), 0);
 });

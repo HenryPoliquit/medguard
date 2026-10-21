@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+// Philippine National Drug Formulary (PNDF) listings, from the Department of Health.
+//
+// Source:  "PNDF Data Release (September 2026)", Pharmaceutical Division, Department of
+//          Health, Manila, kept as db/data/pndf-2026-09.xlsx. DOH publishes superseding
+//          releases through pnf.doh.gov.ph.
+// Licence: the workbook states none. Attributed on the SPA About page.
+//
+// What it writes:
+//   drug_formulary  one row per drug the PNDF lists on its own (PH, pndf), replaced
+//                   wholesale on every run, so a drug a new release drops loses its row.
+//   drug_classes    the PNDF's ATC code, only for a drug that has no class at all.
+// What it does not: write names or brands. The release's misspellings are corrected as it
+// is read (CORRECTIONS in pndf-normalise.js), so only the right spelling is ever matched.
+// The PNDF's names reach search through db/data/pndf-aliases.json, which
+// db/pndf-aliases.js generates once per release and db/seed-aliases.js loads; this import
+// then matches through them like any other alias, with no network call.
+//
+// Unmatched generics are REPORTED, never dropped silently. Most are things DDInter does
+// not hold (IV fluids, nutrition, herbal medicines, many vaccines); the reasons for the
+// rest are printed by db/pndf-aliases.js.
+//
+// Usage:
+//   node db/import-pndf.js            store
+//   node db/import-pndf.js --dry-run  report what would be stored, write nothing
+//
+// Requires: DB_* in .env. Run after db:enrich, which it relies on to know which drugs
+// already have a class.
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { adminPoolConfig } from '../src/config/db.js';
+import { loadEnv } from '../src/config/env.js';
+import { readWorkbook } from './xlsx.js';
+import {
+  PNDF_FILE, CORRECTIONS, pndfTables, staleCorrections, singleGenerics, matcher, classesToAdd,
+} from './pndf-normalise.js';
+import { SET_DISPLAY_CLASS } from './class-columns.js';
+
+const { Pool } = pg;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+loadEnv(path.join(__dirname, '..', '.env'));
+
+const FILE = path.join(__dirname, 'data', PNDF_FILE);
+const DRY_RUN = process.argv.includes('--dry-run');
+
+async function main() {
+  const tables = pndfTables(readWorkbook(FILE));
+  const { masterlist } = tables;
+  const singles = singleGenerics(tables);
+  const generics = new Set(masterlist.map((r) => r.hprodid_short.slice(0, 6))).size;
+  console.log(`PNDF: ${masterlist.length} preparations of ${generics} generics; `
+    + `${singles.length} single-ingredient, ${generics - singles.length} combinations (not flagged).`);
+  const stale = staleCorrections(tables);
+  console.log(`  corrections: ${Object.keys(CORRECTIONS).length - stale.length} applied`
+    + `${stale.length ? `; no longer needed: ${stale.join(', ')}` : ''}`);
+
+  const pool = new Pool(adminPoolConfig());
+  try {
+    const { rows: drugs } = await pool.query(
+      'SELECT drug_id, drug_name, generic_name, alt_names FROM medguard.drugs'
+    );
+    const { rows: classes } = await pool.query(
+      'SELECT drug_id, atc_code, class_name FROM medguard.drug_classes WHERE atc_code IS NOT NULL'
+    );
+    const nameOf = new Map(drugs.map((d) => [d.drug_id, d.drug_name]));
+
+    const match = matcher(drugs);
+    const matched = [];
+    const unresolved = [];
+    for (const entry of singles) {
+      const drugId = match(entry);
+      if (drugId) matched.push({ ...entry, drugId });
+      else unresolved.push(entry);
+    }
+    const listed = [...new Set(matched.map((m) => m.drugId))];
+    console.log(`  matched ${matched.length}/${singles.length} single-ingredient generics, to ${listed.length} drugs`);
+    const names = [...new Set(unresolved.map((e) => (e.salt ? `${e.name} (as ${e.salt})` : e.name)))].sort();
+    console.log(`  unmatched (${names.length}): ${names.join('; ')}`);
+
+    const classed = new Set(classes.map((c) => c.drug_id));
+    const classNames = new Map(classes.map((c) => [c.atc_code, c.class_name]));
+    const { rows: newClasses, unnamed } = classesToAdd(matched, classed, classNames);
+    console.log(`  ATC: ${newClasses.length} class(es) for drugs with none: `
+      + `${newClasses.map((c) => `${nameOf.get(c.drugId)} ${c.code}`).join(', ') || 'none'}`);
+    if (unnamed.length) console.log(`  ATC codes with no class name on file, skipped: ${unnamed.join(', ')}`);
+
+    // Reported for review, never applied: where the PNDF's class is none of the classes
+    // the drug already has. Either source can be the wrong one.
+    const pndfCodes = new Map();
+    for (const m of matched) {
+      if (!pndfCodes.has(m.drugId)) pndfCodes.set(m.drugId, new Set());
+      for (const code of m.atc) if (code.length >= 5) pndfCodes.get(m.drugId).add(code.slice(0, 5));
+    }
+    const own = new Map();
+    for (const c of classes) {
+      if (!own.has(c.drug_id)) own.set(c.drug_id, new Set());
+      own.get(c.drug_id).add(c.atc_code);
+    }
+    const disagree = [...pndfCodes]
+      .filter(([id, codes]) => own.has(id) && codes.size && ![...codes].some((c) => own.get(id).has(c)))
+      .map(([id, codes]) => `${nameOf.get(id)} (PNDF ${[...codes].join('/')}, on file ${[...own.get(id)].join('/')})`);
+    console.log(`  ATC disagrees with every class on file for ${disagree.length}: ${disagree.join('; ') || 'none'}`);
+
+    if (DRY_RUN) {
+      console.log('--dry-run: nothing written.');
+      return;
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const gone = await client.query(
+        "DELETE FROM medguard.drug_formulary WHERE country_code = 'PH' AND source = 'pndf'"
+      );
+      await client.query(
+        `INSERT INTO medguard.drug_formulary (drug_id, country_code, source)
+         SELECT unnest($1::int[]), 'PH', 'pndf'`,
+        [listed]
+      );
+      const added = await client.query(
+        `INSERT INTO medguard.drug_classes (drug_id, atc_code, class_name, source)
+         SELECT v.drug_id, v.code, v.name, 'PNDF'
+           FROM unnest($1::int[], $2::text[], $3::text[]) AS v(drug_id, code, name)
+          WHERE NOT EXISTS (SELECT 1 FROM medguard.drug_classes c
+                             WHERE c.drug_id = v.drug_id AND c.atc_code = v.code)`,
+        [newClasses.map((c) => c.drugId), newClasses.map((c) => c.code), newClasses.map((c) => c.name)]
+      );
+      const shown = await client.query(SET_DISPLAY_CLASS);
+      await client.query('COMMIT');
+      console.log(`Stored: PH formulary ${listed.length} drugs (replacing ${gone.rowCount}); `
+        + `${added.rowCount} new class row(s); display class changed on ${shown.rowCount} drug(s).`);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } finally {
+    await pool.end();
+  }
+}
+
+main().catch((err) => {
+  console.error(`PNDF import failed: ${err.message}`);
+  process.exit(1);
+});

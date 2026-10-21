@@ -24,14 +24,16 @@ END $$;
 
 GRANT USAGE ON SCHEMA medguard TO medguard_app;
 
--- Reference data, imported from DDInter, RxNorm and HSA: read only. pharmacist_domains is
--- here on purpose. If the API could write it, it could promote any email domain to the
--- pharmacist tier.
+-- Reference data, imported from DDInter, RxNorm, HSA and the PNDF: read only.
+-- pharmacist_domains is here on purpose. If the API could write it, it could promote any
+-- email domain to the pharmacist tier.
 REVOKE ALL ON medguard.drugs, medguard.interactions, medguard.drug_classes,
-              medguard.drug_brands, medguard.drug_legal_status, medguard.pharmacist_domains
+              medguard.drug_brands, medguard.drug_legal_status, medguard.drug_formulary,
+              medguard.pharmacist_domains
   FROM medguard_app;
 GRANT SELECT ON medguard.drugs, medguard.interactions, medguard.drug_classes,
-                medguard.drug_brands, medguard.drug_legal_status, medguard.pharmacist_domains
+                medguard.drug_brands, medguard.drug_legal_status, medguard.drug_formulary,
+                medguard.pharmacist_domains
   TO medguard_app;
 
 -- Account data: exactly what the account routes do (provision, shelf, application,

@@ -78,6 +78,18 @@ SELECT country_code, source,
  GROUP BY country_code, source
  ORDER BY country_code, source;
 
+\\echo '--- national formulary listings (drug_formulary) ---'
+SELECT country_code, source, count(*) AS drugs
+  FROM medguard.drug_formulary
+ GROUP BY country_code, source
+ ORDER BY country_code, source;
+
+\\echo '--- class rows by source ---'
+SELECT source, count(*) AS class_rows, count(DISTINCT drug_id) AS drugs
+  FROM medguard.drug_classes
+ GROUP BY source
+ ORDER BY source;
+
 COMMIT;
 `;
 

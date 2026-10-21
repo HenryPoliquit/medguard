@@ -127,6 +127,24 @@ CREATE TABLE IF NOT EXISTS medguard.drug_legal_status (
 );
 ALTER TABLE IF EXISTS medguard.drug_legal_status OWNER TO postgres;
 
+-- ---------- drug_formulary ----------
+-- Which national formularies list a drug: today the Philippine National Drug Formulary
+-- (db/import-pndf.js). Shaped like drug_legal_status so another country's list can sit
+-- beside it.
+--
+-- No row is NOT "not on the formulary". A PNDF name that matched no drug gets no row
+-- either, so absence says nothing, and the UI shows nothing for it.
+CREATE TABLE IF NOT EXISTS medguard.drug_formulary (
+  drug_id      INTEGER NOT NULL,
+  country_code CHAR(2) NOT NULL,
+  source       VARCHAR(40) NOT NULL,      -- pndf
+  CONSTRAINT drug_formulary_pkey PRIMARY KEY (drug_id, country_code, source),
+  CONSTRAINT drug_formulary_country_chk CHECK (country_code IN ('PH', 'SG', 'GB', 'US')),
+  CONSTRAINT fk_dfm_drug FOREIGN KEY (drug_id)
+    REFERENCES medguard.drugs(drug_id) ON DELETE CASCADE
+);
+ALTER TABLE IF EXISTS medguard.drug_formulary OWNER TO postgres;
+
 -- ---------- drug_classes ----------
 -- Best-effort drug -> class tags (ATC / therapeutic class) from RxClass.
 -- A drug may map to several classes, hence a separate table.

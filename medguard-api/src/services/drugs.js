@@ -95,11 +95,14 @@ async function getDrug(pg, name) {
 // carries different statuses across preparations, and picking one would state something
 // false about the other; how to word "it varies" is a display decision, so it belongs to
 // the view, not to this layer.
+//
+// `formularies` names the national formularies that list the drug ("pndf"). Empty is not
+// "unlisted": a formulary name that matched no drug leaves no row either.
 async function getPublicDrug(pg, name) {
   const drug = await getDrug(pg, name);
   if (!drug) return null;
 
-  const [brands, statuses] = await Promise.all([
+  const [brands, statuses, formularies] = await Promise.all([
     pg.query(
       `SELECT country_code, array_agg(brand ORDER BY brand) AS brands
          FROM medguard.drug_brands WHERE drug_id = $1 GROUP BY country_code`,
@@ -108,6 +111,10 @@ async function getPublicDrug(pg, name) {
     pg.query(
       `SELECT country_code, array_agg(status ORDER BY status) AS statuses
          FROM medguard.drug_legal_status WHERE drug_id = $1 GROUP BY country_code`,
+      [drug.drug_id]
+    ),
+    pg.query(
+      'SELECT source FROM medguard.drug_formulary WHERE drug_id = $1 ORDER BY source',
       [drug.drug_id]
     ),
   ]);
@@ -131,6 +138,7 @@ async function getPublicDrug(pg, name) {
     className: drug.class_name,
     classAtc: drug.class_atc,
     markets: [...byCountry.values()].sort((a, b) => a.country.localeCompare(b.country)),
+    formularies: formularies.rows.map((r) => r.source),
   };
 }
 
