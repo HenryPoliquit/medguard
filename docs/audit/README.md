@@ -9,6 +9,16 @@ is have moved to [`archive/`](./archive/).
 
 ## Current
 
+- **[`2026-10-21-combination-products-spec.md`](./2026-10-21-combination-products-spec.md) —
+  combination products, designed.** One product model, so that a brand can hold several
+  ingredients:
+  - every brand source is rebuilt into it;
+  - Check and Compare are redesigned for combinations;
+  - two products holding the same ingredient raise a warning;
+  - ingredients DDInter lacks are kept on a list.
+
+  Project 1 of 2; the Philippine FDA import is project 2. Approved by the owner on 2026-10-21.
+
 - **[`2026-10-21-pndf-import.md`](./2026-10-21-pndf-import.md) — the DOH formulary, imported.**
   The record covers:
   - what the September 2026 PNDF release contains;
