@@ -92,3 +92,41 @@ export function freshPairs(prev = [], next = []) {
   const before = new Set(prev.map(pairKey))
   return new Set(next.map(pairKey).filter((k) => !before.has(k)))
 }
+
+// "A", "A and B", "A, B and C".
+export const joinAnd = (xs) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
+// A pair no two entered medicines bring together: both drugs came in one product, which
+// its maker combined (the API's `between` is empty, `inside` names it). Shown apart from
+// what the reader combined, and never counted among it.
+export const insideOnly = (it) => !(it.between || []).length && (it.inside || []).length > 0
+
+// Each entered combination's own pairs that no two entries bring together, grouped by
+// product: { product, pairs: [{ drug_1, drug_2, row, gap }] }. `row` is DDInter's row for
+// the pair, `gap` says no lookup of it was possible, and neither means no known
+// interaction. Pairs WITH a row come first, most severe first. No severity is derived here.
+export function insideGroups(entries = [], interactions = [], unpublished = []) {
+  const holders = new Map()
+  for (const e of entries) {
+    for (const d of e.ingredients || []) holders.set(d, (holders.get(d) || 0) + 1)
+  }
+  const rows = new Map(interactions.map((r) => [pairKey(r), r]))
+  const gaps = new Set(unpublished.map(pairKey))
+  const order = (p) => (p.row ? severityRank(p.row.severity) * 4 + levelRank(p.row.level) : p.gap ? 20 : 21)
+  const groups = []
+  for (const e of entries) {
+    const drugs = [...(e.ingredients || [])].sort()
+    const pairs = []
+    for (let i = 0; i < drugs.length; i += 1) {
+      for (let j = i + 1; j < drugs.length; j += 1) {
+        // Either drug in another entry too: two entries bring the pair together, so it
+        // is in the main list instead.
+        if (holders.get(drugs[i]) > 1 || holders.get(drugs[j]) > 1) continue
+        const pair = { drug_1: drugs[i], drug_2: drugs[j] }
+        pairs.push({ ...pair, row: rows.get(pairKey(pair)) ?? null, gap: gaps.has(pairKey(pair)) })
+      }
+    }
+    if (pairs.length) groups.push({ product: e.name, pairs: pairs.sort((a, b) => order(a) - order(b)) })
+  }
+  return groups
+}

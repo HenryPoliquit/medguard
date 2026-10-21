@@ -16,6 +16,7 @@
       <v-icon class="slot-icon" aria-hidden="true">{{ mdiMagnify }}</v-icon>
       <DrugSearchField
         v-model="model"
+        v-model:search="search"
         :items="visibleItems"
         :loading="loading"
         :aria-label="`Medicine ${letter}`"
@@ -25,39 +26,57 @@
         @focus="loadInitial"
       />
     </div>
-    <!-- Picked by a brand or alias: the reference name it resolved to, beneath. -->
-    <p v-if="model && label && label !== model" class="slot-ref">{{ model }}</p>
+    <!-- Picked by a brand or alias: what it is, beneath — the reference name it resolved
+         to, or what a product contains. -->
+    <p v-if="model && detail" class="slot-ref">{{ detail }}</p>
   </div>
 </template>
 
 <script setup>
 import { mdiClose, mdiMagnify } from '@mdi/js'
-import { computed, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import DrugSearchField from '@/components/DrugSearchField.vue'
 
-// v-model carries the canonical drug name (a string) once one is picked; v-model:label
-// the name it was picked by (Panadol), which the findings echo.
+// v-model carries the pick once one is made: a canonical drug name, or `product:<id>` for
+// a product. v-model:label is the name it was picked by (Panadol), which the findings
+// echo; v-model:detail the line beneath it.
 const model = defineModel({ default: null })
 const label = defineModel('label', { default: null })
+const detail = defineModel('detail', { default: null })
 
 const props = defineProps({
   letter: { type: String, required: true },
   removable: { type: Boolean, default: false },
   placeholder: { type: String, default: 'Click to browse, or type a drug, generic, or brand…' },
   exclude: { type: Array, default: () => [] }, // drugs already chosen in other slots
+  // Words to search for on arrival, so the list offers what they match: a pasted name
+  // that matches several products, for the pharmacist to pick from.
+  query: { type: String, default: null },
 })
 
 defineEmits(['remove'])
 
 // One search instance per slot so open dropdowns never share results.
-const { items, loading, onSearch, loadInitial, labelFor } = useDrugSearch()
+const { items, loading, onSearch, loadInitial, labelFor, detailFor } = useDrugSearch()
+const search = ref(props.query || '')
+onMounted(() => { if (props.query) onSearch(props.query) })
 
 // Read the name at the moment of the pick: the search that follows replaces the list.
-watch(model, (v) => { label.value = v ? labelFor(v) : null })
+watch(model, (v) => {
+  label.value = v ? labelFor(v) : null
+  detail.value = v ? detailFor(v) : null
+})
 
-// Hide medicines already picked in another slot so the same one can't be added twice.
-const visibleItems = computed(() => items.value.filter((i) => !props.exclude.includes(i.value)))
+// Hide medicines already picked in another slot so the same one can't be added twice. A
+// pick this slot's list never held (a pasted product) is offered under its own name, so
+// the field shows the brand rather than its id.
+const visibleItems = computed(() => {
+  const list = items.value.filter((i) => !props.exclude.includes(i.value))
+  if (!model.value || list.some((i) => i.value === model.value)) return list
+  const name = label.value || model.value
+  return [{ value: model.value, title: name, heading: name, subtitle: detail.value }, ...list]
+})
 </script>
 
 <style scoped>

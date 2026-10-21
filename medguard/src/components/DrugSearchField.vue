@@ -11,6 +11,7 @@
     :menu-icon="mdiChevronDown"
     class="editorial-input"
     :item-props="(item) => ({ subtitle: item.subtitle })"
+    v-model:search="search"
     @update:search="$emit('search', $event)"
     @update:focused="onFocused"
   >
@@ -32,6 +33,9 @@ import { VAutocomplete, VCombobox } from 'vuetify/components'
 // and resolve it (combobox). Set `free-text` for the latter. Extra attrs (id,
 // aria-label, placeholder) fall through to the underlying field.
 const model = defineModel({ default: null })
+// The text in the box. A caller may set it, as a pasted prescription does for a name that
+// matches several products, so the list offers them; otherwise it is the field's own.
+const search = defineModel('search', { default: '' })
 
 defineProps({
   items: { type: Array, default: () => [] },

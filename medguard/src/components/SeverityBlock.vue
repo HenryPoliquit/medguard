@@ -9,6 +9,9 @@
         <span class="sev-pair-names">{{ name1 }} + {{ name2 }}</span>
         <!-- The reference names, when either medicine was picked by another name. -->
         <span v-if="renamed" class="sev-pair-ref">{{ interaction.drug_1 }} + {{ interaction.drug_2 }}</span>
+        <!-- The entered medicines that bring the pair together, when they are not the two
+             drugs themselves: a combination brings several pairs. -->
+        <span v-if="via" class="sev-pair-via">{{ via }}</span>
       </span>
       <span v-if="fresh" class="sev-new">New</span>
       <span class="sev-level data-token">{{ interaction.level }}</span>
@@ -35,7 +38,7 @@
 // note and the drug classes behind the disclosure. The badge's label and form carry the
 // severity, so it reads without colour; colour is reinforcement, never the only cue.
 import { computed } from 'vue'
-import { badgeFor } from '@/config/severity'
+import { badgeFor, joinAnd } from '@/config/severity'
 
 const props = defineProps({
   interaction: { type: Object, required: true },
@@ -49,6 +52,23 @@ const badge = computed(() => badgeFor(props.interaction))
 const name1 = computed(() => props.labels[props.interaction.drug_1] || props.interaction.drug_1)
 const name2 = computed(() => props.labels[props.interaction.drug_2] || props.interaction.drug_2)
 const renamed = computed(() => name1.value !== props.interaction.drug_1 || name2.value !== props.interaction.drug_2)
+
+// "Biogesic + Neozep · also inside Neozep": the pairs of entries that bring the two drugs
+// together (`between`), then any entry holding both itself (`inside`). Left out when the
+// only pair is the two drugs entered as themselves, which the line would just repeat.
+const via = computed(() => {
+  const { drug_1: a, drug_2: b } = props.interaction
+  const between = props.interaction.between || []
+  const inside = props.interaction.inside || []
+  const nameOf = (n) => props.labels[n] || n
+  const themselves = between.length === 1 && !inside.length
+    && [a, b].sort().join('\u0001') === [...between[0]].sort().join('\u0001')
+  if (!between.length || themselves) return ''
+  return [
+    ...between.map(([x, y]) => `${nameOf(x)} + ${nameOf(y)}`),
+    ...(inside.length ? [`also inside ${joinAnd(inside)}`] : []),
+  ].join(' · ')
+})
 </script>
 
 <style scoped>
@@ -77,7 +97,8 @@ const renamed = computed(() => name1.value !== props.interaction.drug_1 || name2
 .sev-row-head::-webkit-details-marker { display: none; }
 .sev-pair { flex: 1 1 12rem; overflow-wrap: anywhere; }
 .sev-pair-names { display: block; font-weight: 600; color: var(--ink); }
-.sev-pair-ref { display: block; font-size: 0.8rem; color: var(--ink-muted); }
+.sev-pair-ref,
+.sev-pair-via { display: block; font-size: 0.8rem; color: var(--ink-muted); }
 .sev-new {
   font-size: 0.66rem;
   font-weight: 700;

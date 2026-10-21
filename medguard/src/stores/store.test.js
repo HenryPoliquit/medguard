@@ -229,6 +229,33 @@ describe('interactions store', () => {
     store.clear()
     expect(store.hasResult).toBe(false)
   })
+
+  it('sends a picked product by its id, and a drug by its name', async () => {
+    // One brand can be several products, so the website sends the one the user picked.
+    api.post.mockResolvedValue({ data: [] })
+    const store = useInteractionsStore()
+    await store.checkInteractions(['Warfarin', 'product:7'])
+    expect(api.post).toHaveBeenCalledWith('/api/interactions/check', { drugs: ['Warfarin'], products: [7] })
+  })
+
+  it('keeps the same-ingredient, ambiguous and entry parts apart from the interactions', async () => {
+    api.post.mockResolvedValue({
+      data: [],
+      sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }],
+      ambiguous: [{ name: 'Excedrin', candidates: [] }],
+      entries: [{ name: 'Biogesic', kind: 'product', productId: 1, ingredients: ['Acetaminophen'] }],
+    })
+    const store = useInteractionsStore()
+    await store.checkInteractions(['product:1', 'product:2'])
+    expect(store.interactions).toEqual([])
+    expect(store.sameIngredient).toHaveLength(1)
+    expect(store.ambiguous).toHaveLength(1)
+    expect(store.entries).toHaveLength(1)
+    store.clear()
+    expect(store.sameIngredient).toEqual([])
+    expect(store.ambiguous).toEqual([])
+    expect(store.entries).toEqual([])
+  })
 })
 
 describe('auth store — account tier', () => {

@@ -20,6 +20,8 @@
               :key="slot.id"
               v-model="slot.name"
               v-model:label="slot.label"
+              v-model:detail="slot.detail"
+              :query="slot.query"
               :letter="letterFor(i)"
               :removable="slots.length > 2"
               :exclude="drugs.filter((n) => n !== slot.name)"
@@ -30,11 +32,11 @@
           <!-- On a phone the findings start below every slot, so the counts sit here too,
                linking down to them. Hidden where the readout is beside the list. -->
           <a
-            v-if="interactionsStore.hasResult && interactionsStore.interactions.length"
+            v-if="interactionsStore.hasResult && listed.length"
             href="#findings"
             class="bench-summary no-print"
           >
-            <SeverityCounts :interactions="interactionsStore.interactions" />
+            <SeverityCounts :interactions="listed" />
             <span>See the findings</span>
           </a>
 
@@ -115,6 +117,9 @@
             :unresolved="interactionsStore.unresolved"
             :duplications="interactionsStore.duplications"
             :unpublished="interactionsStore.unpublished"
+            :same-ingredient="interactionsStore.sameIngredient"
+            :ambiguous="interactionsStore.ambiguous"
+            :entries="interactionsStore.entries"
             :subject-count="drugs.length"
             :disclaimer="DISCLAIMER"
             :updating="interactionsStore.loading"
@@ -138,8 +143,10 @@
 import { mdiPlus } from '@mdi/js'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { DISCLAIMER } from '@/config/site'
+import { insideOnly, joinAnd } from '@/config/severity'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'
+import { slotFromParsed } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import InteractionReadout from '@/components/InteractionReadout.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
@@ -160,13 +167,15 @@ const interactionsStore = useInteractionsStore()
 // appends more up to the hyperpolypharmacy ceiling so the pairwise grid stays sane.
 const MAX_SLOTS = 10
 let uid = 0
-// name is the canonical drug name; label the name it was picked by (Panadol), or null.
-const slots = ref([{ id: uid++, name: null, label: null }, { id: uid++, name: null, label: null }])
+// name is the pick (a canonical drug name, or product:<id>); label the name it was picked
+// by (Panadol), or null; detail the line beneath it; query words to search for on arrival.
+const emptySlot = () => ({ id: uid++, name: null, label: null, detail: null, query: null })
+const slots = ref([emptySlot(), emptySlot()])
 
 const letterFor = (i) => String.fromCharCode(65 + i) // A, B, C…
 
 function addSlot() {
-  if (slots.value.length < MAX_SLOTS) slots.value.push({ id: uid++, name: null, label: null })
+  if (slots.value.length < MAX_SLOTS) slots.value.push(emptySlot())
 }
 function removeSlot(id) {
   if (slots.value.length <= 2) return // keep the two-medicine minimum
@@ -190,9 +199,14 @@ async function fillFromPaste() {
       pasteNote.value = 'No medicines recognised in that text.'
       return
     }
-    slots.value = found.map((d) => ({ id: uid++, name: d.drug_name }))
-    while (slots.value.length < 2) slots.value.push({ id: uid++, name: null })
-    pasteNote.value = `${found.length} recognised. Check the list against the prescription.`
+    // A product fills its slot by id; a name matching several products is left in the
+    // search box, for the pharmacist to pick (src/util/selection.js).
+    slots.value = found.map((d) => ({ id: uid++, ...slotFromParsed(d) }))
+    while (slots.value.length < 2) slots.value.push(emptySlot())
+    const vague = found.filter((d) => d.kind === 'ambiguous').map((d) => d.matched_text)
+    pasteNote.value = `${found.length - vague.length} recognised.`
+      + (vague.length ? ` ${joinAnd(vague)} ${vague.length === 1 ? 'matches' : 'match'} several products: pick one.` : '')
+      + ' Check the list against the prescription.'
   } catch (e) {
     pasteNote.value = e.message || 'Could not read that text.'
   } finally {
@@ -213,6 +227,9 @@ const drugs = computed(() => {
 // did, rather than DDInter's "Acetylsalicylic acid".
 const labels = computed(() =>
   Object.fromEntries(slots.value.filter((s) => s.name && s.label).map((s) => [s.name, s.label])))
+// The rows the reader combined, as the readout counts them: not the pairs only inside one
+// product.
+const listed = computed(() => interactionsStore.interactions.filter((r) => !insideOnly(r)))
 
 // Re-check only when the distinct set changes (not when an empty slot is added).
 // Needs ≥2 drugs for a pair; errors surface inline via interactionsStore.error.

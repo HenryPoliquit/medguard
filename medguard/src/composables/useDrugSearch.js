@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { api } from '@/util/api'
 import { debounce } from '@/util/debounce'
+import { productToken } from '@/util/selection'
 
 // Debounced, self-contained drug typeahead. Call once per input — each call keeps
 // its own `items` list, so several dropdowns never share results. Point it at the
@@ -15,21 +16,27 @@ export function useDrugSearch({
   const items = ref([])
   const loading = ref(false)
 
-  // { title, heading, value, subtitle }. The list row leads with `heading`: the generic
-  // name, or the alias (Paracetamol) the user typed, which is the name they use. Once
-  // picked, the field and every answer show `title`: the name the medicine was found by,
-  // so a brand typed in stays the brand on screen. value stays the canonical drug name
-  // the interactions table is keyed on; subtitle is the matched brand (never the list
-  // headline), else the active ingredient to tell look-alike names apart — omitted when
-  // it would just repeat the heading (name already is the generic).
+  // { title, heading, value, subtitle, detail }. The list row leads with `heading`: the
+  // generic name, or the alias (Paracetamol) the user typed, which is the name they use.
+  // Once picked, the field and every answer show `title`: the name the medicine was found
+  // by, so a brand typed in stays the brand on screen, with `detail` beneath it (what it
+  // is, when the title does not say). A drug's value is the canonical name the
+  // interactions table is keyed on; a brand comes back as a product, whose value is its
+  // id (`product:<id>`), since one brand can be several products. subtitle is the brand
+  // or what a combination contains (never the list headline), else the active ingredient
+  // to tell look-alike names apart — omitted when it would just repeat the heading.
   function toItems(rows, q = '') {
     const typed = q.toLowerCase()
     return rows.map((d) => {
+      if (d.kind === 'product') {
+        const value = productToken(d.product_id)
+        const contains = (d.ingredients || []).join(' + ')
+        return (d.ingredients || []).length > 1
+          ? { title: d.brand, heading: d.brand, value, subtitle: contains, detail: contains }
+          : { title: d.brand, heading: contains || d.brand, value, subtitle: `Brand: ${d.brand}`, detail: contains || null }
+      }
       // The API keeps alias and brand apart so neither is ever described as the other.
       const heading = d.matched_alias || d.drug_name
-      if (d.matched_brand) {
-        return { title: d.matched_brand, heading, value: d.drug_name, subtitle: `Brand: ${d.matched_brand}` }
-      }
       const ingredient = d.generic_name || d.drug_name
       const subtitle =
         ingredient && ingredient.toLowerCase() !== heading.toLowerCase() ? ingredient : null
@@ -38,13 +45,15 @@ export function useDrugSearch({
       const viaGeneric = typed && d.generic_name && !heading.toLowerCase().includes(typed)
         && d.generic_name.toLowerCase().includes(typed)
       const title = viaGeneric ? d.generic_name[0].toUpperCase() + d.generic_name.slice(1) : heading
-      return { title, heading, value: d.drug_name, subtitle }
+      return { title, heading, value: d.drug_name, subtitle, detail: title === d.drug_name ? null : d.drug_name }
     })
   }
 
-  // The name a picked value was found by. Read it as the pick happens: the next search
-  // replaces the list it came from.
-  const labelFor = (value) => items.value.find((i) => i.value === value)?.title ?? null
+  // The name a picked value was found by, and the line beneath it. Read them as the pick
+  // happens: the next search replaces the list they came from.
+  const itemFor = (value) => items.value.find((i) => i.value === value)
+  const labelFor = (value) => itemFor(value)?.title ?? null
+  const detailFor = (value) => itemFor(value)?.detail ?? null
 
   async function fetchItems(url, q) {
     loading.value = true
@@ -79,5 +88,5 @@ export function useDrugSearch({
     await fetchItems(`${endpoint}?limit=${initialLimit}`)
   }
 
-  return { items, loading, onSearch, loadInitial, labelFor }
+  return { items, loading, onSearch, loadInitial, labelFor, detailFor }
 }

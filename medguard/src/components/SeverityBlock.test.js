@@ -44,6 +44,28 @@ describe('compact interaction row', () => {
     expect(row().find('.sev-pair-ref').exists()).toBe(false)
   })
 
+  it('names the products that bring the pair together, and the one holding it too', () => {
+    const w = row({
+      drug_1: 'Acetaminophen', drug_2: 'Chlorpheniramine', severity: 'caution', level: 'Unknown',
+      between: [['Biogesic', 'Neozep']], inside: ['Neozep'],
+    })
+    expect(w.find('.sev-pair-via').text()).toBe('Biogesic + Neozep · also inside Neozep')
+  })
+
+  it('lists every pair of products that brings it together', () => {
+    const w = row({
+      drug_1: 'Acetaminophen', drug_2: 'Ibuprofen', severity: 'caution', level: 'Unknown',
+      between: [['Biogesic', 'Medicol'], ['Medicol', 'Neozep']], inside: [],
+    })
+    expect(w.find('.sev-pair-via').text()).toBe('Biogesic + Medicol · Medicol + Neozep')
+  })
+
+  it('adds no products line for two medicines entered as themselves', () => {
+    // The line would only repeat the pair.
+    const w = row({ between: [['Aspirin', 'Warfarin']], inside: [] })
+    expect(w.find('.sev-pair-via').exists()).toBe(false)
+  })
+
   it('keeps the classes and the note behind the disclosure', () => {
     const w = row({ class_atc_1: 'B01AA', class_name_1: 'Vitamin K antagonists' })
     expect(w.find('summary').text()).not.toContain('Vitamin K antagonists')

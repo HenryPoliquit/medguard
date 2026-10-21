@@ -27,8 +27,21 @@
       <div v-if="unresolved.length" class="warn-strip mono-line unresolved-strip" role="alert">
         ⚠ {{ words.unresolved(unresolved) }}
       </div>
+      <!-- A name that matches several products was not looked up either, so it sits with
+           the unresolved names, first, and it too keeps the all-clear away. -->
+      <div v-if="ambiguous.length" class="warn-strip mono-line ambiguous-strip" role="alert">
+        ⚠ {{ words.ambiguous(ambiguous.map((a) => a.name)) }}
+      </div>
 
-      <template v-if="interactions.length">
+      <!-- One ingredient through two of the entered medicines. A classification, never a
+           severity: ink and surface only, no badge and no severity colour. -->
+      <div v-if="sameIngredient.length" class="same-strip" role="status">
+        <p v-for="s in sameIngredient" :key="s.drug" class="same-line">
+          <strong>{{ nameFor(s.drug) }}</strong> {{ sameText(s) }}
+        </p>
+      </div>
+
+      <template v-if="listed.length">
         <!-- The answer first: how many, how bad, and where it comes from, said once here
              rather than on every row. -->
         <div class="summary-bar" role="status">
@@ -38,7 +51,7 @@
             </h3>
             <span v-if="subjectCount" class="mono-line">among {{ subjectCount }} medicines</span>
           </div>
-          <SeverityCounts :interactions="interactions" />
+          <SeverityCounts :interactions="listed" />
           <p class="summary-source mono-line">
             Source: DDInter 2.0. Every severity is a fixed lookup against that published data,
             never generated advice.
@@ -88,9 +101,10 @@
       <!-- All-clear ONLY when every name resolved AND every pair could actually be looked
            up. An unresolved name and an unpublishable pair are different reasons for the
            same thing: part of this set was never checked, so a green panel beside either
-           would contradict it. -->
+           would contradict it. Nor beside one ingredient taken twice, or a row inside a
+           product: something came back, and a green panel would read as nothing did. -->
       <div
-        v-else-if="!unresolved.length && !unpublished.length"
+        v-else-if="allClear"
         class="cleared-panel"
         role="status"
       >
@@ -107,10 +121,10 @@
            panel does: it is not an interaction and carries NO severity. Hatched, never a
            severity colour, and never worded as an all-clear — this is the one finding a
            reader is most likely to mistake for one. -->
-      <div v-if="unpublished.length" class="gap-panel" role="status">
+      <div v-if="gaps.length" class="gap-panel" role="status">
         <h3 class="panel-title">{{ words.gapTitle }}</h3>
         <p class="panel-lede">{{ words.gap }}</p>
-        <div v-for="p in unpublished" :key="pairKey(p)" class="panel-row">
+        <div v-for="p in gaps" :key="pairKey(p)" class="panel-row">
           <span class="sev-badge sev-badge--gap">Not checkable</span>
           <span class="panel-drugs">{{ nameFor(p.drug_1) }} + {{ nameFor(p.drug_2) }}</span>
         </div>
@@ -127,6 +141,33 @@
           <span class="panel-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
         </div>
       </div>
+
+      <!-- Pairs only inside one product: its maker combined them, so they are shown, by
+           product, but never mixed into or counted with what the reader combined. Last,
+           below everything that was not looked up, and open when nothing else leads. -->
+      <details v-if="groups.length" class="inside-fold" :open="!listed.length">
+        <summary class="caution-summary">
+          <span class="fold-mark" aria-hidden="true">▸</span>
+          Only inside one product
+        </summary>
+        <p class="panel-lede">{{ words.inside }}</p>
+        <div v-for="g in groups" :key="g.product" class="inside-group">
+          <h4 class="inside-product">{{ g.product }}</h4>
+          <div class="row-group">
+            <template v-for="p in g.pairs" :key="pairKey(p)">
+              <SeverityBlock v-if="p.row" :interaction="p.row" :labels="labels" />
+              <div v-else class="panel-row">
+                <span v-if="p.gap" class="sev-badge sev-badge--gap">Not checkable</span>
+                <span v-else class="sev-badge sev-badge--ok">
+                  <v-icon size="14" aria-hidden="true">{{ compatible.icon }}</v-icon>
+                  {{ compatible.label }}
+                </span>
+                <span class="panel-drugs">{{ p.drug_1 }} + {{ p.drug_2 }}</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </details>
     </div>
   </div>
 </template>
@@ -137,7 +178,9 @@ import { mdiCheckDecagram } from '@mdi/js'
 import BrandMark from '@/components/BrandMark.vue'
 import SeverityBlock from '@/components/SeverityBlock.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
-import { freshPairs, levelRank, pairKey, severityRank, severitySummary } from '@/config/severity'
+import {
+  freshPairs, insideGroups, insideOnly, joinAnd, levelRank, pairKey, severityDisplay, severityRank, severitySummary,
+} from '@/config/severity'
 
 // One readout for both surfaces that show interaction findings: the pharmacist's /check
 // and the patient's /dashboard. They render the SAME envelope — { interactions,
@@ -163,6 +206,10 @@ const TONE = {
       'DDInter publishes no data file for the ATC categories both drugs in these pairs belong '
       + 'to, so no lookup of them was possible. This is not a finding that they can be given '
       + 'together — consult another reference for these.',
+    ambiguous: (n) =>
+      `Matches several products: ${n.join(', ')}. ${n.length === 1 ? 'It was' : 'They were'} not `
+      + 'cross-checked. Pick the product you mean from the list.',
+    inside: 'Pairs within a single product, as its maker combined them.',
   },
   patient: {
     unresolved: (n) =>
@@ -181,6 +228,10 @@ const TONE = {
       'The reference data does not cover these combinations at all, so nothing was looked up '
       + 'for them. That is not a finding that they are safe together. Ask your pharmacist '
       + 'about these specifically.',
+    ambiguous: (n) =>
+      `Not checked, because ${n.length === 1 ? 'this matches' : 'these match'} several products: `
+      + `${n.join(', ')}. Pick the one you take from the list.`,
+    inside: 'Pairs within one of your medicines, as its maker combined them.',
   },
 }
 
@@ -208,9 +259,31 @@ const props = defineProps({
   // Canonical name -> the name the reader picked it by. The answer echoes the name they
   // used; each row still shows the reference name beneath it.
   labels: { type: Object, default: () => ({}) },
+  // The product parts of the envelope (docs/audit/2026-10-21-combination-products-spec.md):
+  // one drug reached through two entries, names matching several products, and what was
+  // entered, which says what each product contains.
+  sameIngredient: { type: Array, default: () => [] },
+  ambiguous: { type: Array, default: () => [] },
+  entries: { type: Array, default: () => [] },
 })
 
 const nameFor = (n) => props.labels[n] || n
+const compatible = severityDisplay.compatible
+
+// "is in Biogesic and Neozep." — or "is also in Neozep." when the drug was entered as
+// itself too, which the list would otherwise name as one of its own sources.
+function sameText(s) {
+  const others = s.entries.filter((e) => e !== s.drug)
+  return others.length < s.entries.length ? `is also in ${joinAnd(others)}.` : `is in ${joinAnd(s.entries)}.`
+}
+
+// What the reader combined: every row two entries bring together. A row only inside one
+// product goes to the fold instead, and so does a pair there that no lookup could reach.
+const listed = computed(() => props.interactions.filter((r) => !insideOnly(r)))
+const gaps = computed(() => props.unpublished.filter((p) => !insideOnly(p)))
+const groups = computed(() => insideGroups(props.entries, props.interactions, props.unpublished))
+const allClear = computed(() => !props.interactions.length && !props.unresolved.length
+  && !props.ambiguous.length && !props.unpublished.length && !props.sameIngredient.length)
 
 // Captured once per render rather than reactively: a sheet records when it was produced,
 // and a clock that ticks after printing would date the paper wrongly.
@@ -219,7 +292,7 @@ const printedAt = new Date().toLocaleString('en-GB', {
 })
 
 const words = computed(() => TONE[props.tone] || TONE.pharmacist)
-const summary = computed(() => severitySummary(props.interactions))
+const summary = computed(() => severitySummary(listed.value))
 
 // Most severe FIRST, in one place. rank is 0 = critical, 1 = caution, so the comparator
 // ascends. Getting this backwards is the same trap the backend documents for
@@ -227,7 +300,7 @@ const summary = computed(() => severitySummary(props.interactions))
 // under a comment that said "Criticals first", so a non-clinician saw cautions above
 // criticals. Within a severity, DDInter's own level: Moderate, Minor, then ungraded.
 const ranked = computed(() =>
-  [...props.interactions].sort((a, b) =>
+  [...listed.value].sort((a, b) =>
     severityRank(a.severity) - severityRank(b.severity) || levelRank(a.level) - levelRank(b.level)),
 )
 const critical = computed(() => ranked.value.filter((i) => i.severity === 'critical'))
@@ -236,7 +309,7 @@ const caution = computed(() => ranked.value.filter((i) => i.severity !== 'critic
 // Pairs the last re-check added. The first result this readout shows marks nothing: "new"
 // only means something against a result the reader has already seen.
 const fresh = ref(new Set())
-watch(() => props.interactions, (next, prev) => {
+watch(listed, (next, prev) => {
   fresh.value = freshPairs(prev, next)
 })
 
@@ -327,7 +400,23 @@ onUnmounted(() => {
 }
 .caution-summary::-webkit-details-marker { display: none; }
 .fold-mark { display: inline-block; transition: transform var(--dur-base) var(--ease-out); margin-right: 6px; }
-.caution-fold[open] > .caution-summary .fold-mark { transform: rotate(90deg); }
+.caution-fold[open] > .caution-summary .fold-mark,
+.inside-fold[open] > .caution-summary .fold-mark { transform: rotate(90deg); }
+
+/* One ingredient taken twice: ink on the card surface, set apart by an ink rule. Never a
+   severity colour, because it is not a severity. */
+.same-strip {
+  padding: 12px 16px;
+  background: var(--surface-card);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--ink);
+}
+.same-line { margin: 0; line-height: 1.5; }
+.same-line + .same-line { margin-top: 4px; }
+
+.inside-fold { border-top: 1px solid var(--rule); padding-top: 12px; }
+.inside-group + .inside-group { margin-top: 14px; }
+.inside-product { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; margin: 0 0 8px; }
 
 .cleared-panel {
   display: flex;

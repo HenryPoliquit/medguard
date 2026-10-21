@@ -21,14 +21,28 @@ describe('suggestion shape', () => {
 
   it('lists the generic first, and keeps the brand it was found by for once it is picked', async () => {
     const [item] = await load([
-      { drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_brand: 'Panadol' },
+      { kind: 'product', product_id: 7, brand: 'Panadol', country_codes: ['SG'], ingredients: ['Acetaminophen'] },
     ])
     // The list row leads with the generic and demotes the brand to the subtitle...
     expect(item.heading).toBe('Acetaminophen')
     expect(item.subtitle).toBe('Brand: Panadol')
-    // ...and the field, once it is picked, shows the name the user typed.
+    // ...and the field, once it is picked, shows the name the user typed, with the
+    // ingredient beneath. The value is the product: one brand can be several.
     expect(item.title).toBe('Panadol')
-    expect(item.value).toBe('Acetaminophen')
+    expect(item.detail).toBe('Acetaminophen')
+    expect(item.value).toBe('product:7')
+  })
+
+  it('heads a combination with its brand, and lists what it contains', async () => {
+    const [item] = await load([{
+      kind: 'product', product_id: 9, brand: 'Neozep', country_codes: ['SG'],
+      ingredients: ['Acetaminophen', 'Chlorpheniramine', 'Phenylephrine'],
+    }])
+    expect(item.heading).toBe('Neozep')
+    expect(item.title).toBe('Neozep')
+    expect(item.subtitle).toBe('Acetaminophen + Chlorpheniramine + Phenylephrine')
+    expect(item.detail).toBe('Acetaminophen + Chlorpheniramine + Phenylephrine')
+    expect(item.value).toBe('product:9')
   })
 
   it('keeps the alias the user typed as the title', async () => {
@@ -39,6 +53,8 @@ describe('suggestion shape', () => {
     expect(item.heading).toBe('Paracetamol')
     expect(item.value).toBe('Acetaminophen')
     expect(item.subtitle).toBe('acetaminophen')
+    // Picked by another name, so the reference name shows beneath it.
+    expect(item.detail).toBe('Acetaminophen')
   })
 
   it('falls back to the drug name when no brand matched', async () => {
@@ -48,22 +64,14 @@ describe('suggestion shape', () => {
     expect(item.title).toBe('Warfarin')
     expect(item.heading).toBe('Warfarin')
     expect(item.value).toBe('Warfarin')
-    // Subtitle would only repeat the title, so it's dropped.
+    // Subtitle would only repeat the title, so it's dropped, and so is the line beneath.
     expect(item.subtitle).toBeNull()
+    expect(item.detail).toBeNull()
   })
 
   it('drops the subtitle case-insensitively', async () => {
     const [item] = await load([{ drug_name: 'Ibuprofen', generic_name: 'IBUPROFEN' }])
     expect(item.subtitle).toBeNull()
-  })
-
-  it('still names the brand when no generic is recorded', async () => {
-    const [item] = await load([
-      { drug_name: 'Abacavir', generic_name: null, matched_brand: 'Ziagen' },
-    ])
-    expect(item.heading).toBe('Abacavir')
-    expect(item.title).toBe('Ziagen')
-    expect(item.subtitle).toBe('Brand: Ziagen')
   })
 
   it('keeps a medicine found through its generic under that name', async () => {
@@ -93,12 +101,14 @@ describe('suggestion shape', () => {
 
   it('names a picked value by what it was found as, and nothing for one it never listed', async () => {
     api.get.mockResolvedValue({
-      data: [{ drug_name: 'Acetaminophen', generic_name: 'acetaminophen', matched_brand: 'Panadol' }],
+      data: [{ kind: 'product', product_id: 7, brand: 'Panadol', country_codes: ['SG'], ingredients: ['Acetaminophen'] }],
     })
     const search = useDrugSearch()
     await search.loadInitial()
-    expect(search.labelFor('Acetaminophen')).toBe('Panadol')
+    expect(search.labelFor('product:7')).toBe('Panadol')
+    expect(search.detailFor('product:7')).toBe('Acetaminophen')
     expect(search.labelFor('Warfarin')).toBeNull()
+    expect(search.detailFor('Warfarin')).toBeNull()
   })
 })
 

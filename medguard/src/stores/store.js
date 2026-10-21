@@ -6,6 +6,7 @@ import {
 } from 'firebase/auth'
 import { auth, googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
+import { splitSelection } from '@/util/selection'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -147,6 +148,12 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // DDInter publishes no file for. Held apart from `interactions` like `unresolved`,
   // because it is the absence of a lookup rather than the result of one.
   const unpublished = ref([])
+  // One drug reached through two of the entered medicines: a classification, never a
+  // severity. Names that match several products, which were not looked up either. And
+  // what was entered, as resolved, which says what each product contains.
+  const sameIngredient = ref([])
+  const ambiguous = ref([])
+  const entries = ref([])
   // A check has completed since the last clear, so its rows are on screen. A re-check keeps
   // them there, dimmed, instead of swapping in a spinner.
   const hasResult = ref(false)
@@ -156,26 +163,27 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // Drug search/browse for the selector lives in useDrugSearch (per-instance so
   // several slot dropdowns don't share results); this store owns the check itself.
 
-  // Interactions among the supplied drug names, each already tagged with a
-  // fixed-lookup severity by the backend. Pairs with no interaction aren't
-  // returned (the UI treats their absence as compatible).
-  async function checkInteractions(drugNames) {
-    if (!drugNames || !drugNames.length) {
-      interactions.value = []
-      unresolved.value = []
-      duplications.value = []
-      unpublished.value = []
-      hasResult.value = false
+  // Interactions among the chosen medicines (drug names, and `product:<id>` for a product
+  // picked from the list), each already tagged with a fixed-lookup severity by the
+  // backend. Pairs with no interaction aren't returned (the UI treats their absence as
+  // compatible).
+  async function checkInteractions(values) {
+    if (!values || !values.length) {
+      clear()
       return []
     }
     loading.value = true
     error.value = null
     try {
-      const res = await api.post('/api/interactions/check', { drugs: drugNames })
+      const { drugs, products } = splitSelection(values)
+      const res = await api.post('/api/interactions/check', products.length ? { drugs, products } : { drugs })
       interactions.value = res.data
       unresolved.value = res.unresolved || []
       duplications.value = res.duplications || []
       unpublished.value = res.unpublished || []
+      sameIngredient.value = res.sameIngredient || []
+      ambiguous.value = res.ambiguous || []
+      entries.value = res.entries || []
       hasResult.value = true
       return res.data
     } catch (e) {
@@ -193,12 +201,16 @@ export const useInteractionsStore = defineStore('interactions', () => {
     unresolved.value = []
     duplications.value = []
     unpublished.value = []
+    sameIngredient.value = []
+    ambiguous.value = []
+    entries.value = []
     hasResult.value = false
     error.value = null
   }
 
   return {
-    interactions, unresolved, duplications, unpublished, hasResult, loading, error, checkInteractions, clear,
+    interactions, unresolved, duplications, unpublished, sameIngredient, ambiguous, entries,
+    hasResult, loading, error, checkInteractions, clear,
   }
 })
 

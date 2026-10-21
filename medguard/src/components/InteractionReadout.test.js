@@ -239,3 +239,106 @@ describe('the names the medicines were picked by', () => {
     expect(w.find('.dup-panel').text()).toContain('Aspirin + Clopidogrel')
   })
 })
+
+// The spec's worked example (combination-products spec §5.2), with DDInter's real answers:
+// Biogesic is acetaminophen, Neozep acetaminophen + chlorphenamine + phenylephrine, Medicol
+// ibuprofen. The three graded pairs are all Unknown; phenylephrine has no row at all.
+describe('products: Biogesic, Neozep and Medicol', () => {
+  const entries = [
+    { name: 'Biogesic', kind: 'product', productId: 1, ingredients: ['Acetaminophen'] },
+    { name: 'Neozep', kind: 'product', productId: 2, ingredients: ['Acetaminophen', 'Chlorpheniramine', 'Phenylephrine'] },
+    { name: 'Medicol', kind: 'product', productId: 3, ingredients: ['Ibuprofen'] },
+  ]
+  const ungraded = { severity: 'caution', level: 'Unknown' }
+  const interactions = [
+    { drug_1: 'Acetaminophen', drug_2: 'Chlorpheniramine', ...ungraded, between: [['Biogesic', 'Neozep']], inside: ['Neozep'] },
+    { drug_1: 'Acetaminophen', drug_2: 'Ibuprofen', ...ungraded, between: [['Biogesic', 'Medicol'], ['Medicol', 'Neozep']], inside: [] },
+    { drug_1: 'Chlorpheniramine', drug_2: 'Ibuprofen', ...ungraded, between: [['Medicol', 'Neozep']], inside: [] },
+  ]
+  const sameIngredient = [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }]
+  const checked = (over = {}) =>
+    readout({ interactions, sameIngredient, entries, subjectCount: 3, foldCautions: false, ...over })
+  const pairsIn = (w) => w.findAllComponents({ name: 'SeverityBlock' }).map((b) => b.find('.sev-pair-names').text())
+
+  it('says first that one ingredient is in two of the products', () => {
+    const w = checked()
+    expect(w.find('.same-strip').text()).toBe('Acetaminophen is in Biogesic and Neozep.')
+    // Before the interactions, and in no severity colour or badge.
+    const html = w.html()
+    expect(html.indexOf('same-strip')).toBeLessThan(html.indexOf('summary-bar'))
+    expect(w.find('.same-strip .sev-badge').exists()).toBe(false)
+  })
+
+  it('lists each ingredient pair once, with the products that bring it together', () => {
+    const w = checked()
+    expect(w.text()).toContain('Biogesic + Neozep · also inside Neozep')
+    expect(w.find('.summary-bar').text()).toMatch(/3 interactions found/)
+  })
+
+  it('keeps a pair only one product holds in its own fold, never among the findings', () => {
+    const w = checked()
+    const fold = w.find('.inside-fold')
+    expect(fold.find('summary').text()).toContain('Only inside one product')
+    expect(fold.text()).toContain('Neozep')
+    // No DDInter row: no known interaction, in the outlined form.
+    expect(fold.text()).toContain('Chlorpheniramine + Phenylephrine')
+    expect(fold.find('.sev-badge--ok').exists()).toBe(true)
+    expect(pairsIn(w).join(' ')).not.toMatch(/Phenylephrine/)
+  })
+
+  it('puts a row the maker combined in the fold, with its own severity, and does not count it', () => {
+    const alaxan = { name: 'Alaxan', kind: 'product', productId: 4, ingredients: ['Acetaminophen', 'Ibuprofen'] }
+    const w = readout({
+      entries: [alaxan, { name: 'Losartan', kind: 'drug', productId: null, ingredients: ['Losartan'] }],
+      interactions: [{ drug_1: 'Acetaminophen', drug_2: 'Ibuprofen', ...ungraded, between: [], inside: ['Alaxan'] }],
+      subjectCount: 2,
+    })
+    expect(w.find('.summary-bar').exists()).toBe(false)
+    const fold = w.find('.inside-fold')
+    expect(fold.find('.sev-pair-names').text()).toBe('Acetaminophen + Ibuprofen')
+    expect(fold.text()).toContain('Not graded')
+    // Nothing else leads, so the fold is open; and something came back, so no all-clear.
+    expect(fold.attributes('open')).toBeDefined()
+    expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+
+  it('shows a pair inside one product that no lookup could reach as not checkable, in the fold', () => {
+    const w = readout({
+      entries: [
+        { name: 'Combo', kind: 'product', productId: 5, ingredients: ['Amiodarone', 'Digoxin'] },
+        { name: 'Warfarin', kind: 'drug', productId: null, ingredients: ['Warfarin'] },
+      ],
+      unpublished: [{ drug_1: 'Digoxin', drug_2: 'Amiodarone', between: [], inside: ['Combo'] }],
+    })
+    expect(w.find('.inside-fold .sev-badge--gap').exists()).toBe(true)
+    expect(w.find('.gap-panel').exists()).toBe(false)
+    expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+
+  it('never shows the all-clear beside one ingredient taken twice', () => {
+    const w = readout({
+      entries: [entries[0], { name: 'Panadol', kind: 'product', productId: 6, ingredients: ['Acetaminophen'] }],
+      sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Panadol'] }],
+    })
+    expect(w.find('.same-strip').text()).toBe('Acetaminophen is in Biogesic and Panadol.')
+    expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+
+  it('says "also in" when the ingredient was entered on its own as well', () => {
+    const w = readout({
+      entries: [entries[1], { name: 'Acetaminophen', kind: 'drug', productId: null, ingredients: ['Acetaminophen'] }],
+      sameIngredient: [{ drug: 'Acetaminophen', entries: ['Acetaminophen', 'Neozep'] }],
+      labels: { Acetaminophen: 'Paracetamol' },
+    })
+    expect(w.find('.same-strip').text()).toBe('Paracetamol is also in Neozep.')
+  })
+
+  it('reports a name that matches several products as not checked, and shows no all-clear', () => {
+    const w = readout({ ambiguous: [{ name: 'Excedrin', candidates: [] }] })
+    const strip = w.find('.ambiguous-strip')
+    expect(strip.classes()).toContain('warn-strip')
+    expect(strip.text()).toContain('Excedrin')
+    expect(strip.text()).toMatch(/several products/)
+    expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+})
