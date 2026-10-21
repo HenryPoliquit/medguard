@@ -268,11 +268,13 @@ async function routes(fastify) {
       };
     }
     // Drugs by their names, products by id: the shelf holds exactly what was picked, so a
-    // product is never re-resolved by its brand and can never come back ambiguous.
+    // product is never re-resolved by its brand and can never come back ambiguous. A
+    // product its source has since retired is still checked here, and only here.
     const r = await checkInteractions(
       fastify.pg,
       meds.filter((m) => m.kind === 'drug').map((m) => m.drug_name),
-      meds.filter((m) => m.kind === 'product').map((m) => m.product_id)
+      meds.filter((m) => m.kind === 'product').map((m) => m.product_id),
+      { includeRetired: true }
     );
     return {
       success: true,

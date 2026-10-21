@@ -18,6 +18,8 @@ import assert from 'node:assert';
 import pg from 'pg';
 import { poolConfig, adminPoolConfig } from '../src/config/db.js';
 import { checkInteractions } from '../src/services/interactions.js';
+import { resolveEntries } from '../src/services/resolve.js';
+import { searchDrugs } from '../src/services/drugs.js';
 import { syncProducts } from '../db/products.js';
 import {
   MAX_SHELF,
@@ -404,6 +406,49 @@ describe('the medicine shelf', () => {
       assert.strictEqual(med.product_id, p.product_id);
     } finally {
       await client.query("DELETE FROM medguard.patient_medications WHERE patient_id = $1", [patientId]);
+      await client.query("DELETE FROM medguard.products WHERE source = 'itest'");
+      client.release();
+    }
+  });
+
+  test('a product its source stops listing is retired: kept for its shelf, found by no one else', async (t) => {
+    // Security review, 2026-10-22: keeping such a product fully live let any account pin
+    // reference data. Adding a product to a shelf must never keep a deregistered brand
+    // searchable for everyone else.
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}retired`);
+    const other = await freshPatient(`${ITEST_PREFIX}retired2`);
+    const client = await admin.connect();
+    const sync = async (products) => {
+      await client.query('BEGIN');
+      const r = await syncProducts(client, { countryCode: 'US', source: 'itest', products });
+      await client.query('COMMIT');
+      return r;
+    };
+    try {
+      const { rows: [w] } = await client.query("SELECT drug_id FROM medguard.drugs WHERE drug_name = 'Warfarin'");
+      const product = { brand: 'Itest Retired', drugIds: [w.drug_id] };
+      await sync([product]);
+      const { rows: [p] } = await client.query(
+        "SELECT product_id FROM medguard.products WHERE source = 'itest' AND brand = 'Itest Retired'"
+      );
+      await addMedication(db, patientId, { productId: p.product_id });
+      await sync([]); // the source no longer lists it
+
+      assert.deepStrictEqual((await resolveEntries(db, { names: ['Itest Retired'] })).entries, []);
+      assert.ok(!(await searchDrugs(db, 'Itest Retired', 10)).some((r) => r.kind === 'product'));
+      const late = await addMedication(db, other.patientId, { productId: p.product_id });
+      assert.strictEqual(late.added, null, 'a retired product cannot be added to another shelf');
+
+      const [med] = await listMedications(db, patientId);
+      assert.strictEqual(med.product_id, p.product_id, 'the shelf that holds it keeps it');
+      const { entries } = await checkInteractions(db, [], [p.product_id], { includeRetired: true });
+      assert.strictEqual(entries.length, 1, "and the shelf's check still checks it");
+
+      await sync([product]); // listed again
+      assert.strictEqual((await resolveEntries(db, { names: ['Itest Retired'] })).entries.length, 1);
+    } finally {
+      await client.query('DELETE FROM medguard.patient_medications WHERE patient_id = ANY($1)', [[patientId, other.patientId]]);
       await client.query("DELETE FROM medguard.products WHERE source = 'itest'");
       client.release();
     }

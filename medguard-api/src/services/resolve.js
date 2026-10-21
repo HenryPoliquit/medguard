@@ -79,7 +79,7 @@ async function lookupNames(pg, wanted) {
     const { rows } = await pg.query(
       `SELECT q.name, p.product_id, p.brand, p.country_code, p.ingredient_key
          FROM unnest($1::text[]) AS q(name)
-         JOIN medguard.products p ON lower(p.brand) = q.name
+         JOIN medguard.products p ON lower(p.brand) = q.name AND p.retired_at IS NULL
         ORDER BY p.product_id`,
       [brandNames]
     );
@@ -101,7 +101,11 @@ async function lookupNames(pg, wanted) {
  *             ambiguous: {name: string, candidates: {productId: number, brand: string,
  *             countryCodes: string[], ingredients: string[]}[]}[] }}
  */
-async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
+//
+// A retired product (its source no longer lists it) is never found by brand, and a
+// product id resolves to one only with `includeRetired`, which only the shelf's own check
+// passes: the shelf keeps what it holds, and nobody else can pick it up again.
+async function resolveEntries(pg, { names = [], productIds = [], includeRetired = false } = {}) {
   const spelling = new Map(); // lowered name -> the first spelling given
   for (const n of names) {
     const s = String(n ?? '').trim();
@@ -116,8 +120,8 @@ async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
   if (validIds.length) {
     const { rows } = await pg.query(
       `SELECT product_id, brand, country_code, ingredient_key
-         FROM medguard.products WHERE product_id = ANY($1)`,
-      [validIds]
+         FROM medguard.products WHERE product_id = ANY($1) AND (retired_at IS NULL OR $2)`,
+      [validIds, includeRetired]
     );
     for (const r of rows) idRows.set(r.product_id, r);
     const missing = [...idRows.keys()].filter((id) => !ingredients.has(id));

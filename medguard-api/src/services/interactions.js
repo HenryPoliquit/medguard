@@ -58,14 +58,16 @@ const MAX_INGREDIENTS = 60;
 // never looked up at all. Each interaction and unpublished pair says which entries
 // brought it together (`between`) and which hold it themselves (`inside`); a drug reached
 // through two entries is a same-ingredient finding. Neither is a severity.
-async function checkInteractions(pg, drugNames, productIds = []) {
+// `includeRetired` lets a shelf's own check include a product its source has since
+// stopped listing (src/services/resolve.js); no other caller passes it.
+async function checkInteractions(pg, drugNames, productIds = [], { includeRetired = false } = {}) {
   const names = Array.isArray(drugNames) ? drugNames : [];
   const none = {
     interactions: [], unresolved: [], ambiguous: [], duplications: [], unpublished: [],
     sameIngredient: [], entries: [],
   };
   if (!names.length && !productIds.length) return none;
-  const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names, productIds });
+  const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names, productIds, includeRetired });
   const ids = [...new Set(entries.flatMap((e) => e.ingredients.map((i) => i.drugId)))];
   if (ids.length > MAX_INGREDIENTS) {
     const err = new Error(

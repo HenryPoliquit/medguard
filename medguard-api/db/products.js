@@ -78,8 +78,10 @@ export function partitionProducts(candidates, drugFor) {
  *
  * Upserts by identity (country, source, brand ignoring case, ingredient set), so an
  * unchanged product keeps its id. Products of this source that are no longer listed are
- * deleted, except any a patient's shelf still references: those are kept and counted, never
- * cascaded away, because a shelf row is health data.
+ * deleted, except any a patient's shelf still references. Those are RETIRED
+ * (products.retired_at), never cascaded away, because a shelf row is health data: the
+ * shelf keeps them, but nothing else finds them, so a saved product cannot keep reference
+ * data live for everyone. A retired product the source lists again is restored.
  *
  * It reads and writes only rows of its own (countryCode, source). One import can therefore
  * never relabel or remove another's, which is what the old brand-loss guard had to enforce
@@ -111,6 +113,18 @@ export async function syncProducts(client, { countryCode, source, products }) {
     `DELETE FROM medguard.products p
       WHERE ${stale}
         ${shelf ? 'AND NOT EXISTS (SELECT 1 FROM medguard.patient_medications pm WHERE pm.product_id = p.product_id)' : ''}`,
+    [countryCode, source, brands, keys]
+  );
+  // What is left of the stale set is on someone's shelf: retire it.
+  await client.query(
+    `UPDATE medguard.products p SET retired_at = now() WHERE ${stale} AND p.retired_at IS NULL`,
+    [countryCode, source, brands, keys]
+  );
+  await client.query(
+    `UPDATE medguard.products p SET retired_at = NULL
+      WHERE p.country_code = $1 AND p.source = $2 AND p.retired_at IS NOT NULL
+        AND EXISTS (SELECT 1 FROM unnest($3::text[], $4::text[]) AS v(brand, key)
+                     WHERE lower(v.brand) = lower(p.brand) AND v.key = p.ingredient_key)`,
     [countryCode, source, brands, keys]
   );
 

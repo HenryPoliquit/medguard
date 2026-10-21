@@ -172,6 +172,12 @@ CREATE TABLE IF NOT EXISTS medguard.products (
   CONSTRAINT products_country_chk CHECK (country_code IN ('PH', 'SG', 'GB', 'US')),
   CONSTRAINT products_key_chk CHECK (ingredient_key ~ '^[0-9]+(\+[0-9]+)*$')
 );
+-- Set when the product's source stops listing it while a patient's shelf still holds it.
+-- A retired product stays for that shelf, which still lists and checks it, but search,
+-- brand resolution, profiles and new shelf entries ignore it. Otherwise any account could
+-- keep a deregistered brand live for everyone, just by saving it (security review,
+-- 2026-10-22). Cleared if the source lists the product again.
+ALTER TABLE medguard.products ADD COLUMN IF NOT EXISTS retired_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_identity
   ON medguard.products(country_code, source, lower(brand), ingredient_key);
 CREATE INDEX IF NOT EXISTS idx_products_brand ON medguard.products(lower(brand));

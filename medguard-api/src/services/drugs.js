@@ -75,7 +75,7 @@ async function searchDrugs(pg, q, limit = 50) {
                     array_agg(DISTINCT p.country_code::text ORDER BY p.country_code::text) AS country_codes,
                     lower(p.brand) AS lowered
                FROM medguard.products p
-              WHERE p.brand ILIKE $1 ${exactDrug ? 'AND lower(p.brand) = $3' : ''}
+              WHERE p.brand ILIKE $1 AND p.retired_at IS NULL ${exactDrug ? 'AND lower(p.brand) = $3' : ''}
               GROUP BY lower(p.brand), p.ingredient_key) g
       ORDER BY (g.lowered = $3) DESC, (g.lowered LIKE $2) DESC, g.brand, g.product_id
       LIMIT $4`,
@@ -92,7 +92,7 @@ async function drugProfile(pg, drugId) {
             (SELECT array_agg(s.brand ORDER BY s.brand)
                FROM (SELECT DISTINCT ON (lower(p.brand)) p.brand::text AS brand
                        FROM medguard.products p
-                      WHERE p.ingredient_key = d.drug_id::text
+                      WHERE p.ingredient_key = d.drug_id::text AND p.retired_at IS NULL
                       ORDER BY lower(p.brand), p.brand) s) AS brand_names
        FROM medguard.drugs d
       WHERE d.drug_id = $1`,
@@ -126,7 +126,8 @@ async function getDrug(pg, name) {
       ),
       pg.query(
         `SELECT array_agg(DISTINCT country_code::text ORDER BY country_code::text) AS codes
-           FROM medguard.products WHERE lower(brand) = lower($1) AND ingredient_key = $2`,
+           FROM medguard.products
+          WHERE lower(brand) = lower($1) AND ingredient_key = $2 AND retired_at IS NULL`,
         [entry.name, keyOf(ids)]
       ),
     ]);
@@ -160,7 +161,7 @@ async function publicDrugProfile(pg, drugId) {
   const [brands, statuses, formularies] = await Promise.all([
     pg.query(
       `SELECT country_code::text AS country_code, array_agg(DISTINCT brand::text ORDER BY brand::text) AS brands
-         FROM medguard.products WHERE ingredient_key = $1 GROUP BY country_code`,
+         FROM medguard.products WHERE ingredient_key = $1 AND retired_at IS NULL GROUP BY country_code`,
       [String(drug.drug_id)]
     ),
     pg.query(
@@ -213,7 +214,8 @@ async function combinationProfile(pg, entry) {
     ),
     pg.query(
       `SELECT country_code::text AS country_code, array_agg(DISTINCT brand::text ORDER BY brand::text) AS brands
-         FROM medguard.products WHERE ingredient_key = $1 GROUP BY country_code ORDER BY 1`,
+         FROM medguard.products WHERE ingredient_key = $1 AND retired_at IS NULL
+        GROUP BY country_code ORDER BY 1`,
       [key]
     ),
     pg.query(
