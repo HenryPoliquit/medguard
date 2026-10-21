@@ -505,6 +505,17 @@ test('every country-scoped brand is resolvable', async (t) => {
          WHERE d.drug_id = db.drug_id AND lower(btrim(b)) = lower(db.brand))`), 0);
 });
 
+test('products and their ingredients agree on the ingredient key', async (t) => {
+  if (!guard(t)) return;
+  // products.ingredient_key duplicates product_ingredients so a product can be compared
+  // and kept stable across imports without a join. A denormalisation needs its check.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.products p
+      WHERE p.ingredient_key IS DISTINCT FROM (
+        SELECT string_agg(pi.drug_id::text, '+' ORDER BY pi.drug_id)
+          FROM medguard.product_ingredients pi WHERE pi.product_id = p.product_id)`), 0);
+});
+
 test('drug names are unique even ignoring case', async (t) => {
   if (!guard(t)) return;
   // Resolution is case-insensitive, so two rows differing only in case would make a

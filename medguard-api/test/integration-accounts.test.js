@@ -443,6 +443,20 @@ describe('least privilege', () => {
     assert.strictEqual(rows[0].rolsuper, false, 'the API must not log in as a superuser');
   });
 
+  test('the API login can read the product tables and write none of them', async (t) => {
+    if (!guard(t)) return;
+    if (!separateLogins()) { t.skip('API and admin share a login'); return; }
+    await pool.query('SELECT 1 FROM medguard.products LIMIT 1');
+    await pool.query('SELECT 1 FROM medguard.product_ingredients LIMIT 1');
+    for (const sql of [
+      "INSERT INTO medguard.products (brand, country_code, source, ingredient_key) VALUES ('x', 'US', 'test', '1')",
+      'UPDATE medguard.products SET brand = brand WHERE false',
+      'DELETE FROM medguard.product_ingredients WHERE false',
+    ]) {
+      await assert.rejects(pool.query(sql), /permission denied/, sql);
+    }
+  });
+
   test('every table has a privilege decision for the API login', async (t) => {
     // A table added to schema.sql but not to grants.sql would only surface as a 500 on
     // the first request that touched it.

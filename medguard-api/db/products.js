@@ -1,0 +1,114 @@
+// The one writer for medguard.products and medguard.product_ingredients, shared by every
+// brand importer so they cannot drift apart.
+//
+// A product is a brand, in a country, from a source, with one or more DDInter
+// ingredients. Its identity includes the ingredient set, so a re-import finds the same row
+// and keeps its id: a product a patient has saved to their shelf survives the rebuild
+// that re-imports it (docs/audit/2026-10-21-combination-products-spec.md).
+
+const byNumber = (a, b) => a - b;
+const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The ingredient set as stored in products.ingredient_key: sorted ids joined with '+'. */
+export function ingredientKey(drugIds) {
+  return [...new Set(drugIds.map(Number))].sort(byNumber).join('+');
+}
+
+/**
+ * Splits candidates into products every ingredient of which is a DDInter drug, and the
+ * ingredients that are not.
+ *
+ * A product with any missing ingredient is held back whole. Storing it with only the
+ * ingredients DDInter knows would make a check of it look complete when it is not, which
+ * is the failure this design exists to prevent (spec §5.1).
+ *
+ * @param {{brand: string, ingredients: string[]}[]} candidates
+ * @param {Map<string, number>} drugFor ingredient -> DDInter drug_id
+ */
+export function partitionProducts(candidates, drugFor) {
+  const complete = [];
+  const missing = new Map(); // ingredient -> Set<brand>
+  for (const { brand, ingredients } of candidates) {
+    const absent = ingredients.filter((i) => !drugFor.has(i));
+    if (absent.length) {
+      for (const i of absent) {
+        if (!missing.has(i)) missing.set(i, new Set());
+        missing.get(i).add(brand);
+      }
+      continue;
+    }
+    complete.push({ brand, drugIds: [...new Set(ingredients.map((i) => drugFor.get(i)))].sort(byNumber) });
+  }
+  return {
+    complete,
+    missing: [...missing]
+      .sort(([a], [b]) => byCodePoint(a, b))
+      .map(([ingredient, brands]) => ({ ingredient, brands: [...brands].sort(byCodePoint) })),
+  };
+}
+
+/**
+ * Makes one source's products in one country exactly `products`, inside the caller's
+ * transaction.
+ *
+ * Upserts by identity (country, source, brand ignoring case, ingredient set), so an
+ * unchanged product keeps its id. Products of this source that are no longer listed are
+ * deleted, except any a patient's shelf still references: those are kept and counted, never
+ * cascaded away, because a shelf row is health data.
+ *
+ * It reads and writes only rows of its own (countryCode, source). One import can therefore
+ * never relabel or remove another's, which is what the old brand-loss guard had to enforce
+ * by hand.
+ */
+export async function syncProducts(client, { countryCode, source, products }) {
+  const wanted = new Map(); // lower(brand) + key -> { brand, key }
+  for (const p of products) {
+    const key = ingredientKey(p.drugIds);
+    const id = `${p.brand.toLowerCase()}\u0000${key}`;
+    if (!wanted.has(id)) wanted.set(id, { brand: p.brand, key });
+  }
+  const brands = [...wanted.values()].map((w) => w.brand);
+  const keys = [...wanted.values()].map((w) => w.key);
+
+  const { rows: [{ shelf }] } = await client.query(
+    `SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = 'medguard' AND table_name = 'patient_medications'
+                       AND column_name = 'product_id') AS shelf`
+  );
+  const stale = `p.country_code = $1 AND p.source = $2
+     AND NOT EXISTS (SELECT 1 FROM unnest($3::text[], $4::text[]) AS v(brand, key)
+                      WHERE lower(v.brand) = lower(p.brand) AND v.key = p.ingredient_key)`;
+  const { rows: [{ n: staleCount }] } = await client.query(
+    `SELECT count(*)::int AS n FROM medguard.products p WHERE ${stale}`,
+    [countryCode, source, brands, keys]
+  );
+  const removed = await client.query(
+    `DELETE FROM medguard.products p
+      WHERE ${stale}
+        ${shelf ? 'AND NOT EXISTS (SELECT 1 FROM medguard.patient_medications pm WHERE pm.product_id = p.product_id)' : ''}`,
+    [countryCode, source, brands, keys]
+  );
+
+  const inserted = await client.query(
+    `INSERT INTO medguard.products (brand, country_code, source, ingredient_key)
+     SELECT v.brand, $1, $2, v.key FROM unnest($3::text[], $4::text[]) AS v(brand, key)
+     ON CONFLICT DO NOTHING
+     RETURNING product_id, ingredient_key`,
+    [countryCode, source, brands, keys]
+  );
+  if (inserted.rows.length) {
+    await client.query(
+      `INSERT INTO medguard.product_ingredients (product_id, drug_id)
+       SELECT r.product_id, unnest(string_to_array(r.key, '+'))::int
+         FROM unnest($1::int[], $2::text[]) AS r(product_id, key)`,
+      [inserted.rows.map((r) => r.product_id), inserted.rows.map((r) => r.ingredient_key)]
+    );
+  }
+
+  return {
+    inserted: inserted.rowCount,
+    unchanged: wanted.size - inserted.rowCount,
+    removed: removed.rowCount,
+    keptForShelves: staleCount - removed.rowCount,
+  };
+}

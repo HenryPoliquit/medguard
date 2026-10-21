@@ -29,10 +29,12 @@ GRANT USAGE ON SCHEMA medguard TO medguard_app;
 -- email domain to the pharmacist tier.
 REVOKE ALL ON medguard.drugs, medguard.interactions, medguard.drug_classes,
               medguard.drug_brands, medguard.drug_legal_status, medguard.drug_formulary,
+              medguard.products, medguard.product_ingredients,
               medguard.pharmacist_domains
   FROM medguard_app;
 GRANT SELECT ON medguard.drugs, medguard.interactions, medguard.drug_classes,
                 medguard.drug_brands, medguard.drug_legal_status, medguard.drug_formulary,
+                medguard.products, medguard.product_ingredients,
                 medguard.pharmacist_domains
   TO medguard_app;
 
