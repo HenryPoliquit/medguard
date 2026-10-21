@@ -452,6 +452,7 @@ describe('least privilege', () => {
       "INSERT INTO medguard.products (brand, country_code, source, ingredient_key) VALUES ('x', 'US', 'test', '1')",
       'UPDATE medguard.products SET brand = brand WHERE false',
       'DELETE FROM medguard.product_ingredients WHERE false',
+      'DELETE FROM medguard.formulary_combinations WHERE false',
     ]) {
       await assert.rejects(pool.query(sql), /permission denied/, sql);
     }

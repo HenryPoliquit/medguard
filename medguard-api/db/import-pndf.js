@@ -34,9 +34,12 @@ import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import { readWorkbook } from './xlsx.js';
 import {
-  PNDF_FILE, CORRECTIONS, pndfTables, staleCorrections, singleGenerics, matcher, classesToAdd,
+  PNDF_FILE, CORRECTIONS, pndfTables, staleCorrections, singleGenerics, combinationGenerics,
+  matcher, classesToAdd,
 } from './pndf-normalise.js';
 import { SET_DISPLAY_CLASS } from './class-columns.js';
+import { ingredientKey, partitionProducts } from './products.js';
+import { writeMissingIngredients } from './missing-ingredients.js';
 
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -79,6 +82,29 @@ async function main() {
     const names = [...new Set(unresolved.map((e) => (e.salt ? `${e.name} (as ${e.salt})` : e.name)))].sort();
     console.log(`  unmatched (${names.length}): ${names.join('; ')}`);
 
+    // Combination generics, matched as whole sets: every part must be a DDInter drug, each
+    // part matched exactly as a single generic is. A set two salts collapse into one drug
+    // is not a combination, and is left out.
+    const label = (p) => (p.salt ? `${p.name} (as ${p.salt})` : p.name);
+    const combos = combinationGenerics(tables);
+    const partDrug = new Map();
+    for (const c of combos) {
+      for (const p of c.parts) {
+        const id = match(p);
+        if (id) partDrug.set(label(p), id);
+      }
+    }
+    const { complete: comboSets, missing: comboMissing } = partitionProducts(
+      combos.map((c) => ({ brand: c.name, ingredients: c.parts.map(label) })), partDrug
+    );
+    const sets = new Map(); // ingredient_key -> name; the first generic of a set names it
+    for (const s of comboSets) {
+      const key = ingredientKey(s.drugIds);
+      if (s.drugIds.length > 1 && !sets.has(key)) sets.set(key, s.brand);
+    }
+    console.log(`  combinations: ${comboSets.length}/${combos.length} matched in full, `
+      + `to ${sets.size} ingredient set(s); ${comboMissing.length} ingredient(s) to the list`);
+
     const classed = new Set(classes.map((c) => c.drug_id));
     const classNames = new Map(classes.map((c) => [c.atc_code, c.class_name]));
     const { rows: newClasses, unnamed } = classesToAdd(matched, classed, classNames);
@@ -119,6 +145,14 @@ async function main() {
          SELECT unnest($1::int[]), 'PH', 'pndf'`,
         [listed]
       );
+      await client.query(
+        "DELETE FROM medguard.formulary_combinations WHERE country_code = 'PH' AND source = 'pndf'"
+      );
+      await client.query(
+        `INSERT INTO medguard.formulary_combinations (country_code, source, ingredient_key, name)
+         SELECT 'PH', 'pndf', v.key, v.name FROM unnest($1::text[], $2::text[]) AS v(key, name)`,
+        [[...sets.keys()], [...sets.values()]]
+      );
       const added = await client.query(
         `INSERT INTO medguard.drug_classes (drug_id, atc_code, class_name, source)
          SELECT v.drug_id, v.code, v.name, 'PNDF'
@@ -129,8 +163,10 @@ async function main() {
       );
       const shown = await client.query(SET_DISPLAY_CLASS);
       await client.query('COMMIT');
-      console.log(`Stored: PH formulary ${listed.length} drugs (replacing ${gone.rowCount}); `
-        + `${added.rowCount} new class row(s); display class changed on ${shown.rowCount} drug(s).`);
+      console.log(`Stored: PH formulary ${listed.length} drugs (replacing ${gone.rowCount}) and `
+        + `${sets.size} combination set(s); ${added.rowCount} new class row(s); `
+        + `display class changed on ${shown.rowCount} drug(s).`);
+      writeMissingIngredients('pndf', comboMissing);
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;

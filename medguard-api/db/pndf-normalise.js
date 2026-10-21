@@ -106,6 +106,43 @@ export function singleGenerics({ masterlist, generics, ingredients, salts }) {
   return [...out.values()].filter(Boolean);
 }
 
+// One entry per combination generic that has a preparation in the Masterlist (CM0658 is
+// co-amoxiclav), its parts built as singleGenerics builds an entry, corrections applied.
+// The formulary lists the combination, not its ingredients, so it is matched as a whole
+// set (docs/audit/2026-10-21-combination-products-spec.md §6.7). The name is made from the
+// corrected parts rather than copied from co_genname, which is uncorrected text: no
+// misspelling is stored.
+export function combinationGenerics({ masterlist, generics, ingredients, salts }) {
+  const ingredient = new Map(ingredients.map((r) => [Number(r.s_genID), r]));
+  const salt = new Map(salts.map((r) => [Number(r.salthy_ID), r.salt_hydration]));
+  const generic = new Map(generics.map((g) => [g.c_genID, g]));
+  const out = new Map(); // generic id -> entry, or null for a single ingredient
+  for (const row of masterlist) {
+    const id = row.hprodid_short.slice(0, 6);
+    if (out.has(id)) continue;
+    const g = generic.get(id);
+    if (!g) throw new Error(`${row.hprodid_short}: generic ${id} is not in genlvl2`);
+    const components = componentsOf(g.RefGen_ID);
+    if (components.length < 2) {
+      out.set(id, null);
+      continue;
+    }
+    const parts = components.map(({ ingredient: ingId, salt: saltId }) => {
+      const api = ingredient.get(ingId);
+      if (!api) throw new Error(`${id}: ingredient ${ingId} is not in genlvl1`);
+      if (saltId && !salt.has(saltId)) throw new Error(`${id}: salt ${saltId} is not in salt_hydration`);
+      return {
+        name: correct(api.s_genname),
+        salt: saltId ? correct(salt.get(saltId)) : null,
+        suffix: null,
+        otherNames: otherNamesOf(api.s_othname).map(correct),
+      };
+    });
+    out.set(id, { id, name: parts.map((p) => p.name).join(' + '), parts });
+  }
+  return [...out.values()].filter(Boolean);
+}
+
 const squash = (s) => s.toLowerCase().replace(/[\s-]+/g, '');
 
 // Returns entry -> drug_id, or null. Exact matching only, on the three columns a brand

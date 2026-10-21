@@ -10946,6 +10946,280 @@
       ]
     }
   },
+  "pndf": {
+    "Acellular Pertussis": {
+      "products": 3,
+      "brands": [
+        "Diphtheria + Tetanus Toxoid + Acellular Pertussis",
+        "Diphtheria + Tetanus Toxoid + Acellular Pertussis + Haemophilus Influenzae Type B",
+        "Tetanus + Diphtheria + Acellular Pertussis"
+      ]
+    },
+    "Amino Acid": {
+      "products": 2,
+      "brands": [
+        "Amino Acid + Carbohydrate + Multivitamins + Electrolytes",
+        "Amino Acid + Glucose + Electrolytes + Vitamin B1"
+      ]
+    },
+    "Balanced Multiple Maintenance Solution": {
+      "products": 1,
+      "brands": [
+        "Balanced Multiple Maintenance Solution + Dextrose"
+      ]
+    },
+    "Calcium Lactate Pentahydrate": {
+      "products": 1,
+      "brands": [
+        "Sodium Chloride + Potassium Chloride + Calcium Lactate Pentahydrate"
+      ]
+    },
+    "Carbidopa": {
+      "products": 1,
+      "brands": [
+        "Levodopa + Carbidopa"
+      ]
+    },
+    "Carbohydrate": {
+      "products": 1,
+      "brands": [
+        "Amino Acid + Carbohydrate + Multivitamins + Electrolytes"
+      ]
+    },
+    "Dextran, High Molecular Weight": {
+      "products": 2,
+      "brands": [
+        "Dextran, High Molecular Weight + Dextrose",
+        "Dextran, High Molecular Weight + Sodium Chloride"
+      ]
+    },
+    "Dextrose in Water": {
+      "products": 2,
+      "brands": [
+        "Dobutamine + Dextrose in Water",
+        "Dopamine + Dextrose in Water"
+      ]
+    },
+    "Dibasic Potassium Phosphate (as Anhydrous)": {
+      "products": 1,
+      "brands": [
+        "Monobasic Potassium Phosphate + Dibasic Potassium Phosphate"
+      ]
+    },
+    "Diphtheria": {
+      "products": 10,
+      "brands": [
+        "Diphtheria + Tetanus + Pertussis + Hepatitis B + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid",
+        "Diphtheria + Tetanus Toxoid + Acellular Pertussis",
+        "Diphtheria + Tetanus Toxoid + Acellular Pertussis + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Hepatitis B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio + Haemophilus Influenzae Type B",
+        "Tetanus + Diphtheria + Acellular Pertussis"
+      ]
+    },
+    "Electrolytes": {
+      "products": 2,
+      "brands": [
+        "Amino Acid + Carbohydrate + Multivitamins + Electrolytes",
+        "Amino Acid + Glucose + Electrolytes + Vitamin B1"
+      ]
+    },
+    "Fenoterol (as Hydrobromide)": {
+      "products": 1,
+      "brands": [
+        "Ipratropium + Fenoterol"
+      ]
+    },
+    "Ferrous Salt": {
+      "products": 1,
+      "brands": [
+        "Ferrous Salt + Folic Acid"
+      ]
+    },
+    "Haemophilus Influenzae Type B": {
+      "products": 4,
+      "brands": [
+        "Diphtheria + Tetanus + Pertussis + Hepatitis B + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Acellular Pertussis + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio + Haemophilus Influenzae Type B"
+      ]
+    },
+    "Hepatitis B": {
+      "products": 2,
+      "brands": [
+        "Diphtheria + Tetanus + Pertussis + Hepatitis B + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Hepatitis B"
+      ]
+    },
+    "Lactated Ringer's": {
+      "products": 1,
+      "brands": [
+        "Dextrose + Lactated Ringer's"
+      ]
+    },
+    "Measles": {
+      "products": 2,
+      "brands": [
+        "Measles + Mumps + Rubella",
+        "Measles + Rubella"
+      ]
+    },
+    "Medium Chain Triglycerides": {
+      "products": 1,
+      "brands": [
+        "Soya Bean Oil + Medium Chain Triglycerides + Olive oil + Purified Fish Oil"
+      ]
+    },
+    "Multivitamins": {
+      "products": 1,
+      "brands": [
+        "Amino Acid + Carbohydrate + Multivitamins + Electrolytes"
+      ]
+    },
+    "Mumps": {
+      "products": 1,
+      "brands": [
+        "Measles + Mumps + Rubella"
+      ]
+    },
+    "Olive oil": {
+      "products": 1,
+      "brands": [
+        "Soya Bean Oil + Medium Chain Triglycerides + Olive oil + Purified Fish Oil"
+      ]
+    },
+    "Peritoneal Dialysis Solution": {
+      "products": 1,
+      "brands": [
+        "Peritoneal Dialysis Solution + Dextrose"
+      ]
+    },
+    "Pertussis": {
+      "products": 6,
+      "brands": [
+        "Diphtheria + Tetanus + Pertussis + Hepatitis B + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Hepatitis B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio + Haemophilus Influenzae Type B"
+      ]
+    },
+    "Polio": {
+      "products": 2,
+      "brands": [
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio + Haemophilus Influenzae Type B"
+      ]
+    },
+    "Purified Fish Oil": {
+      "products": 1,
+      "brands": [
+        "Soya Bean Oil + Medium Chain Triglycerides + Olive oil + Purified Fish Oil"
+      ]
+    },
+    "Pyronaridine (as Tetraphosphate)": {
+      "products": 1,
+      "brands": [
+        "Pyronaridine + Artesunate"
+      ]
+    },
+    "Rubella": {
+      "products": 2,
+      "brands": [
+        "Measles + Mumps + Rubella",
+        "Measles + Rubella"
+      ]
+    },
+    "Silicon resin": {
+      "products": 1,
+      "brands": [
+        "Sodium Bicarbonate + Glutamic Acid + Tartaric Acid + Silicon resin"
+      ]
+    },
+    "Soya Bean Oil": {
+      "products": 1,
+      "brands": [
+        "Soya Bean Oil + Medium Chain Triglycerides + Olive oil + Purified Fish Oil"
+      ]
+    },
+    "Sulbactam": {
+      "products": 1,
+      "brands": [
+        "Ampicillin + Sulbactam"
+      ]
+    },
+    "Tartaric Acid": {
+      "products": 1,
+      "brands": [
+        "Sodium Bicarbonate + Glutamic Acid + Tartaric Acid + Silicon resin"
+      ]
+    },
+    "Tazobactam (as Sodium)": {
+      "products": 1,
+      "brands": [
+        "Piperacillin + Tazobactam"
+      ]
+    },
+    "Tegafur": {
+      "products": 1,
+      "brands": [
+        "Tegafur + Uracil"
+      ]
+    },
+    "Tenofovir": {
+      "products": 3,
+      "brands": [
+        "Lamivudine + Efavirenz + Tenofovir",
+        "Lamivudine + Tenofovir",
+        "Tenofovir + Lamivudine + Dolutegravir"
+      ]
+    },
+    "Tenofovir (as Disoproxil Fumarate)": {
+      "products": 1,
+      "brands": [
+        "Emtricitabine + Tenofovir"
+      ]
+    },
+    "Tetanus": {
+      "products": 2,
+      "brands": [
+        "Diphtheria + Tetanus + Pertussis + Hepatitis B + Haemophilus Influenzae Type B",
+        "Tetanus + Diphtheria + Acellular Pertussis"
+      ]
+    },
+    "Tetanus Toxoid": {
+      "products": 8,
+      "brands": [
+        "Diphtheria + Tetanus Toxoid",
+        "Diphtheria + Tetanus Toxoid + Acellular Pertussis",
+        "Diphtheria + Tetanus Toxoid + Acellular Pertussis + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Haemophilus Influenzae Type B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Hepatitis B",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio",
+        "Diphtheria + Tetanus Toxoid + Pertussis + Polio + Haemophilus Influenzae Type B"
+      ]
+    },
+    "Uracil": {
+      "products": 1,
+      "brands": [
+        "Tegafur + Uracil"
+      ]
+    },
+    "Vitamin B1": {
+      "products": 2,
+      "brands": [
+        "Amino Acid + Glucose + Electrolytes + Vitamin B1",
+        "Vitamin B1 + Vitamin B6 + Vitamin B12"
+      ]
+    }
+  },
   "rxnorm": {
     "6-O-palmitoylascorbic acid": {
       "products": 1,

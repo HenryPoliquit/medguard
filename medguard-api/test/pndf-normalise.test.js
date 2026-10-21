@@ -179,3 +179,16 @@ test('a class is added only to a drug with none, at level 4, under the name the 
   ]);
   assert.deepEqual(unnamed, ['V08CA']);
 });
+
+test('a combination generic keeps its parts, corrected, and is named from them', async () => {
+  // On the committed release: CM0658 is co-amoxiclav. The stored name is built from the
+  // corrected parts rather than copied from co_genname, which is uncorrected text.
+  const { readWorkbook } = await import('../db/xlsx.js');
+  const { pndfTables, combinationGenerics, PNDF_FILE } = await import('../db/pndf-normalise.js');
+  const tables = pndfTables(readWorkbook(new URL(`../db/data/${PNDF_FILE}`, import.meta.url)));
+  const combos = combinationGenerics(tables);
+  const coAmoxiclav = combos.find((c) => c.id === 'CM0658');
+  assert.deepStrictEqual(coAmoxiclav.parts.map((p) => p.name), ['Amoxicillin', 'Clavulanic Acid']);
+  assert.strictEqual(coAmoxiclav.name, 'Amoxicillin + Clavulanic Acid');
+  assert.ok(combos.every((c) => c.parts.length > 1));
+});

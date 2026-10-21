@@ -418,6 +418,16 @@ test("every product's country matches its source", async (t) => {
       WHERE (source = 'rxnorm' AND country_code <> 'US') OR (source = 'hsa' AND country_code <> 'SG')`), 0);
 });
 
+test('a combination the PNDF lists is recorded by its ingredient set', async (t) => {
+  if (!guard(t)) return;
+  assert.ok(await count(
+    `SELECT count(*) AS n FROM medguard.products p
+       JOIN medguard.formulary_combinations f ON f.ingredient_key = p.ingredient_key
+      WHERE p.country_code = 'US' AND lower(p.brand) = 'augmentin'
+        AND f.country_code = 'PH' AND f.source = 'pndf'`) > 0,
+  "the PNDF lists co-amoxiclav, which is exactly Augmentin's ingredient set");
+});
+
 test('brand coverage across the dataset stays above the level it was fixed to', async (t) => {
   if (!guard(t)) return;
   // A floor, not a target. Most drugs without brands genuinely have none in RxNorm, so

@@ -193,6 +193,22 @@ CREATE TABLE IF NOT EXISTS medguard.product_ingredients (
 CREATE INDEX IF NOT EXISTS idx_product_ingredients_drug ON medguard.product_ingredients(drug_id);
 ALTER TABLE IF EXISTS medguard.product_ingredients OWNER TO postgres;
 
+-- ---------- formulary_combinations ----------
+-- A national formulary's combination generics (the PNDF's co-amoxiclav), by the set of
+-- DDInter drugs they contain. The formulary lists the combination, not its ingredients,
+-- so a product is listed when its whole ingredient set is; single generics stay in
+-- drug_formulary. Absence reads the same way: no row says nothing.
+CREATE TABLE IF NOT EXISTS medguard.formulary_combinations (
+  country_code   CHAR(2) NOT NULL,
+  source         VARCHAR(40) NOT NULL,      -- pndf
+  ingredient_key TEXT NOT NULL,             -- as products.ingredient_key
+  name           VARCHAR(300) NOT NULL,     -- the parts, corrected, joined with ' + '
+  CONSTRAINT formulary_combinations_pkey PRIMARY KEY (country_code, source, ingredient_key),
+  CONSTRAINT formulary_combinations_country_chk CHECK (country_code IN ('PH', 'SG', 'GB', 'US')),
+  CONSTRAINT formulary_combinations_key_chk CHECK (ingredient_key ~ '^[0-9]+(\+[0-9]+)+$')
+);
+ALTER TABLE IF EXISTS medguard.formulary_combinations OWNER TO postgres;
+
 -- ---------- drug_classes ----------
 -- Best-effort drug -> class tags (ATC / therapeutic class) from RxClass.
 -- A drug may map to several classes, hence a separate table.
