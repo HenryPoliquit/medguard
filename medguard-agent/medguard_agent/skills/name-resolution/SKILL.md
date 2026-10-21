@@ -1,6 +1,6 @@
 ---
 name: name-resolution
-description: What to do when a drug name does not resolve — how to search, and how to describe the kind of name that matched.
+description: What to do when a drug name does not resolve or matches several products — how to search, how to name one product, and how to describe the kind of name that matched.
 ---
 
 # Recovering an unresolved name
@@ -24,11 +24,24 @@ Then:
 
 Do not re-run `searchDrugs` on the same string hoping for a different answer.
 
-## Four columns resolve a name
+## A name that matches several products
 
-A lookup matches against the drug's own name, its generic name, its brand names, and its
-seeded INN/BAN aliases. So a brand, a generic, or an international non-proprietary name
-can all resolve to the same drug, and case does not matter.
+A lookup can report a name as **ambiguous**: one brand sold as several products with
+different ingredients, such as a brand family or the same name in two countries. Nothing
+was checked for it, so like an unresolved name it is not a finding. Do not pick one of
+the candidates, and do not check them all together.
+
+- List the candidates, each with its ingredients, and ask the pharmacist which they mean.
+- Then call `checkInteractions` again with that product's id in `products`, beside the
+  other names. The ambiguity report and `searchDrugs` both give each product's id.
+- `getDrugInfo` reports an ambiguous name the same way: ask which product is meant.
+
+## What a name resolves on
+
+A lookup matches the drug's own name, its generic name and its seeded INN/BAN aliases,
+then the brands of the products that contain it. So a brand, a generic, or an
+international non-proprietary name can all resolve, and case does not matter. A brand
+resolves to its product, which may contain several drugs.
 
 ## Say what kind of name matched, accurately
 
@@ -46,4 +59,5 @@ say "the brand".
 ## Identity questions
 
 If the pharmacist is asking what a drug *is* rather than what it interacts with — its
-generic, its brands, its class — use `getDrugInfo`, not an interaction lookup.
+generic, its brands, its class — use `getDrugInfo`, not an interaction lookup. For a
+combination brand it names each drug the product contains, with its class.
