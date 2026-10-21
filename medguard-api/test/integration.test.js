@@ -9,12 +9,13 @@ import '../src/config/env.js';
 // pg is CommonJS: `import { Pool } from 'pg'` resolves to undefined. Import the
 // namespace and destructure. Named `pgLib` because `pg` is the query-wrapper below.
 import pgLib from 'pg';
-import { poolConfig } from '../src/config/db.js';
+import { poolConfig, adminPoolConfig } from '../src/config/db.js';
 // These services export named functions only, so they need a namespace import;
 // a default import would silently be undefined.
 import * as drugs from '../src/services/drugs.js';
 import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
+import { resolveEntries } from '../src/services/resolve.js';
 import { CORRECTIONS } from '../db/pndf-normalise.js';
 
 const { Pool } = pgLib;
@@ -416,6 +417,65 @@ test("every product's country matches its source", async (t) => {
   assert.equal(await count(
     `SELECT count(*) AS n FROM medguard.products
       WHERE (source = 'rxnorm' AND country_code <> 'US') OR (source = 'hsa' AND country_code <> 'SG')`), 0);
+});
+
+// Resolution to entries: what was entered, as a drug, a product, or an ambiguity
+// (docs/audit/2026-10-21-combination-products-spec.md §6.10).
+test('a generic name resolves to its drug before any brand', async (t) => {
+  if (!guard(t)) return;
+  const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names: ['Paracetamol'] });
+  assert.deepStrictEqual(unresolved, []);
+  assert.deepStrictEqual(ambiguous, []);
+  assert.deepStrictEqual(entries.map((e) => [e.kind, e.name]), [['drug', 'Acetaminophen']]);
+});
+
+test('a brand resolves to its product and its ingredients', async (t) => {
+  if (!guard(t)) return;
+  const { entries } = await resolveEntries(pg, { names: ['augmentin'] });
+  assert.strictEqual(entries.length, 1);
+  assert.strictEqual(entries[0].kind, 'product');
+  assert.strictEqual(entries[0].name, 'Augmentin');
+  assert.deepStrictEqual(entries[0].ingredients.map((i) => i.drugName).sort(), ['Amoxicillin', 'Clavulanic acid']);
+});
+
+test('a brand with two ingredient sets is ambiguous, never a union', async (t) => {
+  if (!guard(t)) return;
+  const admin = new Pool(adminPoolConfig());
+  const client = await admin.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: ids } = await client.query(
+      "SELECT drug_id FROM medguard.drugs WHERE drug_name IN ('Acetaminophen', 'Ibuprofen') ORDER BY drug_id"
+    );
+    const [a, b] = ids.map((r) => r.drug_id);
+    const { rows: made } = await client.query(
+      `INSERT INTO medguard.products (brand, country_code, source, ingredient_key)
+       VALUES ('Zz Test', 'US', 'test', $1), ('Zz Test', 'SG', 'test', $2) RETURNING product_id`,
+      [String(a), `${a}+${b}`]
+    );
+    await client.query(
+      `INSERT INTO medguard.product_ingredients (product_id, drug_id) VALUES ($1, $3), ($2, $3), ($2, $4)`,
+      [made[0].product_id, made[1].product_id, a, b]
+    );
+    const { entries, ambiguous } = await resolveEntries(client, { names: ['Zz Test'] });
+    assert.deepStrictEqual(entries, []);
+    assert.strictEqual(ambiguous.length, 1);
+    assert.strictEqual(ambiguous[0].candidates.length, 2);
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+    await admin.end();
+  }
+});
+
+test('a product id resolves to that product', async (t) => {
+  if (!guard(t)) return;
+  const { rows: [p] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE country_code = 'US' AND lower(brand) = 'augmentin'"
+  );
+  const { entries, unresolved } = await resolveEntries(pg, { productIds: [p.product_id, 999999999] });
+  assert.deepStrictEqual(entries.map((e) => [e.kind, e.productId, e.name]), [['product', p.product_id, 'Augmentin']]);
+  assert.deepStrictEqual(unresolved, ['#999999999']);
 });
 
 test('a combination the PNDF lists is recorded by its ingredient set', async (t) => {

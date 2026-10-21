@@ -27,4 +27,15 @@ function nameMatches(alias, param) {
   )`;
 }
 
-export { nameMatches };
+// The three DRUG-name columns: DDInter's label, the generic and the aliases. A brand is not
+// a drug name. In the product model a brand resolves to its product, through
+// src/services/resolve.js, and a generic must never be taken for a trade name.
+function drugNameMatches(alias, param) {
+  return `(
+       lower(${alias}.drug_name)    = ${param}
+    OR lower(${alias}.generic_name) = ${param}
+    OR EXISTS (SELECT 1 FROM unnest(${alias}.alt_names)  a WHERE lower(a) = ${param})
+  )`;
+}
+
+export { nameMatches, drugNameMatches };

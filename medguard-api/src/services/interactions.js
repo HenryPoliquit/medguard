@@ -1,5 +1,5 @@
 import { findDuplications, findUnpublishedCategoryDrugs } from './classes.js';
-import { nameMatches } from './nameMatch.js';
+import { resolveEntries } from './resolve.js';
 
 // Interaction lookups. Single source of truth; the REST routes call these, and
 // everything else (the SPA, medguard-mcp, the agent) reaches them through REST.
@@ -23,33 +23,22 @@ const INTERACTION_COLS = `
 // interaction payload to say nothing. The column remains in the schema, so if
 // mechanism data is ever sourced, re-adding it here is the whole change.
 
-// Resolve input names to canonical drug_ids, matching name / generic / brand,
-// case-insensitively — so brand names ("Ziagen") and casing variants resolve.
+// Resolve input names to canonical drug_ids: a drug's own names first, then product
+// brands, so "Ziagen" and "Augmentin" resolve to the drugs they contain
+// (src/services/resolve.js).
 //
 // Returns { ids, unresolved }. Reporting the misses is not optional bookkeeping:
 // "this drug isn't in the reference data" and "this drug has no interaction" are
 // clinically opposite answers, and a caller that only sees `ids` cannot tell them
 // apart — it silently renders a typo as reassurance. Every caller below therefore
 // propagates `unresolved` up into the REST envelope, from which medguard-mcp's tool
-// text and the SPA's /check view both carry it onward.
+// text and the SPA's /check view both carry it onward. An ambiguous name is reported
+// the same way here, because nothing was looked up for it either.
 async function resolveDrugIds(pg, names) {
-  const lowered = names.map((n) => String(n).toLowerCase());
-  const res = await pg.query(
-    // Report which supplied name each row answered, so a miss can be named back to
-    // the user in the spelling they typed rather than as a bare count.
-    // The four columns matched — including the seeded INN/BAN aliases that let
-    // "Paracetamol" find "Acetaminophen" — are defined once in nameMatch.js.
-    `SELECT d.drug_id, q.name AS matched_query
-       FROM unnest($1::text[]) AS q(name)
-       JOIN medguard.drugs d ON ${nameMatches('d', 'q.name')}`,
-    [lowered]
-  );
-  const matched = new Set(res.rows.map((r) => r.matched_query));
-  // De-duplicate ids (two inputs can be brand + generic of one drug) but keep the
-  // caller's original spelling for anything that matched nothing.
+  const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names });
   return {
-    ids: [...new Set(res.rows.map((r) => r.drug_id))],
-    unresolved: names.filter((n) => !matched.has(String(n).toLowerCase())),
+    ids: [...new Set(entries.flatMap((e) => e.ingredients.map((i) => i.drugId)))],
+    unresolved: [...unresolved, ...ambiguous.map((a) => a.name)],
   };
 }
 

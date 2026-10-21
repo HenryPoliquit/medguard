@@ -1,0 +1,167 @@
+// What the user entered, resolved: a drug, a product, or an ambiguity
+// (docs/audit/2026-10-21-combination-products-spec.md §6.10).
+//
+// A name is tried against the DRUG names first: DDInter's own label, the generic and the
+// INN/BAN aliases (drugNameMatches). A generic is not a trade name, so a name that is a
+// drug's name is that drug, whatever brands share it. Only a name that is no drug's name
+// is tried against product brands, across every country. One ingredient set makes a
+// product entry. Two or more are AMBIGUOUS and come back with their candidates: never a
+// union of them, never a silent pick. A product id, which is what the website sends for
+// the product the user picked, resolves to exactly that product.
+//
+// Entries are de-duplicated by what they are, not by how they were spelled. One drug is one
+// entry, and one brand with one ingredient set is one entry whichever country listed it.
+// An entry's `name` is the canonical one: the DDInter drug name, or the product's brand.
+import { drugNameMatches } from './nameMatch.js';
+
+async function ingredientsOf(pg, productIds) {
+  const out = new Map();
+  if (!productIds.length) return out;
+  const { rows } = await pg.query(
+    `SELECT pi.product_id, d.drug_id, d.drug_name
+       FROM medguard.product_ingredients pi
+       JOIN medguard.drugs d ON d.drug_id = pi.drug_id
+      WHERE pi.product_id = ANY($1)
+      ORDER BY d.drug_name`,
+    [productIds]
+  );
+  for (const r of rows) {
+    if (!out.has(r.product_id)) out.set(r.product_id, []);
+    out.get(r.product_id).push({ drugId: r.drug_id, drugName: r.drug_name });
+  }
+  return out;
+}
+
+// Rows of one brand, grouped by ingredient set. Rows arrive ordered by product_id, so the
+// first of each set is its lowest id, which stands for the set.
+function bySet(rows) {
+  const sets = new Map();
+  for (const r of rows) {
+    const s = sets.get(r.ingredient_key);
+    if (s) {
+      if (!s.countryCodes.includes(r.country_code)) s.countryCodes.push(r.country_code);
+    } else {
+      sets.set(r.ingredient_key, {
+        productId: r.product_id, brand: r.brand, key: r.ingredient_key, countryCodes: [r.country_code],
+      });
+    }
+  }
+  return [...sets.values()];
+}
+
+/**
+ * @returns {{ entries: {key: string, name: string, kind: 'drug'|'product', productId: number|null,
+ *             ingredients: {drugId: number, drugName: string}[]}[],
+ *             unresolved: string[],
+ *             ambiguous: {name: string, candidates: {productId: number, brand: string,
+ *             countryCodes: string[], ingredients: string[]}[]}[] }}
+ */
+async function resolveEntries(pg, { names = [], productIds = [] } = {}) {
+  const spelling = new Map(); // lowered name -> the first spelling given
+  for (const n of names) {
+    const s = String(n ?? '').trim();
+    if (s && !spelling.has(s.toLowerCase())) spelling.set(s.toLowerCase(), s);
+  }
+  const wanted = [...spelling.keys()];
+
+  const drugHits = new Map(); // lowered name -> drugs
+  if (wanted.length) {
+    const { rows } = await pg.query(
+      `SELECT q.name, d.drug_id, d.drug_name
+         FROM unnest($1::text[]) AS q(name)
+         JOIN medguard.drugs d ON ${drugNameMatches('d', 'q.name')}
+        ORDER BY d.drug_id`,
+      [wanted]
+    );
+    for (const r of rows) {
+      if (!drugHits.has(r.name)) drugHits.set(r.name, []);
+      drugHits.get(r.name).push(r);
+    }
+  }
+
+  const brandHits = new Map(); // lowered name -> product rows
+  const brandNames = wanted.filter((w) => !drugHits.has(w));
+  if (brandNames.length) {
+    const { rows } = await pg.query(
+      `SELECT q.name, p.product_id, p.brand, p.country_code, p.ingredient_key
+         FROM unnest($1::text[]) AS q(name)
+         JOIN medguard.products p ON lower(p.brand) = q.name
+        ORDER BY p.product_id`,
+      [brandNames]
+    );
+    for (const r of rows) {
+      if (!brandHits.has(r.name)) brandHits.set(r.name, []);
+      brandHits.get(r.name).push(r);
+    }
+  }
+
+  const ids = [...new Set(productIds)];
+  const validIds = ids.filter(Number.isInteger);
+  const idRows = new Map();
+  if (validIds.length) {
+    const { rows } = await pg.query(
+      `SELECT product_id, brand, country_code, ingredient_key
+         FROM medguard.products WHERE product_id = ANY($1)`,
+      [validIds]
+    );
+    for (const r of rows) idRows.set(r.product_id, r);
+  }
+
+  const groups = new Map([...brandHits].map(([name, rows]) => [name, bySet(rows)]));
+  const reported = [
+    ...[...groups.values()].flat().map((s) => s.productId),
+    ...idRows.keys(),
+  ];
+  const ingredients = await ingredientsOf(pg, [...new Set(reported)]);
+
+  const entries = [];
+  const seen = new Set();
+  const push = (entry) => {
+    if (seen.has(entry.key)) return;
+    seen.add(entry.key);
+    entries.push(entry);
+  };
+  const productEntry = (productId, brand, key) => ({
+    key: `product:${brand.toLowerCase()}:${key}`,
+    name: brand,
+    kind: 'product',
+    productId,
+    ingredients: ingredients.get(productId) ?? [],
+  });
+  const unresolved = [];
+  const ambiguous = [];
+
+  for (const name of wanted) {
+    if (drugHits.has(name)) {
+      for (const d of drugHits.get(name)) {
+        push({
+          key: `drug:${d.drug_id}`, name: d.drug_name, kind: 'drug', productId: null,
+          ingredients: [{ drugId: d.drug_id, drugName: d.drug_name }],
+        });
+      }
+    } else if (!groups.has(name)) {
+      unresolved.push(spelling.get(name));
+    } else if (groups.get(name).length === 1) {
+      const [s] = groups.get(name);
+      push(productEntry(s.productId, s.brand, s.key));
+    } else {
+      ambiguous.push({
+        name: spelling.get(name),
+        candidates: groups.get(name).map((s) => ({
+          productId: s.productId,
+          brand: s.brand,
+          countryCodes: s.countryCodes,
+          ingredients: (ingredients.get(s.productId) ?? []).map((i) => i.drugName),
+        })),
+      });
+    }
+  }
+  for (const id of ids) {
+    const r = idRows.get(id);
+    if (r) push(productEntry(r.product_id, r.brand, r.ingredient_key));
+    else unresolved.push(`#${id}`);
+  }
+  return { entries, unresolved, ambiguous };
+}
+
+export { resolveEntries };

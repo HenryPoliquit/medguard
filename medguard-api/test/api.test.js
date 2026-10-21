@@ -29,18 +29,20 @@ test('drugs search passes through service rows', async () => {
   assert.equal(body.data[0].drug_name, 'Warfarin');
 });
 
-// checkInteractions runs two queries: first resolves names->drug_ids (reporting
-// which supplied name each row answered), then the interactions query. Build a mock
-// that branches on which one is being asked, resolving only `resolvable` names.
+// checkInteractions first resolves names (src/services/resolve.js): a drug-name pass
+// that reports which supplied name each row answered, then a brand pass for the names
+// no drug answered. Then the interactions query. Build a mock that branches on which
+// one is being asked, resolving only `resolvable` names, as drugs.
 function interactionsMock(rows, resolvable, { tally = null } = {}) {
   return async (text, params) => {
-    if (text.includes('matched_query')) {
+    if (text.includes('AS q(name)') && text.includes('JOIN medguard.drugs d')) {
       const asked = params[0];
       const hits = asked
         .filter((n) => resolvable.includes(n))
-        .map((n, i) => ({ drug_id: i + 1, matched_query: n }));
+        .map((n, i) => ({ name: n, drug_id: i + 1, drug_name: n }));
       return { rows: hits, rowCount: hits.length };
     }
+    if (text.includes('JOIN medguard.products p')) return { rows: [], rowCount: 0 };
     // listForDrug runs a severity tally before fetching the page; branch on it so a
     // test can make `total` differ from the rows returned.
     if (text.includes('count(*)::int')) {
@@ -352,7 +354,15 @@ test('interactions/check carries duplications through the envelope', async () =>
   let call = 0;
   const app = buildApp(async () => {
     call += 1;
-    if (call === 1) return { rows: [{ drug_id: 1, matched_query: 'simvastatin' }, { drug_id: 2, matched_query: 'atorvastatin' }], rowCount: 2 };
+    if (call === 1) {
+      return {
+        rows: [
+          { name: 'simvastatin', drug_id: 1, drug_name: 'Simvastatin' },
+          { name: 'atorvastatin', drug_id: 2, drug_name: 'Atorvastatin' },
+        ],
+        rowCount: 2,
+      };
+    }
     if (call === 2) return { rows: [{ atc_code: 'C10AA', class_name: 'HMG CoA reductase inhibitors', drugs: ['Atorvastatin', 'Simvastatin'] }], rowCount: 1 };
     return { rows: [], rowCount: 0 };
   });
