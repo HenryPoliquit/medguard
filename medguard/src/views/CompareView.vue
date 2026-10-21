@@ -106,6 +106,11 @@
               <div class="med-ingredient">
                 <span class="ingredient-label mono-line">Active ingredient</span>
                 <div class="ingredient-name">{{ p.genericName || 'Not recorded' }}</div>
+                <!-- Shown only when a listing was matched. No line is not "unlisted": a
+                     formulary name that matched no medicine leaves no listing either. -->
+                <p v-if="p.formularies?.includes('pndf')" class="formulary-line">
+                  Listed in the Philippine National Drug Formulary
+                </p>
               </div>
 
               <!-- Brands for the country the reader chose. A brand is only a fact about a
@@ -410,6 +415,12 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   letter-spacing: 0;
   line-height: 1.1;
   color: var(--ink);
+}
+/* A fact about a government list, not about safety: quiet, like the supply chip. */
+.formulary-line {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
 }
 .brand-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .brand-chip {

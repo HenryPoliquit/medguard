@@ -66,6 +66,18 @@
           Contains information from the Listing of Registered Therapeutic Products accessed
           from data.gov.sg, published by the Health Sciences Authority of Singapore.
         </p>
+        <p>
+          Whether a medicine is on the <strong>Philippine National Drug Formulary</strong>,
+          the Department of Health’s list of essential medicines and the reference for
+          government procurement, comes from the formulary’s own data release. Compare says
+          so when the formulary lists a medicine on its own. The formulary names medicines,
+          not brands, so it adds no Philippine brand names.
+        </p>
+        <p class="prose-note">
+          Contains information from the Philippine National Drug Formulary data release
+          (September 2026), Pharmaceutical Division, Department of Health, Republic of the
+          Philippines.
+        </p>
 
         <h2>What MedGuard is not</h2>
         <ul>
