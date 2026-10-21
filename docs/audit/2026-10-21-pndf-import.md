@@ -1,8 +1,8 @@
 # PNDF import: what the September 2026 release changed
 
-**Date:** 2026-10-21 · **Type:** build record and measurement · **Status:** built and imported
-on the **local** database, branch `feature/pndf-import`, uncommitted. Not yet on Cloud SQL (the
-owner asked for local first). Plan C of
+**Date:** 2026-10-21 · **Type:** build record and measurement · **Status:** built and committed
+on branch `feature/pndf-import`, imported locally, then on Cloud SQL the same day (§8). The
+deployed API and SPA show the listing only once redeployed. Plan C of
 [`2026-10-02-pharmacist-feedback-plan.md`](./2026-10-02-pharmacist-feedback-plan.md), revised by
 what the file actually contains.
 
@@ -230,21 +230,25 @@ checked against RxNorm, and each misspelling against WHO's ATC index (names spec
 
 ## 8. Next
 
-1. **Cloud SQL**, when the owner says. Run `npm run db:rebuild` through the Auth Proxy, as in
-   `CLAUDE.md`. It is idempotent and keeps accounts, and it is now the simplest correct path,
-   because the change touches four steps:
-   - the schema and grant for `drug_formulary`;
-   - both alias files;
-   - the Singapore import, which resolves 18 more ingredients;
-   - the formulary.
+1. **Cloud SQL: done, 2026-10-21**, on the owner's word. A GCS export came first
+   (`medguard-2026-10-21-pre-pndf.sql.gz`, all eleven tables), then `npm run db:rebuild` through
+   the Auth Proxy, in 66 s. It was the simplest correct path, because the change touches four
+   steps: the schema and grant for `drug_formulary`, both alias files, the Singapore import (18
+   more ingredients) and the formulary. Verified afterwards:
+   - every reference table matches local in content, hashed by drug name with `COLLATE "C"`
+     (the two servers collate text differently);
+   - the account tables are unchanged, row for row;
+   - the API login reads `drug_formulary` and cannot write it;
+   - the deployed API, still the old code, now finds Calcium Folinate (Leucovorin), Aciclovir
+     (Acyclovir, where it found only Valaciclovir before) and Sodium Valproate (Valproic acid).
 
-   Then redeploy the API and the SPA.
+   Still to do: redeploy the API, then the SPA, which renders the formulary line.
 2. A pharmacist reads §5's open rows and `pndf-aliases.json`. Agreed bridges go into
    `inn-aliases.json`, and rule changes into `db/pndf-names.js`.
 3. Fix Isosorbide's RxNorm identity (§7), with the enrichment identity tests.
 4. Decide combinations (Co-Amoxiclav, Cotrimoxazole): the workbook now supplies their
    ingredients (2026-10-10 audit §2.7).
 5. The report: `appendices/data-provenance.md` now lists the PNDF as a source, with its matching
-   rules and these numbers. That change is uncommitted in the separate report repository, for
-   the owner to review. §5.4 quotes neither figure today. Adding §3's 20.8%, measured from the
+   rules and these numbers. That change is committed in the separate report repository
+   (8d5ae06), for the owner to review. §5.4 quotes neither figure today. Adding §3's 20.8%, measured from the
    release itself, would be a new sentence and the owner's edit to make.
