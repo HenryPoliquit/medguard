@@ -17,7 +17,7 @@ is have moved to [`archive/`](./archive/).
   - the names still open for a pharmacist;
   - the source errors worth reporting to DOH.
 
-  On Cloud SQL since 2026-10-21; the deployed API and SPA show it once redeployed.
+  On Cloud SQL and deployed since 2026-10-21.
 
 - **[`2026-10-21-pndf-names-spec.md`](./2026-10-21-pndf-names-spec.md) — the PNDF's names,
   corrected.** The owner's "Wrong spellings we correct" made into a design:

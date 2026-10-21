@@ -1,8 +1,8 @@
 # PNDF import: what the September 2026 release changed
 
 **Date:** 2026-10-21 · **Type:** build record and measurement · **Status:** built and committed
-on branch `feature/pndf-import`, imported locally, then on Cloud SQL the same day (§8). The
-deployed API and SPA show the listing only once redeployed. Plan C of
+on branch `feature/pndf-import`, imported locally, then on Cloud SQL and deployed the same day
+(§8). Plan C of
 [`2026-10-02-pharmacist-feedback-plan.md`](./2026-10-02-pharmacist-feedback-plan.md), revised by
 what the file actually contains.
 
@@ -242,7 +242,16 @@ checked against RxNorm, and each misspelling against WHO's ATC index (names spec
    - the deployed API, still the old code, now finds Calcium Folinate (Leucovorin), Aciclovir
      (Acyclovir, where it found only Valaciclovir before) and Sodium Valproate (Valproic acid).
 
-   Still to do: redeploy the API, then the SPA, which renders the formulary line.
+   Then deployed, the API first:
+   - Cloud Run revision `medguard-api-00006-xrb`; the one before it, `medguard-api-00005-hpn`, is
+     the rollback;
+   - then the SPA, to Firebase Hosting.
+
+   Checked live:
+   - Leucovorin's public profile carries `formularies: ["pndf"]`, and Sildenafil's is `[]`;
+   - Compare, asked for Calcium Folinate, shows "Listed in the Philippine National Drug
+     Formulary" under leucovorin, and Sildenafil shows no line;
+   - the About page carries the DOH credit.
 2. A pharmacist reads §5's open rows and `pndf-aliases.json`. Agreed bridges go into
    `inn-aliases.json`, and rule changes into `db/pndf-names.js`.
 3. Fix Isosorbide's RxNorm identity (§7), with the enrichment identity tests.
