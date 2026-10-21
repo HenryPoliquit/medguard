@@ -1,6 +1,7 @@
 # Combination products: one product model for every brand source
 
-**Date:** 2026-10-21 · **Type:** design, project 1 of 2 · **Status:** for the owner's approval.
+**Date:** 2026-10-21 · **Type:** design, project 1 of 2 · **Status:** approved by the owner on
+2026-10-21; built on 2026-10-22 (§10). Cloud SQL and the deploys wait for the owner's word.
 
 Project 2, importing every Philippine brand from the FDA register, builds on this one and gets
 its own design. This document was agreed in conversation with the owner, with mockups. The
@@ -250,3 +251,65 @@ Alaxan, Solmux and Medicol.
 - Migration order. The rollout stays database, then API, then SPA, as on 2026-10-21.
 - Which RxNav relation gives a brand name's ingredients, verified against real concepts before
   it is relied on.
+
+## 10. As built (2026-10-22)
+
+Built to [the plan](./2026-10-21-combination-products-plan.md) on `feature/combination-products`.
+Every figure is from the local `db:rebuild` of 2026-10-22 and its `pipeline-stats`.
+
+**The model.**
+- Three tables: `products` (brand, country, source, `ingredient_key`, `retired_at`),
+  `product_ingredients`, and `formulary_combinations` for the PNDF's combination generics.
+- The shelf, `patient_medications`, holds a drug or a product, never both.
+- `drug_brands` and `drugs.brand_names` are retired by `db/contract-brand-columns.sql`, which
+  runs after the API that reads products is deployed.
+- A product its source stops listing while a shelf holds it is kept, retired: the shelf still
+  lists and checks it, and nothing else finds it. This came from a security review: without it,
+  saving a product kept a deregistered brand live for everyone.
+
+**The data.**
+- US: 3,281 products, 474 of them combinations, on 1,271 drugs. They come from RxNorm's
+  branded drugs and packs (SBD, BPCK), looked up for 3,735 brand names (`db/rxnorm-products.js`).
+  Augmentin is one product: amoxicillin + clavulanic acid.
+- Singapore: 2,500 products, 240 of them combinations, on 713 drugs. The register's 791
+  combination rows gave 275 complete combination candidates. Stored, they are one product per
+  brand and ingredient set, whatever the strengths and forms.
+- The PNDF: 49 of its 87 combinations match in full, to 44 ingredient sets.
+- Coverage: 1,367 of 1,939 drugs (70.5%) are in a live product. Per-ingredient brand lists gave
+  77.9%, because they counted every ingredient of a combination, and partial combinations too.
+- `db/data/ingredients-not-in-ddinter.json` lists the ingredients DDInter lacks, each with its
+  products: 212 from RxNorm, 1,671 from HSA, 39 from the PNDF.
+
+**What §9 left open, decided.**
+- The REST envelope:
+  - `entries`, `sameIngredient` and `ambiguous` travel beside the interactions;
+  - each pair carries `between` (the entered medicines that bring it together) and `inside`
+    (an entered product holding both);
+  - an ambiguous profile is a 409 with its candidates;
+  - new routes: `GET /api/public/products/:id` and
+    `DELETE /api/me/medications/products/:productId`.
+- The ingredient ceiling: 60 distinct ingredients per check, beside the 25-entry cap.
+- The glyph: ∩. It falls back to the same serif as ≈ and ≠, since none of the three is in the
+  display font's Latin subset.
+- Migration order: rebuild Cloud SQL, then deploy the API, the website, the MCP and the agent,
+  and only then run the contract script.
+
+**Where the build reads §5 more closely than the text.** Each is a ruling in the build ledger.
+- **Check:**
+  - The fold also lists a product's own pairs that DDInter has no row for, as Compatible, as the
+    worked example's phenylephrine + chlorphenamine requires.
+  - A pair inside one product that no lookup could reach shows there as Not checkable.
+  - The fold sits below the not-checkable and same-class panels.
+  - The ambiguous strip sits first, with the unresolved names.
+  - No green all-clear shows beside a same-ingredient finding.
+  - A drug entered on its own and also inside a product reads "Paracetamol is also in Neozep."
+- **The same-ingredient strip** names DDInter's drug, as the plan's test pins: "Acetaminophen is
+  in Biogesic and Neozep."
+- **Compare** says "No active ingredient in common." for two combinations with none in common,
+  because "different drug classes" could be false between them.
+
+**Verified.**
+- API 232 tests, MCP 53, agent 14, website 187; lint and build pass.
+- Compare driven in Chrome at 1440 and 390 px: Augmentin against Amoxicillin reads Shares an
+  ingredient, with the two-sources line.
+- Check and the shelf need a signed-in account, so they are verified by their tests only.

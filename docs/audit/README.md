@@ -10,14 +10,16 @@ is have moved to [`archive/`](./archive/).
 ## Current
 
 - **[`2026-10-21-combination-products-spec.md`](./2026-10-21-combination-products-spec.md) —
-  combination products, designed.** One product model, so that a brand can hold several
-  ingredients:
+  combination products, designed and built.** One product model, so that a brand can hold
+  several ingredients:
   - every brand source is rebuilt into it;
   - Check and Compare are redesigned for combinations;
   - two products holding the same ingredient raise a warning;
   - ingredients DDInter lacks are kept on a list.
 
   Project 1 of 2; the Philippine FDA import is project 2. Approved by the owner on 2026-10-21.
+  Built on 2026-10-22 to its [plan](./2026-10-21-combination-products-plan.md); §10 records
+  the result and the measured figures. Cloud SQL and the deploys wait for the owner's word.
 
 - **[`2026-10-21-pndf-import.md`](./2026-10-21-pndf-import.md) — the DOH formulary, imported.**
   The record covers:
