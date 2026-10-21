@@ -30,7 +30,9 @@ async function request(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`)
+  // The status travels with the error: a 409 (a name matching several products) is an
+  // answer the caller words differently from a 404.
+  if (!res.ok) throw Object.assign(new Error(json.error || `Request failed (${res.status})`), { status: res.status })
   return json
 }
 

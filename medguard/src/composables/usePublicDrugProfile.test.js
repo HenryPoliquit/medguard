@@ -112,6 +112,77 @@ describe('verdictFor', () => {
   })
 })
 
+// A combination is compared by its ingredients alone (combination-products spec §5.3).
+describe('verdictFor with combinations', () => {
+  const single = (generic, className = 'Anilides') => ({
+    kind: 'drug', drugName: generic, genericName: generic, className,
+    ingredients: [{ genericName: generic, className, classAtc: null }],
+  })
+  const combo = (brand, generics) => ({
+    kind: 'product', brand, ingredients: generics.map((g) => ({ genericName: g, className: 'Anilides', classAtc: null })),
+  })
+
+  it('calls a medicine inside a combination a shared ingredient, as a fact about the boxes', () => {
+    const v = verdictFor(single('acetaminophen'), combo('Neozep', ['phenylephrine', 'chlorpheniramine', 'acetaminophen']))
+    expect(v.label).toBe('Shares an ingredient')
+    expect(v.detail).toBe('Both contain acetaminophen. Neozep also contains phenylephrine and chlorpheniramine.')
+    expect(v.sources).toBe('Together, they are two sources of acetaminophen.')
+    expect(v.glyph).toBeTruthy()
+    expect(v.blockClass).toMatch(/^v-/)
+  })
+
+  it('calls two combinations with the same ingredients the same medicine', () => {
+    const v = verdictFor(
+      combo('Neozep', ['acetaminophen', 'chlorpheniramine', 'phenylephrine']),
+      combo('Bioflu', ['phenylephrine', 'chlorpheniramine', 'acetaminophen']),
+    )
+    expect(v.label).toBe('Same medicine')
+    expect(v.glyph).toBe('=')
+    expect(v.detail).toBe('Both contain acetaminophen, chlorpheniramine and phenylephrine.')
+    expect(v.sources).toBeUndefined()
+  })
+
+  it('calls a combination with nothing in common a different medicine, and never the same class', () => {
+    // Every ingredient here is in one class, so a class comparison would say "Same drug
+    // class": that answer stays for two single medicines only.
+    const v = verdictFor(single('ibuprofen'), combo('Neozep', ['acetaminophen', 'phenylephrine']))
+    expect(v.label).toBe('Different medicines')
+    expect(v.glyph).toBe('≠')
+  })
+})
+
+describe('loading a profile', () => {
+  it('loads a picked product by its id', async () => {
+    vi.useFakeTimers()
+    try {
+      api.get.mockResolvedValue({ data: { kind: 'product', brand: 'Neozep', ingredients: [] } })
+      const field = usePublicDrugProfile()
+      field.value.value = { title: 'Neozep', value: 'product:9' }
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(api.get).toHaveBeenLastCalledWith('/api/public/products/9')
+      expect(field.profile.value.lookedUp).toBe('Neozep')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('says a typed name matching several products does, rather than that it was not found', async () => {
+    vi.useFakeTimers()
+    try {
+      api.get.mockRejectedValue(Object.assign(new Error('ambiguous'), { status: 409 }))
+      const field = usePublicDrugProfile()
+      field.value.value = 'Excedrin'
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(field.error.value).toMatch(/several products/)
+      expect(field.error.value).not.toMatch(/couldn’t find/)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('supplyLabel', () => {
   it('names a single recorded status', () => {
     expect(supplyLabel(['rx'])).toBe('Prescription only')

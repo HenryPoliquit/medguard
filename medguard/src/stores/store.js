@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth'
 import { auth, googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
-import { splitSelection } from '@/util/selection'
+import { productIdOf, splitSelection } from '@/util/selection'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -229,6 +229,13 @@ export const useMedicationsStore = defineStore('medications', () => {
   // Same reasoning again: a pair in an unpublished ATC category was never looked up,
   // and on the one surface a non-clinician reads, that must not render as an all-clear.
   const unpublished = ref([])
+  // The product parts, as on the pharmacist checker: one ingredient through two of the
+  // shelf's medicines (which matters most to someone choosing their own), and what each
+  // product contains. A shelf saves products by id, so it is never ambiguous; the field is
+  // carried anyway, so this surface cannot be the one that drops it.
+  const sameIngredient = ref([])
+  const ambiguous = ref([])
+  const entries = ref([])
   const loading = ref(false)
   const error = ref(null)
 
@@ -257,15 +264,23 @@ export const useMedicationsStore = defineStore('medications', () => {
     unresolved.value = res.unresolved || []
     duplications.value = res.duplications || []
     unpublished.value = res.unpublished || []
+    sameIngredient.value = res.sameIngredient || []
+    ambiguous.value = res.ambiguous || []
+    entries.value = res.entries || []
   }
 
   // Returns the error message rather than throwing, because "that medicine is not in
   // the reference data" is an ordinary answer the form shows inline, not a failure.
-  // `label` is the name it was picked by (Panadol), which the shelf shows as its headline.
-  async function add(drugName, label) {
+  // `value` is what was picked: a drug name, or product:<id> for a product, which is saved
+  // by its id. `label` is the name it was picked by (Panadol), the shelf's headline.
+  async function add(value, label) {
     error.value = null
+    const productId = productIdOf(value)
     try {
-      await api.post('/api/me/medications', { drug: drugName, ...(label ? { label } : {}) })
+      await api.post('/api/me/medications', {
+        ...(productId === null ? { drug: value } : { product_id: productId }),
+        ...(label ? { label } : {}),
+      })
       await load()
       return null
     } catch (e) {
@@ -274,10 +289,13 @@ export const useMedicationsStore = defineStore('medications', () => {
     }
   }
 
-  async function remove(drugId) {
+  // A shelf row: a product goes by its own route, a drug by its id.
+  async function remove(m) {
     error.value = null
     try {
-      await api.del(`/api/me/medications/${drugId}`)
+      await api.del(m.kind === 'product'
+        ? `/api/me/medications/products/${m.product_id}`
+        : `/api/me/medications/${m.drug_id}`)
       await load()
     } catch (e) {
       error.value = e.message
@@ -291,11 +309,14 @@ export const useMedicationsStore = defineStore('medications', () => {
     unresolved.value = []
     duplications.value = []
     unpublished.value = []
+    sameIngredient.value = []
+    ambiguous.value = []
+    entries.value = []
     error.value = null
   }
 
   return {
-    medications, interactions, unresolved, duplications, unpublished, loading, error,
-    load, add, remove, clear,
+    medications, interactions, unresolved, duplications, unpublished, sameIngredient, ambiguous, entries,
+    loading, error, load, add, remove, clear,
   }
 })

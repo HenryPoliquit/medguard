@@ -49,4 +49,50 @@ describe('Compare', () => {
     expect(w.find('.med-card').exists()).toBe(true)
     expect(w.find('.med-card').text()).not.toMatch(/formulary/i)
   })
+
+  it('still says it does not tell you whether two medicines are safe together', () => {
+    const w = mount(CompareView, { global: { stubs } })
+    expect(w.text()).toContain('does not tell you whether two medicines are safe to take together')
+  })
+})
+
+// The shape GET /api/public/products/:id returns for a combination.
+const neozep = {
+  kind: 'product',
+  brand: 'Neozep',
+  ingredients: [
+    { genericName: 'acetaminophen', className: 'Anilides', classAtc: 'N02BE' },
+    { genericName: 'chlorpheniramine', className: 'Substituted alkylamines', classAtc: 'R06AB' },
+    { genericName: 'phenylephrine', className: 'Sympathomimetics', classAtc: 'R01BA' },
+  ],
+  markets: [{ country: 'SG', brands: ['Neozep'], legalStatuses: [] }],
+  formularies: [],
+}
+
+describe('Compare, for a combination', () => {
+  it('lists each active ingredient with its class, and no formulary line when none matched', async () => {
+    const w = await lookUp(neozep)
+    const block = w.find('.med-ingredient')
+    expect(block.text()).toContain('Active ingredients')
+    expect(block.text()).toContain('chlorpheniramine')
+    expect(block.text()).toContain('Substituted alkylamines')
+    expect(w.find('.med-card').text()).not.toMatch(/formulary/i)
+  })
+
+  it('says when two medicines are two sources of one ingredient', async () => {
+    vi.useFakeTimers()
+    try {
+      api.get.mockImplementation((path) => Promise.resolve({ data: path.includes('Neozep') ? neozep : acetaminophen }))
+      const w = mount(CompareView, { global: { stubs } })
+      w.vm.nameA = 'Panadol'
+      w.vm.nameB = 'Neozep'
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      const verdict = w.find('.verdict')
+      expect(verdict.text()).toContain('Shares an ingredient')
+      expect(verdict.find('.verdict-sources').text()).toBe('Together, they are two sources of acetaminophen.')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -41,16 +41,16 @@
         <p v-if="addError" class="error-strip mt-3">{{ addError }}</p>
 
         <ul v-if="store.medications.length" class="shelf">
-          <li v-for="m in store.medications" :key="m.drug_id" class="shelf-item paper-card">
+          <li v-for="m in store.medications" :key="`${m.kind}:${m.product_id ?? m.drug_id}`" class="shelf-item paper-card">
             <div class="shelf-main">
-              <span class="shelf-name">{{ m.label || m.drug_name }}</span>
+              <span class="shelf-name">{{ headOf(m) }}</span>
               <span v-if="refName(m)" class="shelf-generic">{{ refName(m) }}</span>
               <span v-if="m.class_atc" class="data-token shelf-class">{{ m.class_atc }}</span>
             </div>
             <button
               class="shelf-remove"
-              :aria-label="`Remove ${m.label || m.drug_name}`"
-              @click="store.remove(m.drug_id)"
+              :aria-label="`Remove ${headOf(m)}`"
+              @click="store.remove(m)"
             >
               <v-icon size="18">{{ mdiClose }}</v-icon>
             </button>
@@ -146,6 +146,9 @@
             :unresolved="store.unresolved"
             :duplications="store.duplications"
             :unpublished="store.unpublished"
+            :same-ingredient="store.sameIngredient"
+            :ambiguous="store.ambiguous"
+            :entries="store.entries"
             :subject-count="store.medications.length"
             :disclaimer="PATIENT_DISCLAIMER"
             :updating="store.loading"
@@ -223,14 +226,19 @@ const pickName = (v) => (typeof v === 'object' ? v?.value : v)
 const pickedLabel = ref(null)
 watch(picked, (v) => { pickedLabel.value = labelFor(pickName(v)) })
 
-// Beneath the headline: the reference name when it was picked by another, else the
-// generic. Nothing when it would only repeat the headline.
+// The headline: the name it was picked by, a product's brand, else the reference name.
+const headOf = (m) => m.label || m.brand || m.drug_name
+// Beneath the headline: what a product contains; for a drug, the reference name when it
+// was picked by another, else the generic. Nothing when it would only repeat the headline.
 function refName(m) {
-  const head = (m.label || m.drug_name).toLowerCase()
+  if (m.kind === 'product') return (m.ingredients || []).join(' + ') || null
+  const head = headOf(m).toLowerCase()
   return [m.drug_name, m.generic_name].find((n) => n && n.toLowerCase() !== head) || null
 }
-const shelfLabels = computed(() =>
-  Object.fromEntries(store.medications.filter((m) => m.label).map((m) => [m.drug_name, m.label])))
+// A drug's reference name -> the name it was picked by. Products are named by the readout
+// itself, beside each pair they bring.
+const shelfLabels = computed(() => Object.fromEntries(
+  store.medications.filter((m) => m.kind !== 'product' && m.label).map((m) => [m.drug_name, m.label])))
 const adding = ref(false)
 const addError = ref('')
 const confirmDelete = ref(false)

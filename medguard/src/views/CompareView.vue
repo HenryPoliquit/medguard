@@ -90,6 +90,7 @@
             <div>
               <div class="verdict-label">{{ verdict.label }}</div>
               <div class="verdict-detail">{{ verdict.detail }}</div>
+              <div v-if="verdict.sources" class="verdict-sources">{{ verdict.sources }}</div>
             </div>
           </div>
 
@@ -98,14 +99,26 @@
             <article v-for="(p, i) in profiles" :key="i" class="med-card">
               <div class="med-card-head">
                 <span class="label-eyebrow">You looked up</span>
-                <h2 class="med-name">{{ p.lookedUp || p.drugName }}</h2>
+                <h2 class="med-name">{{ p.lookedUp || p.brand || p.drugName }}</h2>
                 <span v-if="p.className" class="class-badge mono-line">{{ p.className }}</span>
               </div>
 
-              <!-- The answer: what this brand actually is. -->
+              <!-- The answer: what this brand actually is. A combination lists each of its
+                   active ingredients, with the class each belongs to. -->
               <div class="med-ingredient">
-                <span class="ingredient-label mono-line">Active ingredient</span>
-                <div class="ingredient-name">{{ p.genericName || 'Not recorded' }}</div>
+                <template v-if="p.kind === 'product'">
+                  <span class="ingredient-label mono-line">Active ingredients</span>
+                  <ul class="ingredient-list">
+                    <li v-for="i in p.ingredients" :key="i.genericName" class="ingredient-item">
+                      <span class="ingredient-part">{{ i.genericName }}</span>
+                      <span v-if="i.className" class="class-badge mono-line">{{ i.className }}</span>
+                    </li>
+                  </ul>
+                </template>
+                <template v-else>
+                  <span class="ingredient-label mono-line">Active ingredient</span>
+                  <div class="ingredient-name">{{ p.genericName || 'Not recorded' }}</div>
+                </template>
                 <!-- Shown only when a listing was matched. No line is not "unlisted": a
                      formulary name that matched no medicine leaves no listing either. -->
                 <p v-if="p.formularies?.includes('pndf')" class="formulary-line">
@@ -317,11 +330,14 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   color: var(--ink);
 }
 .verdict-detail { color: var(--ink-muted); font-size: 0.95rem; margin-top: 2px; }
+.verdict-sources { color: var(--ink); font-size: 0.95rem; font-weight: 700; margin-top: 6px; }
 /* The verdict is about identity, not safety, so it never borrows a severity colour.
-   The = / ≈ / ≠ glyph and the label carry it. */
+   The = / ∩ / ≈ / ≠ glyph and the label carry it. */
 .verdict.v-same,
+.verdict.v-shared,
 .verdict.v-class { border-left-color: var(--brand); background: var(--brand-tint); }
 .verdict.v-same .verdict-glyph,
+.verdict.v-shared .verdict-glyph,
 .verdict.v-class .verdict-glyph { color: var(--brand); }
 .verdict.v-diff { border-left-color: var(--ink-muted); background: var(--surface-panel); }
 
@@ -414,6 +430,15 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.1;
+  color: var(--ink);
+}
+.ingredient-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ingredient-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ingredient-part {
+  font-family: var(--font-body);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.15;
   color: var(--ink);
 }
 /* A fact about a government list, not about safety: quiet, like the supply chip. */

@@ -4,15 +4,20 @@
 const PRODUCT = /^product:(\d+)$/
 
 export const productToken = (id) => `product:${id}`
+// The product id a value names, or null for a drug name.
+export const productIdOf = (value) => {
+  const m = PRODUCT.exec(value ?? '')
+  return m ? Number(m[1]) : null
+}
 
 // Values -> the check's request body: names as names, picked products as ids.
 export function splitSelection(values = []) {
   const drugs = []
   const products = []
   for (const v of values) {
-    const m = PRODUCT.exec(v)
-    if (m) products.push(Number(m[1]))
-    else drugs.push(v)
+    const id = productIdOf(v)
+    if (id === null) drugs.push(v)
+    else products.push(id)
   }
   return { drugs, products }
 }

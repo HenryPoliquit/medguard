@@ -364,6 +364,41 @@ describe('medications store', () => {
     expect(api.post).toHaveBeenCalledWith('/api/me/medications', { drug: 'Acetaminophen', label: 'Panadol' })
   })
 
+  it('saves a product picked from search by its id, under the name it was picked by', async () => {
+    api.post.mockResolvedValue({ success: true })
+    api.get.mockResolvedValue({ data: [] })
+    const store = useMedicationsStore()
+    await store.add('product:7', 'Panadol')
+    expect(api.post).toHaveBeenCalledWith('/api/me/medications', { product_id: 7, label: 'Panadol' })
+  })
+
+  it('removes a product through the products route, and a drug by its id', async () => {
+    api.del.mockResolvedValue({ success: true })
+    api.get.mockResolvedValue({ data: [] })
+    const store = useMedicationsStore()
+    await store.remove({ kind: 'product', product_id: 7, drug_id: null })
+    expect(api.del).toHaveBeenLastCalledWith('/api/me/medications/products/7')
+    await store.remove({ kind: 'drug', drug_id: 3, product_id: null })
+    expect(api.del).toHaveBeenLastCalledWith('/api/me/medications/3')
+  })
+
+  it('keeps the same-ingredient finding and the entries from the shelf check', async () => {
+    api.get.mockImplementation((path) => Promise.resolve(path === '/api/me/medications'
+      ? { data: [{ kind: 'product', product_id: 1, brand: 'Biogesic' }, { kind: 'product', product_id: 2, brand: 'Panadol' }] }
+      : {
+        data: [],
+        sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Panadol'] }],
+        entries: [{ name: 'Biogesic', kind: 'product', productId: 1, ingredients: ['Acetaminophen'] }],
+      }))
+    const store = useMedicationsStore()
+    await store.load()
+    expect(store.sameIngredient).toHaveLength(1)
+    expect(store.entries).toHaveLength(1)
+    store.clear()
+    expect(store.sameIngredient).toEqual([])
+    expect(store.entries).toEqual([])
+  })
+
   it('returns the message when a medicine is not in the reference data', async () => {
     // Not a crash and not silence: the form shows this inline. "Not in the reference
     // data" is an ordinary answer, and it must never read as reassurance.

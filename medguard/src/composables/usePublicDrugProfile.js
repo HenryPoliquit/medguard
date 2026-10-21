@@ -1,7 +1,9 @@
 import { ref, watch } from 'vue'
 import { api } from '@/util/api'
 import { useDrugSearch } from '@/composables/useDrugSearch'
+import { joinAnd } from '@/config/severity'
 import { debounce } from '@/util/debounce'
+import { productIdOf } from '@/util/selection'
 
 // The combobox model is a suggestion object when one is picked, or a plain string
 // when the user types freely. Resolve either to a name to look up.
@@ -16,6 +18,10 @@ export const labelOf = (v) => (v && typeof v === 'object' ? v.title : v) ?? null
 // medicine, else the same class = related, else different. Returns null until both
 // sides are loaded. Pure and exported so it can be tested without mounting the view.
 //
+// A combination is compared by its ingredients alone (combination-products spec §5.3):
+// the same set is the same medicine, an overlap shares an ingredient, and nothing in
+// common is different. "Same drug class" stays for two single medicines.
+//
 // This compares IDENTITY only and says nothing about whether two medicines are safe
 // together — that is interaction data, which the public view never receives. The
 // glyph carries the answer alongside the label so it never relies on colour.
@@ -23,6 +29,8 @@ export function verdictFor(a, b) {
   if (!a || !b) return null
   const gen = (p) => (p.genericName || '').toLowerCase()
   const cls = (p) => (p.className || '').toLowerCase()
+  const partsOf = (p) => p.ingredients || [p]
+  if (partsOf(a).length > 1 || partsOf(b).length > 1) return combinationVerdict(a, b, partsOf, gen)
 
   if (gen(a) && gen(a) === gen(b)) {
     return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: `Both are ${a.genericName}.` }
@@ -40,6 +48,29 @@ export function verdictFor(a, b) {
     glyph: '≠',
     label: 'Different medicines',
     detail: 'Different active ingredients and drug classes.',
+  }
+}
+
+// The shared line is a fact about the boxes, never about taking them (owner): "Together,
+// they are two sources of X."
+function combinationVerdict(a, b, partsOf, gen) {
+  const inB = new Set(partsOf(b).map(gen).filter(Boolean))
+  const shared = partsOf(a).filter((i) => gen(i) && inB.has(gen(i))).map((i) => i.genericName)
+  if (!shared.length) {
+    return { blockClass: 'v-diff', glyph: '≠', label: 'Different medicines', detail: 'No active ingredient in common.' }
+  }
+  const both = `Both contain ${joinAnd(shared)}.`
+  const common = new Set(shared.map((s) => s.toLowerCase()))
+  const extras = [a, b]
+    .map((p) => [p, partsOf(p).filter((i) => !common.has(gen(i))).map((i) => i.genericName)])
+    .filter(([, more]) => more.length)
+  if (!extras.length) return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: both }
+  return {
+    blockClass: 'v-shared',
+    glyph: '∩',
+    label: 'Shares an ingredient',
+    detail: [both, ...extras.map(([p, more]) => `${p.brand || p.lookedUp || p.drugName} also contains ${joinAnd(more)}.`)].join(' '),
+    sources: `Together, they are two sources of ${joinAnd(shared)}.`,
   }
 }
 
@@ -107,16 +138,22 @@ export function usePublicDrugProfile() {
 
   // The label is captured with the request, so a heading always names the medicine whose
   // profile is beneath it, even while the next lookup is still in flight.
+  // A product picked from the list is loaded by its id; anything else by name.
   async function lookup(name, label) {
     const mine = ++seq
     loading.value = true
     try {
-      const { data } = await api.get(`/api/public/drugs/${encodeURIComponent(name)}`)
+      const id = productIdOf(name)
+      const { data } = await api.get(id === null
+        ? `/api/public/drugs/${encodeURIComponent(name)}`
+        : `/api/public/products/${id}`)
       if (mine === seq) { profile.value = { ...data, lookedUp: label }; error.value = '' }
-    } catch {
+    } catch (e) {
       if (mine === seq) {
         profile.value = null
-        error.value = 'We couldn’t find that medicine. Check the spelling, or pick one from the list.'
+        error.value = e.status === 409
+          ? 'That name matches several products. Pick the one you mean from the list.'
+          : 'We couldn’t find that medicine. Check the spelling, or pick one from the list.'
       }
     } finally {
       if (mine === seq) loading.value = false
