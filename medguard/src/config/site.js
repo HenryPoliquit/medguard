@@ -62,15 +62,14 @@ export const DEFAULT_MARKET = 'SG'
 // signed out; omit `auth` to always show. `role: 'pharmacist'` narrows a link further,
 // to signed-in accounts of that tier — the pharmacist surfaces are useless to a patient
 // account, which the API refuses with 403 anyway. `action` marks a click handler
-// (sign out) rather than a route.
+// (sign out) rather than a route. The bar is for the things you do: About and Contact
+// live in footerLinks, which AppFooter shows on every route.
 export const navLinks = [
-  { label: 'Index', to: '/' },
+  { label: 'Home', to: '/' },
   { label: 'Compare', to: '/compare' },
   { label: 'My medicines', to: '/dashboard', auth: true, role: 'patient' },
   { label: 'Check', to: '/check', auth: true, role: 'pharmacist' },
   { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist' },
-  { label: 'About', to: '/about' },
-  { label: 'Contact', to: '/contact' },
   { label: 'Sign in', to: '/login', auth: false },
   { label: 'Sign out', action: 'logout', auth: true },
 ]
@@ -80,7 +79,7 @@ export const footerLinks = [
   {
     title: 'Navigate',
     links: [
-      { label: 'Index', to: '/' },
+      { label: 'Home', to: '/' },
       { label: 'Compare', to: '/compare' },
       { label: 'About', to: '/about' },
       { label: 'Contact', to: '/contact' },
