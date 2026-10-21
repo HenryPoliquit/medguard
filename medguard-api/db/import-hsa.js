@@ -28,9 +28,12 @@ import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import {
   isCombination, isVeterinary, ingredientsOf, normaliseIngredient, brandFrom, legalStatus,
+  productCandidates,
 } from './hsa-normalise.js';
 import { REBUILD_BRAND_NAMES } from './brand-columns.js';
 import { titleCaseBrand } from './brand-case.js';
+import { partitionProducts, syncProducts } from './products.js';
+import { writeMissingIngredients } from './missing-ingredients.js';
 
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -147,10 +150,15 @@ async function main() {
     + `brand candidates ${counts.candidate} across ${candidates.size} ingredients`
   );
 
+  // Every row as a product, combinations included (spec: one product model).
+  const products = productCandidates(rows);
+
   const pool = new Pool(adminPoolConfig());
   try {
     // Union: an ingredient can carry a legal status with no brand recovered.
     const names = [...new Set([...candidates.keys(), ...statuses.keys()])];
+    // Resolved in the same one query: the ingredients of every product, combinations too.
+    const allNames = [...new Set([...names, ...products.candidates.flatMap((c) => c.ingredients)])];
     // Deliberately NOT the shared four-column match: brand_names is excluded.
     //
     // An HSA active-ingredient string is a generic name, so matching it against brand
@@ -176,7 +184,7 @@ async function main() {
                  (lower(d.drug_name) = q.name) DESC,
                  EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name) DESC,
                  d.drug_id`,
-      [names]
+      [allNames]
     );
     const drugFor = new Map();
     for (const r of matched) if (!drugFor.has(r.ingredient)) drugFor.set(r.ingredient, r.drug_id);
@@ -197,11 +205,22 @@ async function main() {
       for (const { brand } of list) { toStore.push([drugId, brand]); pairs++; }
     }
 
-    const pct = names.length ? ((100 * drugFor.size) / names.length).toFixed(1) : '0.0';
-    console.log(`  resolved ${drugFor.size}/${names.length} ingredients (${pct}%)`);
+    // Over the single-ingredient names, so the figure stays comparable with earlier runs;
+    // combination-only ingredients are counted on their own line.
+    const resolvedSingles = names.filter((n) => drugFor.has(n)).length;
+    const pct = names.length ? ((100 * resolvedSingles) / names.length).toFixed(1) : '0.0';
+    console.log(`  resolved ${resolvedSingles}/${names.length} ingredients (${pct}%)`);
+    const comboOnly = allNames.length - names.length;
+    console.log(`  combination-only ingredients: ${allNames.filter((n) => !names.includes(n) && drugFor.has(n)).length}/${comboOnly} resolved`);
     console.log(`  unresolved (top 10, by product count):`);
     for (const [n, c] of unresolved.slice(0, 10)) console.log(`    ${String(c).padStart(4)}  ${n}`);
     console.log(`  ${pairs} brand rows to store, on ${drugFor.size} drugs`);
+
+    const { complete, missing } = partitionProducts(products.candidates, drugFor);
+    const combos = complete.filter((p) => p.drugIds.length > 1).length;
+    console.log(`  products: ${complete.length} complete, ${combos} of them combinations `
+      + `(from ${products.counts.combination} combination rows, all skipped before); `
+      + `${products.candidates.length - complete.length} held back with an ingredient DDInter lacks.`);
 
     if (DRY_RUN) {
       console.log('--dry-run: nothing written.');
@@ -237,6 +256,23 @@ async function main() {
     );
     console.log(`Stored ${statusRes.rowCount} new SG legal-status rows `
       + `(${statusRows.length} total, on ${new Set(statusRows.map((r) => r[0])).size} drugs).`);
+
+    // The product model: the same brands as products, plus the combinations. Written in
+    // one transaction through the shared writer, which touches no other source's rows.
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const r = await syncProducts(client, { countryCode: 'SG', source: 'hsa', products: complete });
+      await client.query('COMMIT');
+      console.log(`SG products: inserted ${r.inserted}, unchanged ${r.unchanged}, `
+        + `removed ${r.removed}, kept for shelves ${r.keptForShelves}.`);
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+    writeMissingIngredients('hsa', missing);
 
     // drug_brands is the source of truth; drugs.brand_names is the derived resolution
     // cache every lookup reads. Without this the SG brands would be recorded and still

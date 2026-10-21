@@ -395,6 +395,29 @@ test('Excedrin is a US product containing acetaminophen', async (t) => {
     JSON.stringify(rows));
 });
 
+test('Singapore combination products are imported, each with all its ingredients', async (t) => {
+  if (!guard(t)) return;
+  const { rows: [r] } = await pool.query(
+    `SELECT count(*)::int AS n,
+            count(*) FILTER (WHERE (SELECT count(*) FROM medguard.product_ingredients pi
+                                     WHERE pi.product_id = p.product_id)
+                             <> cardinality(string_to_array(p.ingredient_key, '+')))::int AS bad
+       FROM medguard.products p
+      WHERE p.country_code = 'SG' AND p.ingredient_key LIKE '%+%'`
+  );
+  assert.ok(r.n > 0, 'Singapore registers combination products; none here means they are still skipped');
+  assert.strictEqual(r.bad, 0);
+});
+
+test("every product's country matches its source", async (t) => {
+  if (!guard(t)) return;
+  // RxNorm is a US vocabulary and HSA registers for Singapore. A product under any other
+  // country is the mislabelling the old brand-loss guard existed to stop.
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.products
+      WHERE (source = 'rxnorm' AND country_code <> 'US') OR (source = 'hsa' AND country_code <> 'SG')`), 0);
+});
+
 test('brand coverage across the dataset stays above the level it was fixed to', async (t) => {
   if (!guard(t)) return;
   // A floor, not a target. Most drugs without brands genuinely have none in RxNorm, so

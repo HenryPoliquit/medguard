@@ -15,6 +15,8 @@
 // pass stripped these anywhere in the string, which turned "sodium chloride" into
 // "chloride" — 24 products in one run. That direction of error produces WRONG matches,
 // not missing ones, which is far worse in a drug-interaction tool.
+import { titleCaseBrand } from './brand-case.js';
+
 const TRAILING_QUALIFIERS = new Set([
   'hydrochloride', 'hcl', 'sodium', 'potassium', 'calcium', 'magnesium', 'zinc',
   'maleate', 'sulfate', 'sulphate', 'tartrate', 'succinate', 'besylate', 'mesylate',
@@ -59,8 +61,9 @@ const DESCRIPTORS = new Set([
   'oral rehydration salts', 'medicated plaster', 'zinc oxide',
 ]);
 
-// Multi-ingredient products use '&&' in this register. They are a separate feature
-// (decomposition into their ingredients); this import stores single-ingredient rows.
+// Multi-ingredient products use '&&' in this register. productCandidates() keeps all of a
+// row's ingredients, so a combination becomes one product of several drugs; legal status
+// is still taken from single-ingredient rows only.
 const COMBINATION_SEPARATOR = '&&';
 
 /** Ingredient strings for one row. One entry for a single-ingredient product. */
@@ -199,6 +202,32 @@ function brandFrom(row) {
   return candidate;
 }
 
+/**
+ * Every register row that can be a product, as { brand, ingredients }: one normalised
+ * ingredient for a single-ingredient row, several for a '&&' combination
+ * (docs/audit/2026-10-21-combination-products-spec.md).
+ *
+ * Veterinary rows and rows with no recoverable brand are skipped and counted, as before.
+ * So is a row with any ingredient that normalises to nothing: matching the rest would
+ * store a combination with one of its ingredients missing.
+ */
+function productCandidates(rows) {
+  const counts = { veterinary: 0, single: 0, combination: 0, noBrand: 0, noIngredient: 0 };
+  const candidates = [];
+  for (const row of rows) {
+    if (isVeterinary(row)) { counts.veterinary++; continue; }
+    const ingredients = ingredientsOf(row).map(normaliseIngredient);
+    if (!ingredients.length || ingredients.some((i) => !i)) { counts.noIngredient++; continue; }
+    // House casing applied where the brand string is created, as for single rows.
+    const brand = titleCaseBrand(brandFrom(row));
+    if (!brand) { counts.noBrand++; continue; }
+    const unique = [...new Set(ingredients)];
+    counts[unique.length > 1 ? 'combination' : 'single']++;
+    candidates.push({ brand, ingredients: unique });
+  }
+  return { candidates, counts };
+}
+
 export {
   ingredientsOf,
   isCombination,
@@ -206,5 +235,6 @@ export {
   normaliseIngredient,
   legalStatus,
   brandFrom,
+  productCandidates,
   COMBINATION_SEPARATOR,
 };

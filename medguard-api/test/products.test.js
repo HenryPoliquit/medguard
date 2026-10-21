@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ingredientKey, partitionProducts, productSets } from '../db/products.js';
 import { writeMissingIngredients } from '../db/missing-ingredients.js';
+import { productCandidates } from '../db/hsa-normalise.js';
 
 test('ingredientKey sorts ids numerically and drops repeats', () => {
   assert.strictEqual(ingredientKey([340, 12, 12]), '12+340');
@@ -85,4 +86,19 @@ test('branded drugs with different ingredients under one brand are different pro
   assert.deepStrictEqual(sets.map((s) => s.ingredients.map((i) => i.name)), [
     ['acetaminophen'], ['acetaminophen', 'diphenhydramine'],
   ]);
+});
+
+test('a register row joined with && is one candidate holding every ingredient', () => {
+  const { candidates, counts } = productCandidates([
+    { Productname: 'PANADOL COLD & FLU DAY TABLET', Activeingredients: 'PARACETAMOL && CAFFEINE', Strength: '', Dosageform: 'TABLET' },
+    { Productname: 'BIOGESIC TABLET 500 mg', Activeingredients: 'PARACETAMOL', Strength: '500 mg', Dosageform: 'TABLET' },
+  ]);
+  // House casing (db/brand-case.js) keeps all-caps words of three letters or fewer as
+  // acronyms, hence "FLU DAY"; casing is not what this test is about.
+  assert.deepStrictEqual(candidates, [
+    { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'] },
+  ]);
+  assert.strictEqual(counts.combination, 1);
+  assert.strictEqual(counts.single, 1);
 });
