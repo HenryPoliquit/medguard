@@ -24,6 +24,7 @@ const steps = [
   'enrich-rxnorm.js',   // generic names and ATC classes (cache first)
   'import-rxnorm-products.js', // US products from RxNorm's own records (committed file)
   'import-hsa.js',      // Singapore products and legal status, from the cached CSV
+  'import-phfda.js',    // Philippine products and supply classes, from the committed FDA harvest
   'import-pndf.js',     // Philippine formulary listings; after enrich, which it reads classes from
   'pipeline-stats.js',  // the funnel, to compare with docs/report/appendices/data-provenance.md
 ];

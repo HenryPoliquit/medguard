@@ -459,6 +459,97 @@ test('Singapore combination products are imported, each with all its ingredients
   assert.strictEqual(r.bad, 0);
 });
 
+// ---------- Philippine products, from the FDA register ----------
+// (docs/audit/2026-10-22-ph-fda-brands-spec.md)
+
+async function phProducts(brand) {
+  const { rows } = await pool.query(
+    `SELECT string_agg(d.drug_name, ' + ' ORDER BY d.drug_name) AS drugs
+       FROM medguard.products p
+       JOIN medguard.product_ingredients pi ON pi.product_id = p.product_id
+       JOIN medguard.drugs d ON d.drug_id = pi.drug_id
+      WHERE p.country_code = 'PH' AND p.retired_at IS NULL AND lower(p.brand) = lower($1)
+      GROUP BY p.product_id ORDER BY p.product_id`,
+    [brand]
+  );
+  return rows.map((r) => r.drugs);
+}
+
+test('Philippine products come from the FDA register, combinations included', async (t) => {
+  if (!guard(t)) return;
+  const { rows: [r] } = await pool.query(
+    `SELECT count(*)::int AS n,
+            count(*) FILTER (WHERE p.ingredient_key LIKE '%+%')::int AS combos,
+            count(*) FILTER (WHERE (SELECT count(*) FROM medguard.product_ingredients pi
+                                     WHERE pi.product_id = p.product_id)
+                             <> cardinality(string_to_array(p.ingredient_key, '+')))::int AS bad
+       FROM medguard.products p
+      WHERE p.country_code = 'PH' AND p.source = 'phfda' AND p.retired_at IS NULL`
+  );
+  assert.ok(r.n > 0, 'no Philippine products');
+  assert.ok(r.combos > 0, 'no Philippine combinations');
+  assert.strictEqual(r.bad, 0);
+});
+
+test("the owner's test brands are Philippine products with their DDInter ingredients", async (t) => {
+  if (!guard(t)) return;
+  assert.ok((await phProducts('Biogesic')).includes('Acetaminophen'));
+  for (const [query, set] of [
+    ['Bioflu', 'Acetaminophen + Chlorpheniramine + Phenylephrine'],
+    ['Alaxan', 'Acetaminophen + Ibuprofen'],
+    ['Medicol', 'Ibuprofen'],
+  ]) {
+    const rows = await drugs.searchDrugs(pg, query, 50);
+    const hit = rows.find((r) => r.kind === 'product' && r.country_codes.includes('PH')
+      && r.ingredients.join(' + ') === set);
+    assert.ok(hit, `${query}: ${JSON.stringify(rows.filter((r) => r.kind === 'product'))}`);
+  }
+});
+
+test('Neozep is two products, and its name is ambiguous between them', async (t) => {
+  if (!guard(t)) return;
+  const sets = await phProducts('Neozep');
+  assert.ok(sets.includes('Acetaminophen + Chlorpheniramine + Phenylephrine'), JSON.stringify(sets));
+  assert.ok(sets.includes('Chlorpheniramine + Phenylephrine'), JSON.stringify(sets));
+  const { entries, ambiguous } = await resolveEntries(pg, { names: ['Neozep'] });
+  assert.deepStrictEqual(entries, []);
+  assert.strictEqual(ambiguous.length, 1);
+  const candidateSets = ambiguous[0].candidates.map((c) => [...c.ingredients].sort().join(' + '));
+  assert.ok(candidateSets.includes('Acetaminophen + Chlorpheniramine + Phenylephrine'), JSON.stringify(candidateSets));
+  assert.ok(candidateSets.includes('Chlorpheniramine + Phenylephrine'), JSON.stringify(candidateSets));
+});
+
+test("Solmux's carbocisteine is held back and listed", async (t) => {
+  if (!guard(t)) return;
+  // Plain Solmux is carbocisteine alone, so no name MedGuard searches finds it; its
+  // ingredient reaches the list through Solmux Broncho, found through salbutamol (spec
+  // §6.1). The list names only the first ten brands, so the count is what is checked.
+  const list = JSON.parse(fs.readFileSync(new URL('../db/data/ingredients-not-in-ddinter.json', import.meta.url), 'utf8'));
+  assert.ok(list.phfda?.carbocisteine?.products > 0, JSON.stringify(list.phfda?.carbocisteine));
+  assert.deepStrictEqual(await phProducts('Solmux Broncho'), []);
+  assert.deepStrictEqual(await phProducts('Solmux'), []);
+});
+
+test("Philippine supply classes are the FDA's three", async (t) => {
+  if (!guard(t)) return;
+  const distinct = async (country) => (await pool.query(
+    'SELECT DISTINCT status FROM medguard.drug_legal_status WHERE country_code = $1', [country])).rows.map((r) => r.status);
+  const ph = await distinct('PH');
+  assert.ok(ph.length > 0 && ph.every((s) => ['rx', 'otc', 'hr'].includes(s)), JSON.stringify(ph));
+  const { rows } = await pool.query(
+    `SELECT s.status FROM medguard.drug_legal_status s JOIN medguard.drugs d ON d.drug_id = s.drug_id
+      WHERE d.drug_name = 'Acetaminophen' AND s.country_code = 'PH'`);
+  assert.ok(rows.some((r) => r.status === 'otc'), JSON.stringify(rows));
+  assert.ok((await distinct('SG')).every((s) => ['rx', 'pharmacy', 'general'].includes(s)));
+});
+
+test('no placeholder is stored as a Philippine brand', async (t) => {
+  if (!guard(t)) return;
+  assert.equal(await count(
+    `SELECT count(*) AS n FROM medguard.products
+      WHERE country_code = 'PH' AND lower(brand) IN ('', 'none', 'unbranded')`), 0);
+});
+
 test("every product's country matches its source", async (t) => {
   if (!guard(t)) return;
   // RxNorm is a US vocabulary and HSA registers for Singapore. A product under any other
@@ -626,8 +717,12 @@ test('two products under one brand are two entries, named apart, and both source
   // The US Norgesic (aspirin, caffeine, orphenadrine) and the Singapore one (paracetamol,
   // orphenadrine), both picked from the list. As one entry, the orphenadrine taken twice
   // vanished and the paracetamol + aspirin pair read as one product's own.
+  // The Philippine Norgesic holds Singapore's set, so the two with different sets are
+  // picked by country.
   const { rows } = await pool.query(
-    "SELECT product_id FROM medguard.products WHERE lower(brand) = 'norgesic' AND retired_at IS NULL ORDER BY product_id"
+    `SELECT product_id FROM medguard.products
+      WHERE lower(brand) = 'norgesic' AND retired_at IS NULL AND country_code IN ('US', 'SG')
+      ORDER BY product_id`
   );
   assert.strictEqual(rows.length, 2, 'two Norgesic products, with different ingredients');
   const r = await interactions.checkInteractions(pg, [], rows.map((p) => p.product_id));

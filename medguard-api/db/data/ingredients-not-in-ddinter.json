@@ -10946,6 +10946,5242 @@
       ]
     }
   },
+  "phfda": {
+    "0 4": {
+      "products": 3,
+      "brands": [
+        "HES-130",
+        "Sanbe Hest 130",
+        "Voluven"
+      ]
+    },
+    "0 5": {
+      "products": 2,
+      "brands": [
+        "HES-200",
+        "Sanbe Hest 200"
+      ]
+    },
+    "0 5 bupivacaine in 8 dextrose": {
+      "products": 7,
+      "brands": [
+        "Becaine Heavy",
+        "Bellucaine-H",
+        "Bivucan",
+        "Bupivaxine",
+        "Gopi Heavy",
+        "Senpivac 0.5% Heavy",
+        "Ultracaine Heavy"
+      ]
+    },
+    "0 9": {
+      "products": 18,
+      "brands": [
+        "0.9% NaCl-Sapher",
+        "0.9% Sodchlorsaph",
+        "A.N.B.",
+        "Dexros 0.9%",
+        "ISO - Quinosil",
+        "NIR-NS",
+        "NS",
+        "NaCl-Saph",
+        "Naclo",
+        "Nacsave"
+      ]
+    },
+    "0 9 sodium chloride s": {
+      "products": 1,
+      "brands": [
+        "One-Dex Pnss"
+      ]
+    },
+    "1-menthol": {
+      "products": 1,
+      "brands": [
+        "Salonsip Gel-Patch Hot"
+      ]
+    },
+    "10 dextrose in water": {
+      "products": 1,
+      "brands": [
+        "Fluidex 10"
+      ]
+    },
+    "13c-urea": {
+      "products": 1,
+      "brands": [
+        "Ubit"
+      ]
+    },
+    "2 4-dichlorobenzyl alcohol": {
+      "products": 1,
+      "brands": [
+        "Strepsils Orange with Vitamin C"
+      ]
+    },
+    "20 mg per 5 ml syrup": {
+      "products": 1,
+      "brands": [
+        "Prime Kit Duo"
+      ]
+    },
+    "20 mg per 5 ml syrup isowest": {
+      "products": 1,
+      "brands": [
+        "Trio-Kit"
+      ]
+    },
+    "5 amino acid": {
+      "products": 1,
+      "brands": [
+        "Aminozyre"
+      ]
+    },
+    "5 amino acids": {
+      "products": 5,
+      "brands": [
+        "Alamin SN 5",
+        "Evamin SN 5",
+        "Nutrilon SN 5",
+        "Nutrimax",
+        "Nutrimin SN 5"
+      ]
+    },
+    "5 dextrose in 0 3": {
+      "products": 1,
+      "brands": [
+        "A.N.B. Solution of Dextrose in Normal Saline"
+      ]
+    },
+    "5 dextrose in 0 9": {
+      "products": 5,
+      "brands": [
+        "A.N.B",
+        "Axadex DNS",
+        "NIR-DNS",
+        "Norsalin-D",
+        "Sodiko"
+      ]
+    },
+    "5 dextrose in lactated ringer s": {
+      "products": 1,
+      "brands": [
+        "A.N.B."
+      ]
+    },
+    "5 dextrose in lactated ringer s solution": {
+      "products": 5,
+      "brands": [
+        "D5-Lrsaph",
+        "Marilact-D",
+        "One-Dex Dslr",
+        "Siti-D5LR",
+        "Visolact-D"
+      ]
+    },
+    "5 dextrose in water": {
+      "products": 7,
+      "brands": [
+        "A.N.B. D5W",
+        "Biofleks",
+        "Fluidex 5",
+        "Nir-5D",
+        "Saph-D5",
+        "Saph-D5W",
+        "Siti-D5water"
+      ]
+    },
+    "5 ml suspension isoniazid": {
+      "products": 1,
+      "brands": [
+        "Prime Kit Duo"
+      ]
+    },
+    "5 ml suspension isoniazid 200 mg": {
+      "products": 2,
+      "brands": [
+        "Duo Pedia Kit",
+        "Tri Pedia Kit"
+      ]
+    },
+    "5 ml suspension picinaf": {
+      "products": 1,
+      "brands": [
+        "Trio-Kit"
+      ]
+    },
+    "5 ml suspension rifampicin 200 mg": {
+      "products": 1,
+      "brands": [
+        "Tri Pedia Kit"
+      ]
+    },
+    "5 ml suspension zynaphar": {
+      "products": 1,
+      "brands": [
+        "Trio-Kit"
+      ]
+    },
+    "5 ml syrup": {
+      "products": 2,
+      "brands": [
+        "Duo Pedia Kit",
+        "Tri Pedia Kit"
+      ]
+    },
+    "5 sorbitol": {
+      "products": 5,
+      "brands": [
+        "Alamin SN 5",
+        "Aminozyre",
+        "Evamin SN 5",
+        "Nutrilon SN 5",
+        "Nutrimin SN 5"
+      ]
+    },
+    "500mg": {
+      "products": 1,
+      "brands": [
+        "Khrizvitcee 500"
+      ]
+    },
+    "7 amino acids": {
+      "products": 1,
+      "brands": [
+        "Nutrimax"
+      ]
+    },
+    "abrus precatorius": {
+      "products": 1,
+      "brands": [
+        "Herbakof"
+      ]
+    },
+    "acacia catechu heartwood extract": {
+      "products": 1,
+      "brands": [
+        "Mobilix Plus"
+      ]
+    },
+    "aceclofenac": {
+      "products": 3,
+      "brands": [
+        "ACF-Plus",
+        "Dolowin Plus",
+        "Zerodol-P"
+      ]
+    },
+    "adenine": {
+      "products": 5,
+      "brands": [
+        "Godex",
+        "Godex DS",
+        "Inlex",
+        "Mitocore",
+        "Mitonerb"
+      ]
+    },
+    "adenosine triphosphate": {
+      "products": 1,
+      "brands": [
+        "Nutaphake"
+      ]
+    },
+    "alendronate": {
+      "products": 1,
+      "brands": [
+        "Fosavance"
+      ]
+    },
+    "allantoin": {
+      "products": 4,
+      "brands": [
+        "Clinderm",
+        "Contractubex Gel",
+        "Scartubex",
+        "Shinbex Forte"
+      ]
+    },
+    "allium cepa l": {
+      "products": 1,
+      "brands": [
+        "Shinbex Forte"
+      ]
+    },
+    "allium cepa l bulb": {
+      "products": 1,
+      "brands": [
+        "Scartubex"
+      ]
+    },
+    "allium cepa l extract": {
+      "products": 1,
+      "brands": [
+        "Clinderm"
+      ]
+    },
+    "aloe extract": {
+      "products": 4,
+      "brands": [
+        "Aloegin-V",
+        "Gin-Z",
+        "Ginking",
+        "Ginsenz"
+      ]
+    },
+    "alpha amylase": {
+      "products": 1,
+      "brands": [
+        "Neopeptine"
+      ]
+    },
+    "alpha keto analogues": {
+      "products": 1,
+      "brands": [
+        "Ketonova"
+      ]
+    },
+    "alpha ketoanalogues": {
+      "products": 1,
+      "brands": [
+        "Renalog Ds"
+      ]
+    },
+    "alpha lipoic acid": {
+      "products": 2,
+      "brands": [
+        "Nuropat",
+        "Seremax Forte"
+      ]
+    },
+    "alpha-lipoic acid": {
+      "products": 2,
+      "brands": [
+        "Triple C-1000",
+        "Vita-Antioxidant"
+      ]
+    },
+    "aluminum hydrozide": {
+      "products": 1,
+      "brands": [
+        "Antamac"
+      ]
+    },
+    "alverine": {
+      "products": 1,
+      "brands": [
+        "Avarin"
+      ]
+    },
+    "ambroxol": {
+      "products": 1,
+      "brands": [
+        "Broxygen"
+      ]
+    },
+    "amino acid": {
+      "products": 5,
+      "brands": [
+        "Ambisor",
+        "Combiflex Lipid Central",
+        "Promino 5",
+        "Siti-Aminos",
+        "Ultramino"
+      ]
+    },
+    "amino acids": {
+      "products": 26,
+      "brands": [
+        "Aminocent",
+        "Aminoden",
+        "Aminolife",
+        "Aminomix Peripheral",
+        "Celemin 5-S",
+        "Celgro S-2",
+        "Chiamin-A",
+        "Chiamin-S",
+        "Chiamin-S-2",
+        "Combiflex Lipid Peri"
+      ]
+    },
+    "amino acids with electrolytes": {
+      "products": 1,
+      "brands": [
+        "MG TNA-Peri"
+      ]
+    },
+    "amiodarone hydrochloride bp": {
+      "products": 1,
+      "brands": [
+        "Miorad"
+      ]
+    },
+    "amlodipine as besilate": {
+      "products": 1,
+      "brands": [
+        "Olmesar-Am 5/20"
+      ]
+    },
+    "amlodipine ashydrochlorothiazide": {
+      "products": 1,
+      "brands": [
+        "Exforge HCT"
+      ]
+    },
+    "amlodipine camsylate": {
+      "products": 1,
+      "brands": [
+        "Amosartan Plus"
+      ]
+    },
+    "amphotericin-b": {
+      "products": 1,
+      "brands": [
+        "Lipholyn"
+      ]
+    },
+    "amylmetacresol": {
+      "products": 3,
+      "brands": [
+        "Diclosil",
+        "Strepsils Orange with Vitamin C",
+        "Trosoothe Plus"
+      ]
+    },
+    "amylmetacresol lidocaine": {
+      "products": 1,
+      "brands": [
+        "Trosoothe Plus"
+      ]
+    },
+    "anethum graveolens l": {
+      "products": 1,
+      "brands": [
+        "Neopeptine"
+      ]
+    },
+    "anhydorus caffeine": {
+      "products": 1,
+      "brands": [
+        "Geworin"
+      ]
+    },
+    "anise oil": {
+      "products": 5,
+      "brands": [
+        "Kamillosan M",
+        "Kamituss",
+        "KamoCare",
+        "Kamosil",
+        "Kantana"
+      ]
+    },
+    "antazoline": {
+      "products": 1,
+      "brands": [
+        "Allerex"
+      ]
+    },
+    "antithymocyte immunoglobulin": {
+      "products": 1,
+      "brands": [
+        "Thymogam"
+      ]
+    },
+    "apagliflozin": {
+      "products": 1,
+      "brands": [
+        "Xigduo Xr"
+      ]
+    },
+    "apis mellifera l": {
+      "products": 2,
+      "brands": [
+        "Korgivit- E",
+        "Korgivit- E Forte"
+      ]
+    },
+    "apple cider vinegar": {
+      "products": 1,
+      "brands": [
+        "Detoc"
+      ]
+    },
+    "ascorbic": {
+      "products": 1,
+      "brands": [
+        "Vitamace"
+      ]
+    },
+    "ascorbic acid as calcium ascorbate": {
+      "products": 1,
+      "brands": [
+        "Resistancee +"
+      ]
+    },
+    "ascorbic acid as sodium ascorbate": {
+      "products": 2,
+      "brands": [
+        "Corbizee + D",
+        "Sovit-Cee"
+      ]
+    },
+    "asparagus adscendens etc": {
+      "products": 1,
+      "brands": [
+        "Fertillum"
+      ]
+    },
+    "asparagus racemosus": {
+      "products": 1,
+      "brands": [
+        "Fertillum"
+      ]
+    },
+    "avibactam": {
+      "products": 2,
+      "brands": [
+        "Emblaveo",
+        "Zavicefta"
+      ]
+    },
+    "aztreonam beta": {
+      "products": 1,
+      "brands": [
+        "Emblaveo"
+      ]
+    },
+    "b12": {
+      "products": 3,
+      "brands": [
+        "Appebon with Iron",
+        "VItagene",
+        "Zervit"
+      ]
+    },
+    "b6": {
+      "products": 1,
+      "brands": [
+        "Appebon with Iron"
+      ]
+    },
+    "balanced multiple maintenance solution": {
+      "products": 1,
+      "brands": [
+        "Plasma-Lyte P with 5% Dextrose"
+      ]
+    },
+    "balanced multiple maintenance solution with 5 dextrose": {
+      "products": 7,
+      "brands": [
+        "Endusol-IMB",
+        "Endusol-M",
+        "Euro-Ion in D5 Water",
+        "Eurosol-M in D5 Water",
+        "Multi-Ion MB in D5W",
+        "Multisol-M in D5 Water",
+        "Multisol-M in D5W"
+      ]
+    },
+    "balanced multiple replacement solution": {
+      "products": 1,
+      "brands": [
+        "Plasma-Lyte 148 with 5% Dextrose"
+      ]
+    },
+    "balanced multiple replacement solution with 5 dextrose": {
+      "products": 3,
+      "brands": [
+        "Endusol - R",
+        "Eurosol-R in D5 Water",
+        "Multisol-R in D5 Water"
+      ]
+    },
+    "balanced multiple replacement solution with 5 dextrose for pedia": {
+      "products": 1,
+      "brands": [
+        "Endusol-R"
+      ]
+    },
+    "be": {
+      "products": 1,
+      "brands": [
+        "Zervit"
+      ]
+    },
+    "beclometasone diproprionate": {
+      "products": 1,
+      "brands": [
+        "Trimbow"
+      ]
+    },
+    "bee pollen": {
+      "products": 2,
+      "brands": [
+        "Korgivit-E",
+        "Korgivit-E Forte"
+      ]
+    },
+    "benfotiamine": {
+      "products": 1,
+      "brands": [
+        "Nuropat"
+      ]
+    },
+    "benserazide": {
+      "products": 2,
+      "brands": [
+        "Madopar",
+        "Madopar HBS"
+      ]
+    },
+    "benzoic acid": {
+      "products": 16,
+      "brands": [
+        "Ap-Ap Solution",
+        "Apsol",
+        "Bensarex",
+        "Benzoderm",
+        "Bonil Solution",
+        "Dr. S. Wong'S Bioderm",
+        "Dr. S. Wong's Bioderm",
+        "Dr. S. Wong's Whitfields",
+        "Dr. S. Wongs Bioderm",
+        "Enzolic"
+      ]
+    },
+    "benzoin tincture lotion": {
+      "products": 1,
+      "brands": [
+        "Scorpion Fungal"
+      ]
+    },
+    "benzydamine": {
+      "products": 7,
+      "brands": [
+        "Difflam",
+        "Difflam Eucalyptus & Menthol",
+        "Difflam Orange",
+        "Difflam Strawberry",
+        "Difflam-C",
+        "Orawell",
+        "Solmux Throat"
+      ]
+    },
+    "benzydamine x000d digluconate x000d": {
+      "products": 1,
+      "brands": [
+        "Swifteze"
+      ]
+    },
+    "bergamot oil": {
+      "products": 5,
+      "brands": [
+        "Kamillosan M",
+        "Kamituss",
+        "KamoCare",
+        "Kamosil",
+        "Kantana"
+      ]
+    },
+    "beta-carotene": {
+      "products": 1,
+      "brands": [
+        "Now Daily Vits"
+      ]
+    },
+    "betahistine": {
+      "products": 1,
+      "brands": [
+        "BetaSave"
+      ]
+    },
+    "betahistine dihydrochloride": {
+      "products": 1,
+      "brands": [
+        "Vertasanz"
+      ]
+    },
+    "betametasone": {
+      "products": 1,
+      "brands": [
+        "Bezogen"
+      ]
+    },
+    "biodiastase 2000 iii": {
+      "products": 1,
+      "brands": [
+        "Bearse"
+      ]
+    },
+    "bioflavonoids": {
+      "products": 2,
+      "brands": [
+        "Nat C 1000",
+        "Neutrabliss"
+      ]
+    },
+    "biphasic insulin": {
+      "products": 1,
+      "brands": [
+        "Mixtard 30"
+      ]
+    },
+    "biphasic insulin aspart 30": {
+      "products": 1,
+      "brands": [
+        "NovoMix 30 FlexPen"
+      ]
+    },
+    "boric acid": {
+      "products": 1,
+      "brands": [
+        "United Home Burn"
+      ]
+    },
+    "borneol": {
+      "products": 2,
+      "brands": [
+        "Mentopas",
+        "SK Pas"
+      ]
+    },
+    "brewer s yeast": {
+      "products": 1,
+      "brands": [
+        "Detoc"
+      ]
+    },
+    "brimonidine tratrate": {
+      "products": 1,
+      "brands": [
+        "Briminix"
+      ]
+    },
+    "brinzolamide and brimonidine": {
+      "products": 1,
+      "brands": [
+        "Duo-2"
+      ]
+    },
+    "bromhexine": {
+      "products": 16,
+      "brands": [
+        "Asfrenon-BR",
+        "Cofnil",
+        "Coughsaph-1",
+        "Ibrolex",
+        "Mucosform",
+        "Pecof",
+        "Pecof SF",
+        "Pecof Syrup",
+        "Rovent",
+        "Salbrosin"
+      ]
+    },
+    "bromphenamine": {
+      "products": 1,
+      "brands": [
+        "Dimerin"
+      ]
+    },
+    "buclizine": {
+      "products": 59,
+      "brands": [
+        "Altovit",
+        "Apciron Plus",
+        "Apetab",
+        "Apevit",
+        "AppeGain Advance",
+        "Appebest",
+        "Appebiron",
+        "Appebon",
+        "Appebon Plus",
+        "Appebon with Iron"
+      ]
+    },
+    "buclizine hydrohloride": {
+      "products": 8,
+      "brands": [
+        "Appebiron",
+        "Appeczin",
+        "Appelife",
+        "Apperon",
+        "Appetanyx",
+        "Appetrix",
+        "Appexon Plus",
+        "Ziron Max"
+      ]
+    },
+    "budenoside": {
+      "products": 1,
+      "brands": [
+        "Nasoride"
+      ]
+    },
+    "bupivacaine hydrochloride in 8 dextrose": {
+      "products": 9,
+      "brands": [
+        "Affocaine",
+        "Buderex",
+        "Bupain Heavy",
+        "Bupilon",
+        "Bupirey",
+        "Bupiright",
+        "Bupistar",
+        "Buva Heavy",
+        "Evacaine"
+      ]
+    },
+    "bupivacaine hydrochloride in dextrose": {
+      "products": 13,
+      "brands": [
+        "Bellucaine-H",
+        "Bupinova",
+        "Bupivaxine",
+        "Bupivine",
+        "Genvacaine",
+        "Gopi Heavy",
+        "Masocaine Heavy",
+        "Neurocaine-Dx",
+        "Regivell",
+        "Rovacaine"
+      ]
+    },
+    "bupivacaine w": {
+      "products": 2,
+      "brands": [
+        "Bupivaxine-D",
+        "Zarcaine"
+      ]
+    },
+    "cajuput oil": {
+      "products": 4,
+      "brands": [
+        "Rhinovell",
+        "Tiger Balm Red",
+        "Tiger Balm Soft",
+        "Tiger Balm White"
+      ]
+    },
+    "calamine": {
+      "products": 1,
+      "brands": [
+        "Caladryl"
+      ]
+    },
+    "calcium": {
+      "products": 38,
+      "brands": [
+        "AMSONafer-D3",
+        "Ambical",
+        "Ambical-Plus",
+        "Appetamine OB",
+        "Appetamine OB Plus",
+        "Bonedef",
+        "Calbon-D",
+        "Calbornate Plus D",
+        "Calcernate Plus D",
+        "Calcie"
+      ]
+    },
+    "calcium calcium carbonate": {
+      "products": 1,
+      "brands": [
+        "Calsate"
+      ]
+    },
+    "calcium calcium citrate": {
+      "products": 1,
+      "brands": [
+        "Bewell-C Plus"
+      ]
+    },
+    "calcium carbonate hydroxide": {
+      "products": 1,
+      "brands": [
+        "Saphtacid Advance"
+      ]
+    },
+    "calcium chloride dihydrate": {
+      "products": 1,
+      "brands": [
+        "Sterofundin ISO"
+      ]
+    },
+    "calcium cholecalciferol": {
+      "products": 1,
+      "brands": [
+        "Calciubone Vita 3"
+      ]
+    },
+    "calcium colecalciferol": {
+      "products": 1,
+      "brands": [
+        "Calnovit"
+      ]
+    },
+    "calcium lactate pentahydrate": {
+      "products": 1,
+      "brands": [
+        "Flo Sinus Care"
+      ]
+    },
+    "calcium pantothenate": {
+      "products": 5,
+      "brands": [
+        "Bunplex-C",
+        "Korgivit- E",
+        "Korgivit- E Forte",
+        "Korgivit-E",
+        "Korgivit-E Forte"
+      ]
+    },
+    "camphor": {
+      "products": 107,
+      "brands": [
+        "Acura",
+        "Aldrtz Pau",
+        "Axe Brand Universal Oil",
+        "Betet Balm",
+        "Betet Parrot Brand Hot Medicated Oil",
+        "Betet Parrot Brand Medicated Oil",
+        "Carminasen",
+        "Clinica DTX",
+        "Crown Dragon Medicated Oil",
+        "Ediscent"
+      ]
+    },
+    "camphor eucalyptus oil": {
+      "products": 1,
+      "brands": [
+        "Katinko"
+      ]
+    },
+    "camphor menthol": {
+      "products": 1,
+      "brands": [
+        "Katinko"
+      ]
+    },
+    "camphor oil": {
+      "products": 1,
+      "brands": [
+        "Coconut Tree Brand Carminative Oil"
+      ]
+    },
+    "candesartan cilexetil": {
+      "products": 6,
+      "brands": [
+        "Atasart",
+        "Blopress Plus",
+        "Candestar-D",
+        "Candez Plus",
+        "Carac-H",
+        "Sartan H-28.5"
+      ]
+    },
+    "capsaicin": {
+      "products": 3,
+      "brands": [
+        "Salonsip Gel-Patch Hot",
+        "Tai Chi Chili",
+        "Tai Chi Ginger"
+      ]
+    },
+    "caraway": {
+      "products": 1,
+      "brands": [
+        "Carminasen"
+      ]
+    },
+    "carbidopa": {
+      "products": 17,
+      "brands": [
+        "LC-Dopa",
+        "Lavida",
+        "Lecarpone",
+        "Levocarbdin",
+        "Medolev 125",
+        "Medolev 275",
+        "Pardopa",
+        "Parkimet 125",
+        "Roligvo 250",
+        "Sinedin"
+      ]
+    },
+    "carbocisteine": {
+      "products": 17,
+      "brands": [
+        "Carbo Plus",
+        "Carbomel",
+        "Carbomux Plus",
+        "Carboplus",
+        "Carbozinc",
+        "Coughzinc",
+        "Diacof Plus",
+        "Docarb Plus",
+        "Ercarbo",
+        "Flemsol Plus"
+      ]
+    },
+    "carbonyl iron": {
+      "products": 1,
+      "brands": [
+        "Heme-Up FA"
+      ]
+    },
+    "carboprost": {
+      "products": 3,
+      "brands": [
+        "Carbsaph-Alt",
+        "Endoprost",
+        "Utrofix"
+      ]
+    },
+    "carboxymethylcellulose": {
+      "products": 4,
+      "brands": [
+        "Lubrex",
+        "Neotear",
+        "Optear",
+        "Softview"
+      ]
+    },
+    "carica papaya": {
+      "products": 1,
+      "brands": [
+        "Neopeptine"
+      ]
+    },
+    "carnitine orotate": {
+      "products": 5,
+      "brands": [
+        "Godex",
+        "Godex DS",
+        "Inlex",
+        "Mitocore",
+        "Mitonerb"
+      ]
+    },
+    "carum carvi l": {
+      "products": 1,
+      "brands": [
+        "Neopeptine"
+      ]
+    },
+    "cassia oil": {
+      "products": 2,
+      "brands": [
+        "Tiger Balm Red",
+        "Tiger Balm White"
+      ]
+    },
+    "cedarwood oil": {
+      "products": 1,
+      "brands": [
+        "Tai Chi Ginger Rub"
+      ]
+    },
+    "cefepime as": {
+      "products": 1,
+      "brands": [
+        "Cefemarc"
+      ]
+    },
+    "cefepime with arginine": {
+      "products": 3,
+      "brands": [
+        "Ceferpim",
+        "Hapimax",
+        "Zepime"
+      ]
+    },
+    "cefpodoxime proxetil": {
+      "products": 1,
+      "brands": [
+        "Trizef"
+      ]
+    },
+    "ceftazidime with sodium carbonate": {
+      "products": 5,
+      "brands": [
+        "Brizamide",
+        "Ceftazimed-1",
+        "Luozidime",
+        "Retazidime",
+        "Saltaz"
+      ]
+    },
+    "ceftazidime with sterile water for injection": {
+      "products": 1,
+      "brands": [
+        "Ceftazimed-1 Plus"
+      ]
+    },
+    "ceftriaxone as": {
+      "products": 2,
+      "brands": [
+        "Axtrin",
+        "Pneumosolv"
+      ]
+    },
+    "cefuroxime as": {
+      "products": 1,
+      "brands": [
+        "Xefu"
+      ]
+    },
+    "cefuroxime with sterile water for injection": {
+      "products": 2,
+      "brands": [
+        "Cefudil",
+        "Furimax-1500 Plus"
+      ]
+    },
+    "cerium": {
+      "products": 1,
+      "brands": [
+        "Flammacerium"
+      ]
+    },
+    "cetirizine dihydrochloride phenylephrine": {
+      "products": 1,
+      "brands": [
+        "Zetrinx Plus"
+      ]
+    },
+    "cetirizine hydrochoride": {
+      "products": 1,
+      "brands": [
+        "Cetrinova"
+      ]
+    },
+    "cetrimide": {
+      "products": 1,
+      "brands": [
+        "Drapolene"
+      ]
+    },
+    "cetrimide mistdress": {
+      "products": 1,
+      "brands": [
+        "Fast Aid"
+      ]
+    },
+    "cetrimide mistdress povidone-iodine vinodine": {
+      "products": 1,
+      "brands": [
+        "Fast Aid"
+      ]
+    },
+    "chamomile oil": {
+      "products": 1,
+      "brands": [
+        "Dermaidmanza"
+      ]
+    },
+    "chlorbutanol": {
+      "products": 1,
+      "brands": [
+        "Toothache Drops"
+      ]
+    },
+    "chlorella growth factor": {
+      "products": 2,
+      "brands": [
+        "Celermin",
+        "Growtizee"
+      ]
+    },
+    "chlorella pyrenoidosa": {
+      "products": 1,
+      "brands": [
+        "Restor-F"
+      ]
+    },
+    "chlorhexidine digluconate": {
+      "products": 8,
+      "brands": [
+        "Hyclens",
+        "Hyclens OB",
+        "Hyclens Wound Care",
+        "Instillagel",
+        "Rapichlor",
+        "Solmux Throat",
+        "Tegutect",
+        "Tegutect X"
+      ]
+    },
+    "chlorhexidine diguconate": {
+      "products": 1,
+      "brands": [
+        "Hyclens Skin Cleanser"
+      ]
+    },
+    "chlorhexidine dihydrochloride": {
+      "products": 1,
+      "brands": [
+        "Cathejell"
+      ]
+    },
+    "chlormadinone": {
+      "products": 1,
+      "brands": [
+        "Belara"
+      ]
+    },
+    "chlorphenamine malaeate": {
+      "products": 1,
+      "brands": [
+        "Saphclophenesin"
+      ]
+    },
+    "chlorpheniamine": {
+      "products": 1,
+      "brands": [
+        "Saphenamine."
+      ]
+    },
+    "cholecalciferol vitamin d3": {
+      "products": 2,
+      "brands": [
+        "VitasaphD3-1000",
+        "Vitasaphd3-2000"
+      ]
+    },
+    "choline": {
+      "products": 1,
+      "brands": [
+        "Detoc"
+      ]
+    },
+    "choline bitartrate": {
+      "products": 3,
+      "brands": [
+        "Balanced B-100",
+        "Balanced B-50",
+        "Vita-Antioxidant"
+      ]
+    },
+    "chorella growth factor": {
+      "products": 2,
+      "brands": [
+        "Hiteens",
+        "Kiddigrow"
+      ]
+    },
+    "chorionic gonadotropin": {
+      "products": 1,
+      "brands": [
+        "Chorapur1072025"
+      ]
+    },
+    "chrlorhexidine": {
+      "products": 1,
+      "brands": [
+        "Septofort"
+      ]
+    },
+    "cilastatin": {
+      "products": 16,
+      "brands": [
+        "Bdimi-C 250",
+        "Bdimi-C 500",
+        "Imasan",
+        "Imaxin",
+        "Imiclast",
+        "Imilion-C Plus",
+        "Imiwel-C 250",
+        "Imiwel-C 500",
+        "Imlastin",
+        "Lastpen-1Gm"
+      ]
+    },
+    "cinchocaine": {
+      "products": 1,
+      "brands": [
+        "Faktu"
+      ]
+    },
+    "cinchocaine hydrochlorode": {
+      "products": 1,
+      "brands": [
+        "Faktu"
+      ]
+    },
+    "cineol": {
+      "products": 5,
+      "brands": [
+        "Kamillosan M",
+        "Kamituss",
+        "KamoCare",
+        "Kamosil",
+        "Kantana"
+      ]
+    },
+    "cinnamon oil": {
+      "products": 2,
+      "brands": [
+        "Relispray Plus",
+        "White Flower SR"
+      ]
+    },
+    "cinnamon oil relispray plus": {
+      "products": 1,
+      "brands": [
+        "Fast Aid"
+      ]
+    },
+    "cinnamon oil relispray plus lidocaine": {
+      "products": 1,
+      "brands": [
+        "Fast Aid"
+      ]
+    },
+    "cinnarizine": {
+      "products": 1,
+      "brands": [
+        "Dimezine"
+      ]
+    },
+    "cirus flavonoids extract": {
+      "products": 1,
+      "brands": [
+        "Poly C"
+      ]
+    },
+    "citrus bioflavonoids complex": {
+      "products": 1,
+      "brands": [
+        "Triple C-1000"
+      ]
+    },
+    "clindamycin as": {
+      "products": 1,
+      "brands": [
+        "Potecin"
+      ]
+    },
+    "clonidine hydrocloride": {
+      "products": 1,
+      "brands": [
+        "Lonid 75"
+      ]
+    },
+    "clopidogrel bisulfate": {
+      "products": 1,
+      "brands": [
+        "Plogrel"
+      ]
+    },
+    "clostridium botulinum toxin type a": {
+      "products": 2,
+      "brands": [
+        "Botitox Up",
+        "HugelTox"
+      ]
+    },
+    "clotrimazole gentamicin": {
+      "products": 1,
+      "brands": [
+        "Triodex"
+      ]
+    },
+    "clove bud oil": {
+      "products": 2,
+      "brands": [
+        "Purekids Ido Geranium",
+        "Purekids Ido Lemon"
+      ]
+    },
+    "clove oil": {
+      "products": 7,
+      "brands": [
+        "Fast Aid",
+        "Relispray Plus",
+        "Rhinovell",
+        "Tiger Balm Red",
+        "Tiger Balm Soft",
+        "Tiger Balm White",
+        "Toothache Drops"
+      ]
+    },
+    "co-amoxiclav": {
+      "products": 23,
+      "brands": [
+        "Armalanic",
+        "Atadar",
+        "Augmeed 312.5",
+        "Cavumox",
+        "Clavixo",
+        "Clavoxsea 375",
+        "Clavoxsea 625",
+        "Clavquest",
+        "Co-Amoxillen 125",
+        "Coamoximed"
+      ]
+    },
+    "cochineal": {
+      "products": 1,
+      "brands": [
+        "Carminasen"
+      ]
+    },
+    "coenzyme q10": {
+      "products": 1,
+      "brands": [
+        "Vita-Antioxidant"
+      ]
+    },
+    "copper": {
+      "products": 2,
+      "brands": [
+        "Clusivol Plus",
+        "Stresstabs Energy Men"
+      ]
+    },
+    "cortex dictamni": {
+      "products": 1,
+      "brands": [
+        "Skin Cure Fungisol"
+      ]
+    },
+    "creosote": {
+      "products": 1,
+      "brands": [
+        "Toothache Drops"
+      ]
+    },
+    "cyanbocobalamin": {
+      "products": 1,
+      "brands": [
+        "Elifer"
+      ]
+    },
+    "cyanocobalamin 25 mcg": {
+      "products": 1,
+      "brands": [
+        "Drexifer"
+      ]
+    },
+    "cyanocobalamin vitamin b12": {
+      "products": 2,
+      "brands": [
+        "Ambiflex Plus",
+        "Nervamol"
+      ]
+    },
+    "cyanocobalamine": {
+      "products": 1,
+      "brands": [
+        "Triovit-B"
+      ]
+    },
+    "cyproterone": {
+      "products": 6,
+      "brands": [
+        "Althea",
+        "Cybelle",
+        "Cypress",
+        "Diane 35",
+        "Faye",
+        "Suncet 35"
+      ]
+    },
+    "d-alpha tocopherol": {
+      "products": 16,
+      "brands": [
+        "Alsea-E",
+        "Cristane",
+        "Dermavit-E",
+        "Doc E Plus",
+        "E-Care 400",
+        "Evita 400",
+        "Fern-E",
+        "Lecit-E 200",
+        "Lyra E Plus",
+        "Milli-E"
+      ]
+    },
+    "d-alpha tocopheryl": {
+      "products": 3,
+      "brands": [
+        "Love Supplements Glow-E",
+        "Reina",
+        "Saphzeemin"
+      ]
+    },
+    "d-alpha tocopheryl acid": {
+      "products": 4,
+      "brands": [
+        "Korgivit- E",
+        "Korgivit- E Forte",
+        "Korgivit-E",
+        "Korgivit-E Forte"
+      ]
+    },
+    "d-alpha-tocopherol": {
+      "products": 2,
+      "brands": [
+        "Orovite-E",
+        "Vita-E"
+      ]
+    },
+    "d-panthenol": {
+      "products": 12,
+      "brands": [
+        "Ambinerv",
+        "Beclex-IV",
+        "Bicarevitz",
+        "Circom B-Plus IV",
+        "Dia-Bplex",
+        "Dyvit-B",
+        "Go-Bplex",
+        "Nervicore",
+        "Trexyvit",
+        "Trivitplex"
+      ]
+    },
+    "dapagliflozin metformin": {
+      "products": 3,
+      "brands": [
+        "Catania Max",
+        "Catania Plus",
+        "Diaduo-GE"
+      ]
+    },
+    "deanol": {
+      "products": 2,
+      "brands": [
+        "K-A Plus",
+        "Rogin-E"
+      ]
+    },
+    "dementholized mint oil": {
+      "products": 2,
+      "brands": [
+        "Tiger Balm Red",
+        "Tiger Balm White"
+      ]
+    },
+    "dementholized mint oil cajuput oil": {
+      "products": 2,
+      "brands": [
+        "Purekids Ido Geranium",
+        "Purekids Ido Lemon"
+      ]
+    },
+    "dementholized oil": {
+      "products": 1,
+      "brands": [
+        "Tiger Balm Plaster-RD"
+      ]
+    },
+    "desferrioxamine mesilate": {
+      "products": 1,
+      "brands": [
+        "Desferal"
+      ]
+    },
+    "dexchlorpheniramine": {
+      "products": 3,
+      "brands": [
+        "Allerspeed",
+        "Betadex",
+        "Celeright"
+      ]
+    },
+    "dexketoprofen": {
+      "products": 15,
+      "brands": [
+        "Dalyx",
+        "Deccetrol",
+        "Dexoflam",
+        "Dexomol",
+        "Dexproken",
+        "Ditrox",
+        "Elpidex",
+        "Infen-25",
+        "Keprofyn",
+        "Keral"
+      ]
+    },
+    "dexketoprofen trometamol": {
+      "products": 1,
+      "brands": [
+        "Metadem"
+      ]
+    },
+    "dexmedetomidine as": {
+      "products": 1,
+      "brands": [
+        "Demedin"
+      ]
+    },
+    "dexmedetomidine in 0 9 w": {
+      "products": 1,
+      "brands": [
+        "Precedex Premix"
+      ]
+    },
+    "dexpanthenol": {
+      "products": 1,
+      "brands": [
+        "Neuromed"
+      ]
+    },
+    "dextran 70": {
+      "products": 3,
+      "brands": [
+        "Gentle Tears",
+        "Numaren",
+        "Tears Naturale II"
+      ]
+    },
+    "dextromethophan": {
+      "products": 1,
+      "brands": [
+        "Ornexin"
+      ]
+    },
+    "dextrose 50": {
+      "products": 1,
+      "brands": [
+        "Glucotrose-50"
+      ]
+    },
+    "dextrose hydrous": {
+      "products": 2,
+      "brands": [
+        "Dianeal PD-4 Low Calcium w/ 2.5% Dextrose Peritoneal Dialysis Solution",
+        "Dianeal PD-4 Low Calcium w/4.25% Dextrose Peritoneal Dialysis Solution"
+      ]
+    },
+    "dextrose in water": {
+      "products": 1,
+      "brands": [
+        "Dextrosol 5"
+      ]
+    },
+    "dha": {
+      "products": 5,
+      "brands": [
+        "Appetamine OB Plus",
+        "Elevit® Pregnancy",
+        "Gestamom",
+        "Mommy-Day",
+        "OB Mum Plus"
+      ]
+    },
+    "dibasic": {
+      "products": 1,
+      "brands": [
+        "Phospho-Soda"
+      ]
+    },
+    "dicalcium": {
+      "products": 2,
+      "brands": [
+        "Glutaphos",
+        "Glutaphos Plus"
+      ]
+    },
+    "dichlorobenzyl alcohol": {
+      "products": 3,
+      "brands": [
+        "Diclosil",
+        "Strepsils Orange with Vitamin C",
+        "Trosoothe Plus"
+      ]
+    },
+    "diclofenac diethylamine": {
+      "products": 9,
+      "brands": [
+        "DiCi-Gel",
+        "Diclobet",
+        "Diclogen",
+        "Diclojack Gel",
+        "Diclosafe",
+        "Diclosafe Forte",
+        "Dilakant",
+        "Fastgenic",
+        "Medispray"
+      ]
+    },
+    "dihydrate glycopyrronium": {
+      "products": 1,
+      "brands": [
+        "Trimbow"
+      ]
+    },
+    "dimethicone": {
+      "products": 1,
+      "brands": [
+        "Simeco"
+      ]
+    },
+    "dimethylaminoethanol": {
+      "products": 1,
+      "brands": [
+        "Rogin-E"
+      ]
+    },
+    "divalproex": {
+      "products": 10,
+      "brands": [
+        "Depakote ER",
+        "DepakoteDepakote",
+        "Dicorate ER 500",
+        "Divalfred",
+        "Divoex",
+        "Epival",
+        "Lepsodex ER",
+        "Neurovalex 250",
+        "Neurovalex 500",
+        "Zystal"
+      ]
+    },
+    "dl- camphor": {
+      "products": 1,
+      "brands": [
+        "Salonpas"
+      ]
+    },
+    "dl-a-tocopheryl": {
+      "products": 2,
+      "brands": [
+        "Syden-C +E",
+        "Vitamace"
+      ]
+    },
+    "dl-alpha tocopherol": {
+      "products": 7,
+      "brands": [
+        "Anna-E",
+        "E-Vita",
+        "Fave-E",
+        "Luming-E 400",
+        "Rani-E 400",
+        "Tanya-E 400",
+        "Vitmarie"
+      ]
+    },
+    "dl-alpha tocopheryl": {
+      "products": 18,
+      "brands": [
+        "Bio-Aces",
+        "Bloom E",
+        "E-Beryl",
+        "E-Max",
+        "Emina-200",
+        "Emina-400",
+        "Essencap",
+        "Evirose S",
+        "Evirose-400",
+        "Extracare"
+      ]
+    },
+    "dl-alpha tocophetyl": {
+      "products": 1,
+      "brands": [
+        "TGP Aces"
+      ]
+    },
+    "dl-alpha-tocopheryl": {
+      "products": 1,
+      "brands": [
+        "Tru E"
+      ]
+    },
+    "dl-camphor": {
+      "products": 4,
+      "brands": [
+        "Ammeltz",
+        "FlanaxACE",
+        "Salonpas",
+        "Salonsip"
+      ]
+    },
+    "docetaxel with solvent": {
+      "products": 1,
+      "brands": [
+        "Fin-Cedo 80"
+      ]
+    },
+    "docosahexaenoic acid": {
+      "products": 1,
+      "brands": [
+        "Gestacal"
+      ]
+    },
+    "docosahexaenoic acid ethyl ester": {
+      "products": 1,
+      "brands": [
+        "Omacor"
+      ]
+    },
+    "domperidone": {
+      "products": 48,
+      "brands": [
+        "Blokacid",
+        "Cytoran Plus",
+        "Domelong P",
+        "Domperaz",
+        "Domperiqo",
+        "Domplux",
+        "Domprix",
+        "Duox",
+        "GI-Duo",
+        "Gastromax"
+      ]
+    },
+    "doxofylline": {
+      "products": 1,
+      "brands": [
+        "Asmasar"
+      ]
+    },
+    "dwarf pine oil": {
+      "products": 4,
+      "brands": [
+        "Kamituss",
+        "KamoCare",
+        "Kamosil",
+        "Kantana"
+      ]
+    },
+    "dwarf pine-needle oil": {
+      "products": 1,
+      "brands": [
+        "Kamillosan M"
+      ]
+    },
+    "each kit contains rifampicin 200 mg": {
+      "products": 1,
+      "brands": [
+        "Duo Pedia Kit"
+      ]
+    },
+    "ebastine": {
+      "products": 1,
+      "brands": [
+        "Co-Aleva"
+      ]
+    },
+    "eicosapentaenoic acid ethyl docosahexaenoic acid ethyl ester": {
+      "products": 1,
+      "brands": [
+        "Romega"
+      ]
+    },
+    "eicosapentaenoic acid ethyl ester": {
+      "products": 1,
+      "brands": [
+        "Omacor"
+      ]
+    },
+    "electrolyte solution": {
+      "products": 1,
+      "brands": [
+        "Saphsotonic"
+      ]
+    },
+    "electrolytes": {
+      "products": 10,
+      "brands": [
+        "Aminomix Peripheral",
+        "Combiflex Lipid Central",
+        "Combiflex Lipid Peri",
+        "Combiflex MCT Peri",
+        "Dianeal PD-4 Low Calcium w/ 2.5% Dextrose Peritoneal Dialysis Solution",
+        "Dianeal PD-4 Low Calcium w/4.25% Dextrose Peritoneal Dialysis Solution",
+        "Kabiven Central",
+        "Kabiven Peripheral",
+        "Smofkabiven Central",
+        "Smofkabiven Peripheral"
+      ]
+    },
+    "entecapone": {
+      "products": 1,
+      "brands": [
+        "Stalev"
+      ]
+    },
+    "entrectinib nib": {
+      "products": 1,
+      "brands": [
+        "Rozlytrek"
+      ]
+    },
+    "epa": {
+      "products": 4,
+      "brands": [
+        "Elevit® Pregnancy",
+        "Gestamom",
+        "Mommy-Day",
+        "OB Mum Plus"
+      ]
+    },
+    "eperisone": {
+      "products": 1,
+      "brands": [
+        "Laxasaph-GE50"
+      ]
+    },
+    "eribulin mesilate": {
+      "products": 1,
+      "brands": [
+        "Halaven"
+      ]
+    },
+    "erlotinib as": {
+      "products": 1,
+      "brands": [
+        "Riltared"
+      ]
+    },
+    "esflurbiprofen": {
+      "products": 1,
+      "brands": [
+        "Locoa"
+      ]
+    },
+    "essential amino acids": {
+      "products": 16,
+      "brands": [
+        "Aminoket",
+        "Globisaph",
+        "Golanatek",
+        "K2log",
+        "Ketoman",
+        "Ketomax",
+        "Ketommune",
+        "Ketonol",
+        "Ketonov",
+        "Ketonova"
+      ]
+    },
+    "estriol": {
+      "products": 1,
+      "brands": [
+        "Gynoflor"
+      ]
+    },
+    "ethinylestradiol conchoice": {
+      "products": 1,
+      "brands": [
+        "Conchoice"
+      ]
+    },
+    "ethinylestradiol ferrous": {
+      "products": 5,
+      "brands": [
+        "Femme",
+        "Hormopill-Fe",
+        "Micropil Plus",
+        "Novagestrel",
+        "Protec"
+      ]
+    },
+    "ethyl alcohol": {
+      "products": 7,
+      "brands": [
+        "Avagard",
+        "Bio-Guard",
+        "Khlorhex Plus",
+        "ScrubMed-E",
+        "Skin Cure Fungisol",
+        "Tegutect",
+        "Tegutect X"
+      ]
+    },
+    "etoricoxib": {
+      "products": 2,
+      "brands": [
+        "Etoridix",
+        "Nasaid"
+      ]
+    },
+    "eucalyptol": {
+      "products": 2,
+      "brands": [
+        "Superscent Oil",
+        "Superscent Oil Sparomatic"
+      ]
+    },
+    "eucalyptus": {
+      "products": 2,
+      "brands": [
+        "Robelle Oil",
+        "United Home Burn"
+      ]
+    },
+    "eucalyptus oil": {
+      "products": 40,
+      "brands": [
+        "Acura",
+        "Axe Brand Universal Oil",
+        "Betet Balm",
+        "Betet Red Balm",
+        "Coconut Tree Brand Carminative Oil",
+        "Crown Dragon Medicated Oil",
+        "Fast Aid",
+        "Gold Medal",
+        "Greenstone Medicated Oil",
+        "Greenstone Medicated Oil #16"
+      ]
+    },
+    "eucalyptus oil mineral oil": {
+      "products": 1,
+      "brands": [
+        "Talan Haplacious Oil"
+      ]
+    },
+    "eugenol": {
+      "products": 3,
+      "brands": [
+        "FlanaxHot",
+        "FlanaxPlus",
+        "Ultra-Rub"
+      ]
+    },
+    "extract cepae": {
+      "products": 1,
+      "brands": [
+        "Contractubex Gel"
+      ]
+    },
+    "fat emulsion": {
+      "products": 1,
+      "brands": [
+        "MG TNA-Peri"
+      ]
+    },
+    "fenoterol": {
+      "products": 2,
+      "brands": [
+        "Aerobidol",
+        "Berodual F UDV"
+      ]
+    },
+    "ferrous fumarate 200 mg": {
+      "products": 1,
+      "brands": [
+        "Anemicon Plus"
+      ]
+    },
+    "ferrous fumarate 325 mg": {
+      "products": 1,
+      "brands": [
+        "Drexifer"
+      ]
+    },
+    "ferrous sulfate": {
+      "products": 32,
+      "brands": [
+        "Aperus F",
+        "Com-Femic",
+        "Fefosaph",
+        "Felizen",
+        "Ferlum Plus",
+        "Ferolem",
+        "Ferosal",
+        "Ferosol",
+        "Ferrogen",
+        "Ferrogen Plus"
+      ]
+    },
+    "ferrous sulfate 500 mg": {
+      "products": 1,
+      "brands": [
+        "Fezilic"
+      ]
+    },
+    "ferrous sulfate heptahydrate": {
+      "products": 2,
+      "brands": [
+        "Ironfer",
+        "Vino De Quina"
+      ]
+    },
+    "fimasartan": {
+      "products": 1,
+      "brands": [
+        "Kanarb"
+      ]
+    },
+    "flucloxacillin": {
+      "products": 7,
+      "brands": [
+        "Coxafen",
+        "Floxacil",
+        "Fluclox",
+        "Flusaphclox",
+        "Khrizfloxin",
+        "Luclox",
+        "Stafloxin"
+      ]
+    },
+    "fluid extract of pumpkin seeds": {
+      "products": 2,
+      "brands": [
+        "Watsonal Castoria",
+        "Watsonal Castoria Nf"
+      ]
+    },
+    "fluid extract of worm seeds": {
+      "products": 2,
+      "brands": [
+        "Watsonal Castoria",
+        "Watsonal Castoria Nf"
+      ]
+    },
+    "flupentixol decanoate": {
+      "products": 1,
+      "brands": [
+        "Flupenxol"
+      ]
+    },
+    "folic acid 1 mg": {
+      "products": 1,
+      "brands": [
+        "Fezilic"
+      ]
+    },
+    "folic acid 250 mcg": {
+      "products": 1,
+      "brands": [
+        "Anemicon Plus"
+      ]
+    },
+    "folic acid pyridoxine": {
+      "products": 1,
+      "brands": [
+        "Novarate FA"
+      ]
+    },
+    "folinic acid": {
+      "products": 1,
+      "brands": [
+        "Fonkonat"
+      ]
+    },
+    "follitropin alfa": {
+      "products": 2,
+      "brands": [
+        "Follitrope",
+        "Gonal-F"
+      ]
+    },
+    "fosfomycin trometamol": {
+      "products": 1,
+      "brands": [
+        "Monurol"
+      ]
+    },
+    "fructus cnidii": {
+      "products": 1,
+      "brands": [
+        "Skin Cure Fungisol"
+      ]
+    },
+    "fusidic acid": {
+      "products": 7,
+      "brands": [
+        "Bactafuz-B",
+        "Fucicort",
+        "Fucidin H",
+        "Fusidasol",
+        "Fusifer-B",
+        "Fuziem-B",
+        "Zudicort"
+      ]
+    },
+    "gadobenate dimeglumine": {
+      "products": 1,
+      "brands": [
+        "MultiHance"
+      ]
+    },
+    "gadoxetic acid disodium": {
+      "products": 1,
+      "brands": [
+        "Primovist"
+      ]
+    },
+    "garlic extract": {
+      "products": 2,
+      "brands": [
+        "Propan Fit",
+        "Rani Fit"
+      ]
+    },
+    "gemigliptin": {
+      "products": 2,
+      "brands": [
+        "Zemidapa",
+        "Zemimet SR"
+      ]
+    },
+    "generic name levofloxacin": {
+      "products": 1,
+      "brands": [
+        "Levolife"
+      ]
+    },
+    "genistein": {
+      "products": 1,
+      "brands": [
+        "Ostostein"
+      ]
+    },
+    "gestodene": {
+      "products": 1,
+      "brands": [
+        "Meliane"
+      ]
+    },
+    "ginger oil": {
+      "products": 1,
+      "brands": [
+        "Katinko Ginger Massage"
+      ]
+    },
+    "gingerol": {
+      "products": 1,
+      "brands": [
+        "Tai Chi Chili"
+      ]
+    },
+    "gingerols": {
+      "products": 2,
+      "brands": [
+        "Tai Chi Ginger",
+        "Tai Chi Ginger Rub"
+      ]
+    },
+    "gingko biloba l leaf": {
+      "products": 1,
+      "brands": [
+        "Women's Ultra Mega 50 Plus One Daily"
+      ]
+    },
+    "ginkgo biloba egb 761": {
+      "products": 2,
+      "brands": [
+        "Tebokan",
+        "Tebonin Forte"
+      ]
+    },
+    "gliclazide": {
+      "products": 9,
+      "brands": [
+        "Diasar",
+        "Glimetsaph",
+        "Glyzeric",
+        "Melanov -M",
+        "Melanov M OD",
+        "Saphlurea-GE30",
+        "Saphlurea-GE80",
+        "Saphzimet",
+        "Trizeric"
+      ]
+    },
+    "glucose 15 w": {
+      "products": 1,
+      "brands": [
+        "TNA-Peri™"
+      ]
+    },
+    "glycol salicylate": {
+      "products": 5,
+      "brands": [
+        "FlanaxACE",
+        "FlanaxACE HOT",
+        "Mentopas Air",
+        "Salonsip",
+        "Salonsip Gel-Patch Hot"
+      ]
+    },
+    "glycyrrhetinic acid chlorhexidine gluconate": {
+      "products": 1,
+      "brands": [
+        "Skin Treasure (Bao Fu Ling)"
+      ]
+    },
+    "glycyrrhiza": {
+      "products": 1,
+      "brands": [
+        "Carminasen"
+      ]
+    },
+    "glycyrrhiza glabra": {
+      "products": 2,
+      "brands": [
+        "Olcuf Plus",
+        "Vicks VapoDrops"
+      ]
+    },
+    "glycyrrhiza glabra root": {
+      "products": 2,
+      "brands": [
+        "Vicks Vapo Drops",
+        "Vicks VapoDrops"
+      ]
+    },
+    "glycyrrhizic acid": {
+      "products": 1,
+      "brands": [
+        "Skin Treasure (Bao Fu Ling)"
+      ]
+    },
+    "gramicidin": {
+      "products": 10,
+      "brands": [
+        "Aurase",
+        "Combiz",
+        "Fungiloupe",
+        "Lidex NGN",
+        "Novasorin",
+        "Novasporin",
+        "Nyscomb",
+        "NystaCare",
+        "Oticom",
+        "Quadcomb"
+      ]
+    },
+    "gramicidin nystatin": {
+      "products": 1,
+      "brands": [
+        "Vendicom"
+      ]
+    },
+    "grape seed extract": {
+      "products": 1,
+      "brands": [
+        "Usana Proflavanol C"
+      ]
+    },
+    "grapeseed extract": {
+      "products": 1,
+      "brands": [
+        "Triple C-1000"
+      ]
+    },
+    "guafenesin": {
+      "products": 1,
+      "brands": [
+        "Eurocof"
+      ]
+    },
+    "guaifenesin": {
+      "products": 189,
+      "brands": [
+        "Ac-Nex Forte",
+        "Acecof",
+        "Airsal Expectorant",
+        "Altussan",
+        "Asfrenon-BR",
+        "Asfrenon-GF",
+        "Asmaclear",
+        "Asmahist",
+        "Asmair",
+        "Asmalex"
+      ]
+    },
+    "guaifenesin phenylpropanolamine": {
+      "products": 1,
+      "brands": [
+        "Plurex"
+      ]
+    },
+    "guarana": {
+      "products": 1,
+      "brands": [
+        "Stressaide"
+      ]
+    },
+    "guiafenesin": {
+      "products": 2,
+      "brands": [
+        "Geedexin",
+        "Mucussin"
+      ]
+    },
+    "halobetasol proprionate": {
+      "products": 1,
+      "brands": [
+        "Halocort"
+      ]
+    },
+    "hedera helix": {
+      "products": 1,
+      "brands": [
+        "Olcuf Plus"
+      ]
+    },
+    "hemodialysis and hemofiltration solution": {
+      "products": 1,
+      "brands": [
+        "Prismasol B0"
+      ]
+    },
+    "hepatic extract antitoxic fraction": {
+      "products": 4,
+      "brands": [
+        "Godex DS",
+        "Inlex",
+        "Mitocore",
+        "Mitonerb"
+      ]
+    },
+    "hepatitis b vaccine": {
+      "products": 6,
+      "brands": [
+        "Bevac",
+        "Genvac B",
+        "Genvac-B",
+        "Hepliv",
+        "Revac-B mcf",
+        "Revac-B+"
+      ]
+    },
+    "herba thujae occidentalis": {
+      "products": 1,
+      "brands": [
+        "Esberitox Compact"
+      ]
+    },
+    "herbs": {
+      "products": 3,
+      "brands": [
+        "Love Supplements Glow-E",
+        "Mega Men Sport",
+        "Vita-Antioxidant"
+      ]
+    },
+    "hesperidin": {
+      "products": 1,
+      "brands": [
+        "Nat C 1000"
+      ]
+    },
+    "hexylresorcinol": {
+      "products": 2,
+      "brands": [
+        "Difflam H-extraTM",
+        "Strepsils Max"
+      ]
+    },
+    "homatropine methylbromide": {
+      "products": 3,
+      "brands": [
+        "Kedar",
+        "Lesopen",
+        "Lesopen Plain"
+      ]
+    },
+    "human papillomavirus vaccine types 16 and 18": {
+      "products": 1,
+      "brands": [
+        "Cervarix"
+      ]
+    },
+    "hydorxychloroquine": {
+      "products": 1,
+      "brands": [
+        "Maldoc"
+      ]
+    },
+    "hydrochloride": {
+      "products": 2,
+      "brands": [
+        "Nueroton Plus",
+        "Saphezine-Plus"
+      ]
+    },
+    "hydrochlorthiazide": {
+      "products": 2,
+      "brands": [
+        "Teltas H 12.5",
+        "Teltas H 25"
+      ]
+    },
+    "hydrocortisone acetate": {
+      "products": 13,
+      "brands": [
+        "Axenate",
+        "Corticalm 10",
+        "Drocort",
+        "Droxiderm",
+        "Gemison",
+        "Hydrochem",
+        "Hydrodav",
+        "Hydropex",
+        "Hydrospor",
+        "Hydrozone-C"
+      ]
+    },
+    "hydroquinone": {
+      "products": 46,
+      "brands": [
+        "Babyface #2",
+        "Babyface #3",
+        "Beautederm Day And Night Toner",
+        "Blanc by Beautederm Acne Banishing Toner",
+        "Brilliant Rejuv",
+        "DR. Alvin Rejumax 2",
+        "DR. Alvin Rejumax 3",
+        "Dr. Alvin Rejuvenating",
+        "Dr. AlvinR Rejuvenating Toner 1",
+        "Dr. Alvin® Rejuvenating Advance"
+      ]
+    },
+    "hydrotalcite": {
+      "products": 2,
+      "brands": [
+        "Simeco",
+        "Veragel-DMS"
+      ]
+    },
+    "hydroxyethyl starch": {
+      "products": 5,
+      "brands": [
+        "Genstarch",
+        "Hydroxal",
+        "Hydroxysave",
+        "Volugen",
+        "Voluhes"
+      ]
+    },
+    "hydroxyethyl starch 130": {
+      "products": 3,
+      "brands": [
+        "HES-130",
+        "Sanbe Hest 130",
+        "Voluven"
+      ]
+    },
+    "hydroxyethyl starch 200": {
+      "products": 2,
+      "brands": [
+        "HES-200",
+        "Sanbe Hest 200"
+      ]
+    },
+    "hydroxypropyl methylcellulose": {
+      "products": 1,
+      "brands": [
+        "Hicel"
+      ]
+    },
+    "hydroxypropylmethylcellulose": {
+      "products": 1,
+      "brands": [
+        "Eye Glo Moist"
+      ]
+    },
+    "hyoscine butylbromide": {
+      "products": 4,
+      "brands": [
+        "Dysmenos",
+        "Hyopan Plus",
+        "Hyopen",
+        "Navelin"
+      ]
+    },
+    "hyoscine n-butylbromide": {
+      "products": 9,
+      "brands": [
+        "Buscopan Plus",
+        "Hnbbgen Plus",
+        "Hyo-Vera",
+        "Hyosaph-Plus",
+        "Hyosin Plus",
+        "Maskontrak",
+        "Teracyn",
+        "Unigan",
+        "Zolnex Plus"
+      ]
+    },
+    "hyoscine-n-butylbromide": {
+      "products": 1,
+      "brands": [
+        "Butasine Plus"
+      ]
+    },
+    "hypromellose": {
+      "products": 5,
+      "brands": [
+        "Easy-Drop",
+        "Gentle Tears",
+        "Icare",
+        "Numaren",
+        "Tears Naturale II"
+      ]
+    },
+    "hysocine n-butylbromide": {
+      "products": 1,
+      "brands": [
+        "Hyosphen"
+      ]
+    },
+    "imidapril": {
+      "products": 2,
+      "brands": [
+        "Norplus",
+        "Vascoride"
+      ]
+    },
+    "inositol": {
+      "products": 4,
+      "brands": [
+        "Balanced B-100",
+        "Balanced B-50",
+        "Detoc",
+        "Nuropat"
+      ]
+    },
+    "insulin aspart": {
+      "products": 11,
+      "brands": [
+        "Fiasp",
+        "Fiasp Flextouch",
+        "Kirsty",
+        "NovoMix 30 FlexPen",
+        "NovoRapid Flex Touch",
+        "NovoRapid FlexPen",
+        "NovoRapid Flexpen",
+        "Novomix 30 Flexpen",
+        "Novorapid Flexpen",
+        "Ryzodeg FlexTouch"
+      ]
+    },
+    "irbesaph": {
+      "products": 1,
+      "brands": [
+        "Irbedrosaph"
+      ]
+    },
+    "irbesartan hydrochlorothiazide": {
+      "products": 2,
+      "brands": [
+        "Berzide 25",
+        "Co-Alvoprel"
+      ]
+    },
+    "iron amino acid chelate": {
+      "products": 1,
+      "brands": [
+        "Aminofer FA"
+      ]
+    },
+    "iron as ferric hydroxide sucrose complex": {
+      "products": 2,
+      "brands": [
+        "Fenemik",
+        "Venrose"
+      ]
+    },
+    "iron equivalent to 250 mg ferrous": {
+      "products": 1,
+      "brands": [
+        "Anemicon"
+      ]
+    },
+    "iron ferric carboxymaltose": {
+      "products": 3,
+      "brands": [
+        "Fercatris",
+        "Ferinject",
+        "Ferridex"
+      ]
+    },
+    "iron ferric hydroxide sucrose complex": {
+      "products": 11,
+      "brands": [
+        "Bliron",
+        "Clfer",
+        "Eoferon",
+        "Ferriscript",
+        "Ferronfree",
+        "Feruvin",
+        "Irofer",
+        "Irofree",
+        "Irsuc",
+        "Isufer"
+      ]
+    },
+    "iron ferrous fumarate": {
+      "products": 10,
+      "brands": [
+        "Fergesol",
+        "Ferglobin FA",
+        "Ferondix",
+        "Feronerv",
+        "Ferosal",
+        "Ferovit",
+        "Ferrovit",
+        "Ferrovit C",
+        "Globifer FA",
+        "Hydrofer"
+      ]
+    },
+    "iron ferrous sulfate": {
+      "products": 29,
+      "brands": [
+        "Anifer",
+        "Appebest",
+        "Appecare",
+        "Appetite with Iron",
+        "Appimed",
+        "Apps",
+        "Brisofer",
+        "Brisofer-OB",
+        "Buclicap",
+        "Buclirich"
+      ]
+    },
+    "iron ferrous sulfate heptahhydrate": {
+      "products": 1,
+      "brands": [
+        "Ironfer-30"
+      ]
+    },
+    "iron ferrous sulfate heptahydrate": {
+      "products": 6,
+      "brands": [
+        "Anemifer",
+        "Ferolem",
+        "Ferrisol",
+        "Fesusaph-30",
+        "Meferr",
+        "TG Healthy Kidz"
+      ]
+    },
+    "iron folic acid": {
+      "products": 2,
+      "brands": [
+        "Fefolife",
+        "Ramerate"
+      ]
+    },
+    "iron fumarate": {
+      "products": 3,
+      "brands": [
+        "Beniforte",
+        "FerroFolate Plus",
+        "Hemoramin"
+      ]
+    },
+    "iron hydroxide polymaltose complex": {
+      "products": 1,
+      "brands": [
+        "Ferium"
+      ]
+    },
+    "iron iron iii hydroxide polymaltose complex": {
+      "products": 2,
+      "brands": [
+        "Erytose",
+        "Gravid-OB"
+      ]
+    },
+    "iron iron polymaltose complex": {
+      "products": 1,
+      "brands": [
+        "Hera Iron"
+      ]
+    },
+    "iron iron sucrose": {
+      "products": 29,
+      "brands": [
+        "Aeferose",
+        "Anemles",
+        "Biferron",
+        "Biorose",
+        "Bliron",
+        "Dubesone",
+        "Eufercros",
+        "FeMax",
+        "Ferriscript",
+        "Fersucros"
+      ]
+    },
+    "iron polymaltose complex": {
+      "products": 1,
+      "brands": [
+        "Eurofer-Iron"
+      ]
+    },
+    "iron sulfate": {
+      "products": 1,
+      "brands": [
+        "Ranic"
+      ]
+    },
+    "iron with folic acid": {
+      "products": 1,
+      "brands": [
+        "Xyloper"
+      ]
+    },
+    "iron zinc": {
+      "products": 1,
+      "brands": [
+        "Feona FZ"
+      ]
+    },
+    "isoniazid pyridoxine": {
+      "products": 1,
+      "brands": [
+        "Isosaph-100"
+      ]
+    },
+    "isophane insulin human": {
+      "products": 5,
+      "brands": [
+        "Excel-Insu N",
+        "Glysolin N",
+        "Insulatard",
+        "Lupinsulin-N",
+        "Wosulin-N"
+      ]
+    },
+    "isophane insulin human recombinant dna": {
+      "products": 2,
+      "brands": [
+        "Jusline 30/70",
+        "Jusline N"
+      ]
+    },
+    "isopropanol": {
+      "products": 2,
+      "brands": [
+        "Cutasept F (Colorless)",
+        "Zeptagen"
+      ]
+    },
+    "isopropanolol": {
+      "products": 1,
+      "brands": [
+        "Cutasept F"
+      ]
+    },
+    "isopropyl alcohol": {
+      "products": 12,
+      "brands": [
+        "BD ChloraPrep TM Tint",
+        "BD ChloraPrepTM Clear",
+        "Cutagen",
+        "Mediclean",
+        "Povistat",
+        "Safeplus",
+        "Saniscrub C10",
+        "Softasept CHG",
+        "Steri-Q",
+        "Steri-Q Hand Cleanser Plus"
+      ]
+    },
+    "isopropyl alcohol sureguard": {
+      "products": 1,
+      "brands": [
+        "Sureguard"
+      ]
+    },
+    "isosorbide mononitrte": {
+      "products": 1,
+      "brands": [
+        "Isonate"
+      ]
+    },
+    "isosorbide-5-mononitrate": {
+      "products": 6,
+      "brands": [
+        "Acunasyn",
+        "Angistad",
+        "Imdur Durules",
+        "Monobide-10",
+        "Monobide-20",
+        "Montra"
+      ]
+    },
+    "itopride": {
+      "products": 3,
+      "brands": [
+        "Rabegen",
+        "Reloxa Dos",
+        "Safiya"
+      ]
+    },
+    "juniper oil": {
+      "products": 1,
+      "brands": [
+        "Rhinovell"
+      ]
+    },
+    "juniperberry oil": {
+      "products": 2,
+      "brands": [
+        "Purekids Ido Geranium",
+        "Purekids Ido Lemon"
+      ]
+    },
+    "ketoanalogues": {
+      "products": 14,
+      "brands": [
+        "Aminoket",
+        "Globisaph",
+        "Golanatek",
+        "K2log",
+        "Ketoman",
+        "Ketomax",
+        "Ketommune",
+        "Ketonol",
+        "Ketonov",
+        "Ketorex"
+      ]
+    },
+    "ketoanalogues and essential amino acids": {
+      "products": 1,
+      "brands": [
+        "Renotrin"
+      ]
+    },
+    "ketoanalogues essential amino acids": {
+      "products": 1,
+      "brands": [
+        "Aminoral"
+      ]
+    },
+    "ketorolac tromethamine": {
+      "products": 5,
+      "brands": [
+        "Dolorac",
+        "Kerola",
+        "Kethram",
+        "Ketoriem",
+        "Ketoropors"
+      ]
+    },
+    "ketotifen as": {
+      "products": 1,
+      "brands": [
+        "Netofen"
+      ]
+    },
+    "kit contains rifampicin 200 mg": {
+      "products": 2,
+      "brands": [
+        "Prime Kit Duo",
+        "Trio-Kit"
+      ]
+    },
+    "korean ginseng": {
+      "products": 9,
+      "brands": [
+        "Aloegin-V",
+        "Gin-Z",
+        "Ginking",
+        "Ginsenz",
+        "Korgivit-E",
+        "Korgivit-E Forte",
+        "Propan Fit",
+        "Rani Fit",
+        "Vitagin"
+      ]
+    },
+    "korean panax ginseng": {
+      "products": 1,
+      "brands": [
+        "Rogin-E"
+      ]
+    },
+    "l-glutathione": {
+      "products": 1,
+      "brands": [
+        "Triple C-1000"
+      ]
+    },
+    "l-lysine": {
+      "products": 3,
+      "brands": [
+        "Appetamine With Iron",
+        "Enouvim",
+        "Ironbuc"
+      ]
+    },
+    "l-malic acid": {
+      "products": 1,
+      "brands": [
+        "Sterofundin ISO"
+      ]
+    },
+    "l-menthol": {
+      "products": 4,
+      "brands": [
+        "Ammeltz",
+        "Salonpas",
+        "Salonsip",
+        "White Flower SR"
+      ]
+    },
+    "lactated ringer s": {
+      "products": 2,
+      "brands": [
+        "Lactasave",
+        "Ringel"
+      ]
+    },
+    "lactated ringer s solution": {
+      "products": 4,
+      "brands": [
+        "Axaring-RL",
+        "BL RL",
+        "One-Dex LR",
+        "Visolact"
+      ]
+    },
+    "lactulose solution": {
+      "products": 1,
+      "brands": [
+        "Lactoburg"
+      ]
+    },
+    "lamivudine efavirenz": {
+      "products": 1,
+      "brands": [
+        "Avonza"
+      ]
+    },
+    "latanoprost timolol": {
+      "products": 1,
+      "brands": [
+        "Ocupres Plus"
+      ]
+    },
+    "lauromacrogol 400": {
+      "products": 1,
+      "brands": [
+        "Korto-S"
+      ]
+    },
+    "lavender oil": {
+      "products": 1,
+      "brands": [
+        "Katinko"
+      ]
+    },
+    "lecithin": {
+      "products": 11,
+      "brands": [
+        "Aloegin-V",
+        "Detoc",
+        "Gin-Z",
+        "Ginking",
+        "Ginsenz",
+        "Korgivit- E",
+        "Korgivit- E Forte",
+        "Korgivit-E",
+        "Korgivit-E Forte",
+        "Lecit-E 200"
+      ]
+    },
+    "lecitihin": {
+      "products": 1,
+      "brands": [
+        "Vigor-Ace"
+      ]
+    },
+    "leuprorelin": {
+      "products": 9,
+      "brands": [
+        "Endmet",
+        "Endrolin",
+        "Leuprolin",
+        "Leustar",
+        "Lorelin",
+        "Luprodex",
+        "Luprolex",
+        "Prolide",
+        "Suprogen"
+      ]
+    },
+    "levocetirizine dihydrochloride": {
+      "products": 57,
+      "brands": [
+        "Alerix",
+        "Allecure",
+        "Allerdell",
+        "Allergostop",
+        "Allerich",
+        "Allerpro",
+        "Allervocin",
+        "Allerzet",
+        "Alveriq",
+        "Alyka Plus"
+      ]
+    },
+    "levofloxacin as hemihydrate": {
+      "products": 2,
+      "brands": [
+        "Levoxus",
+        "Loxeva"
+      ]
+    },
+    "levofloxacin hemihydrate": {
+      "products": 2,
+      "brands": [
+        "Flev",
+        "Xovell"
+      ]
+    },
+    "levofloxacin tablets usp 750 mg": {
+      "products": 1,
+      "brands": [
+        "Adolox 750"
+      ]
+    },
+    "levomenthol": {
+      "products": 2,
+      "brands": [
+        "Diclomet",
+        "Dition-Plus"
+      ]
+    },
+    "levomenthol linum usitatissimum seed": {
+      "products": 1,
+      "brands": [
+        "Dilakant"
+      ]
+    },
+    "levomepromazine": {
+      "products": 1,
+      "brands": [
+        "Nozinan"
+      ]
+    },
+    "levonorgestrel ferrous": {
+      "products": 2,
+      "brands": [
+        "Charlize",
+        "Trust Pill"
+      ]
+    },
+    "lidocaine injection": {
+      "products": 1,
+      "brands": [
+        "Docile"
+      ]
+    },
+    "light liquid paraffin": {
+      "products": 1,
+      "brands": [
+        "Hydr+"
+      ]
+    },
+    "linezolid linetero iv": {
+      "products": 1,
+      "brands": [
+        "Linetero IV"
+      ]
+    },
+    "linum usitatissimum seed": {
+      "products": 2,
+      "brands": [
+        "Diclomet",
+        "Dition-Plus"
+      ]
+    },
+    "lipase i": {
+      "products": 1,
+      "brands": [
+        "Bearse"
+      ]
+    },
+    "lipid": {
+      "products": 1,
+      "brands": [
+        "Smofkabiven Peripheral"
+      ]
+    },
+    "lipid emulsion": {
+      "products": 4,
+      "brands": [
+        "Combiflex Lipid Central",
+        "Combiflex Lipid Peri",
+        "Combiflex MCT Peri",
+        "Smofkabiven Central"
+      ]
+    },
+    "lipids": {
+      "products": 2,
+      "brands": [
+        "Nutriflex Lipid Peri",
+        "Nutriflex Lipid Special"
+      ]
+    },
+    "live attenuated rotavirus vaccine": {
+      "products": 1,
+      "brands": [
+        "Rotarix"
+      ]
+    },
+    "liver extract antitoxic fraction": {
+      "products": 2,
+      "brands": [
+        "Godex",
+        "Godex DS"
+      ]
+    },
+    "losaratan": {
+      "products": 1,
+      "brands": [
+        "Genbloc"
+      ]
+    },
+    "losartan potasium": {
+      "products": 1,
+      "brands": [
+        "Zarnat Plus"
+      ]
+    },
+    "losartan potassiumn": {
+      "products": 1,
+      "brands": [
+        "Rigidon"
+      ]
+    },
+    "low calcium peritoneal dialysis solution with 1 5 glucose": {
+      "products": 1,
+      "brands": [
+        "Sitineal"
+      ]
+    },
+    "lpratropium": {
+      "products": 1,
+      "brands": [
+        "Brodix Plus"
+      ]
+    },
+    "lycopene": {
+      "products": 3,
+      "brands": [
+        "Centrogen Advance",
+        "Now Daily Vits",
+        "Vita-Antioxidant"
+      ]
+    },
+    "lysine": {
+      "products": 32,
+      "brands": [
+        "Accomin Adult Mixture",
+        "Altovit",
+        "Appebon",
+        "Appebon Plus",
+        "Apperich",
+        "Appetamine With Iron",
+        "Appetamine with Iron",
+        "Appetason",
+        "Appetite w/Iron",
+        "Appetite with Iron"
+      ]
+    },
+    "lysine monohydrochloride": {
+      "products": 1,
+      "brands": [
+        "Tropicee Plus"
+      ]
+    },
+    "lysozyme": {
+      "products": 6,
+      "brands": [
+        "Lynase",
+        "Lysobact Complete Spray",
+        "Lysobact P Spray",
+        "Lysobact Spray",
+        "Rinobact P Spray",
+        "Rinobact Spray"
+      ]
+    },
+    "magnesium": {
+      "products": 1,
+      "brands": [
+        "Ostostein"
+      ]
+    },
+    "magnesium chloride hexahydrate": {
+      "products": 1,
+      "brands": [
+        "Sterofundin ISO"
+      ]
+    },
+    "magnesium trisilicate": {
+      "products": 3,
+      "brands": [
+        "Alumag Plus",
+        "Antamac",
+        "Contylan"
+      ]
+    },
+    "magnessium hydroxide": {
+      "products": 1,
+      "brands": [
+        "Medalem"
+      ]
+    },
+    "malpighia emarginata": {
+      "products": 1,
+      "brands": [
+        "Nat C 1000"
+      ]
+    },
+    "maxxi nerve": {
+      "products": 1,
+      "brands": [
+        "Multivitamins"
+      ]
+    },
+    "medical grade oxygen": {
+      "products": 17,
+      "brands": [
+        "Atgas",
+        "BQ Gases",
+        "Cigi",
+        "Dewan",
+        "Dicg",
+        "Figc",
+        "Gai-Medox",
+        "Gigagas",
+        "JMS Oxygen & Acetylene Manufacturing",
+        "Jemgas"
+      ]
+    },
+    "medical oxygen": {
+      "products": 1,
+      "brands": [
+        "Oxiaire"
+      ]
+    },
+    "menadione sodium bisulfite": {
+      "products": 1,
+      "brands": [
+        "Hemadone"
+      ]
+    },
+    "meningococcal group b vaccine": {
+      "products": 1,
+      "brands": [
+        "Bexsero"
+      ]
+    },
+    "mentha x piperita": {
+      "products": 1,
+      "brands": [
+        "Golden Cup Balm"
+      ]
+    },
+    "menthol": {
+      "products": 128,
+      "brands": [
+        "Acura",
+        "Aldrtz Pau",
+        "Alvica Intense Soothing Spray",
+        "Antiphlamine S",
+        "Axe Brand Universal Oil",
+        "Begesic",
+        "Betet Balm",
+        "Betet Parrot Brand Hot Medicated Oil",
+        "Betet Parrot Brand Medicated Oil",
+        "Betet Red Balm"
+      ]
+    },
+    "menthol crystal": {
+      "products": 1,
+      "brands": [
+        "Purekids Ido Lemon"
+      ]
+    },
+    "menthol crystal methyl salicylate": {
+      "products": 1,
+      "brands": [
+        "Purekids Ido Geranium"
+      ]
+    },
+    "menthol crystals": {
+      "products": 1,
+      "brands": [
+        "White Flower Embrocation"
+      ]
+    },
+    "merformin": {
+      "products": 1,
+      "brands": [
+        "CuroVia"
+      ]
+    },
+    "metforinin": {
+      "products": 1,
+      "brands": [
+        "Glusimet"
+      ]
+    },
+    "metformin hydrchloride": {
+      "products": 1,
+      "brands": [
+        "Panfor Pr-500"
+      ]
+    },
+    "metformin hydrochlorde": {
+      "products": 1,
+      "brands": [
+        "Exesit-M"
+      ]
+    },
+    "metformin hydrochloride 1 g extended release tablet": {
+      "products": 1,
+      "brands": [
+        "Adivia Met"
+      ]
+    },
+    "metformin hydrocholoride": {
+      "products": 1,
+      "brands": [
+        "Lupiglina Plus"
+      ]
+    },
+    "metformin hydrocloride in extended-release form": {
+      "products": 1,
+      "brands": [
+        "Dapiflozin M 10/500"
+      ]
+    },
+    "metformin hyrdochloride": {
+      "products": 1,
+      "brands": [
+        "Fornidd XR"
+      ]
+    },
+    "metformin hyydrochloride": {
+      "products": 1,
+      "brands": [
+        "Trajenta Duo"
+      ]
+    },
+    "methol": {
+      "products": 1,
+      "brands": [
+        "FlanaxPlus"
+      ]
+    },
+    "methoxy polyethylene glycol - epoetin beta": {
+      "products": 1,
+      "brands": [
+        "Mircera"
+      ]
+    },
+    "methylcobalamin": {
+      "products": 16,
+      "brands": [
+        "Lyrimet",
+        "Mecovit",
+        "Methylcosaph",
+        "Nervagest Plus",
+        "Neurica-M 150",
+        "Neurica-M 75",
+        "Neurojack",
+        "Neuroprem Plus",
+        "Neurosum",
+        "Novarate FA"
+      ]
+    },
+    "methylprednisolone aceponate": {
+      "products": 1,
+      "brands": [
+        "Advantan"
+      ]
+    },
+    "methylprednisoone": {
+      "products": 1,
+      "brands": [
+        "Ciropred-40"
+      ]
+    },
+    "metronodazole": {
+      "products": 1,
+      "brands": [
+        "Neo-Penotran Forte-L"
+      ]
+    },
+    "mineral": {
+      "products": 6,
+      "brands": [
+        "Appebiron",
+        "Appetamine OB",
+        "Conzace",
+        "Gin-Z",
+        "Ironav",
+        "Mega Men Sport"
+      ]
+    },
+    "mineral salts": {
+      "products": 2,
+      "brands": [
+        "Clearlax",
+        "Sporogut"
+      ]
+    },
+    "minerals": {
+      "products": 95,
+      "brands": [
+        "Aloegin-V",
+        "Appesaph-Plus",
+        "Berocca Energy",
+        "Betaton Gold",
+        "Bloodgen",
+        "Calcidoc Plus",
+        "Calcisaphferol",
+        "Calciumade",
+        "Calnovit",
+        "Caltrate Advance"
+      ]
+    },
+    "mint oil": {
+      "products": 1,
+      "brands": [
+        "Tiger Balm Red"
+      ]
+    },
+    "mometasone": {
+      "products": 24,
+      "brands": [
+        "Atectura Breezhaler",
+        "Enerzair Breezhaler",
+        "Metamist DM",
+        "Modexa",
+        "Momate",
+        "Momeclir",
+        "Momefine",
+        "Momenase",
+        "Momenex",
+        "Momeright"
+      ]
+    },
+    "monobasic": {
+      "products": 1,
+      "brands": [
+        "Phospho-Soda"
+      ]
+    },
+    "mucuna pruriens": {
+      "products": 1,
+      "brands": [
+        "Fertillum"
+      ]
+    },
+    "multivitamin": {
+      "products": 5,
+      "brands": [
+        "Apetab",
+        "Appetech",
+        "Appetiz",
+        "Ferlin",
+        "Gin-Z"
+      ]
+    },
+    "multivitamins": {
+      "products": 301,
+      "brands": [
+        "Abymin",
+        "Accevit",
+        "Acticare OB",
+        "Adfer",
+        "Akeedex",
+        "Alertmax",
+        "Alivet Iron",
+        "Aloegin-V",
+        "Amsodex",
+        "Apcevit®"
+      ]
+    },
+    "multivitamins thiamine mononitrate": {
+      "products": 1,
+      "brands": [
+        "Bunplex-C"
+      ]
+    },
+    "multivitamns": {
+      "products": 1,
+      "brands": [
+        "Comvite Plus"
+      ]
+    },
+    "mutivitamins": {
+      "products": 1,
+      "brands": [
+        "Enervon Z+"
+      ]
+    },
+    "n-acetyl aspartyl glutamic acid sodium salt": {
+      "products": 1,
+      "brands": [
+        "Naabak"
+      ]
+    },
+    "naphazoline, held back: DDInter holds it only as route or form variants (Naphazoline (nasal); Naphazoline (ophthalmic)), and the ingredient does not say which": {
+      "products": 8,
+      "brands": [
+        "Allerloupe",
+        "Cosooth",
+        "Decocon A",
+        "Irazol",
+        "Naphcon-A",
+        "Phenazol",
+        "Vasoclear-V",
+        "Vistallerg"
+      ]
+    },
+    "nebivolol hcl volol": {
+      "products": 1,
+      "brands": [
+        "Neby"
+      ]
+    },
+    "neostigmine methylsulfate": {
+      "products": 3,
+      "brands": [
+        "Neostin 10",
+        "Neostin 5",
+        "Rastigmine"
+      ]
+    },
+    "netarsudil": {
+      "products": 1,
+      "brands": [
+        "Rocklatan"
+      ]
+    },
+    "neutral insulin human": {
+      "products": 1,
+      "brands": [
+        "Jusline 30/70"
+      ]
+    },
+    "nicardipine hydochloride": {
+      "products": 1,
+      "brands": [
+        "Cardimica"
+      ]
+    },
+    "nicotine polacrilex": {
+      "products": 2,
+      "brands": [
+        "Ezeequit 1",
+        "Skiip"
+      ]
+    },
+    "nirmatrelvir": {
+      "products": 2,
+      "brands": [
+        "Nirmacom",
+        "Paxlovid"
+      ]
+    },
+    "nitroglycerine": {
+      "products": 1,
+      "brands": [
+        "Nitroshot"
+      ]
+    },
+    "nonanoic acid vanillylamide": {
+      "products": 1,
+      "brands": [
+        "FlanaxACE HOT"
+      ]
+    },
+    "norethisterone enanthate": {
+      "products": 1,
+      "brands": [
+        "Norifam"
+      ]
+    },
+    "oenothera biennis": {
+      "products": 1,
+      "brands": [
+        "Detoc"
+      ]
+    },
+    "olmesartan medoximil": {
+      "products": 2,
+      "brands": [
+        "Olmecor-20",
+        "Olmenov-40"
+      ]
+    },
+    "olmesartan medoxomil": {
+      "products": 44,
+      "brands": [
+        "Alzor",
+        "Alzor CCB",
+        "Alzor HCT",
+        "Amlopril",
+        "Ascotwin",
+        "Cresart",
+        "Duoves",
+        "Melostar",
+        "Mezart Plus",
+        "Normetec"
+      ]
+    },
+    "olopatadine as": {
+      "products": 1,
+      "brands": [
+        "Optihist-Pat"
+      ]
+    },
+    "omega 3": {
+      "products": 1,
+      "brands": [
+        "Ostostein"
+      ]
+    },
+    "oprhenadrine": {
+      "products": 1,
+      "brands": [
+        "Orfen-Plus"
+      ]
+    },
+    "oral rehydration salts": {
+      "products": 18,
+      "brands": [
+        "Aplinc-ORS",
+        "Aplinc-ORS Orange",
+        "Aplinc-Ors",
+        "Eba-ORS Lychee",
+        "Eba-ORS Melon",
+        "Eba-ORS Strawberry",
+        "Eba-Ors",
+        "Gen-Ors",
+        "Gov-Ors",
+        "Hydramax"
+      ]
+    },
+    "ornidazole": {
+      "products": 1,
+      "brands": [
+        "Ornilox"
+      ]
+    },
+    "oxeladin": {
+      "products": 1,
+      "brands": [
+        "Altussan"
+      ]
+    },
+    "oxetacaine": {
+      "products": 6,
+      "brands": [
+        "Aluma",
+        "Barudon",
+        "Centracid",
+        "Ducid Plus",
+        "Gastrigel",
+        "Tricid-S"
+      ]
+    },
+    "oxymetazoline, held back: DDInter holds it only as route or form variants (Oxymetazoline (nasal); Oxymetazoline (ophthalmic); Oxymetazoline (topical)), and the ingredient does not say which": {
+      "products": 9,
+      "brands": [
+        "ClariClear",
+        "Freenaze",
+        "Nasathix",
+        "Nasofix",
+        "Nasofree",
+        "Oxozolin",
+        "Oxymet",
+        "Oxymet Pediatric",
+        "Oxyzol"
+      ]
+    },
+    "panax ginseng": {
+      "products": 1,
+      "brands": [
+        "Reevive Fortified with Ginseng"
+      ]
+    },
+    "panax ginseng c a meyer": {
+      "products": 3,
+      "brands": [
+        "Geomin",
+        "Quantum Plus",
+        "Vigogen"
+      ]
+    },
+    "panax ginseng l": {
+      "products": 1,
+      "brands": [
+        "Syden-C Forte"
+      ]
+    },
+    "panax ginseng l rhizome": {
+      "products": 2,
+      "brands": [
+        "Korgivit- E",
+        "Korgivit- E Forte"
+      ]
+    },
+    "panax ginseng l root": {
+      "products": 1,
+      "brands": [
+        "Restor-F"
+      ]
+    },
+    "panax ginseng root powder": {
+      "products": 1,
+      "brands": [
+        "Rogin-E"
+      ]
+    },
+    "panax quinquefolium l root extract": {
+      "products": 1,
+      "brands": [
+        "Saphgin"
+      ]
+    },
+    "pancellase ss": {
+      "products": 1,
+      "brands": [
+        "Bearse"
+      ]
+    },
+    "pancreatin enteric coated granules": {
+      "products": 1,
+      "brands": [
+        "Bearse"
+      ]
+    },
+    "panprosin ss": {
+      "products": 1,
+      "brands": [
+        "Bearse"
+      ]
+    },
+    "pantoprazole as": {
+      "products": 1,
+      "brands": [
+        "Zerocid"
+      ]
+    },
+    "paracetamol cetamol": {
+      "products": 1,
+      "brands": [
+        "Maxifen-IV"
+      ]
+    },
+    "paracetamol chlorpheniramine": {
+      "products": 1,
+      "brands": [
+        "Saphcolgen"
+      ]
+    },
+    "paulinia cupana seeds": {
+      "products": 1,
+      "brands": [
+        "Enervon Boost"
+      ]
+    },
+    "peppermint oil": {
+      "products": 10,
+      "brands": [
+        "Betet Red Balm",
+        "Kamillosan M",
+        "Kamituss",
+        "KamoCare",
+        "Kamosil",
+        "Kantana",
+        "Katinko",
+        "Katinko Peppermint",
+        "Katinko Peppermint Oil",
+        "Rhinovell"
+      ]
+    },
+    "per kit contains sitagliptin 50 mg film coated tablet": {
+      "products": 1,
+      "brands": [
+        "Adivia Met"
+      ]
+    },
+    "perindopril arginine": {
+      "products": 6,
+      "brands": [
+        "Coversyl Plus",
+        "Peridun-10",
+        "Peridun-5",
+        "Peroque-10",
+        "Peroque-5",
+        "Triplixam"
+      ]
+    },
+    "perindopril erbumine": {
+      "products": 2,
+      "brands": [
+        "Perigard-2",
+        "Perigard-4"
+      ]
+    },
+    "peritoneal dialysis solution low calcium with 1 5 dextrose": {
+      "products": 2,
+      "brands": [
+        "Dianeal PD-4 Low Calcium with 1.5% Dextrose",
+        "Dianeal Pd-4"
+      ]
+    },
+    "peritoneal dialysis solution low calcium with 2 5 dextrose": {
+      "products": 1,
+      "brands": [
+        "Dianeal PD-4"
+      ]
+    },
+    "peritoneal dialysis solution low calcium with 4 25 dextrose": {
+      "products": 1,
+      "brands": [
+        "Dianeal PD-4"
+      ]
+    },
+    "peritoneal dialysis solution with 1 5 dextrose": {
+      "products": 5,
+      "brands": [
+        "Capd/dpca 17",
+        "Capd/dpca 17 Stay Safe Link",
+        "Capd/dpca 2",
+        "Capd/dpca 2 Stay Safe Link",
+        "Dianeal PD-2"
+      ]
+    },
+    "peritoneal dialysis solution with 2 3 dextrose": {
+      "products": 4,
+      "brands": [
+        "Capd/dpca 19",
+        "Capd/dpca 19 Stay Safe Link",
+        "Capd/dpca 4",
+        "Peritoneal Dialysis Solution with 2.3 % Dextrose"
+      ]
+    },
+    "peritoneal dialysis solution with 2 5 dextrose": {
+      "products": 1,
+      "brands": [
+        "Dianeal PD-2"
+      ]
+    },
+    "peritoneal dialysis solution with 4 25 dextrose": {
+      "products": 6,
+      "brands": [
+        "Capd/dpca 18",
+        "Capd/dpca 18 Stay Safe Link Solution for Peritoneal Dialysis",
+        "Capd/dpca 3",
+        "Capd/dpca 3 Stay Safe Link Solution for Peritoneal Dialysis",
+        "Dianeal PD-2",
+        "Europersol"
+      ]
+    },
+    "phaleria macrocarpa": {
+      "products": 1,
+      "brands": [
+        "Herbakof"
+      ]
+    },
+    "phenazone": {
+      "products": 1,
+      "brands": [
+        "Auralgan"
+      ]
+    },
+    "pheniramine": {
+      "products": 6,
+      "brands": [
+        "Allerloupe",
+        "Decocon A",
+        "Irazol",
+        "Naphcon-A",
+        "Phenazol",
+        "Vistallerg"
+      ]
+    },
+    "phenol": {
+      "products": 1,
+      "brands": [
+        "Scorpion Fungal"
+      ]
+    },
+    "phenol liquid": {
+      "products": 1,
+      "brands": [
+        "Toothache Drops"
+      ]
+    },
+    "phenylephrine hydrochloride and paracetamol": {
+      "products": 1,
+      "brands": [
+        "Sinutab Cold Day & Night"
+      ]
+    },
+    "phenylephrine hydrochloride chlorphenamine": {
+      "products": 2,
+      "brands": [
+        "Coldsaph-Forte",
+        "Rinecol"
+      ]
+    },
+    "phenylephrine hydrochlroide": {
+      "products": 1,
+      "brands": [
+        "Chlorsapheine"
+      ]
+    },
+    "phenylphrine": {
+      "products": 1,
+      "brands": [
+        "Coldmedic Night"
+      ]
+    },
+    "phenylpronolamine": {
+      "products": 1,
+      "brands": [
+        "Nostero"
+      ]
+    },
+    "phenylpropanolamine hcl chlorphenamine": {
+      "products": 1,
+      "brands": [
+        "Pluragen"
+      ]
+    },
+    "phosphatidyl choline": {
+      "products": 1,
+      "brands": [
+        "Essenphos"
+      ]
+    },
+    "phospholipids": {
+      "products": 1,
+      "brands": [
+        "Phosphomax"
+      ]
+    },
+    "phyllanthus emblica": {
+      "products": 1,
+      "brands": [
+        "Vicks VapoDrops"
+      ]
+    },
+    "phyllantus emblica fruit": {
+      "products": 2,
+      "brands": [
+        "Vicks Vapo Drops",
+        "Vicks VapoDrops"
+      ]
+    },
+    "phytodiv": {
+      "products": 1,
+      "brands": [
+        "Phytomenadione (Vitamin K1)"
+      ]
+    },
+    "pimpinella anisum l": {
+      "products": 1,
+      "brands": [
+        "Neopeptine"
+      ]
+    },
+    "pioglitazone metformin": {
+      "products": 1,
+      "brands": [
+        "Actosmet"
+      ]
+    },
+    "piperacillin and tazobactam": {
+      "products": 1,
+      "brands": [
+        "Rezotam"
+      ]
+    },
+    "piperacillin as": {
+      "products": 1,
+      "brands": [
+        "PZBactam"
+      ]
+    },
+    "pizotifen": {
+      "products": 1,
+      "brands": [
+        "Mosegor Vita"
+      ]
+    },
+    "policresulen": {
+      "products": 1,
+      "brands": [
+        "Faktu"
+      ]
+    },
+    "polyethylene glycol": {
+      "products": 2,
+      "brands": [
+        "Easy-Drop",
+        "Icare"
+      ]
+    },
+    "polyethylene glycol 3350": {
+      "products": 4,
+      "brands": [
+        "Clearlax",
+        "Hydrilaxe",
+        "Sporogut",
+        "Surelax"
+      ]
+    },
+    "polymyxin sulphate": {
+      "products": 1,
+      "brands": [
+        "B.N.P."
+      ]
+    },
+    "polymyxin-b": {
+      "products": 1,
+      "brands": [
+        "Icumax"
+      ]
+    },
+    "polymyxin-b-sulfate": {
+      "products": 11,
+      "brands": [
+        "Dexa-NP",
+        "Dexatrol",
+        "Dexneomyx",
+        "Duodex",
+        "Goxetrol",
+        "Ipodex",
+        "Neosporex",
+        "Polymix-D",
+        "Poneda",
+        "Raypondex"
+      ]
+    },
+    "potassium clavulanate": {
+      "products": 1,
+      "brands": [
+        "Amamcla"
+      ]
+    },
+    "povidone - iodine": {
+      "products": 2,
+      "brands": [
+        "IO-Cure",
+        "Pyodine"
+      ]
+    },
+    "povidone iodine": {
+      "products": 22,
+      "brands": [
+        "Bactillin",
+        "Betadine",
+        "Clearthroat",
+        "Floradine",
+        "Guavidone",
+        "Maxi-AID",
+        "Maxi-Aid",
+        "Maxi-Aid Gargle",
+        "Maxidine",
+        "Maxidyne"
+      ]
+    },
+    "povidone-iodine": {
+      "products": 60,
+      "brands": [
+        "Alfa Fresh",
+        "Alfa Gargle",
+        "Bac Away",
+        "Bacticide",
+        "Betacare",
+        "Betadine",
+        "Betamed",
+        "Betasol",
+        "Betasol®",
+        "Dermaidpov"
+      ]
+    },
+    "povidone-iodine vinodine": {
+      "products": 1,
+      "brands": [
+        "Fast Aid"
+      ]
+    },
+    "pramipexole dihydrochloride": {
+      "products": 4,
+      "brands": [
+        "Pexole 1",
+        "Piritan",
+        "Pridel",
+        "Sifrol"
+      ]
+    },
+    "precipitated sulfur": {
+      "products": 1,
+      "brands": [
+        "Itch-away"
+      ]
+    },
+    "pregabalin methylcobalamin": {
+      "products": 1,
+      "brands": [
+        "Neumeth"
+      ]
+    },
+    "prochlorperazine mesilate": {
+      "products": 2,
+      "brands": [
+        "Mesiloid",
+        "Prometil"
+      ]
+    },
+    "propylene glycol": {
+      "products": 1,
+      "brands": [
+        "Hydr+"
+      ]
+    },
+    "propyphenazone": {
+      "products": 2,
+      "brands": [
+        "Geworin",
+        "Saridon Triple Action"
+      ]
+    },
+    "psidium guajava l leaf": {
+      "products": 1,
+      "brands": [
+        "Guavidone"
+      ]
+    },
+    "purified soy bean oil": {
+      "products": 2,
+      "brands": [
+        "Kabiven Central",
+        "Kabiven Peripheral"
+      ]
+    },
+    "pyrazinamide 250 mg": {
+      "products": 2,
+      "brands": [
+        "Tri Pedia Kit",
+        "Trio-Kit"
+      ]
+    },
+    "pyrazinamide rifampicin isoniazid": {
+      "products": 1,
+      "brands": [
+        "Kidz Kit 3"
+      ]
+    },
+    "pyridoxine cyanocobalamin": {
+      "products": 1,
+      "brands": [
+        "Nervesaph-Plus"
+      ]
+    },
+    "pyridoxine hcl 200 mg": {
+      "products": 2,
+      "brands": [
+        "Prime Kit Duo",
+        "Trio-Kit"
+      ]
+    },
+    "pyridoxine hydrochloride b": {
+      "products": 1,
+      "brands": [
+        "Nervipro"
+      ]
+    },
+    "pyridoxine hydrochloride cyanocobalamin": {
+      "products": 2,
+      "brands": [
+        "Alevia-B",
+        "Vitablod"
+      ]
+    },
+    "pyridoxine hydrochloride vit b6": {
+      "products": 2,
+      "brands": [
+        "Jictrimin-B",
+        "Ultraplex"
+      ]
+    },
+    "pyridoxine hydrochoride": {
+      "products": 1,
+      "brands": [
+        "DocNerve"
+      ]
+    },
+    "pyronaridine tetraphosphate": {
+      "products": 1,
+      "brands": [
+        "Arpycom"
+      ]
+    },
+    "quercetin": {
+      "products": 1,
+      "brands": [
+        "Poly C"
+      ]
+    },
+    "r-thioctic acid tromethamine": {
+      "products": 1,
+      "brands": [
+        "Kalxid"
+      ]
+    },
+    "rabies vaccine": {
+      "products": 1,
+      "brands": [
+        "Chirorab"
+      ]
+    },
+    "racecadotril": {
+      "products": 1,
+      "brands": [
+        "Rececasaph-I30"
+      ]
+    },
+    "radix baptisiae tinctoriae": {
+      "products": 1,
+      "brands": [
+        "Esberitox Compact"
+      ]
+    },
+    "radix echinaceae pallidae": {
+      "products": 1,
+      "brands": [
+        "Esberitox Compact"
+      ]
+    },
+    "radix echinaceae purpureae": {
+      "products": 1,
+      "brands": [
+        "Esberitox Compact"
+      ]
+    },
+    "radix sophorae": {
+      "products": 1,
+      "brands": [
+        "Skin Cure Fungisol"
+      ]
+    },
+    "recombinant hepatitis b vaccine": {
+      "products": 5,
+      "brands": [
+        "Amvax B",
+        "Amvax-B",
+        "Engerix B",
+        "Engerix B Junior",
+        "Hepa-tex"
+      ]
+    },
+    "recombinant human erythropoietin alfa": {
+      "products": 2,
+      "brands": [
+        "Efotin",
+        "Eposis"
+      ]
+    },
+    "regular insulin human": {
+      "products": 5,
+      "brands": [
+        "Excel-Insu R",
+        "Glysolin R",
+        "Insulet R",
+        "Lupinsulin-R",
+        "Wosulin-R"
+      ]
+    },
+    "regular insulin human recombinant dna": {
+      "products": 1,
+      "brands": [
+        "Jusline R"
+      ]
+    },
+    "resorcin": {
+      "products": 1,
+      "brands": [
+        "Scorpion Fungal"
+      ]
+    },
+    "retinyl": {
+      "products": 1,
+      "brands": [
+        "Love Supplements Glow-E"
+      ]
+    },
+    "rhizoma smilacis": {
+      "products": 1,
+      "brands": [
+        "Skin Cure Fungisol"
+      ]
+    },
+    "rhodiola rosea root": {
+      "products": 1,
+      "brands": [
+        "Enervon Boost"
+      ]
+    },
+    "rhubarb": {
+      "products": 1,
+      "brands": [
+        "Carminasen"
+      ]
+    },
+    "riboflavin": {
+      "products": 32,
+      "brands": [
+        "Bunplex-C",
+        "Elifer",
+        "Ferfumacid",
+        "Fericid",
+        "Fermax Forte",
+        "Fermed",
+        "Feronerv FA",
+        "Ferosian",
+        "Ferro-B",
+        "Ferro-Care"
+      ]
+    },
+    "rifampicin and isoniazid": {
+      "products": 1,
+      "brands": [
+        "Kidz Kit 2"
+      ]
+    },
+    "rosa canina l": {
+      "products": 1,
+      "brands": [
+        "Nat C 1000"
+      ]
+    },
+    "rosuvastatin as": {
+      "products": 2,
+      "brands": [
+        "Better Rozz 20",
+        "Rosufen"
+      ]
+    },
+    "rosuvastatin ezetimibe": {
+      "products": 1,
+      "brands": [
+        "Lypstaplus"
+      ]
+    },
+    "rotavirus vaccine live": {
+      "products": 1,
+      "brands": [
+        "Rotateq"
+      ]
+    },
+    "royal jelly": {
+      "products": 7,
+      "brands": [
+        "Enervon Activ",
+        "Geomin",
+        "Maxvit",
+        "Quantum Plus",
+        "Rogin-E",
+        "Vigogen",
+        "Vitagin"
+      ]
+    },
+    "rutin": {
+      "products": 3,
+      "brands": [
+        "Nat C 1000",
+        "Poly C",
+        "Restor-F"
+      ]
+    },
+    "rutoside": {
+      "products": 1,
+      "brands": [
+        "Ascortin"
+      ]
+    },
+    "s-amlodipine": {
+      "products": 2,
+      "brands": [
+        "Amlobes",
+        "Bezam-S"
+      ]
+    },
+    "sacubitril-valsartan": {
+      "products": 1,
+      "brands": [
+        "Entresto"
+      ]
+    },
+    "sage oil": {
+      "products": 5,
+      "brands": [
+        "Kamillosan M",
+        "Kamituss",
+        "KamoCare",
+        "Kamosil",
+        "Kantana"
+      ]
+    },
+    "salicylic acid, held back: DDInter holds it only as route or form variants (Salicylic acid (sodium); Salicylic acid (topical)), and the ingredient does not say which": {
+      "products": 27,
+      "brands": [
+        "AP - AP Solution",
+        "Ap-Ap Solution",
+        "Apsol",
+        "Apsync",
+        "Bensarex",
+        "Benzoderm",
+        "Bonil Solution",
+        "Corncallus",
+        "Dermaidsal",
+        "Diprosalic"
+      ]
+    },
+    "salmetrol": {
+      "products": 1,
+      "brands": [
+        "Seroxyn"
+      ]
+    },
+    "scutellaria baicalensis root extract": {
+      "products": 1,
+      "brands": [
+        "Mobilix Plus"
+      ]
+    },
+    "semen hydnocarp": {
+      "products": 1,
+      "brands": [
+        "Skin Cure Fungisol"
+      ]
+    },
+    "senna": {
+      "products": 1,
+      "brands": [
+        "Carminasen"
+      ]
+    },
+    "senna leaves": {
+      "products": 2,
+      "brands": [
+        "Watsonal Castoria",
+        "Watsonal Castoria Nf"
+      ]
+    },
+    "silver nitrate, held back: DDInter holds it only as route or form variants (Silver nitrate (ophthalmic); Silver nitrate (topical)), and the ingredient does not say which": {
+      "products": 1,
+      "brands": [
+        "Ionsil"
+      ]
+    },
+    "silver sulfadiazone": {
+      "products": 1,
+      "brands": [
+        "Silvederma"
+      ]
+    },
+    "silymarin": {
+      "products": 2,
+      "brands": [
+        "Hepasafe",
+        "Liveraide Pro"
+      ]
+    },
+    "sitagliptin - metformin": {
+      "products": 1,
+      "brands": [
+        "Sitaguard-M"
+      ]
+    },
+    "sodium acetate trihydrate": {
+      "products": 1,
+      "brands": [
+        "Sterofundin ISO"
+      ]
+    },
+    "sodium alginate": {
+      "products": 15,
+      "brands": [
+        "Algicore",
+        "Algina",
+        "Avisaph",
+        "Azacid",
+        "Azcon",
+        "Gascovid",
+        "Gascovid Double Action",
+        "Gaslife",
+        "Gastrovia Duo Relief",
+        "Gavisaph-DA"
+      ]
+    },
+    "sodium alginate sodium bicarbonate": {
+      "products": 1,
+      "brands": [
+        "Tumiwel"
+      ]
+    },
+    "sodium ascorbate": {
+      "products": 2,
+      "brands": [
+        "Maxcee-Pro",
+        "Resistancee +"
+      ]
+    },
+    "sodium picosulfate": {
+      "products": 1,
+      "brands": [
+        "Picoprep"
+      ]
+    },
+    "sodium picosulfate hydrate": {
+      "products": 1,
+      "brands": [
+        "Picolight"
+      ]
+    },
+    "sodium potassium tartrate": {
+      "products": 2,
+      "brands": [
+        "Watsonal Castoria",
+        "Watsonal Castoria Nf"
+      ]
+    },
+    "stardine": {
+      "products": 1,
+      "brands": [
+        "Povidone- Iodine"
+      ]
+    },
+    "sterile water for injection": {
+      "products": 1,
+      "brands": [
+        "Hydrasaph"
+      ]
+    },
+    "sugammadex as": {
+      "products": 1,
+      "brands": [
+        "Sugamba"
+      ]
+    },
+    "sulbactam": {
+      "products": 191,
+      "brands": [
+        "Actacil",
+        "Aepisul 1.5",
+        "Aepisul 750",
+        "Ambicef-S",
+        "Amebactam-1.5",
+        "Amebactam-750",
+        "Amkotam",
+        "Ampicare",
+        "Ampihil 1.5",
+        "Ampihil 750"
+      ]
+    },
+    "sulfur": {
+      "products": 6,
+      "brands": [
+        "Dr. S. Wong'S Bioderm",
+        "Dr. S. Wong's Bioderm",
+        "Dr. S. Wongs Bioderm",
+        "Katialis",
+        "Katialis Ointment",
+        "Katinko Sulfura"
+      ]
+    },
+    "sultamicillin": {
+      "products": 1,
+      "brands": [
+        "Ampimax"
+      ]
+    },
+    "suxamethonium": {
+      "products": 3,
+      "brands": [
+        "Anekcin",
+        "Anektil",
+        "Blineks"
+      ]
+    },
+    "syzygium aromaticum": {
+      "products": 1,
+      "brands": [
+        "Golden Cup Balm"
+      ]
+    },
+    "tafluprost": {
+      "products": 1,
+      "brands": [
+        "Tapcom"
+      ]
+    },
+    "taraxacum officinale wigg": {
+      "products": 1,
+      "brands": [
+        "Detoc"
+      ]
+    },
+    "tartaric acid": {
+      "products": 3,
+      "brands": [
+        "Citrix Soda",
+        "Ural",
+        "Urify"
+      ]
+    },
+    "taurine": {
+      "products": 5,
+      "brands": [
+        "Celermin",
+        "Ener A Plus",
+        "Multizee",
+        "Restor-F",
+        "Tropicee Plus"
+      ]
+    },
+    "tazbac": {
+      "products": 1,
+      "brands": [
+        "Piperacillin (as Sodium) + Tazobactam (as Sodium)"
+      ]
+    },
+    "tazobactam": {
+      "products": 236,
+      "brands": [
+        "Aezar",
+        "Aezitam 2.25",
+        "Aezitam 4.5",
+        "Ampita",
+        "Amracitam",
+        "Aurotazevan",
+        "Avitam 2.25",
+        "Avitam 4.5",
+        "Azilin",
+        "Azumtaz"
+      ]
+    },
+    "teneligliptin": {
+      "products": 1,
+      "brands": [
+        "Tenelimet"
+      ]
+    },
+    "teneligliptin as hydrobromide hydrate": {
+      "products": 1,
+      "brands": [
+        "Tenelizone"
+      ]
+    },
+    "tenofovir alafenamide": {
+      "products": 2,
+      "brands": [
+        "Kocitaf",
+        "Tafnext -Em"
+      ]
+    },
+    "tenofovir disoproxil": {
+      "products": 6,
+      "brands": [
+        "Acriptega",
+        "Avonza",
+        "Kovatraxx",
+        "Teldy",
+        "Teno-Em",
+        "Trustiva"
+      ]
+    },
+    "testosterone enantate": {
+      "products": 1,
+      "brands": [
+        "Vivrone"
+      ]
+    },
+    "tetrahydrozoline, held back: DDInter holds it only as route or form variants (Tetryzoline (nasal); Tetryzoline (ophthalmic)), and the ingredient does not say which": {
+      "products": 4,
+      "brands": [
+        "Allerex",
+        "Eye Mo Cool Red Eyes",
+        "Eye-Mo Red Eyes Formula",
+        "Visine"
+      ]
+    },
+    "thiamin": {
+      "products": 1,
+      "brands": [
+        "Nuramine Forte"
+      ]
+    },
+    "thiamin mononitrate": {
+      "products": 1,
+      "brands": [
+        "Mega B-Flex"
+      ]
+    },
+    "thiamine": {
+      "products": 86,
+      "brands": [
+        "4Fever Plus",
+        "Ambiflex Plus",
+        "Ambinerv",
+        "Anabit",
+        "Auxinerv",
+        "Beclex-IV",
+        "Bee-All",
+        "Berrinerve",
+        "Bicarevitz",
+        "Bitab"
+      ]
+    },
+    "thiamine hydrocloride": {
+      "products": 1,
+      "brands": [
+        "Glutaphos Plus"
+      ]
+    },
+    "thiamine monitrate": {
+      "products": 1,
+      "brands": [
+        "Diabee Forte"
+      ]
+    },
+    "thiamine mononitrate": {
+      "products": 135,
+      "brands": [
+        "Alevia-B",
+        "Ambiflex Plus",
+        "Ambigen",
+        "Amcovit-B",
+        "Amcovit-B Forte",
+        "B-Com",
+        "B-Com Forte",
+        "B-Forte",
+        "B-Plex",
+        "B-Protenerv"
+      ]
+    },
+    "thiamine mononitrate pyridoxine": {
+      "products": 1,
+      "brands": [
+        "Byden 500"
+      ]
+    },
+    "thiamine mononitrate pyridoxine hydrochloride cyanocobalamin": {
+      "products": 2,
+      "brands": [
+        "Beenostel",
+        "Provinerv"
+      ]
+    },
+    "thiamine pyridoxine cyanocobalamin": {
+      "products": 1,
+      "brands": [
+        "Mediferron-Vita"
+      ]
+    },
+    "thyme oil": {
+      "products": 1,
+      "brands": [
+        "Tai Chi Ginger Rub"
+      ]
+    },
+    "thymol": {
+      "products": 2,
+      "brands": [
+        "Mentopas",
+        "SK Pas"
+      ]
+    },
+    "thymus vulgaris": {
+      "products": 1,
+      "brands": [
+        "Olcuf Plus"
+      ]
+    },
+    "tiropramide": {
+      "products": 1,
+      "brands": [
+        "Tiroprasaph"
+      ]
+    },
+    "tocopherol": {
+      "products": 5,
+      "brands": [
+        "FlanaxACE",
+        "FlanaxACE HOT",
+        "Salonpas",
+        "Salonsip",
+        "Salonsip Gel-Patch Hot"
+      ]
+    },
+    "tolnaftate": {
+      "products": 6,
+      "brands": [
+        "Polyderm 4",
+        "Quadmix",
+        "Quadrotopic",
+        "Quadrovic",
+        "Quatroderm",
+        "Topibac"
+      ]
+    },
+    "tramadol hyrochloride": {
+      "products": 1,
+      "brands": [
+        "Tracet PN 50"
+      ]
+    },
+    "turmeric oil": {
+      "products": 2,
+      "brands": [
+        "HP Mint Rub",
+        "HP Oil"
+      ]
+    },
+    "turpentine oil": {
+      "products": 3,
+      "brands": [
+        "Fast Aid",
+        "Relispray Plus",
+        "White Flower SR"
+      ]
+    },
+    "turpentine oil capsicum oleoresin sanguis draconis methyl salicylate": {
+      "products": 1,
+      "brands": [
+        "Axe Brand Red Flower Oil"
+      ]
+    },
+    "ultivitamins": {
+      "products": 1,
+      "brands": [
+        "Elevit Pre-conception"
+      ]
+    },
+    "v": {
+      "products": 1,
+      "brands": [
+        "Precedex Premix"
+      ]
+    },
+    "v solution for iv infusion amino acids 10 w": {
+      "products": 1,
+      "brands": [
+        "TNA-Peri™"
+      ]
+    },
+    "v with electrolytes solution for intravenous injection intravenous fat emulsion with medium and long chain triglycerides 20 emulsion for intravenous infusion": {
+      "products": 1,
+      "brands": [
+        "TNA-Peri™"
+      ]
+    },
+    "vaborbactam": {
+      "products": 1,
+      "brands": [
+        "Vaborem"
+      ]
+    },
+    "vaccinium macrocarpan ait l": {
+      "products": 1,
+      "brands": [
+        "Ellura"
+      ]
+    },
+    "vaccinium macrocarpon a fruit": {
+      "products": 2,
+      "brands": [
+        "Women's Ultra Mega 50 Plus One Daily",
+        "Women's Ultra Mega One Daily"
+      ]
+    },
+    "valproate semisodium": {
+      "products": 1,
+      "brands": [
+        "Akudiva-125 ER"
+      ]
+    },
+    "valsartan amlodipine": {
+      "products": 3,
+      "brands": [
+        "Rovalpin",
+        "Valcare AH 160/10/12.5",
+        "Valcare AH 160/10/25"
+      ]
+    },
+    "valsartan te": {
+      "products": 1,
+      "brands": [
+        "Ameval Plus"
+      ]
+    },
+    "vanillylamide nonylate": {
+      "products": 1,
+      "brands": [
+        "Ammeltz"
+      ]
+    },
+    "vildagliptin": {
+      "products": 43,
+      "brands": [
+        "Akuvilda-M 1000",
+        "Akuvilda-M 500",
+        "Akuvilda-M 850",
+        "Alvida-M",
+        "Alvovilda Met",
+        "Blildamet 1000",
+        "Blildamet 500",
+        "Blildamet 850",
+        "Diglucothix",
+        "Dipp-4 Plus"
+      ]
+    },
+    "vildagliptin metformin": {
+      "products": 1,
+      "brands": [
+        "Vildariv-M"
+      ]
+    },
+    "vitamin 12": {
+      "products": 1,
+      "brands": [
+        "B-REX Plus"
+      ]
+    },
+    "vitamin b complex": {
+      "products": 20,
+      "brands": [
+        "Accomin Adult Mixture",
+        "Ameniofer-B",
+        "Appefer-S",
+        "Appetonav",
+        "Appevit",
+        "Balanced B-100",
+        "Bucliplus",
+        "Ferlin",
+        "Ferosol",
+        "Folee Plus"
+      ]
+    },
+    "vitamin b-comnplex": {
+      "products": 1,
+      "brands": [
+        "Curanerve Forte"
+      ]
+    },
+    "vitamin b-complex": {
+      "products": 61,
+      "brands": [
+        "Adfer",
+        "Alapain",
+        "Altovit",
+        "Amko-B Plus",
+        "Apciron Plus",
+        "Apevit",
+        "AppeGain Advance",
+        "Appebiron",
+        "Appebon Plus",
+        "Appebos Plus"
+      ]
+    },
+    "vitamin b-complex vitamin b1": {
+      "products": 1,
+      "brands": [
+        "Milgamma N"
+      ]
+    },
+    "vitamin b1": {
+      "products": 25,
+      "brands": [
+        "Appebon",
+        "Appebon with Iron",
+        "B-REX Plus",
+        "Benerva Plus",
+        "Com-B Forte",
+        "Dolo-Jaga",
+        "Dolvitab",
+        "Euronerv-Plus",
+        "Muravit B300",
+        "Nerbicom Plus"
+      ]
+    },
+    "vitamins": {
+      "products": 2,
+      "brands": [
+        "Ferondix",
+        "Fumiron + B"
+      ]
+    },
+    "vitamins b9": {
+      "products": 1,
+      "brands": [
+        "VItagene"
+      ]
+    },
+    "vitex negundo l": {
+      "products": 2,
+      "brands": [
+        "Ascof Forte",
+        "Gundisaph-S600"
+      ]
+    },
+    "vitex trifolia": {
+      "products": 1,
+      "brands": [
+        "Herbakof"
+      ]
+    },
+    "wfi": {
+      "products": 1,
+      "brands": [
+        "Piptazo 4.5"
+      ]
+    },
+    "wintergreen oil": {
+      "products": 2,
+      "brands": [
+        "Fast Aid",
+        "Relispray Plus"
+      ]
+    },
+    "withania somnifera": {
+      "products": 1,
+      "brands": [
+        "Fertillum"
+      ]
+    },
+    "xylitol": {
+      "products": 1,
+      "brands": [
+        "Salinase MAX"
+      ]
+    },
+    "zeaxanthin": {
+      "products": 2,
+      "brands": [
+        "Maxanthin Areds2",
+        "Nuropat"
+      ]
+    },
+    "zin": {
+      "products": 1,
+      "brands": [
+        "Tri-Protect"
+      ]
+    },
+    "zinc": {
+      "products": 448,
+      "brands": [
+        "1 Ceeplus",
+        "A-Znc",
+        "AD-C Plus",
+        "AZ3",
+        "AccessZinc",
+        "Adfer",
+        "Alcorvit Plus",
+        "Alka-Zinc Plus",
+        "Alto-Zee Plus",
+        "Amkovit-C Plus"
+      ]
+    },
+    "zinc ascorbate": {
+      "products": 1,
+      "brands": [
+        "Procee Plus"
+      ]
+    },
+    "zinc oxide": {
+      "products": 11,
+      "brands": [
+        "Dr. S. Wong'S Bioderm",
+        "Dr. S. Wong's Bioderm",
+        "Dr. S. Wongs Bioderm",
+        "Hapivir ZO",
+        "Itch-away",
+        "Katialis",
+        "Katialis Ointment",
+        "Mentopas",
+        "Rowatanal",
+        "SK Pas"
+      ]
+    },
+    "zinc picolinate": {
+      "products": 1,
+      "brands": [
+        "Aminofer FA"
+      ]
+    },
+    "zinc pyrithione": {
+      "products": 3,
+      "brands": [
+        "Dermazole Plus",
+        "Ketoriv-Z",
+        "Scalpex"
+      ]
+    },
+    "zinc sulfate heptahydrate": {
+      "products": 3,
+      "brands": [
+        "Ascorfed-Z",
+        "HighCee Plus",
+        "Zryt-XR"
+      ]
+    },
+    "zinc sulfate monohydrate 41 17 mg": {
+      "products": 1,
+      "brands": [
+        "Fezilic"
+      ]
+    },
+    "zinc zinc gluconate": {
+      "products": 1,
+      "brands": [
+        "Zinbee"
+      ]
+    },
+    "zinc zinc sulfate monohydrate": {
+      "products": 4,
+      "brands": [
+        "Celermin",
+        "Kalista OD",
+        "Vitcee Plus",
+        "Zincavit"
+      ]
+    },
+    "zingiber officinale": {
+      "products": 3,
+      "brands": [
+        "Herbakof",
+        "Tai Chi Ginger Medicated Plaster",
+        "Vicks VapoDrops"
+      ]
+    },
+    "zingiber officinale rhizome": {
+      "products": 2,
+      "brands": [
+        "Vicks Vapo Drops",
+        "Vicks VapoDrops"
+      ]
+    },
+    "zinz": {
+      "products": 1,
+      "brands": [
+        "Royceevit"
+      ]
+    }
+  },
   "pndf": {
     "Acellular Pertussis": {
       "products": 3,
