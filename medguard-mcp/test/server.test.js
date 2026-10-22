@@ -185,6 +185,23 @@ test('getDrugInfo renders identity and class tags', async () => {
   await client.close();
 });
 
+test('getDrugInfo says when it shows only some of the brands', async () => {
+  const drug = {
+    kind: 'drug', drug_name: 'Acetaminophen', generic_name: 'acetaminophen',
+    brand_names: ['Biogesic', 'Tylenol'], brand_count: 503, classes: [],
+  };
+  let client = await connect(stubClient({ drug }));
+  let res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Acetaminophen' } });
+  assert.ok(res.content[0].text.includes('brands: Biogesic, Tylenol (2 of 503; searchDrugs finds any one)'), res.content[0].text);
+  await client.close();
+
+  client = await connect(stubClient({ drug: { ...drug, brand_count: 2 } }));
+  res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Acetaminophen' } });
+  assert.ok(res.content[0].text.includes('brands: Biogesic, Tylenol;'), res.content[0].text);
+  assert.doesNotMatch(res.content[0].text, /of/);
+  await client.close();
+});
+
 test('getDrugInfo turns the API 404 into a plain not-found answer, not an error', async () => {
   const client = await connect(stubClient({ drug: null }));
   const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Notadrug' } });

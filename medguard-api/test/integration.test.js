@@ -469,6 +469,13 @@ test("every product's country matches its source", async (t) => {
          OR (source = 'phfda' AND country_code <> 'PH')`), 0);
 });
 
+test('a drug profile names at most 20 brands, and says how many there are', async (t) => {
+  if (!guard(t)) return;
+  const drug = await drugs.getDrug(pg, 'Acetaminophen');
+  assert.strictEqual(drug.brand_names.length, 20);
+  assert.ok(drug.brand_count > 20, `brand_count ${drug.brand_count}`);
+});
+
 test("each country's supply codes are its own", async (t) => {
   if (!guard(t)) return;
   // Nothing is translated between countries (spec §5.5): a Philippine "otc" is not a

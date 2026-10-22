@@ -84,6 +84,8 @@ async function searchDrugs(pg, q, limit = 50) {
   return [...drugRows, ...productRes.rows.map((r) => ({ kind: 'product', ...r }))];
 }
 
+const BRAND_LIMIT = 20;
+
 // One drug's profile by id: identity, the brands of the single-ingredient products it is,
 // and its class tags.
 async function drugProfile(pg, drugId) {
@@ -139,7 +141,12 @@ async function getDrug(pg, name) {
       ingredients: ingredients.rows,
     };
   }
-  return drugProfile(pg, entry.ingredients[0].drugId);
+  const drug = await drugProfile(pg, entry.ingredients[0].drugId);
+  // Capped, with the total: every consumer of this endpoint is a tool whose output a model
+  // pays for, in both content and structuredContent, and Philippine paracetamol alone has
+  // 417 brands. The public profile is not capped, since Compare shows every brand.
+  const brands = drug.brand_names || [];
+  return { ...drug, brand_names: brands.slice(0, BRAND_LIMIT), brand_count: brands.length };
 }
 
 // The public, lay-facing projection of a drug's IDENTITY only: generic (active

@@ -30,7 +30,13 @@ const drugProfile = {
     drug_name: { type: 'string' },
     ddinter_id: { ...nullableString, description: 'DDInter concept id, e.g. DDInter1951' },
     generic_name: nullableString,
-    brand_names: { type: ['array', 'null'], items: { type: 'string' } },
+    brand_names: {
+      type: ['array', 'null'],
+      items: { type: 'string' },
+      description: 'Brands of the single-ingredient products this drug is, every country pooled: '
+        + 'the first 20 in alphabetical order. brand_count says how many there are.',
+    },
+    brand_count: { type: 'integer', description: 'How many brands there are in all, however many brand_names shows' },
     class_atc: nullableString,
     class_name: nullableString,
     classes: {

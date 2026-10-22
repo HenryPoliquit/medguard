@@ -385,7 +385,10 @@ function buildMcpServer(client) {
         return { content: [{ type: 'text', text }], structuredContent: drug };
       }
       const classNames = (drug.classes || []).map((c) => `${c.class_name} (${c.atc_code})`).join('; ') || 'none on file';
-      const brands = (drug.brand_names || []).join(', ') || 'none on file';
+      const shown = drug.brand_names || [];
+      // The API caps the list and says how many there are; an older API sends no count.
+      const more = drug.brand_count > shown.length ? ` (${shown.length} of ${drug.brand_count}; searchDrugs finds any one)` : '';
+      const brands = (shown.join(', ') || 'none on file') + more;
       const text = `${drug.drug_name} — generic: ${drug.generic_name || 'n/a'}; brands: ${brands}; classes: ${classNames}.`;
       return { content: [{ type: 'text', text }], structuredContent: drug };
     }

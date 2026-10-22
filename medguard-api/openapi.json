@@ -1017,7 +1017,12 @@
                           ],
                           "items": {
                             "type": "string"
-                          }
+                          },
+                          "description": "Brands of the single-ingredient products this drug is, every country pooled: the first 20 in alphabetical order. brand_count says how many there are."
+                        },
+                        "brand_count": {
+                          "type": "integer",
+                          "description": "How many brands there are in all, however many brand_names shows"
                         },
                         "class_atc": {
                           "type": [
