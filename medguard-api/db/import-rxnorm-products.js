@@ -7,11 +7,11 @@
 //      hydrocortisone butyrate is the DDInter drug of that name);
 //   2. otherwise the ingredient, through the ingredient each cached concept belongs to
 //      (db/data/rxnorm-ingredient-of.json). Clavulanic acid was enriched as "clavulanic
-//      acid", whose ingredient is the clavulanate Augmentin names. A drug enriched as the
-//      ingredient itself is preferred over one enriched as a form of it.
-// Ties go to the drug whose name has no route bracket ("Acyclovir", not "Acyclovir
-// (topical)"), then the lowest id. A product with any ingredient that maps to no drug is
-// held back whole, and the ingredient listed
+//      acid", whose ingredient is the clavulanate Augmentin names.
+// Among the drugs found, chooseDrug() (db/products.js) takes a plain drug before any
+// bracketed variant ("Dexamethasone", never "Dexamethasone (nasal)"), and holds an
+// ingredient back when DDInter has it only as several variants. A product with any
+// ingredient that maps to no drug is held back whole, and the ingredient listed
 // (docs/audit/2026-10-21-combination-products-spec.md §5.1).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,17 +19,13 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
-import { partitionProducts, syncProducts } from './products.js';
+import { chooseDrug, partitionProducts, syncProducts } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 
 const { Pool } = pg;
 const here = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(here, '..', '.env'));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(here, 'data', file), 'utf8'));
-
-const routed = (name) => name.includes('(');
-const pick = (drugs, exact) => [...drugs].sort((a, b) =>
-  (b.rxcui === exact) - (a.rxcui === exact) || routed(a.name) - routed(b.name) || a.id - b.id)[0];
 
 // The key an ingredient is matched and listed under: its name, plus the precise form when
 // RxNorm records one, so two forms of one ingredient never share a key.
@@ -55,10 +51,15 @@ async function main() {
       const ingredient = e.ingredient_rxcui ?? ingredientOf[e.rxcui];
       if (ingredient) add(byIngredient, ingredient, drug);
     }
-    const drugOf = (i) => {
-      if (i.pin && byConcept.has(i.pin)) return pick(byConcept.get(i.pin), i.pin).id;
-      if (byIngredient.has(i.in)) return pick(byIngredient.get(i.in), i.in).id;
-      return null;
+    // A precise ingredient found but undecided is not retried as its parent: a liposomal
+    // product must never become the plain drug.
+    const variants = new Map(); // ingredient key -> the variants it could not choose between
+    const drugOf = (i, k) => {
+      const found = i.pin && byConcept.has(i.pin) ? [byConcept.get(i.pin), i.pin] : [byIngredient.get(i.in), i.in];
+      if (!found[0]) return null;
+      const id = chooseDrug(...found);
+      if (id === null) variants.set(k, found[0].map((d) => d.name).sort());
+      return id;
     };
 
     const drugFor = new Map();
@@ -68,14 +69,19 @@ async function main() {
         for (const i of set.ingredients) {
           const k = keyOf(i);
           if (!drugFor.has(k)) {
-            const id = drugOf(i);
+            const id = drugOf(i, k);
             if (id) drugFor.set(k, id);
           }
         }
         candidates.push({ brand, ingredients: set.ingredients.map(keyOf) });
       }
     }
-    const { complete, missing } = partitionProducts(candidates, drugFor);
+    const partition = partitionProducts(candidates, drugFor);
+    const { complete } = partition;
+    // Listed with the reason, so an ingredient DDInter does hold is not read as one it lacks.
+    const missing = partition.missing.map((m) => (variants.has(m.ingredient)
+      ? { ...m, ingredient: `${m.ingredient}, held back: DDInter holds it only as route or form variants (${variants.get(m.ingredient).join('; ')}), and the ingredient does not say which` }
+      : m));
 
     await client.query('BEGIN');
     const r = await syncProducts(client, { countryCode: 'US', source: 'rxnorm', products: complete });
@@ -86,8 +92,12 @@ async function main() {
     console.log(`US products: ${r.inserted + r.unchanged} from ${complete.length} complete set(s), `
       + `${combos} of them combinations. Inserted ${r.inserted}, unchanged ${r.unchanged}, `
       + `removed ${r.removed}, kept for shelves ${r.keptForShelves}.`);
-    console.log(`  held back: ${candidates.length - complete.length} set(s) with an ingredient DDInter lacks; `
-      + `${missing.length} ingredient(s) listed in ingredients-not-in-ddinter.json.`);
+    console.log(`  held back: ${candidates.length - complete.length} set(s) with an ingredient DDInter lacks, `
+      + `or holds only as variants; ${missing.length} ingredient(s) listed in ingredients-not-in-ddinter.json.`);
+    if (variants.size) {
+      console.log(`  only as variants (${variants.size}), not guessed: `
+        + `${[...variants].map(([k, names]) => `${k} (${names.join('; ')})`).join(', ')}`);
+    }
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;

@@ -11616,6 +11616,13 @@
         "Vetrimec Plus"
       ]
     },
+    "cocaine (precise form 81985), held back: DDInter holds it only as route or form variants (Cocaine (nasal); Cocaine (topical)), and the ingredient does not say which": {
+      "products": 2,
+      "brands": [
+        "Goprelto",
+        "Numbrino"
+      ]
+    },
     "copper sulfate": {
       "products": 10,
       "brands": [
@@ -11953,6 +11960,21 @@
         "Extraneal"
       ]
     },
+    "immunoglobulin G (precise form 1426680), held back: DDInter holds it only as route or form variants (Human immunoglobulin G (intramuscular); Human immunoglobulin G (intravenous and subcutaneous); Human immunoglobulin G (intravenous); Human immunoglobulin G (subcutaneous)), and the ingredient does not say which": {
+      "products": 12,
+      "brands": [
+        "Bivigam",
+        "Cuvitru",
+        "Flebogamma",
+        "GamaSTAN",
+        "Gammagard",
+        "Gammagard ERC",
+        "Gammaked",
+        "Gammaplex",
+        "Gamunex",
+        "Hizentra"
+      ]
+    },
     "inositol": {
       "products": 1,
       "brands": [
@@ -11962,6 +11984,32 @@
     "insulin aspart protamine, human": {
       "products": 1,
       "brands": [
+        "NovoLog Mix"
+      ]
+    },
+    "insulin aspart, human (precise form 2705729), held back: DDInter holds it only as route or form variants (Insulin aspart (aspart protamine); Insulin aspart (aspart)), and the ingredient does not say which": {
+      "products": 1,
+      "brands": [
+        "Merilog"
+      ]
+    },
+    "insulin aspart, human (precise form 2720519), held back: DDInter holds it only as route or form variants (Insulin aspart (aspart protamine); Insulin aspart (aspart)), and the ingredient does not say which": {
+      "products": 1,
+      "brands": [
+        "Kirsty"
+      ]
+    },
+    "insulin aspart, human (precise form 2748447), held back: DDInter holds it only as route or form variants (Insulin aspart (aspart protamine); Insulin aspart (aspart)), and the ingredient does not say which": {
+      "products": 1,
+      "brands": [
+        "Garzulys"
+      ]
+    },
+    "insulin aspart, human, held back: DDInter holds it only as route or form variants (Insulin aspart (aspart protamine); Insulin aspart (aspart)), and the ingredient does not say which": {
+      "products": 3,
+      "brands": [
+        "Fiasp",
+        "NovoLog",
         "NovoLog Mix"
       ]
     },
@@ -12216,6 +12264,13 @@
         "Simparica TRIO"
       ]
     },
+    "naphazoline (precise form 82054), held back: DDInter holds it only as route or form variants (Naphazoline (nasal); Naphazoline (ophthalmic)), and the ingredient does not say which": {
+      "products": 2,
+      "brands": [
+        "All Clear",
+        "Privine"
+      ]
+    },
     "netarsudil": {
       "products": 1,
       "brands": [
@@ -12242,6 +12297,21 @@
       "products": 1,
       "brands": [
         "Posatex"
+      ]
+    },
+    "oxymetazoline (precise form 106101), held back: DDInter holds it only as route or form variants (Oxymetazoline (nasal); Oxymetazoline (ophthalmic); Oxymetazoline (topical)), and the ingredient does not say which": {
+      "products": 14,
+      "brands": [
+        "Afrin",
+        "Allerest 12 Hour Nasal Spray",
+        "Dristan 12-Hour Nasal Spray",
+        "Duramist Plus",
+        "Kovanaze",
+        "Neo-Synephrine 12 Hour",
+        "Nostrilla",
+        "Qlearquil Nasal Decongestant",
+        "Rhofade",
+        "Sinex Long-Acting"
       ]
     },
     "pamabrom": {
@@ -12375,6 +12445,12 @@
         "Golytely",
         "MoviPrep",
         "TriLyte"
+      ]
+    },
+    "polyethylene glycols, held back: DDInter holds it only as route or form variants (Polyethylene glycol (3350 with electrolytes); Polyethylene glycol (3350)), and the ingredient does not say which": {
+      "products": 1,
+      "brands": [
+        "Hypotears"
       ]
     },
     "polysaccharide iron complex": {
@@ -12523,6 +12599,28 @@
         "Saleto"
       ]
     },
+    "salicylic acid (precise form 9907), held back: DDInter holds it only as route or form variants (Salicylic acid (sodium); Salicylic acid (topical)), and the ingredient does not say which": {
+      "products": 2,
+      "brands": [
+        "Azo Urinary Tract Defense",
+        "Cystex"
+      ]
+    },
+    "salicylic acid, held back: DDInter holds it only as route or form variants (Salicylic acid (sodium); Salicylic acid (topical)), and the ingredient does not say which": {
+      "products": 76,
+      "brands": [
+        "AcneWorx",
+        "Acneclir",
+        "Acnevir",
+        "Ala Seb T",
+        "Bensal",
+        "Broda Acne Spa",
+        "Clear Proof Acne Medication",
+        "Clearskin Blemish",
+        "Clearskin Pore Penetrating Black Mineral Mask",
+        "Clearskin Professional Daily Correcting"
+      ]
+    },
     "samidorphan": {
       "products": 1,
       "brands": [
@@ -12584,6 +12682,13 @@
         "Aminosyn II 8.5 %, Sulfite-Free",
         "Aminosyn-HBC 7 %, Sulfite-Free",
         "Aminosyn-PF 10 %, Sulfite-Free"
+      ]
+    },
+    "silver nitrate, held back: DDInter holds it only as route or form variants (Silver nitrate (ophthalmic); Silver nitrate (topical)), and the ingredient does not say which": {
+      "products": 2,
+      "brands": [
+        "Avoca",
+        "Styptstix"
       ]
     },
     "sodium ascorbate": {
@@ -12741,6 +12846,14 @@
         "Symfi",
         "Temixys",
         "Truvada"
+      ]
+    },
+    "tetrahydrozoline (precise form 57983), held back: DDInter holds it only as route or form variants (Tetryzoline (nasal); Tetryzoline (ophthalmic)), and the ingredient does not say which": {
+      "products": 3,
+      "brands": [
+        "Altazine",
+        "Optigene",
+        "Visine"
       ]
     },
     "thiamine": {

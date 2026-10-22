@@ -24,25 +24,6 @@ const INTERACTION_COLS = `
 // interaction payload to say nothing. The column remains in the schema, so if
 // mechanism data is ever sourced, re-adding it here is the whole change.
 
-// Resolve input names to canonical drug_ids: a drug's own names first, then product
-// brands, so "Ziagen" and "Augmentin" resolve to the drugs they contain
-// (src/services/resolve.js).
-//
-// Returns { ids, unresolved }. Reporting the misses is not optional bookkeeping:
-// "this drug isn't in the reference data" and "this drug has no interaction" are
-// clinically opposite answers, and a caller that only sees `ids` cannot tell them
-// apart — it silently renders a typo as reassurance. Every caller below therefore
-// propagates `unresolved` up into the REST envelope, from which medguard-mcp's tool
-// text and the SPA's /check view both carry it onward. An ambiguous name is reported
-// the same way here, because nothing was looked up for it either.
-async function resolveDrugIds(pg, names) {
-  const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names });
-  return {
-    ids: [...new Set(entries.flatMap((e) => e.ingredients.map((i) => i.drugId)))],
-    unresolved: [...unresolved, ...ambiguous.map((a) => a.name)],
-  };
-}
-
 // A check's ceiling on DISTINCT ingredients, beside the 25-entry cap on what is entered:
 // a combination brings several drugs, and every one joins the pairwise query.
 const MAX_INGREDIENTS = 60;
@@ -142,8 +123,11 @@ async function unpublishedPairs(pg, ids, rows) {
 // Resolves the name to canonical drug_ids first (name / generic / brand),
 // consistent with checkInteractions.
 //
-// Returns { interactions, total, counts, unresolved } — an unknown drug is still
-// distinguishable from one with nothing on record.
+// Returns { interactions, total, counts, unresolved, ambiguous, combination }. Reporting the
+// misses is not optional bookkeeping: "this drug isn't in the reference data" and "this
+// drug has no interaction" are clinically opposite answers, and an empty list alone cannot
+// tell them apart. A brand meaning several products is `ambiguous`, with its candidates,
+// never `unresolved`: it is in the reference data, and nothing was looked up for it.
 //
 // Two things differ from checkInteractions, both because this list can be huge
 // (Warfarin alone has 864 rows):
@@ -161,18 +145,17 @@ async function unpublishedPairs(pg, ids, rows) {
 // A combination is not one drug, so it gets no list: the answer names its ingredients
 // (`combination`) for the caller to ask about each, or to check them together.
 async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) {
-  const { entries } = await resolveEntries(pg, { names: [name] });
+  const none = {
+    interactions: [], total: 0, counts: { critical: 0, caution: 0 }, unresolved: [], ambiguous: [], combination: null,
+  };
+  const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names: [name] });
+  if (ambiguous.length) return { ...none, ambiguous };
   const combo = entries.find((e) => e.kind === 'product' && e.ingredients.length > 1);
   if (combo) {
-    return {
-      interactions: [], total: 0, counts: { critical: 0, caution: 0 }, unresolved: [],
-      combination: { name: combo.name, ingredients: combo.ingredients.map((i) => i.drugName) },
-    };
+    return { ...none, combination: { name: combo.name, ingredients: combo.ingredients.map((i) => i.drugName) } };
   }
-  const { ids, unresolved } = await resolveDrugIds(pg, [name]);
-  if (!ids.length) {
-    return { interactions: [], total: 0, counts: { critical: 0, caution: 0 }, unresolved, combination: null };
-  }
+  const ids = [...new Set(entries.flatMap((e) => e.ingredients.map((i) => i.drugId)))];
+  if (!ids.length) return { ...none, unresolved };
 
   const params = [ids];
   let filter = '';
@@ -209,7 +192,7 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
       LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length}`,
     pageParams
   );
-  return { interactions: res.rows, total, counts, unresolved, combination: null };
+  return { ...none, interactions: res.rows, total, counts, unresolved };
 }
 
 export { checkInteractions, listForDrug, MAX_INGREDIENTS };

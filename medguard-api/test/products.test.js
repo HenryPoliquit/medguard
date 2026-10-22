@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ingredientKey, partitionProducts, productSets } from '../db/products.js';
+import { chooseDrug, ingredientKey, partitionProducts, productSets } from '../db/products.js';
 import { writeMissingIngredients } from '../db/missing-ingredients.js';
 import { productCandidates } from '../db/hsa-normalise.js';
 import { attributePairs, sameIngredient } from '../src/services/attribution.js';
@@ -125,4 +125,42 @@ test('a pair names the products that bring it together, and the product that hol
 
 test('one ingredient through two products is a same-ingredient finding', () => {
   assert.deepStrictEqual(sameIngredient(workedExample), [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }]);
+});
+
+// Two products under one brand string (the US and the Singapore Norgesic) are two
+// entries, whatever their names: attribution goes by what an entry is, not what it is called.
+test('two products under one brand stay two sources of what they share', () => {
+  const norgesic = (key, ...drugs) => ({ ...entry('Norgesic', ...drugs), key });
+  const both = [
+    norgesic('product:norgesic:1+2+3', 'Aspirin', 'Caffeine', 'Orphenadrine'),
+    norgesic('product:norgesic:3+4', 'Acetaminophen', 'Orphenadrine'),
+  ];
+  assert.deepStrictEqual(sameIngredient(both), [{ drug: 'Orphenadrine', entries: ['Norgesic', 'Norgesic'] }]);
+  const [cross] = attributePairs([{ drug_1: 'Acetaminophen', drug_2: 'Aspirin' }], both);
+  assert.deepStrictEqual([cross.between, cross.inside], [[['Norgesic', 'Norgesic']], []]);
+});
+
+// Which DDInter drug a US product's ingredient is. Enrichment cached "Dexamethasone
+// (nasal)" as the bare ingredient and plain Dexamethasone as a salt form, so preferring
+// the exact concept sent Decadron to the nasal variant and its Major interactions went
+// unreported.
+const drug = (id, name, rxcui) => ({ id, name, rxcui });
+
+test('an ingredient goes to the plain drug before any route variant, whatever the concepts', () => {
+  assert.strictEqual(chooseDrug([drug(5, 'Dexamethasone (nasal)', '3264'), drug(9, 'Dexamethasone', '22690')], '3264'), 9);
+});
+
+test('among plain drugs, the exact concept wins, then the lowest id', () => {
+  assert.strictEqual(chooseDrug([drug(2, 'Trastuzumab emtansine', '1371041'), drug(8, 'Trastuzumab', '224905')], '224905'), 8);
+  assert.strictEqual(chooseDrug([drug(8, 'Fenofibric acid', '1'), drug(4, 'Fenofibrate', '2')], '3'), 4);
+});
+
+test('a lone route variant is the drug', () => {
+  assert.strictEqual(chooseDrug([drug(7, 'Benzoyl peroxide (topical)', '1')], '1'), 7);
+});
+
+test('an ingredient DDInter holds only as several route forms is not guessed', () => {
+  // NovoLog's insulin aspart: both forms carry the same concept, and the ingredient does
+  // not say which; the wrong one missed six Major rows.
+  assert.strictEqual(chooseDrug([drug(3, 'Insulin aspart (aspart protamine)', '51428'), drug(4, 'Insulin aspart (aspart)', '51428')], '51428'), null);
 });

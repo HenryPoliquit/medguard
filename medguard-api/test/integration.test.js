@@ -544,6 +544,72 @@ test('the same product entered twice is one entry', async (t) => {
   assert.deepStrictEqual(r.sameIngredient, []);
 });
 
+// The drugs a US brand's live products contain, one string per product.
+async function usProducts(brand) {
+  const { rows } = await pool.query(
+    `SELECT string_agg(d.drug_name, ' + ' ORDER BY d.drug_name) AS drugs
+       FROM medguard.products p
+       JOIN medguard.product_ingredients pi ON pi.product_id = p.product_id
+       JOIN medguard.drugs d ON d.drug_id = pi.drug_id
+      WHERE p.country_code = 'US' AND p.retired_at IS NULL AND lower(p.brand) = lower($1)
+      GROUP BY p.product_id ORDER BY p.product_id`,
+    [brand]
+  );
+  return rows.map((r) => r.drugs);
+}
+
+test('a US brand is the plain drug, never a route variant beside it', async (t) => {
+  if (!guard(t)) return;
+  // Decadron and Hemady are oral dexamethasone, and Benadryl-D's phenylephrine is the
+  // systemic decongestant. They were mapped to the nasal and otic variants, which carry
+  // none of the Major interactions, so Hemady + thalidomide came back as an all-clear.
+  assert.deepStrictEqual(await usProducts('Decadron'), ['Dexamethasone']);
+  assert.deepStrictEqual(await usProducts('Hemady'), ['Dexamethasone']);
+  assert.deepStrictEqual(await usProducts('Benadryl-D Allergy and Sinus'), ['Diphenhydramine + Phenylephrine']);
+});
+
+test('a US brand whose ingredient DDInter holds only as variants is held back, and listed', async (t) => {
+  if (!guard(t)) return;
+  // NovoLog's insulin aspart is two DDInter drugs, (aspart) and (aspart protamine), and
+  // RxNorm's ingredient does not say which. Unknown beats wrong.
+  assert.deepStrictEqual(await usProducts('NovoLog'), []);
+  const list = JSON.parse(fs.readFileSync(new URL('../db/data/ingredients-not-in-ddinter.json', import.meta.url), 'utf8'));
+  const aspart = Object.entries(list.rxnorm)
+    .find(([ingredient, { brands }]) => ingredient.startsWith('insulin aspart, human') && brands.includes('NovoLog'));
+  assert.ok(aspart, 'NovoLog is listed under insulin aspart');
+  assert.match(aspart[0], /only as route or form variants/);
+});
+
+test('two products under one brand are two entries, named apart, and both sources count', async (t) => {
+  if (!guard(t)) return;
+  // The US Norgesic (aspirin, caffeine, orphenadrine) and the Singapore one (paracetamol,
+  // orphenadrine), both picked from the list. As one entry, the orphenadrine taken twice
+  // vanished and the paracetamol + aspirin pair read as one product's own.
+  const { rows } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE lower(brand) = 'norgesic' AND retired_at IS NULL ORDER BY product_id"
+  );
+  assert.strictEqual(rows.length, 2, 'two Norgesic products, with different ingredients');
+  const r = await interactions.checkInteractions(pg, [], rows.map((p) => p.product_id));
+  const names = r.entries.map((e) => e.name);
+  assert.strictEqual(new Set(names).size, 2, `entries named apart: ${names}`);
+  assert.ok(names.every((n) => n.startsWith('Norgesic (')), names.join(', '));
+  const orphenadrine = r.sameIngredient.find((s) => s.drug === 'Orphenadrine');
+  assert.deepStrictEqual([...(orphenadrine?.entries ?? [])].sort(), [...names].sort());
+  const cross = [...r.interactions, ...r.unpublished]
+    .find((p) => [p.drug_1, p.drug_2].sort().join() === ['Acetaminophen', 'Acetylsalicylic acid'].join());
+  if (cross) assert.ok(cross.between.length > 0, 'a pair across the two boxes is the reader\'s own');
+});
+
+test('a list asked for an ambiguous brand reports the ambiguity, not a missing drug', async (t) => {
+  if (!guard(t)) return;
+  const r = await interactions.listForDrug(pg, 'Norgesic');
+  assert.deepStrictEqual(r.unresolved, []);
+  assert.strictEqual(r.ambiguous.length, 1);
+  const { candidates } = r.ambiguous[0];
+  assert.strictEqual(candidates.length, 2);
+  assert.ok(candidates.every((c) => c.brand === 'Norgesic' && c.ingredients.length > 1));
+});
+
 test('more than 60 ingredients is refused', async (t) => {
   if (!guard(t)) return;
   const { rows } = await pool.query('SELECT drug_name FROM medguard.drugs ORDER BY drug_id LIMIT 61');

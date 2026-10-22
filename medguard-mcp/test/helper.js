@@ -59,6 +59,7 @@ function stubClient({
     // test can tell "showing 2 of 800" apart from "there are only 2".
     async listForDrug(name, { severity, limit = 20, offset = 0 } = {}) {
       calls.push(['listForDrug', name, { severity, limit, offset }]);
+      if (ambiguousDrug) throw new AmbiguousError('ambiguous', ambiguousDrug);
       if (missing([name]).length) {
         throw new NotFoundError(`Drug not found in the reference data: ${name}`);
       }

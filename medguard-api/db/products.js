@@ -50,6 +50,24 @@ export function productSets(sbds) {
  * @param {{brand: string, ingredients: string[]}[]} candidates
  * @param {Map<string, number>} drugFor ingredient -> DDInter drug_id
  */
+/**
+ * Which DDInter drug an RxNorm ingredient is, among the drugs enriched as it or a form of
+ * it ({ id, name, rxcui }[]; db/import-rxnorm-products.js). Returns a drug id, or null.
+ *
+ * A plain drug before any bracketed variant: an ingredient names no route, and enrichment
+ * cached some variants as the bare ingredient ("Dexamethasone (nasal)" is concept 3264,
+ * plain Dexamethasone a salt form), so trusting the concept sent Decadron to the nasal
+ * variant and its Major interactions went unreported. Among plain drugs, the one enriched
+ * as exactly this concept, then the lowest id. With no plain drug, a lone variant is the
+ * drug; several are not guessed (insulin aspart is "(aspart)" and "(aspart protamine)",
+ * and the ingredient does not say which), so the product is held back and listed.
+ */
+export function chooseDrug(candidates, exact) {
+  const plain = candidates.filter((d) => !d.name.includes('('));
+  if (!plain.length) return candidates.length === 1 ? candidates[0].id : null;
+  return [...plain].sort((a, b) => (b.rxcui === exact) - (a.rxcui === exact) || a.id - b.id)[0].id;
+}
+
 export function partitionProducts(candidates, drugFor) {
   const complete = [];
   const missing = new Map(); // ingredient -> Set<brand>

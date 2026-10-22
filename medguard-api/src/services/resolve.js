@@ -175,6 +175,16 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
     if (r) push(productEntry(r.product_id, r.brand, r.ingredient_key));
     else unresolved.push(`#${id}`);
   }
+  // Two products under one brand string (the US and the Singapore Norgesic, both picked
+  // from the list) are two entries; each is named with what it contains, so no answer
+  // that names its sources can make them one.
+  const uses = new Map();
+  for (const e of entries) uses.set(e.name.toLowerCase(), (uses.get(e.name.toLowerCase()) ?? 0) + 1);
+  for (const e of entries) {
+    if (e.kind === 'product' && uses.get(e.name.toLowerCase()) > 1) {
+      e.name = `${e.name} (${e.ingredients.map((i) => i.drugName).join(' + ')})`;
+    }
+  }
   return { entries, unresolved, ambiguous };
 }
 

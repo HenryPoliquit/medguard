@@ -424,6 +424,14 @@ function buildMcpServer(client) {
             structuredContent: { unresolved: [drug] },
           };
         }
+        // A 409 is the other non-lookup: the brand is on file, as several products.
+        if (err instanceof AmbiguousError) {
+          const ambiguous = [{ name: drug, candidates: err.candidates }];
+          return {
+            content: [{ type: 'text', text: ambiguousText(ambiguous, 'ask about each product by its ingredients, or check one with checkInteractions and its product id') }],
+            structuredContent: { ambiguous },
+          };
+        }
         return upstreamError(err);
       }
 

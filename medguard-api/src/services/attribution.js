@@ -8,13 +8,14 @@
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-// drug name -> the names of the entries holding it, in entry order.
+// drug name -> the entries holding it, in entry order. By entry, not by name: two products
+// under one brand string (the US and the Singapore Norgesic) are two sources.
 function holdersOf(entries) {
   const holders = new Map();
   for (const e of entries) {
     for (const i of e.ingredients) {
       if (!holders.has(i.drugName)) holders.set(i.drugName, []);
-      if (!holders.get(i.drugName).includes(e.name)) holders.get(i.drugName).push(e.name);
+      if (!holders.get(i.drugName).includes(e)) holders.get(i.drugName).push(e);
     }
   }
   return holders;
@@ -35,12 +36,12 @@ export function attributePairs(rows, entries) {
     const b = holders.get(row.drug_2) ?? [];
     const between = new Set();
     for (const x of a) {
-      for (const y of b) if (x !== y) between.add([x, y].sort(byCodePoint).join('\u0000'));
+      for (const y of b) if (x !== y) between.add([x.name, y.name].sort(byCodePoint).join('\u0000'));
     }
     return {
       ...row,
       between: [...between].sort(byCodePoint).map((k) => k.split('\u0000')),
-      inside: a.filter((x) => b.includes(x)),
+      inside: a.filter((x) => b.includes(x)).map((x) => x.name),
     };
   });
 }
@@ -51,7 +52,7 @@ export function attributePairs(rows, entries) {
  */
 export function sameIngredient(entries) {
   return [...holdersOf(entries)]
-    .filter(([, names]) => names.length > 1)
-    .map(([drug, names]) => ({ drug, entries: names }))
+    .filter(([, held]) => held.length > 1)
+    .map(([drug, held]) => ({ drug, entries: held.map((e) => e.name) }))
     .sort((a, b) => byCodePoint(a.drug, b.drug));
 }

@@ -550,6 +550,22 @@ test('getDrugInfo reports an ambiguous name with its candidates', async () => {
   await client.close();
 });
 
+test('listInteractionsBySeverity reports an ambiguous brand as ambiguous, never as missing', async () => {
+  // The brand is on file twice. "Not in the reference data" would be false, and so would
+  // any list: nothing was looked up for it.
+  const ambiguousDrug = [
+    { productId: 11, brand: 'Norgesic', countryCodes: ['US'], ingredients: ['Acetylsalicylic acid', 'Caffeine', 'Orphenadrine'] },
+    { productId: 12, brand: 'Norgesic', countryCodes: ['SG'], ingredients: ['Acetaminophen', 'Orphenadrine'] },
+  ];
+  const client = await connect(stubClient({ known: ['norgesic'], ambiguousDrug }));
+  const res = await client.callTool({ name: 'listInteractionsBySeverity', arguments: { drug: 'Norgesic' } });
+  const text = res.content[0].text;
+  assert.match(text, /AMBIGUOUS: "Norgesic" matches several products/);
+  assert.doesNotMatch(text, /not in the reference data/i);
+  assert.equal(res.isError, undefined, 'an ambiguity is an answer, not an upstream failure');
+  await client.close();
+});
+
 test('listInteractionsBySeverity answers a combination with its ingredients', async () => {
   const combination = { name: 'Neozep', ingredients: ['Acetaminophen', 'Chlorpheniramine', 'Phenylephrine'] };
   const client = await connect(stubClient({ known: ['neozep'], combination }));

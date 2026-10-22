@@ -141,6 +141,36 @@ test('interactions/check caps names and products together at 25 entries', async 
   assert.equal(productsOnly.statusCode, 200);
 });
 
+test('interactions/:drug answers 409 with the candidates for a brand meaning several products', async () => {
+  // Not "not in the reference data": the brand is on file twice, with different ingredients.
+  const app = buildApp(async (text) => {
+    if (text.includes('JOIN medguard.drugs d ON') && text.includes('AS q(name)')) return { rows: [], rowCount: 0 };
+    if (text.includes('JOIN medguard.products p')) {
+      const rows = [
+        { name: 'norgesic', product_id: 11, brand: 'Norgesic', country_code: 'US', ingredient_key: '1+2+3' },
+        { name: 'norgesic', product_id: 12, brand: 'Norgesic', country_code: 'SG', ingredient_key: '3+4' },
+      ];
+      return { rows, rowCount: rows.length };
+    }
+    if (text.includes('FROM medguard.product_ingredients pi')) {
+      const rows = [
+        { product_id: 11, drug_id: 1, drug_name: 'Acetylsalicylic acid' },
+        { product_id: 11, drug_id: 2, drug_name: 'Caffeine' },
+        { product_id: 11, drug_id: 3, drug_name: 'Orphenadrine' },
+        { product_id: 12, drug_id: 4, drug_name: 'Acetaminophen' },
+        { product_id: 12, drug_id: 3, drug_name: 'Orphenadrine' },
+      ];
+      return { rows, rowCount: rows.length };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/interactions/Norgesic', headers: AUTH });
+  assert.equal(res.statusCode, 409);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.error, 'ambiguous');
+  assert.deepEqual(body.candidates.map((c) => c.productId), [11, 12]);
+});
+
 test('interactions/:drug 404s for a drug absent from the reference data', async () => {
   // An empty list must mean "nothing on record for a known drug" — an unknown drug
   // is a different answer and gets a different status.

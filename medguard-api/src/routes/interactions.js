@@ -1,6 +1,6 @@
 import { checkInteractions, listForDrug } from '../services/interactions.js';
 import {
-  commonErrors, notFound, errorResponse, checkExtras, publicEntries,
+  commonErrors, notFound, errorResponse, checkExtras, publicEntries, ambiguousResponse,
   interactionPairRow, interactionListRow, severityCounts, listResponse,
 } from './schemas.js';
 
@@ -132,6 +132,7 @@ async function routes(fastify) {
         }),
         400: { ...errorResponse, description: 'Invalid severity filter' },
         404: notFound,
+        409: ambiguousResponse,
         ...commonErrors,
       },
     },
@@ -141,8 +142,12 @@ async function routes(fastify) {
     if (severity && !severityValues.includes(severity)) {
       return reply.code(400).send({ success: false, error: `severity must be one of ${severityValues.join(', ')}` });
     }
-    const { interactions, total, counts, unresolved, combination } =
+    const { interactions, total, counts, unresolved, ambiguous, combination } =
       await listForDrug(fastify.pg, request.params.drug, { severity, limit, offset });
+    // A brand meaning several products: nothing was looked up, and it is not missing either.
+    if (ambiguous.length) {
+      return reply.code(409).send({ success: false, error: 'ambiguous', candidates: ambiguous[0].candidates });
+    }
     if (unresolved.length) {
       return reply.code(404).send({ success: false, error: `Drug not found in the reference data: ${unresolved[0]}` });
     }
