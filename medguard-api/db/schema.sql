@@ -79,14 +79,24 @@ ALTER TABLE IF EXISTS medguard.interactions OWNER TO postgres;
 CREATE TABLE IF NOT EXISTS medguard.drug_legal_status (
   drug_id      INTEGER NOT NULL,
   country_code CHAR(2) NOT NULL,
-  status       VARCHAR(10) NOT NULL,     -- rx | pharmacy | general
+  status       VARCHAR(10) NOT NULL,     -- SG: rx | pharmacy | general (HSA); PH: rx | otc | hr (FDA)
   source       VARCHAR(40) NOT NULL,
   CONSTRAINT drug_legal_status_pkey PRIMARY KEY (drug_id, country_code, status),
-  CONSTRAINT drug_legal_status_chk CHECK (status IN ('rx', 'pharmacy', 'general')),
+  CONSTRAINT drug_legal_status_chk CHECK (
+    (country_code = 'SG' AND status IN ('rx', 'pharmacy', 'general'))
+    OR (country_code = 'PH' AND status IN ('rx', 'otc', 'hr'))),
   CONSTRAINT fk_dls_drug FOREIGN KEY (drug_id)
     REFERENCES medguard.drugs(drug_id) ON DELETE CASCADE
 );
 ALTER TABLE IF EXISTS medguard.drug_legal_status OWNER TO postgres;
+-- Each country's codes are its own, and nothing is translated between them (spec
+-- docs/audit/2026-10-22-ph-fda-brands-spec.md §5.5): the FDA's over-the-counter is not
+-- Singapore's pharmacy-only. Re-stated for databases made before the Philippines, when the
+-- check knew only Singapore's three; dropping and adding it re-runs safely and loses no row.
+ALTER TABLE medguard.drug_legal_status DROP CONSTRAINT IF EXISTS drug_legal_status_chk;
+ALTER TABLE medguard.drug_legal_status ADD CONSTRAINT drug_legal_status_chk CHECK (
+  (country_code = 'SG' AND status IN ('rx', 'pharmacy', 'general'))
+  OR (country_code = 'PH' AND status IN ('rx', 'otc', 'hr')));
 
 -- ---------- drug_formulary ----------
 -- Which national formularies list a drug: today the Philippine National Drug Formulary

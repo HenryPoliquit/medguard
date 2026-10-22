@@ -465,7 +465,41 @@ test("every product's country matches its source", async (t) => {
   // country is the mislabelling the old brand-loss guard existed to stop.
   assert.equal(await count(
     `SELECT count(*) AS n FROM medguard.products
-      WHERE (source = 'rxnorm' AND country_code <> 'US') OR (source = 'hsa' AND country_code <> 'SG')`), 0);
+      WHERE (source = 'rxnorm' AND country_code <> 'US') OR (source = 'hsa' AND country_code <> 'SG')
+         OR (source = 'phfda' AND country_code <> 'PH')`), 0);
+});
+
+test("each country's supply codes are its own", async (t) => {
+  if (!guard(t)) return;
+  // Nothing is translated between countries (spec §5.5): a Philippine "otc" is not a
+  // Singapore class, and Singapore's "pharmacy" is not a Philippine one.
+  const cases = [
+    ['PH', 'otc', true], ['PH', 'hr', true], ['PH', 'rx', true],
+    ['PH', 'pharmacy', false], ['PH', 'general', false],
+    ['SG', 'otc', false], ['SG', 'hr', false], ['US', 'rx', false],
+  ];
+  const admin = new Pool(adminPoolConfig());
+  const client = await admin.connect();
+  try {
+    for (const [country, status, accepted] of cases) {
+      await client.query('BEGIN');
+      try {
+        await client.query(
+          `INSERT INTO medguard.drug_legal_status (drug_id, country_code, status, source)
+           SELECT drug_id, $1, $2, 'test' FROM medguard.drugs WHERE drug_name = 'Acetaminophen'
+           ON CONFLICT DO NOTHING`, [country, status]);
+        assert.ok(accepted, `${country} ${status} should be refused`);
+      } catch (err) {
+        if (err.code !== '23514') throw err;
+        assert.ok(!accepted, `${country} ${status} should be accepted`);
+      } finally {
+        await client.query('ROLLBACK');
+      }
+    }
+  } finally {
+    client.release();
+    await admin.end();
+  }
 });
 
 // Resolution to entries: what was entered, as a drug, a product, or an ambiguity

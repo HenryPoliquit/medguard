@@ -74,11 +74,12 @@ const publicProfile = {
           brands: { type: 'array', items: { type: 'string' } },
           legalStatuses: {
             type: 'array',
-            items: { type: 'string', enum: ['rx', 'pharmacy', 'general'] },
+            items: { type: 'string', enum: ['rx', 'pharmacy', 'general', 'otc', 'hr'] },
             description:
               'Every distinct status recorded in that country. More than one means it varies '
               + 'by preparation — deliberately not collapsed to a single value here, because '
-              + 'choosing one would be false about the others.',
+              + "choosing one would be false about the others. Each country's codes are its "
+              + 'own: Singapore (HSA) rx, pharmacy, general; the Philippines (FDA) rx, otc, hr.',
           },
         },
       },
