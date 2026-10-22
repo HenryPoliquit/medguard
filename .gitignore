@@ -20,6 +20,9 @@ graphify-out/
 # Regenerable RxNorm enrichment cache (rewritten on every db:enrich run)
 medguard-api/db/data/rxnorm-cache.json
 
+# The FDA harvest's resume file (db/phfda-harvest.js); deleted when a harvest completes
+medguard-api/db/data/phfda-harvest.progress.jsonl
+
 # Dependencies / build output (belt-and-suspenders over the sub-.gitignores)
 node_modules/
 dist/

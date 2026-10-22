@@ -18,6 +18,7 @@
     "openapi": "node scripts/openapi.js",
     "db:contract-brands": "node db/contract-brands.js",
     "db:hsa": "node db/import-hsa.js",
+    "db:phfda-harvest": "node db/phfda-harvest.js",
     "db:pndf": "node db/import-pndf.js",
     "db:pndf-aliases": "node db/pndf-aliases.js",
     "db:rxnorm-products": "node db/rxnorm-products.js",
