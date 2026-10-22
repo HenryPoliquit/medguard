@@ -117,8 +117,78 @@ function saltStems(drugNames) {
 }
 
 // Misspellings and synonyms, each checked against RxNorm and WHO's ATC index before it goes
-// in. A value containing ' + ' restores a "+" the register left out.
-const CORRECTIONS = {};
+// in. A value containing ' + ' restores a "+" the register left out. Each key is the key
+// the register's text produces; each value is RxNorm's name for the same substance, whose
+// exact match is an ingredient or precise ingredient and lands on one DDInter drug
+// (evidence: docs/audit/2026-10-23-ph-fda-import.md). Never a different moiety, a salt the
+// register does not state, or a class or mixture.
+const CORRECTIONS = {
+  'alpha lipoic acid': 'thioctic acid', // synonym (WHO A16AX01)
+  'alpha-lipoic acid': 'thioctic acid', // synonym (WHO A16AX01)
+  'aluminum hydrozide': 'aluminum hydroxide', // misspelling
+  'amphotericin-b': 'amphotericin b', // misspelling
+  'beta-carotene': 'beta carotene', // misspelling
+  betametasone: 'betamethasone', // misspelling
+  bromphenamine: 'brompheniramine', // misspelling
+  budenoside: 'budesonide', // misspelling
+  'bupivacaine hydrochloride in dextrose': 'bupivacaine', // salt kept, and its vehicle
+  'chlorhexidine digluconate': 'chlorhexidine', // salt the normaliser keeps
+  chlorpheniamine: 'chlorpheniramine', // misspelling
+  'chorionic gonadotropin': 'human chorionic gonadotropin', // synonym (WHO G03GA01)
+  chrlorhexidine: 'chlorhexidine', // misspelling
+  cinchocaine: 'dibucaine', // synonym: the INN, RxNorm's dibucaine
+  'clonidine hydrocloride': 'clonidine', // misspelling
+  'co-amoxiclav': 'amoxicillin + clavulanic acid', // missing "+": a combination's name (WHO J01CR02)
+  cyanbocobalamin: 'cyanocobalamin', // misspelling
+  cyanocobalamine: 'cyanocobalamin', // misspelling
+  dextromethophan: 'dextromethorphan', // misspelling
+  divalproex: 'valproic acid', // synonym: a salt of valproic acid (WHO N03AG01)
+  entecapone: 'entacapone', // misspelling
+  'ethyl alcohol': 'ethanol', // synonym
+  'folinic acid': 'leucovorin', // synonym: RxNorm's leucovorin (WHO calcium folinate)
+  'hepatitis b vaccine': 'hepatitis b surface antigen vaccine', // synonym (WHO J07BC01)
+  hydorxychloroquine: 'hydroxychloroquine', // misspelling
+  hydrochlorthiazide: 'hydrochlorothiazide', // misspelling
+  'hydrocortisone acetate': 'hydrocortisone', // ester the salt guard keeps; DDInter has no acetate
+  'isosorbide mononitrte': 'isosorbide mononitrate', // misspelling
+  'isosorbide-5-mononitrate': 'isosorbide mononitrate', // synonym (WHO C01DA14)
+  leuprorelin: 'leuprolide', // synonym: the INN, RxNorm's leuprolide
+  'levocetirizine dihydrochloride': 'levocetirizine', // salt the normaliser keeps
+  levomepromazine: 'methotrimeprazine', // synonym: the INN, RxNorm's methotrimeprazine
+  losaratan: 'losartan', // misspelling
+  'losartan potasium': 'losartan', // misspelling
+  'losartan potassiumn': 'losartan', // misspelling
+  lpratropium: 'ipratropium', // misspelling
+  'magnessium hydroxide': 'magnesium hydroxide', // misspelling
+  merformin: 'metformin', // misspelling
+  metforinin: 'metformin', // misspelling
+  'metformin hydrchloride': 'metformin', // misspelling
+  'metformin hydrochlorde': 'metformin', // misspelling
+  'metformin hydrocholoride': 'metformin', // misspelling
+  'metformin hyrdochloride': 'metformin', // misspelling
+  'metformin hyydrochloride': 'metformin', // misspelling
+  methylcobalamin: 'mecobalamin', // synonym (WHO B03BA05)
+  methylprednisoone: 'methylprednisolone', // misspelling
+  metronodazole: 'metronidazole', // misspelling
+  'nicardipine hydochloride': 'nicardipine', // misspelling
+  nitroglycerine: 'nitroglycerin', // misspelling
+  'olmesartan medoxomil': 'olmesartan', // ester the normaliser keeps (WHO C09CA08)
+  oprhenadrine: 'orphenadrine', // misspelling
+  'phenylephrine hydrochlroide': 'phenylephrine', // misspelling
+  phenylphrine: 'phenylephrine', // misspelling
+  phenylpronolamine: 'phenylpropanolamine', // misspelling
+  'polymyxin-b': 'polymyxin b', // misspelling
+  'polymyxin-b-sulfate': 'polymyxin b', // misspelling, and its salt
+  'recombinant human erythropoietin alfa': 'epoetin alfa', // synonym (WHO B03XA01)
+  resorcin: 'resorcinol', // synonym (WHO D10AX02)
+  's-amlodipine': 'levamlodipine', // synonym: the INN (WHO C08CA17)
+  salmetrol: 'salmeterol', // misspelling
+  'silver sulfadiazone': 'silver sulfadiazine', // misspelling
+  suxamethonium: 'succinylcholine', // synonym: the INN, RxNorm's succinylcholine
+  tocopherol: 'vitamin e', // synonym (WHO A11HA03)
+  'tramadol hyrochloride': 'tramadol', // misspelling
+  'valproate semisodium': 'valproic acid', // synonym: divalproex sodium (WHO N03AG01)
+};
 
 // The keys a row gives before corrections apply.
 function rawKeys(row, isSaltStem) {

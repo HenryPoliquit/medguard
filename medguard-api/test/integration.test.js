@@ -17,6 +17,8 @@ import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
 import { resolveEntries, lookupNames } from '../src/services/resolve.js';
 import { CORRECTIONS } from '../db/pndf-normalise.js';
+import { CORRECTIONS as PHFDA_CORRECTIONS } from '../db/phfda-normalise.js';
+import { ingredientMatches, pickDrug } from '../db/products.js';
 
 const { Pool } = pgLib;
 
@@ -541,6 +543,16 @@ test("Philippine supply classes are the FDA's three", async (t) => {
       WHERE d.drug_name = 'Acetaminophen' AND s.country_code = 'PH'`);
   assert.ok(rows.some((r) => r.status === 'otc'), JSON.stringify(rows));
   assert.ok((await distinct('SG')).every((s) => ['rx', 'pharmacy', 'general'].includes(s)));
+});
+
+test('every Philippine correction lands on exactly one drug', async (t) => {
+  if (!guard(t)) return;
+  for (const value of Object.values(PHFDA_CORRECTIONS)) {
+    for (const part of value.split(' + ')) {
+      const id = pickDrug((await ingredientMatches(pool, [part])).get(part) ?? []);
+      assert.notStrictEqual(id, null, part);
+    }
+  }
 });
 
 test('no placeholder is stored as a Philippine brand', async (t) => {

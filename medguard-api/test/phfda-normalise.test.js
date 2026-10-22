@@ -14,7 +14,9 @@ import {
   productCandidates,
   supplyStatuses,
   staleCorrections,
+  CORRECTIONS,
 } from '../db/phfda-normalise.js';
+import { normaliseIngredient } from '../db/hsa-normalise.js';
 
 // A kept row: current, domestic, human. Tests override what they are about.
 const row = (over = {}) => ({
@@ -213,4 +215,14 @@ test('supply classes come from single-ingredient registrations only, branded or 
   assert.deepStrictEqual([...statuses.get('paracetamol')], ['otc']);
   assert.deepStrictEqual([...statuses.get('warfarin')], ['rx']);
   assert.deepStrictEqual([...unknown], [['Dangerous Drug', 1]]);
+});
+
+test('every correction is a final name, and differs from its key', () => {
+  for (const [key, value] of Object.entries(CORRECTIONS)) {
+    assert.notStrictEqual(key, value);
+    for (const part of value.split(' + ')) {
+      assert.ok(part, `${key}: empty part`);
+      assert.strictEqual(normaliseIngredient(part), part, `${key} -> ${value}`);
+    }
+  }
 });
