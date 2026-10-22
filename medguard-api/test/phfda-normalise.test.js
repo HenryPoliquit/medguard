@@ -1,0 +1,216 @@
+// The Philippine FDA register's reading rules, tested against rows shaped as the
+// Verification Portal's feed sends them. No database, no network.
+import test from 'node:test';
+import assert from 'node:assert';
+import {
+  isoDate,
+  projectRow,
+  mergeRegistrations,
+  searchTerms,
+  skipReason,
+  brandOf,
+  ingredientsOf,
+  supplyStatus,
+  productCandidates,
+  supplyStatuses,
+  staleCorrections,
+} from '../db/phfda-normalise.js';
+
+// A kept row: current, domestic, human. Tests override what they are about.
+const row = (over = {}) => ({
+  reg: 'DR-1', brand: 'Biogesic', generic: 'Paracetamol', form: '500 mg Tablet',
+  classification: 'Over-the-Counter (OTC) Drug', issued: '2024-01-01', expires: '2030-01-01',
+  app: 'Renewal', ...over,
+});
+const HARVESTED = '2026-10-22';
+
+// ---------- shapes ----------
+
+test('dates read as the register writes them', () => {
+  assert.equal(isoDate('06 August 2027'), '2027-08-06');
+  assert.equal(isoDate('6 August 2027'), '2027-08-06');
+  assert.equal(isoDate('2027-08-06'), null);
+  assert.equal(isoDate(''), null);
+});
+
+test('a raw row is projected clean', () => {
+  const raw = {
+    registration_number: 'DRP-15620', brand_name: 'Biogesic IV \n', generic_name: 'Paracetamol \n',
+    dosage_strength_form: '10 mg/mL Solution for IV Infusion \n', classification: 'Prescription Drug (Rx)',
+    issuance_date: '14 August 2024', expiry_date: '14 August 2029', app_type: 'Initial',
+    packaging: 'x', importer: null,
+  };
+  assert.deepStrictEqual(projectRow(raw), {
+    reg: 'DRP-15620', brand: 'Biogesic IV', generic: 'Paracetamol', form: '10 mg/mL Solution for IV Infusion',
+    classification: 'Prescription Drug (Rx)', issued: '2024-08-14', expires: '2029-08-14', app: 'Initial',
+  });
+  assert.strictEqual(projectRow({ ...raw, brand_name: null }).brand, '');
+});
+
+test('a registration seen twice is kept once, at its latest issue', () => {
+  const merged = mergeRegistrations([
+    row({ reg: 'DR-1', issued: '2025-10-26' }),
+    row({ reg: 'DR-1', issued: '2023-01-05' }),
+  ]);
+  assert.strictEqual(merged.length, 1);
+  assert.strictEqual(merged[0].issued, '2025-10-26');
+});
+
+test('search terms are every name once, variants folded into their drug', () => {
+  assert.deepStrictEqual(searchTerms([
+    { drug_name: 'Acyclovir (topical)', generic_name: 'acyclovir', alt_names: null },
+    { drug_name: 'Acetaminophen', generic_name: 'acetaminophen', alt_names: ['Paracetamol'] },
+    { drug_name: 'Zn', generic_name: null, alt_names: null },
+  ]), ['acetaminophen', 'acyclovir', 'paracetamol']);
+});
+
+// ---------- kept or skipped ----------
+
+test('only a current, domestic, human registration is kept', () => {
+  const cases = [
+    [{ reg: 'DR-XY24987 (For Export Only)' }, 'export only'],
+    [{ generic: 'Carbocisteine (For Export Only)' }, 'export only'],
+    [{ reg: 'VRP-061' }, 'veterinary'],
+    [{ reg: 'VR-4040' }, 'veterinary'],
+    [{ generic: 'Paracetamol + Bromhexine hydrochloride (Vet)' }, 'veterinary'],
+    [{ app: 'Initial [Vet.]' }, 'veterinary'],
+    [{ expires: null }, 'no expiry date'],
+    [{ expires: '2026-10-21' }, 'expired'],
+    [{ expires: '2026-10-22' }, null],
+  ];
+  for (const [over, reason] of cases) {
+    assert.strictEqual(skipReason(row(over), HARVESTED), reason, JSON.stringify(over));
+  }
+});
+
+test('expiry is judged against the harvest date, never the clock', () => {
+  assert.strictEqual(skipReason(row({ expires: '2020-01-02' }), '2020-01-01'), null);
+});
+
+// ---------- brands ----------
+
+test('a bracketed flavour leaves the brand, and other brackets stay', () => {
+  const cases = [
+    ['Biogesic (Strawberry Flavor)', 'Biogesic'],
+    ['Tempra Forte (Orange Flavor)', 'Tempra Forte'],
+    ['No-Drowse Decolgen (Reformulated)', 'No-Drowse Decolgen (Reformulated)'],
+    ['Neozep Z+ Forte', 'Neozep Z+ Forte'],
+    ['Biogesic 325', 'Biogesic 325'],
+    ['BIOGESIC', 'Biogesic'],
+  ];
+  for (const [brand, expected] of cases) assert.strictEqual(brandOf(row({ brand })), expected, brand);
+});
+
+test('a placeholder is not a brand', () => {
+  for (const brand of ['Unbranded', 'None', 'none', '', null]) {
+    assert.strictEqual(brandOf(row({ brand })), null, String(brand));
+  }
+});
+
+// ---------- ingredients ----------
+
+test('a combination splits on "+" or "/", however it is spaced', () => {
+  const cases = [
+    ['Phenylephrine Hydrochloride + Chlorphenamine Maleate+ Paracetamol', ['phenylephrine', 'chlorphenamine', 'paracetamol']],
+    ['Ibuprofen/Paracetamol', ['ibuprofen', 'paracetamol']],
+    ['Paracetamol/ Vitamin B1/ Vitamin B6/ Vitamin B12', ['paracetamol', 'vitamin b1', 'vitamin b6', 'vitamin b12']],
+  ];
+  for (const [generic, keys] of cases) assert.deepStrictEqual(ingredientsOf(row({ generic })), keys, generic);
+});
+
+test("salts, and the register's typings of them, are stripped", () => {
+  const cases = [
+    ['Phenylephrine HCl', 'phenylephrine'],
+    ['Phenylephrine HCI', 'phenylephrine'],
+    ['Phenylephrine HC1', 'phenylephrine'],
+    ['Dextromethorphan HBr', 'dextromethorphan'],
+    ['Salbutamol (as sulfate)', 'salbutamol'],
+    ['Warfarin Sodium (as Clathrate)', 'warfarin'],
+    ['Paracetamol (Alcohol Free)', 'paracetamol'],
+  ];
+  for (const [generic, key] of cases) assert.deepStrictEqual(ingredientsOf(row({ generic })), [key], generic);
+});
+
+test('a salt that names its own drug is never reduced to the moiety', () => {
+  const isSaltStem = (n) => n === 'isosorbide';
+  const cases = [
+    ['Isosorbide (as Mononitrate)', 'isosorbide mononitrate'],
+    ['Isosorbide Nitrate', 'isosorbide nitrate'],
+    ['Isosorbide Mononitrate', 'isosorbide mononitrate'],
+    ['Hyoscine N-Butylbromide', 'hyoscine n-butylbromide'],
+  ];
+  for (const [generic, key] of cases) {
+    assert.deepStrictEqual(ingredientsOf(row({ generic }), { isSaltStem }), [key], generic);
+  }
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Hyoscine N-Butylbromide' })), ['hyoscine n-butylbromide']);
+});
+
+test('a correction replaces a spelling, and can restore a missing "+"', () => {
+  const corrections = {
+    dextromethophan: 'dextromethorphan',
+    'phenylephrine hydrochloride chlorphenamine': 'phenylephrine + chlorphenamine',
+  };
+  assert.deepStrictEqual(
+    ingredientsOf(row({ generic: 'Paracetamol +Dextromethophan Hydrobromide' }), { corrections }),
+    ['paracetamol', 'dextromethorphan']);
+  assert.deepStrictEqual(
+    ingredientsOf(row({ generic: 'Paracetamol + Phenylephrine Hydrochloride Chlorphenamine Maleate' }), { corrections }),
+    ['paracetamol', 'phenylephrine', 'chlorphenamine']);
+});
+
+test('a stale correction is reported', () => {
+  assert.deepStrictEqual(
+    staleCorrections([{ generic: 'Paracetamol' }], { corrections: { dextromethophan: 'dextromethorphan' } }),
+    ['dextromethophan']);
+});
+
+// ---------- classes ----------
+
+test('every spelling of the three classes reads as one code', () => {
+  const cases = [
+    ['Prescription Drug (Rx)', 'rx'], ['Prescription Drug (RX)', 'rx'], ['Prescription (Rx) Drug', 'rx'],
+    ['Over-the-Counter (OTC) Drug', 'otc'], ['Over-The-Counter (OTC) Drug', 'otc'],
+    ['Over-the-Counter Drug (OTC)', 'otc'], ['Over-the-Counter (OTC)', 'otc'],
+    ['Over-the-counter (OTC)', 'otc'], ['Over-the-Counter (OTC) Drug ', 'otc'],
+    ['Household Remedy (HR)', 'hr'], ['Household Remedy (HR) \n', 'hr'],
+  ];
+  for (const [spelling, code] of cases) assert.strictEqual(supplyStatus(spelling), code, spelling);
+  assert.strictEqual(supplyStatus('Prescription Drug (Rx) / OTC'), null);
+  assert.strictEqual(supplyStatus(''), null);
+});
+
+// ---------- rows to candidates ----------
+
+test('a product candidate is every kept row with a brand, combinations included', () => {
+  const { candidates, counts } = productCandidates([
+    row({ reg: 'DR-1' }),
+    row({ reg: 'DR-2', brand: 'Neozep', generic: 'Phenylephrine HCl + Chlorphenamine Maleate + Paracetamol' }),
+    row({ reg: 'DR-3', brand: 'Unbranded', generic: 'Warfarin Sodium' }),
+    row({ reg: 'DR-4 (For Export Only)', brand: 'Exportol' }),
+    row({ reg: 'DR-5', brand: 'Oldgesic', expires: '2026-01-01' }),
+  ], HARVESTED);
+  assert.deepStrictEqual(candidates, [
+    { brand: 'Biogesic', ingredients: ['paracetamol'] },
+    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'] },
+  ]);
+  assert.strictEqual(counts.rows, 5);
+  assert.strictEqual(counts.single, 1);
+  assert.strictEqual(counts.combination, 1);
+  assert.strictEqual(counts['no brand'], 1);
+  assert.strictEqual(counts['export only'], 1);
+  assert.strictEqual(counts.expired, 1);
+});
+
+test('supply classes come from single-ingredient registrations only, branded or not', () => {
+  const { statuses, unknown } = supplyStatuses([
+    row({ reg: 'DR-1' }),
+    row({ reg: 'DR-2', brand: 'Unbranded', generic: 'Warfarin Sodium', classification: 'Prescription Drug (Rx)' }),
+    row({ reg: 'DR-3', brand: 'Neozep', generic: 'Phenylephrine HCl + Chlorphenamine Maleate + Paracetamol' }),
+    row({ reg: 'DR-4 (For Export Only)', generic: 'Ibuprofen', classification: 'Prescription Drug (Rx)' }),
+    row({ reg: 'DR-5', generic: 'Morphine Sulfate', classification: 'Dangerous Drug' }),
+  ], HARVESTED);
+  assert.deepStrictEqual([...statuses.keys()].sort(), ['paracetamol', 'warfarin']);
+  assert.deepStrictEqual([...statuses.get('paracetamol')], ['otc']);
+  assert.deepStrictEqual([...statuses.get('warfarin')], ['rx']);
+  assert.deepStrictEqual([...unknown], [['Dangerous Drug', 1]]);
+});

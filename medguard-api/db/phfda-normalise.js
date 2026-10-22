@@ -1,0 +1,230 @@
+// Turning the Philippine FDA's register of drug products into things MedGuard can store.
+//
+// Pure functions, no database and no network, so the rules that decide what is kept, and
+// how brands, ingredients and classes read, are testable on their own
+// (test/phfda-normalise.test.js). Every rule below exists because the register needed it:
+// the measurements are in docs/audit/2026-10-22-ph-fda-brands-plan.md ("Measured since the
+// spec") and the import record.
+//
+// Source: FDA Verification Portal search feed (https://verification.fda.gov.ph), drug
+// (cdrr) results, harvested by db/phfda-harvest.js into db/data/phfda-products.json.
+import { normaliseIngredient } from './hsa-normalise.js';
+import { titleCaseBrand } from './brand-case.js';
+
+const PHFDA_FILE = 'phfda-products.json';
+
+// Any field may carry trailing spaces or embedded newlines.
+const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+  'september', 'october', 'november', 'december'];
+
+/** The register's "6 August 2027" as ISO "2027-08-06"; anything else null. */
+function isoDate(text) {
+  const m = /^(\d{1,2}) ([a-z]+) (\d{4})$/i.exec(clean(text));
+  const month = m && MONTHS.indexOf(m[2].toLowerCase());
+  if (!m || month < 0) return null;
+  return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+/** The compact projection kept in the committed file. */
+function projectRow(raw) {
+  return {
+    reg: clean(raw.registration_number),
+    brand: clean(raw.brand_name),
+    generic: clean(raw.generic_name),
+    form: clean(raw.dosage_strength_form),
+    classification: clean(raw.classification),
+    issued: isoDate(raw.issuance_date),
+    expires: isoDate(raw.expiry_date),
+    app: clean(raw.app_type),
+  };
+}
+
+// Code-point order, never locale order, so the file sorts the same on every machine.
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * One row per registration number. The feed repeats a registration within one answer and
+ * across searches; a repeat keeps the latest issue, then the latest expiry, then the first
+ * by its JSON, so the choice never depends on the order the searches ran.
+ */
+function mergeRegistrations(rows) {
+  const best = new Map();
+  for (const r of rows) {
+    const held = best.get(r.reg);
+    if (!held) { best.set(r.reg, r); continue; }
+    const order = cmp(r.issued ?? '', held.issued ?? '') || cmp(r.expires ?? '', held.expires ?? '')
+      || cmp(JSON.stringify(held), JSON.stringify(r));
+    if (order > 0) best.set(r.reg, r);
+  }
+  return [...best.values()].sort((a, b) => cmp(a.reg, b.reg));
+}
+
+/**
+ * Every name MedGuard knows for its drugs, as a search term. A bracketed variant suffix is
+ * removed ("Acyclovir (topical)" searches "acyclovir"), and the feed refuses anything
+ * under three characters.
+ */
+function searchTerms(drugs) {
+  const terms = new Set();
+  for (const d of drugs) {
+    for (const name of [d.drug_name, d.generic_name, ...(d.alt_names ?? [])]) {
+      const t = clean(String(name ?? '').replace(/\([^)]*\)/g, ' ')).toLowerCase();
+      if (t.length >= 3) terms.add(t);
+    }
+  }
+  return [...terms].sort(cmp);
+}
+
+/**
+ * Why a row is not a registration MedGuard shows, or null. The first reason wins.
+ * Expiry is judged against the harvest date, never the clock, so every rebuild of one
+ * file gives the same products.
+ */
+function skipReason(row, harvested) {
+  if ([row.reg, row.generic, row.brand].some((v) => /for export only/i.test(v ?? ''))) return 'export only';
+  if (/^VRP?-/i.test(row.reg ?? '')
+      || [row.generic, row.app, row.brand].some((v) => /[(\[]\s*vet\.?\s*[)\]]/i.test(v ?? ''))) {
+    return 'veterinary';
+  }
+  if (!row.expires) return 'no expiry date';
+  if (row.expires < harvested) return 'expired';
+  return null;
+}
+
+const PLACEHOLDERS = new Set(['', 'none', 'unbranded']);
+
+/**
+ * The brand, or null. A bracketed flavour is not part of the name ("Biogesic (Strawberry
+ * Flavor)" is Biogesic); other brackets stay. "Unbranded", "None" and a blank are
+ * placeholders, never brands.
+ */
+function brandOf(row) {
+  const brand = clean(clean(row.brand).replace(/[(\[][^)\]]*flavou?r[^)\]]*[)\]]/gi, ' '));
+  if (PLACEHOLDERS.has(brand.toLowerCase())) return null;
+  return titleCaseBrand(brand);
+}
+
+/**
+ * True when another DDInter drug is a salt form of `name`: "isosorbide mononitrate" beside
+ * Isosorbide, the osmotic diuretic. A route variant, "dexamethasone (nasal)", is not one.
+ * The same rule as saltForms in db/pndf-normalise.js.
+ */
+function saltStems(drugNames) {
+  const names = drugNames.map((n) => n.toLowerCase());
+  return (name) => names.some((n) => n.startsWith(`${name} `) && !n.startsWith(`${name} (`));
+}
+
+// Misspellings and synonyms, each checked against RxNorm and WHO's ATC index before it goes
+// in. A value containing ' + ' restores a "+" the register left out.
+const CORRECTIONS = {};
+
+// The keys a row gives before corrections apply.
+function rawKeys(row, isSaltStem) {
+  return clean(row.generic).split(/\s*[+/]\s*/).filter(Boolean).map((part) => {
+    // The register types HCl as "HCI" or "HC1", and abbreviates hydrobromide.
+    const p = part.replace(/\bhc[i1]\b/gi, 'HCl').replace(/\bhbr\b/gi, 'hydrobromide');
+    const bare = normaliseIngredient(p);
+    const salted = p.toLowerCase()
+      .replace(/\(\s*as\s+([^)]*)\)/g, ' $1')
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+      .replace(/[^a-z0-9 -]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    // A salt DDInter holds as its own drug keeps its salt: "Isosorbide (as Mononitrate)" is
+    // isosorbide mononitrate, never Isosorbide.
+    return bare !== salted && isSaltStem(bare) ? salted : bare;
+  });
+}
+
+/** One key per ingredient, deduplicated, after corrections. */
+function ingredientsOf(row, { corrections = CORRECTIONS, isSaltStem = () => false } = {}) {
+  const keys = rawKeys(row, isSaltStem).flatMap((k) => (k in corrections ? corrections[k].split(' + ') : [k]));
+  return [...new Set(keys)];
+}
+
+/**
+ * The FDA's supply class as a code, or null. The register spells its three classes eleven
+ * ways; anything that matches none, or more than one, is never guessed.
+ */
+function supplyStatus(classification) {
+  const v = clean(classification).toLowerCase();
+  const hits = [
+    ['rx', /\bprescription\b|\brx\b/],
+    ['otc', /over-the-counter|\botc\b/],
+    ['hr', /household remedy|\bhr\b/],
+  ].filter(([, re]) => re.test(v));
+  return hits.length === 1 ? hits[0][0] : null;
+}
+
+/**
+ * Every kept row with a brand and usable ingredients, as { brand, ingredients }. Each other
+ * row is counted under the first reason that applies.
+ */
+function productCandidates(rows, harvested, opts) {
+  const counts = {
+    rows: 0, 'export only': 0, veterinary: 0, 'no expiry date': 0, expired: 0,
+    'no brand': 0, 'no usable ingredient': 0, single: 0, combination: 0,
+  };
+  const candidates = [];
+  for (const row of rows) {
+    counts.rows++;
+    const reason = skipReason(row, harvested);
+    if (reason) { counts[reason]++; continue; }
+    const brand = brandOf(row);
+    if (!brand) { counts['no brand']++; continue; }
+    const ingredients = ingredientsOf(row, opts);
+    if (!ingredients.length || ingredients.some((k) => !k)) { counts['no usable ingredient']++; continue; }
+    counts[ingredients.length > 1 ? 'combination' : 'single']++;
+    candidates.push({ brand, ingredients });
+  }
+  return { candidates, counts };
+}
+
+/**
+ * Supply classes by ingredient key, from single-ingredient registrations only: Neozep being
+ * over the counter says nothing about phenylephrine alone. Unbranded rows count, since an
+ * unbranded generic still has a class. An unmapped spelling is counted, never guessed.
+ */
+function supplyStatuses(rows, harvested, opts) {
+  const statuses = new Map();
+  const unknown = new Map();
+  for (const row of rows) {
+    if (skipReason(row, harvested)) continue;
+    const keys = ingredientsOf(row, opts);
+    if (keys.length !== 1 || !keys[0]) continue;
+    const code = supplyStatus(row.classification);
+    if (!code) {
+      const spelling = clean(row.classification);
+      unknown.set(spelling, (unknown.get(spelling) ?? 0) + 1);
+      continue;
+    }
+    if (!statuses.has(keys[0])) statuses.set(keys[0], new Set());
+    statuses.get(keys[0]).add(code);
+  }
+  return { statuses, unknown };
+}
+
+/** The correction keys no row produces any more, so a fixed release can drop them. */
+function staleCorrections(rows, { corrections = CORRECTIONS, isSaltStem = () => false } = {}) {
+  const seen = new Set(rows.flatMap((r) => rawKeys(r, isSaltStem)));
+  return Object.keys(corrections).filter((k) => !seen.has(k));
+}
+
+export {
+  PHFDA_FILE,
+  CORRECTIONS,
+  isoDate,
+  projectRow,
+  mergeRegistrations,
+  searchTerms,
+  skipReason,
+  brandOf,
+  saltStems,
+  ingredientsOf,
+  supplyStatus,
+  productCandidates,
+  supplyStatuses,
+  staleCorrections,
+};
