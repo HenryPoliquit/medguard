@@ -1023,23 +1023,33 @@ It writes nothing, and never runs in `db:rebuild`.
 
 ### Task 12: Roll out (only on the owner's word)
 
-**Order: the API, then the database, then the MCP, then the website.**
+**Order: the MCP and the website, then the API, then the database** (corrected after the final
+review, 2026-10-23; the plan first had the API, then the database, then the MCP, then the
+website).
+- The new clients work with the old API: the MCP falls back to today's text when `brand_count`
+  is absent, and the website reads the same profile shape. Until the database lands, Compare
+  says "No brands recorded in the Philippines" for a Philippine reader.
 - The new API works with the old database.
-- The new MCP's "N of M" needs the API's `brand_count`.
-- The old website shows Philippine brands only under "All countries", with Singapore's labels on
-  Philippine classes. So the website follows the database at once.
+- In the old order, the old MCP met the capped list with no count (silent truncation, which
+  CLAUDE.md forbids), and the old website labelled Philippine classes in Singapore's words.
 
 - [ ] **Step 1: Back up.**
   - Run `gcloud sql export sql medguard-db
     gs://medguard-501507-db-backups/medguard-<date>-pre-phfda.sql.gz --database=medguard
     --project=medguard-501507`.
   - Check that the dump holds all 12 tables.
-- [ ] **Step 2: The API.**
+- [ ] **Step 2: The MCP.** From `medguard-mcp`: `gcloud run deploy medguard-mcp --source .
+  --region asia-southeast1 --project medguard-501507 --quiet`.
+- [ ] **Step 3: The website.**
+  - From `medguard`: `npm run build`. The bundle must name the deployed API, not
+    `localhost:3000`.
+  - Then: `firebase deploy --only hosting --project medguard-501507 --non-interactive`.
+- [ ] **Step 4: The API.**
   - From `medguard-api`: `gcloud run deploy medguard-api --source . --region asia-southeast1
     --project medguard-501507 --quiet`.
   - Check `/health`, that `/openapi.json` lists `otc` and `hr`, and that
     `/api/public/drugs/Acetaminophen` answers.
-- [ ] **Step 3: The database.**
+- [ ] **Step 5: The database.**
   - Copy the guarded scripts from the planning scratchpad into yours: `rollout-db.ps1`,
     `cloudsql-env.ps1`, `run-sql.mjs`, `is-cloudsql.sql` and `snapshot-products.sql`.
   - Run `rollout-db.ps1`. It:
@@ -1050,12 +1060,6 @@ It writes nothing, and never runs in `db:rebuild`.
   - Compare the result with local, using `COLLATE "C"`:
     - every `ref` line equals local's;
     - every `acct` line is unchanged from before.
-- [ ] **Step 4: The MCP.** From `medguard-mcp`: `gcloud run deploy medguard-mcp --source .
-  --region asia-southeast1 --project medguard-501507 --quiet`.
-- [ ] **Step 5: The website.**
-  - From `medguard`: `npm run build`. The bundle must name the deployed API, not
-    `localhost:3000`.
-  - Then: `firebase deploy --only hosting --project medguard-501507 --non-interactive`.
 - [ ] **Step 6: Check live, in Chrome:**
   - Compare opens on Philippines;
   - Biogesic and Neozep behave as in Task 11;

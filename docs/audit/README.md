@@ -15,7 +15,7 @@ is have moved to [`archive/`](./archive/).
   and Compare opens on the Philippines and says "registered". Approved by the owner on
   2026-10-22, built to its [plan](./2026-10-22-ph-fda-brands-plan.md) on
   `feature/ph-fda-brands`, imported locally; not yet on Cloud SQL or deployed. The
-  [import record](./2026-10-23-ph-fda-import.md) holds the harvest, the funnel, the 65 checked
+  [import record](./2026-10-23-ph-fda-import.md) holds the harvest, the funnel, the 66 checked
   corrections, what was held back and the coverage.
 
 - **[`2026-10-21-combination-products-spec.md`](./2026-10-21-combination-products-spec.md) —

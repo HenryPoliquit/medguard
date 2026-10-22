@@ -234,8 +234,8 @@ evidence are in [`2026-10-23-ph-fda-import.md`](./2026-10-23-ph-fda-import.md).
 - **The harvest** searched 2,213 names, none refused, and gave 32,627 registrations. It took
   about eleven hours, not two: the portal allows 15 requests a minute, so the pace is one every
   5 s, and the portal takes about 13 s to answer each.
-- **The import** stores 19,043 Philippine products, 2,260 of them combinations, on 741 drugs, and
-  774 supply-class rows on 707 drugs. 3,561 registrations are held back, under 626 ingredients.
+- **The import** stores 19,039 Philippine products, 2,260 of them combinations, on 740 drugs, and
+  773 supply-class rows on 706 drugs. 3,564 registrations are held back, under 627 ingredients.
   Brand coverage rose from 70.2% to 72.7% of drugs.
 - **Acceptance (§8).**
   - Biogesic, Bioflu, Alaxan and Medicol resolve as Philippine products.
@@ -243,7 +243,10 @@ evidence are in [`2026-10-23-ph-fda-import.md`](./2026-10-23-ph-fda-import.md).
   - Solmux's carbocisteine is held back. Plain Solmux is not fetched, as §6.1 says; its
     ingredient reaches the list through Solmux Broncho.
   - Two rebuilds stored the same products.
-  - Every unmatched spelling is reported, and all 65 corrections were checked.
+  - Every unmatched spelling is reported, and all 66 corrections were checked.
+- **The final review** found contrast agents written as "Iodine (as Iohexol)" stored as Iodine,
+  which turned Iohexol + Metformin (Major) into an all-clear. Such a part is now held back
+  (record §8).
 - **Beyond the spec:**
   - the drug profile's pooled brands are capped at 20 for the tools, with a count;
   - Compare folds a country's brands after 24.

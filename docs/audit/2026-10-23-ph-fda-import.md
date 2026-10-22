@@ -44,25 +44,25 @@ searched it once for every name MedGuard knows for its drugs, and kept the drug 
 | Step | Rows |
 |---|---|
 | Registrations | 32,627 |
-| Export only | −47 |
+| Export only | −48 |
 | Veterinary | −942 |
 | No expiry date | 0 |
 | Expired by the harvest date | 0 |
 | No brand ("None", "Unbranded", blank) | −3,822 |
 | No usable ingredient | −1 |
 | Brand is a drug's own name | −17 |
-| **Candidates** | **27,798** |
-| Complete: every ingredient a DDInter drug | 24,237, of them 2,951 combinations |
-| Held back | 3,561 |
+| **Candidates** | **27,797** |
+| Complete: every ingredient a DDInter drug | 24,233, of them 2,951 combinations |
+| Held back | 3,564 |
 
 The feed lists current registrations only, so nothing was expired against the harvest date.
-Complete candidates collapse to **19,043 products under 19,017 brands, on 741 drugs**, 2,260 of
+Complete candidates collapse to **19,039 products under 19,013 brands, on 740 drugs**, 2,260 of
 them combinations: one product per brand and ingredient set, so a brand's several strengths are
 one product. Two rebuilds from the committed file store the same products (§6).
 
 ## 3. Corrections, each checked
 
-65 entries in `CORRECTIONS` (`db/phfda-normalise.js`), found with
+66 entries in `CORRECTIONS` (`db/phfda-normalise.js`), found with
 `node db/import-phfda.js --dry-run --suggest`. Each was checked three ways:
 - RxNorm's exact match for the corrected name is an ingredient (IN) or a precise ingredient (PIN);
 - WHO's ATC index lists the substance;
@@ -82,6 +82,7 @@ are standard INNs.
 | hydrocortisone acetate | hydrocortisone | 5492 IN | H02AB09 | Hydrocortisone | 13 |
 | divalproex | valproic acid | 11118 PIN | N03AG01 | Valproic acid | 13 |
 | bupivacaine hydrochloride in dextrose | bupivacaine | 1815 IN | N01BB01 | Bupivacaine | 13 |
+| ketorolac tromethamine | ketorolac | 28200 PIN of 35827 | M01AB15 | Ketorolac | 6 |
 | polymyxin-b-sulfate | polymyxin b | 8536 IN | J01XB02 | Polymyxin B | 11 |
 | chlorhexidine digluconate | chlorhexidine | 2358 IN | D08AC02 | Chlorhexidine | 11 |
 | hepatitis b vaccine | hepatitis b surface antigen vaccine | 797752 IN | J07BC01 | Hepatitis B Vaccine (Recombinant) | 9 |
@@ -100,9 +101,10 @@ are standard INNs.
 | valproate semisodium | valproic acid | 11118 PIN | N03AG01 | Valproic acid | 1 |
 | 40 more misspellings, one product or a few each | for example metformin (7 spellings, 10 products), losartan (3 spellings), phenylephrine (2), cyanocobalamin (2) | IN | the INN | the drug of that name | 44 |
 
-Kinds: 41 misspellings, 18 synonyms, 5 salts or esters the register states but DDInter holds only
+Kinds: 41 misspellings, 18 synonyms, 6 salts or esters the register states but DDInter holds only
 as the moiety (olmesartan medoxomil, levocetirizine dihydrochloride, chlorhexidine digluconate,
-hydrocortisone acetate, bupivacaine in dextrose), and one missing "+" (co-amoxiclav).
+hydrocortisone acetate, bupivacaine in dextrose, ketorolac tromethamine), and one missing "+"
+(co-amoxiclav).
 
 **Considered and not made:**
 - **A different moiety**, however close the spelling: buclizine (64 products) is not cyclizine;
@@ -124,7 +126,7 @@ hydrocortisone acetate, bupivacaine in dextrose), and one missing "+" (co-amoxic
 
 ## 4. What was held back
 
-626 ingredients, in the `phfda` section of `db/data/ingredients-not-in-ddinter.json`:
+627 ingredients, in the `phfda` section of `db/data/ingredients-not-in-ddinter.json`:
 - 598 that DDInter lacks;
 - 23 salts the salt guard kept, because DDInter holds another salt of the same moiety as its own
   drug and this one does not match it: "Iron (as Ferrous Fumarate)" and the other iron and
@@ -161,14 +163,14 @@ Solmux rows came from searching the brand, which the harvest never does.
 ## 6. Coverage, classes and reproducibility
 
 **Brand coverage** (`node db/pipeline-stats.js`), drugs in at least one live product: before
-1,361 of 1,939 (70.2%), after **1,410 (72.7%)**. The Philippine products alone cover 741 drugs
+1,361 of 1,939 (70.2%), after **1,410 (72.7%)**. The Philippine products alone cover 740 drugs
 (38.2%), mostly ones the US and Singapore already covered.
 
 **Supply classes**, drugs per class:
 
 | Country | Class | Drugs |
 |---|---|---|
-| PH | Prescription drug (`rx`) | 698 |
+| PH | Prescription drug (`rx`) | 697 |
 | PH | Over-the-counter (`otc`) | 63 |
 | PH | Household remedy (`hr`) | 13 |
 | SG | Prescription only (`rx`) | 624 |
@@ -176,9 +178,9 @@ Solmux rows came from searching the brand, which the harvest never does.
 | SG | General sale (`general`) | 38 |
 
 **Reproducible.** `npm run db:rebuild` ran twice. Both times the Philippine import read
-`inserted 0, unchanged 19043, removed 0`, and the fingerprints were identical:
-- products 24,715 (`18fe68fb…`);
-- drug_legal_status 1,471 (`ef59d772…`);
+`inserted 0, unchanged 19039, removed 0`, and the fingerprints were identical:
+- products 24,711 (`e10a1476…`);
+- drug_legal_status 1,470 (`4bc0ae50…`);
 - every other reference table unchanged.
 
 The importer makes no request: `rxnav.js` is imported only behind `--suggest`.
@@ -207,9 +209,36 @@ The importer makes no request: `rxnav.js` is imported only behind `--suggest`.
 - **`getDrugInfo('Acetaminophen')`** named all 479 pooled brands: about 5,460 characters, twice
   (content and structuredContent). It now names 20 and says "20 of 479": about 350 characters.
 - **The full integration suite takes 48 s**, of which "every product brand resolves to its
-  product" is 45 s now that there are 24,715 products. CI runs without a database and skips it.
+  product" is 45 s now that there are 24,711 products. CI runs without a database and skips it.
 
-## 8. Departures from the spec
+## 8. The final review's finding: iodine is not iohexol
+
+A fresh whole-branch review found that the register writes contrast agents by their iodine
+content: "Iodine (as Iohexol)", "Iodine (as Iopamidol)". The salt rule dropped the bracket, so
+eight products (Unihexol 350, Saphiodine, Radiostar-300 and -350, Hexollen-B300 and -B350,
+Ashexol-350, Pamidol 370) were stored as elemental Iodine, which has three DDInter rows.
+Iohexol has 325 and Iopamidol 337. **Unihexol 350 + Metformin read as an all-clear, where
+DDInter grades Iohexol + Metformin Major.**
+
+The rule now: an "(as Y)" that names a substance rather than salt words, where Y is a DDInter
+drug the part's own name does not reach, is never reduced to the bare name, and the part is held
+back ("iodine iohexol"). "Valproic Acid (as Sodium Valproate)" names one drug twice and still
+matches. A scan of every "(as Y)" in the register found 15 such patterns. All but one were
+already held back or unmatched. The exception was "Ketorolac (as tromethamine)": tromethamine is
+the salt, but DDInter also lists it as a drug, so the rule held back one ketorolac product. A
+checked correction (`ketorolac tromethamine` → ketorolac) restores it, and five more registered
+as "Ketorolac Tromethamine". Net: eight products removed, four added.
+
+The same review found:
+- "For Export Use Only", a spelling the export filter missed (one row, then held back only by its
+  iron ingredient);
+- two "sold" sentences left on Compare;
+- an MCP test whose word-boundary regex had been written as control characters, so its negative
+  assertion could never fail.
+
+All four are fixed, each with a test that failed first.
+
+## 9. Departures from the spec
 
 From the plan's "Measured since the spec", and this build:
 - **Pace.** One request every 5 s, not 3 s, because the portal allows 15 a minute. The portal's
@@ -219,7 +248,7 @@ From the plan's "Measured since the spec", and this build:
   single-ingredient brands.
 - **The drug profile's pooled brands are capped** at 20 for the tools, with a count.
 
-## 9. Follow-ups
+## 10. Follow-ups
 
 - **Singapore's variant guess.** Singapore still takes the lowest id among several variants
   (nine products on "Salicylic acid (sodium)"); the Philippines holds them back. Aligning them

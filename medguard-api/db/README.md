@@ -62,8 +62,8 @@ products is deployed, and refuses until US and SG products exist.
 - Generic names and ATC classes from RxNorm/RxClass (`db/data/rxnorm-cache.json`).
 - Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,172
   from RxNorm's product records (`db/data/rxnorm-products.json`), 468 of them combinations.
-  Singapore: 2,500 from HSA, 240 combinations. The Philippines: 19,043 from the FDA register
-  (`db/data/phfda-products.json`), 2,260 combinations, on 741 drugs. A product with an ingredient DDInter lacks, or
+  Singapore: 2,500 from HSA, 240 combinations. The Philippines: 19,039 from the FDA register
+  (`db/data/phfda-products.json`), 2,260 combinations, on 740 drugs. A product with an ingredient DDInter lacks, or
   holds only as several route or form variants with nothing to choose between them, is held
   back and listed, with the ingredient, in `db/data/ingredients-not-in-ddinter.json`.
 - Aliases. There are 53 drugs with hand-seeded INN/BAN names (`db/data/inn-aliases.json`). The
@@ -71,7 +71,7 @@ products is deployed, and refuses until US and SG products exist.
   generated `db/data/pndf-aliases.json`. Together that is 270 names on 223 drugs.
 - Singapore products and legal status from HSA (`db/data/hsa-products.csv`).
 - Philippine supply classes from the FDA register: prescription drug, over-the-counter or
-  household remedy, from single-ingredient registrations only (774 rows on 707 drugs).
+  household remedy, from single-ingredient registrations only (773 rows on 706 drugs).
 - Philippine National Drug Formulary listings (443 drugs, and 44 combinations matched by their
   whole ingredient set), and an ATC class for the few drugs RxClass left unclassified, from
   DOH's September 2026 release (`db/data/pndf-2026-09.xlsx`).
