@@ -1,7 +1,7 @@
 # Combination products: one product model for every brand source
 
 **Date:** 2026-10-21 · **Type:** design, project 1 of 2 · **Status:** approved by the owner on
-2026-10-21; built on 2026-10-22 (§10). Cloud SQL and the deploys wait for the owner's word.
+2026-10-21; built and rolled out on 2026-10-22 (§10).
 
 Project 2, importing every Philippine brand from the FDA register, builds on this one and gets
 its own design. This document was agreed in conversation with the owner, with mockups. The
@@ -295,8 +295,16 @@ Every figure is from the local `db:rebuild` of 2026-10-22 and its `pipeline-stat
 - The ingredient ceiling: 60 distinct ingredients per check, beside the 25-entry cap.
 - The glyph: ∩. It falls back to the same serif as ≈ and ≠, since none of the three is in the
   display font's Latin subset.
-- Migration order: rebuild Cloud SQL, then deploy the API, the website, the MCP and the agent,
-  and only then run the contract script.
+- Migration order, as rolled out on 2026-10-22 on the owner's word:
+  1. back up Cloud SQL to GCS (`medguard-2026-10-22-pre-products.sql.gz`, all 12 tables);
+  2. rebuild Cloud SQL (its reference tables then matched local, and its accounts were unchanged);
+  3. deploy the website, the MCP and the agent;
+  4. deploy the API;
+  5. run the contract script.
+
+  The clients went before the API, the reverse of §9's default, because the new clients read
+  the old API's answers while the old MCP would have read Augmentin's empty list from the new
+  API as "no interactions on record".
 
 **Where the build reads §5 more closely than the text.** Each is a ruling in the build ledger.
 - **Check:**
