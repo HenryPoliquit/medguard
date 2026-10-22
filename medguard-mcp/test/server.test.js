@@ -198,7 +198,7 @@ test('getDrugInfo says when it shows only some of the brands', async () => {
   client = await connect(stubClient({ drug: { ...drug, brand_count: 2 } }));
   res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Acetaminophen' } });
   assert.ok(res.content[0].text.includes('brands: Biogesic, Tylenol;'), res.content[0].text);
-  assert.doesNotMatch(res.content[0].text, /of/);
+  assert.doesNotMatch(res.content[0].text, /\bof\b/);
   await client.close();
 });
 

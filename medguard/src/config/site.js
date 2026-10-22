@@ -30,7 +30,7 @@ export const PATIENT_DISCLAIMER =
 // tool, not a safety checker, so the wording sends people to a pharmacist for
 // anything about taking medicines together.
 export const PUBLIC_DISCLAIMER =
-  'This tells you what a medicine is and what else it’s sold as. It does not tell you '
+  'This tells you what a medicine is and what other brands it goes by. It does not tell you '
   + 'whether two medicines are safe to take together; for that, ask a pharmacist or doctor.'
 
 // Countries MedGuard holds brand data for, in the order they are offered.

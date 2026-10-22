@@ -150,3 +150,11 @@ describe('Compare, by country', () => {
     expect(w.findAll('.brand-chip').length - fold.findAll('.brand-chip').length).toBe(24)
   })
 })
+
+describe('Compare, in words', () => {
+  it('never says a medicine is sold, for a reader in the Philippines', async () => {
+    // The Philippine and Singapore lists are registers: a registration is not a shelf.
+    const w = await lookUp({ ...acetaminophen, markets: [{ country: 'PH', brands: ['Biogesic'], legalStatuses: ['otc'] }] })
+    expect(w.text()).not.toMatch(/\bsold\b/i)
+  })
+})

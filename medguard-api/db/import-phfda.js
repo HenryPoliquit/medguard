@@ -78,8 +78,21 @@ async function main() {
 
   const pool = new Pool(adminPoolConfig());
   try {
-    const { rows: names } = await pool.query('SELECT lower(drug_name) AS name FROM medguard.drugs');
-    const opts = { isSaltStem: saltStems(names.map((r) => r.name)) };
+    const { rows: drugs } = await pool.query('SELECT drug_id, drug_name, generic_name, alt_names FROM medguard.drugs');
+    // Every DDInter drug a name reaches, on a drug's own three names (the matcher's columns).
+    const named = new Map();
+    for (const d of drugs) {
+      for (const n of [d.drug_name, d.generic_name, ...(d.alt_names ?? [])]) {
+        if (!n) continue;
+        const k = n.toLowerCase();
+        if (!named.has(k)) named.set(k, new Set());
+        named.get(k).add(d.drug_id);
+      }
+    }
+    const opts = {
+      isSaltStem: saltStems(drugs.map((d) => d.drug_name.toLowerCase())),
+      drugsNamed: (n) => named.get(n) ?? new Set(),
+    };
     const products = productCandidates(rows, harvested, opts);
     const { statuses, unknown } = supplyStatuses(rows, harvested, opts);
 

@@ -11866,7 +11866,7 @@
         "Heme-Up FA"
       ]
     },
-    "carboprost": {
+    "carboprost tromethamine": {
       "products": 3,
       "brands": [
         "Carbsaph-Alt",
@@ -13339,6 +13339,24 @@
         "Ryzodeg FlexTouch"
       ]
     },
+    "iodine iohexol": {
+      "products": 7,
+      "brands": [
+        "Ashexol-350",
+        "Hexollen-B300",
+        "Hexollen-B350",
+        "Radiostar-300",
+        "Radiostar-350",
+        "Saphiodine",
+        "Unihexol 350"
+      ]
+    },
+    "iodine iopamidol": {
+      "products": 1,
+      "brands": [
+        "Pamidol 370"
+      ]
+    },
     "irbesaph": {
       "products": 1,
       "brands": [
@@ -13617,16 +13635,6 @@
       "products": 1,
       "brands": [
         "Aminoral"
-      ]
-    },
-    "ketorolac tromethamine": {
-      "products": 5,
-      "brands": [
-        "Dolorac",
-        "Kerola",
-        "Kethram",
-        "Ketoriem",
-        "Ketoropors"
       ]
     },
     "ketotifen as": {
@@ -14625,7 +14633,7 @@
         "B.N.P."
       ]
     },
-    "potassium clavulanate": {
+    "potassium clavulanate clavulanic acid": {
       "products": 1,
       "brands": [
         "Amamcla"

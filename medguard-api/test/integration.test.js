@@ -555,6 +555,14 @@ test('every Philippine correction lands on exactly one drug', async (t) => {
   }
 });
 
+test('a contrast agent counted as iodine is never stored as Iodine, so it is never an all-clear', async (t) => {
+  if (!guard(t)) return;
+  // The register writes iohexol as "Iodine (as Iohexol)"; Iohexol + Metformin is Major.
+  assert.ok(!(await phProducts('Unihexol 350')).includes('Iodine'));
+  const r = await interactions.checkInteractions(pg, ['Unihexol 350', 'Metformin']);
+  assert.ok(r.interactions.length > 0 || r.unresolved.includes('Unihexol 350'), JSON.stringify(r.unresolved));
+});
+
 test('no placeholder is stored as a Philippine brand', async (t) => {
   if (!guard(t)) return;
   assert.equal(await count(

@@ -226,3 +226,17 @@ test('every correction is a final name, and differs from its key', () => {
     }
   }
 });
+
+test('a substance named in "(as …)" is never reduced to the element it is counted as', () => {
+  // "Iodine (as Iohexol)" states a contrast agent's iodine content: the medicine is iohexol,
+  // and storing it as Iodine turned Iohexol + Metformin, graded Major, into an all-clear.
+  const ids = { iohexol: [7], iodine: [3], 'sodium valproate': [5], 'valproic acid': [5] };
+  const drugsNamed = (n) => new Set(ids[n] ?? []);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iodine (as Iohexol)' }), { drugsNamed }), ['iodine iohexol']);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Valproic Acid (as Sodium Valproate)' }), { drugsNamed }), ['valproic acid']);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Salbutamol (as sulfate)' }), { drugsNamed }), ['salbutamol']);
+});
+
+test('"For Export Use Only" is export only too', () => {
+  assert.strictEqual(skipReason(row({ reg: 'DR-XY47971 (For Export Use Only)' }), HARVESTED), 'export only');
+});

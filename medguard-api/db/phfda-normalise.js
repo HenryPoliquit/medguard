@@ -83,7 +83,7 @@ function searchTerms(drugs) {
  * file gives the same products.
  */
 function skipReason(row, harvested) {
-  if ([row.reg, row.generic, row.brand].some((v) => /for export only/i.test(v ?? ''))) return 'export only';
+  if ([row.reg, row.generic, row.brand].some((v) => /for export (use )?only/i.test(v ?? ''))) return 'export only';
   if (/^VRP?-/i.test(row.reg ?? '')
       || [row.generic, row.app, row.brand].some((v) => /[(\[]\s*vet\.?\s*[)\]]/i.test(v ?? ''))) {
     return 'veterinary';
@@ -152,6 +152,7 @@ const CORRECTIONS = {
   'hydrocortisone acetate': 'hydrocortisone', // ester the salt guard keeps; DDInter has no acetate
   'isosorbide mononitrte': 'isosorbide mononitrate', // misspelling
   'isosorbide-5-mononitrate': 'isosorbide mononitrate', // synonym (WHO C01DA14)
+  'ketorolac tromethamine': 'ketorolac', // salt DDInter also lists as a drug (WHO M01AB15)
   leuprorelin: 'leuprolide', // synonym: the INN, RxNorm's leuprolide
   'levocetirizine dihydrochloride': 'levocetirizine', // salt the normaliser keeps
   levomepromazine: 'methotrimeprazine', // synonym: the INN, RxNorm's methotrimeprazine
@@ -190,8 +191,9 @@ const CORRECTIONS = {
   'valproate semisodium': 'valproic acid', // synonym: divalproex sodium (WHO N03AG01)
 };
 
-// The keys a row gives before corrections apply.
-function rawKeys(row, isSaltStem) {
+// The keys a row gives before corrections apply. `drugsNamed(name)` is the set of DDInter
+// drug ids a name reaches (empty by default); corrections only inform the "(as …)" check.
+function rawKeys(row, { isSaltStem, drugsNamed, corrections }) {
   return clean(row.generic).split(/\s*[+/]\s*/).filter(Boolean).map((part) => {
     // The register types HCl as "HCI" or "HC1", and abbreviates hydrobromide.
     const p = part.replace(/\bhc[i1]\b/gi, 'HCl').replace(/\bhbr\b/gi, 'hydrobromide');
@@ -204,13 +206,28 @@ function rawKeys(row, isSaltStem) {
       .trim();
     // A salt DDInter holds as its own drug keeps its salt: "Isosorbide (as Mononitrate)" is
     // isosorbide mononitrate, never Isosorbide.
-    return bare !== salted && isSaltStem(bare) ? salted : bare;
+    if (bare !== salted && isSaltStem(bare)) return salted;
+    // "(as Y)" naming a substance rather than salt words, where Y is a DDInter drug the part's
+    // own name does not reach, is never reduced to the bare name: "Iodine (as Iohexol)" is a
+    // contrast agent counted as iodine, and as Iodine, Iohexol + Metformin (Major) read as an
+    // all-clear. It is held back instead. "Valproic Acid (as Sodium Valproate)" names one drug
+    // twice and still matches.
+    const as = /\(\s*as\s+([^)]*)\)/i.exec(p);
+    if (as && normaliseIngredient(`x ${as[1]}`) !== 'x') {
+      const named = drugsNamed(normaliseIngredient(as[1]));
+      const own = drugsNamed(Object.hasOwn(corrections, bare) ? corrections[bare] : bare);
+      if (named.size && ![...named].some((id) => own.has(id))) return salted;
+    }
+    return bare;
   });
 }
 
+const none = () => new Set();
+
 /** One key per ingredient, deduplicated, after corrections. */
-function ingredientsOf(row, { corrections = CORRECTIONS, isSaltStem = () => false } = {}) {
-  const keys = rawKeys(row, isSaltStem).flatMap((k) => (k in corrections ? corrections[k].split(' + ') : [k]));
+function ingredientsOf(row, { corrections = CORRECTIONS, isSaltStem = () => false, drugsNamed = none } = {}) {
+  const keys = rawKeys(row, { isSaltStem, drugsNamed, corrections })
+    .flatMap((k) => (k in corrections ? corrections[k].split(' + ') : [k]));
   return [...new Set(keys)];
 }
 
@@ -277,8 +294,8 @@ function supplyStatuses(rows, harvested, opts) {
 }
 
 /** The correction keys no row produces any more, so a fixed release can drop them. */
-function staleCorrections(rows, { corrections = CORRECTIONS, isSaltStem = () => false } = {}) {
-  const seen = new Set(rows.flatMap((r) => rawKeys(r, isSaltStem)));
+function staleCorrections(rows, { corrections = CORRECTIONS, isSaltStem = () => false, drugsNamed = none } = {}) {
+  const seen = new Set(rows.flatMap((r) => rawKeys(r, { isSaltStem, drugsNamed, corrections })));
   return Object.keys(corrections).filter((k) => !seen.has(k));
 }
 
