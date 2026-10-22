@@ -94,16 +94,25 @@ export const countryName = (code) => COUNTRY_NAMES[code] || code
 // An empty list is NOT "general sale". It means nothing was recorded, which is why this
 // returns null and the chip is not rendered at all. Guessing here would tell someone
 // they can buy a prescription medicine off the shelf.
+//
+// Each country's classes are named in its own regulator's words, and nothing is
+// translated between them (docs/audit/2026-10-22-ph-fda-brands-spec.md §5.5): a code that
+// is not that country's own reads as nothing rather than as another country's class.
 const SUPPLY_LABELS = {
-  rx: 'Prescription only',
-  pharmacy: 'Pharmacy only',
-  general: 'General sale',
+  PH: { rx: 'Prescription drug', otc: 'Over-the-counter', hr: 'Household remedy' },
+  SG: { rx: 'Prescription only', pharmacy: 'Pharmacy only', general: 'General sale' },
 }
-export function supplyLabel(statuses) {
+export function supplyLabel(country, statuses) {
   if (!Array.isArray(statuses) || statuses.length === 0) return null
   if (statuses.length > 1) return 'Varies by preparation'
-  return SUPPLY_LABELS[statuses[0]] || null
+  return SUPPLY_LABELS[country]?.[statuses[0]] || null
 }
+
+// A country's brand heading. The Philippine and Singapore lists are registers, so a brand
+// there is registered, which does not mean it is on a shelf today; the US list is
+// RxNorm's record of products sold (spec §5.6).
+const BRAND_VERBS = { PH: 'Registered in', SG: 'Registered in', US: 'Sold in' }
+export const brandHeading = (country) => `${BRAND_VERBS[country] || 'Registered in'} ${countryName(country)} as`
 
 // The markets to render for a profile, given the reader's chosen country.
 //

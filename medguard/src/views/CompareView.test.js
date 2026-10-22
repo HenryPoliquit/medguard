@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
@@ -10,6 +10,9 @@ import { api } from '@/util/api'
 import CompareView from './CompareView.vue'
 
 const stubs = { 'v-icon': true }
+
+// The chosen country is remembered per browser; every test starts as a first-time reader.
+beforeEach(() => localStorage.clear())
 
 // Looks a medicine up the way a first-time visitor does, through an example chip, and
 // returns the page once the profile the API sent has rendered.
@@ -94,5 +97,56 @@ describe('Compare, for a combination', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('Compare, by country', () => {
+  const brands = (n) => Array.from({ length: n }, (_, i) => `Brand ${String(i + 1).padStart(2, '0')}`)
+
+  it('opens on the Philippines for a first-time reader', () => {
+    const w = mount(CompareView, { global: { stubs } })
+    expect(w.find('#market-select').element.value).toBe('PH')
+  })
+
+  it('keeps the country a reader chose before', () => {
+    localStorage.setItem('medguard.market', 'SG')
+    const w = mount(CompareView, { global: { stubs } })
+    expect(w.find('#market-select').element.value).toBe('SG')
+  })
+
+  it("heads Philippine brands as registered, with the FDA's class", async () => {
+    const w = await lookUp({ ...acetaminophen, markets: [{ country: 'PH', brands: ['Biogesic'], legalStatuses: ['otc'] }] })
+    const text = w.find('.med-brands').text()
+    expect(text).toContain('Registered in the Philippines as')
+    expect(text).toContain('Over-the-counter')
+    expect(text).not.toContain('Sold in')
+  })
+
+  it('says registered for Singapore too, and sold for the US', async () => {
+    const w = await lookUp({
+      ...acetaminophen,
+      markets: [
+        { country: 'SG', brands: ['Panadol'], legalStatuses: ['general'] },
+        { country: 'US', brands: ['Tylenol'], legalStatuses: [] },
+      ],
+    })
+    await w.find('#market-select').setValue('SG')
+    expect(w.find('.med-brands').text()).toContain('Registered in Singapore as')
+    await w.find('#market-select').setValue('US')
+    expect(w.find('.med-brands').text()).toContain('Sold in the US as')
+  })
+
+  it('names the country in plain English when it has no brands', async () => {
+    const w = await lookUp(acetaminophen)
+    expect(w.find('.med-brands').text()).toContain('No brands recorded in the Philippines for this medicine.')
+  })
+
+  it('a long brand list shows the first 24 and folds the rest', async () => {
+    const w = await lookUp({ ...acetaminophen, markets: [{ country: 'PH', brands: brands(30), legalStatuses: [] }] })
+    const fold = w.find('details.brand-more')
+    expect(fold.exists()).toBe(true)
+    expect(fold.find('summary').text()).toBe('All 30 brands')
+    expect(fold.findAll('.brand-chip')).toHaveLength(6)
+    expect(w.findAll('.brand-chip').length - fold.findAll('.brand-chip').length).toBe(24)
   })
 })

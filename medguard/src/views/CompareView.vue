@@ -17,7 +17,7 @@
 
           <div class="cmp-field">
             <label class="field-label" for="market-select">
-              Show brands sold in
+              Show brands from
             </label>
             <select id="market-select" v-model="market" class="market-select">
               <option v-for="m in MARKETS" :key="m.code" :value="m.code">{{ m.label }}</option>
@@ -133,15 +133,23 @@
                 <template v-if="marketsFor(p, market).length">
                   <div v-for="m in marketsFor(p, market)" :key="m.country" class="market">
                     <div class="market-head">
-                      <span class="brands-label mono-line">Sold in {{ countryName(m.country) }} as</span>
-                      <span v-if="supplyLabel(m.legalStatuses)" class="supply-chip mono-line">
-                        {{ supplyLabel(m.legalStatuses) }}
+                      <span class="brands-label mono-line">{{ brandHeading(m.country) }}</span>
+                      <span v-if="supplyLabel(m.country, m.legalStatuses)" class="supply-chip mono-line">
+                        {{ supplyLabel(m.country, m.legalStatuses) }}
                       </span>
                     </div>
                     <div class="brand-list">
-                      <span v-for="b in m.brands" :key="b" class="brand-chip mono-line">{{ b }}</span>
+                      <span v-for="b in m.brands.slice(0, BRAND_PREVIEW)" :key="b" class="brand-chip mono-line">{{ b }}</span>
                       <span v-if="!m.brands.length" class="muted">No brands on record</span>
                     </div>
+                    <!-- Philippine paracetamol has hundreds of registered brands; the rest
+                         wait behind a native fold so the card stays readable. -->
+                    <details v-if="m.brands.length > BRAND_PREVIEW" class="brand-more">
+                      <summary class="mono-line">All {{ m.brands.length }} brands</summary>
+                      <div class="brand-list">
+                        <span v-for="b in m.brands.slice(BRAND_PREVIEW)" :key="b" class="brand-chip mono-line">{{ b }}</span>
+                      </div>
+                    </details>
                   </div>
                 </template>
 
@@ -149,12 +157,13 @@
                      data, not about the medicine. -->
                 <template v-else>
                   <span class="brands-label mono-line">
-                    Sold in {{ market === ALL_MARKETS ? 'any country we cover' : countryName(market) }} as
+                    {{ market === ALL_MARKETS ? 'Brands in any country we cover' : brandHeading(market) }}
                   </span>
                   <div class="brand-list">
                     <span class="muted">
-                      No {{ market === ALL_MARKETS ? '' : countryName(market) + ' ' }}brands recorded
-                      for this medicine.
+                      {{ market === ALL_MARKETS
+                        ? 'No brands recorded for this medicine.'
+                        : `No brands recorded in ${countryName(market)} for this medicine.` }}
                     </span>
                   </div>
                 </template>
@@ -177,12 +186,15 @@
 import { computed, ref, watch } from 'vue'
 import { PUBLIC_DISCLAIMER, MARKETS, ALL_MARKETS, DEFAULT_MARKET } from '@/config/site'
 import {
-  usePublicDrugProfile, nameOf, verdictFor, countryName, supplyLabel, marketsFor,
+  usePublicDrugProfile, nameOf, verdictFor, countryName, supplyLabel, brandHeading, marketsFor,
 } from '@/composables/usePublicDrugProfile'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
 import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
+
+// Chips shown before the rest of a country's brands fold away.
+const BRAND_PREVIEW = 24
 
 // Which country's brands to show. Remembered per browser, because a reader's country
 // does not change between visits and asking again every time is noise.
@@ -456,6 +468,14 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   padding: 2px 8px;
   color: var(--ink-muted);
 }
+.brand-more { margin-top: 8px; }
+.brand-more summary {
+  cursor: pointer;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+.brand-more summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .brand-list .muted {
   font-family: var(--font-body);
   font-size: 0.85rem;

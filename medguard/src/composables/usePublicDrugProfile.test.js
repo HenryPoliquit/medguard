@@ -5,7 +5,7 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 
 import { api } from '@/util/api'
 import {
-  nameOf, labelOf, usePublicDrugProfile, verdictFor, countryName, supplyLabel, marketsFor,
+  nameOf, labelOf, usePublicDrugProfile, verdictFor, countryName, supplyLabel, brandHeading, marketsFor,
 } from './usePublicDrugProfile'
 
 describe('nameOf', () => {
@@ -184,29 +184,49 @@ describe('loading a profile', () => {
 })
 
 describe('supplyLabel', () => {
-  it('names a single recorded status', () => {
-    expect(supplyLabel(['rx'])).toBe('Prescription only')
-    expect(supplyLabel(['pharmacy'])).toBe('Pharmacy only')
-    expect(supplyLabel(['general'])).toBe('General sale')
+  it("names a single recorded status in its own country's words", () => {
+    expect(supplyLabel('PH', ['rx'])).toBe('Prescription drug')
+    expect(supplyLabel('PH', ['otc'])).toBe('Over-the-counter')
+    expect(supplyLabel('PH', ['hr'])).toBe('Household remedy')
+    expect(supplyLabel('SG', ['rx'])).toBe('Prescription only')
+    expect(supplyLabel('SG', ['pharmacy'])).toBe('Pharmacy only')
+    expect(supplyLabel('SG', ['general'])).toBe('General sale')
+  })
+
+  it("never reads one country's class in another's words", () => {
+    // Nothing is translated between countries: Singapore's general sale is not a
+    // Philippine class, and the FDA's over-the-counter is not a Singapore one.
+    expect(supplyLabel('PH', ['general'])).toBeNull()
+    expect(supplyLabel('SG', ['otc'])).toBeNull()
+    expect(supplyLabel('US', ['rx'])).toBeNull()
   })
 
   it('says it varies rather than picking one', () => {
     // Paracetamol is general-sale as a tablet and prescription-only as an infusion.
     // Naming either would be false about the other.
-    expect(supplyLabel(['general', 'rx'])).toBe('Varies by preparation')
+    expect(supplyLabel('PH', ['otc', 'rx'])).toBe('Varies by preparation')
+    expect(supplyLabel('SG', ['general', 'rx'])).toBe('Varies by preparation')
   })
 
   it('returns null when nothing was recorded, so no chip is shown', () => {
     // An empty list is NOT "general sale". Guessing would tell someone they can buy a
     // prescription medicine off the shelf.
-    expect(supplyLabel([])).toBeNull()
-    expect(supplyLabel(undefined)).toBeNull()
-    expect(supplyLabel(['something-new'])).toBeNull()
+    expect(supplyLabel('SG', [])).toBeNull()
+    expect(supplyLabel('SG', undefined)).toBeNull()
+    expect(supplyLabel('SG', ['something-new'])).toBeNull()
+  })
+})
+
+describe('brandHeading', () => {
+  it("heads a register's brands as registered, and the US list as sold", () => {
+    expect(brandHeading('PH')).toBe('Registered in the Philippines as')
+    expect(brandHeading('SG')).toBe('Registered in Singapore as')
+    expect(brandHeading('US')).toBe('Sold in the US as')
   })
 })
 
 describe('countryName', () => {
-  it('reads as prose in "Sold in X as"', () => {
+  it('reads as prose inside a heading', () => {
     expect(countryName('SG')).toBe('Singapore')
     expect(countryName('PH')).toBe('the Philippines')
     expect(countryName('US')).toBe('the US')

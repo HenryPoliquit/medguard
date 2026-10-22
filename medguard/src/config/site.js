@@ -40,9 +40,11 @@ export const PUBLIC_DISCLAIMER =
 // reader picks it, sees an empty result, and concludes the medicine has no brands rather
 // than that MedGuard has no data. Add an entry when its importer lands, not before.
 //
-// Philippines and UK are researched and not built; see
-// docs/audit/2026-08-30-feature-research.md.
+// The Philippines is first: it is the market MedGuard is built for, and its brands come
+// from the FDA register (docs/audit/2026-10-22-ph-fda-brands-spec.md). The UK is
+// researched and not built; see docs/audit/2026-08-30-feature-research.md.
 export const MARKETS = [
+  { code: 'PH', label: 'Philippines' },
   { code: 'SG', label: 'Singapore' },
   { code: 'US', label: 'United States' },
 ]
@@ -52,11 +54,10 @@ export const MARKETS = [
 // names at once, which is also why drug-name RESOLUTION is never filtered by this.
 export const ALL_MARKETS = 'ALL'
 
-// Default selection for a first-time visitor. Singapore rather than the US because the
-// US list comes from RxNorm and is the one this feature exists to stop presenting as
-// universal. Becomes 'PH' when the Philippine importer lands — that is the primary
-// market, it simply has no data yet.
-export const DEFAULT_MARKET = 'SG'
+// Default selection for a first-time visitor: the Philippines, the primary market. Never
+// the US, whose list comes from RxNorm and is the one this feature exists to stop
+// presenting as universal. A reader who already chose a country keeps it.
+export const DEFAULT_MARKET = 'PH'
 
 // Primary navigation. `auth: true` shows only when signed in; `auth: false` only when
 // signed out; omit `auth` to always show. `role: 'pharmacist'` narrows a link further,
