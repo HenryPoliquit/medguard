@@ -9,6 +9,15 @@ is have moved to [`archive/`](./archive/).
 
 ## Current
 
+- **[`2026-10-22-ph-fda-brands-spec.md`](./2026-10-22-ph-fda-brands-spec.md) — Philippine brands
+  from the FDA register, designed and built.** Project 2 of 2: every current Philippine drug
+  registration whose ingredients DDInter holds becomes a product, with the FDA's supply classes,
+  and Compare opens on the Philippines and says "registered". Approved by the owner on
+  2026-10-22, built to its [plan](./2026-10-22-ph-fda-brands-plan.md) on
+  `feature/ph-fda-brands`, imported locally; not yet on Cloud SQL or deployed. The
+  [import record](./2026-10-23-ph-fda-import.md) holds the harvest, the funnel, the 65 checked
+  corrections, what was held back and the coverage.
+
 - **[`2026-10-21-combination-products-spec.md`](./2026-10-21-combination-products-spec.md) —
   combination products, designed and built.** One product model, so that a brand can hold
   several ingredients:

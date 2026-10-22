@@ -1,6 +1,7 @@
 # Philippine brands from the FDA register
 
-**Date:** 2026-10-22 · **Type:** design, project 2 of 2 · **Status:** for the owner's approval.
+**Date:** 2026-10-22 · **Type:** design, project 2 of 2 · **Status:** approved by the owner on
+2026-10-22; built on 2026-10-23 (§10).
 
 Project 1 ([`2026-10-21-combination-products-spec.md`](./2026-10-21-combination-products-spec.md))
 built the product model and is live. This project fills it with the Philippines. The decisions
@@ -223,3 +224,26 @@ owner's go-ahead:
 - How the harvest stores progress and resumes.
 - The normaliser's details, and the correction list itself (each entry checked).
 - The supply-chip labels' exact casing.
+
+## 10. As built (2026-10-23)
+
+Built to [the plan](./2026-10-22-ph-fda-brands-plan.md) on `feature/ph-fda-brands`, imported on
+the local database; not yet on Cloud SQL or deployed. The measured figures and every correction's
+evidence are in [`2026-10-23-ph-fda-import.md`](./2026-10-23-ph-fda-import.md).
+
+- **The harvest** searched 2,213 names, none refused, and gave 32,627 registrations. It took
+  about eleven hours, not two: the portal allows 15 requests a minute, so the pace is one every
+  5 s, and the portal takes about 13 s to answer each.
+- **The import** stores 19,043 Philippine products, 2,260 of them combinations, on 741 drugs, and
+  774 supply-class rows on 707 drugs. 3,561 registrations are held back, under 626 ingredients.
+  Brand coverage rose from 70.2% to 72.7% of drugs.
+- **Acceptance (§8).**
+  - Biogesic, Bioflu, Alaxan and Medicol resolve as Philippine products.
+  - Neozep is ambiguous between the syrup and the drops.
+  - Solmux's carbocisteine is held back. Plain Solmux is not fetched, as §6.1 says; its
+    ingredient reaches the list through Solmux Broncho.
+  - Two rebuilds stored the same products.
+  - Every unmatched spelling is reported, and all 65 corrections were checked.
+- **Beyond the spec:**
+  - the drug profile's pooled brands are capped at 20 for the tools, with a count;
+  - Compare folds a country's brands after 24.

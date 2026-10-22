@@ -26,8 +26,8 @@ npm run db:rebuild
 
 `db:rebuild` (`db/rebuild.js`) runs: schema and grants, DDInter import, INN/BAN aliases,
 RxNorm enrichment (from the committed cache; RxNav only for misses), US products from
-RxNorm's product records (committed file), Singapore HSA import, Philippine formulary
-import, then `pipeline-stats` so the result can be checked against
+RxNorm's product records (committed file), Singapore HSA import, Philippine products and
+supply classes from the committed FDA harvest, Philippine formulary import, then `pipeline-stats` so the result can be checked against
 `docs/report/appendices/data-provenance.md`. About 50 seconds locally. Every step is
 idempotent and safe on a database that already holds accounts: drugs are inserted
 `ON CONFLICT DO NOTHING`, so drug ids and saved medicines survive, and a product a shelf
@@ -38,14 +38,18 @@ drugs, every product importer matches ingredients on the names enrichment stored
 formulary import reads the classes.
 
 Individual steps still exist (`db:schema`, `db:import`, `db:aliases`, `db:enrich`,
-`db:hsa`, `db:pndf`, and `node db/import-rxnorm-products.js`) for when only one input changed.
+`db:hsa`, `db:phfda`, `db:pndf`, and `node db/import-rxnorm-products.js`) for when only one
+input changed.
 
-Two scripts are deliberately outside the rebuild, because they call RxNav. Each runs when
-its source changes, and its output is committed after someone reads the diff; the rebuild
-only reads the committed files, so it needs no network for them.
+Three scripts are deliberately outside the rebuild, because they call a network service.
+Each runs when its source changes, and its output is committed after someone reads the diff;
+the rebuild only reads the committed files, so it needs no network for them.
 - `db:pndf-aliases` regenerates `db/data/pndf-aliases.json` from a new DOH release.
 - `db:rxnorm-products` regenerates `db/data/rxnorm-products.json` (some 20,000 requests)
   when the RxNorm cache changes.
+- `db:phfda-harvest` regenerates `db/data/phfda-products.json` from the FDA Verification
+  Portal: 2,213 searches, one at a time, about 11 hours. It resumes after a stop, and writes
+  the file only when every search has answered.
 
 `db:contract-brands` retires the old brand pair, `drug_brands` and `drugs.brand_names`
 (`db/contract-brand-columns.sql`). It runs once per environment, after the API that reads
@@ -58,13 +62,16 @@ products is deployed, and refuses until US and SG products exist.
 - Generic names and ATC classes from RxNorm/RxClass (`db/data/rxnorm-cache.json`).
 - Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,172
   from RxNorm's product records (`db/data/rxnorm-products.json`), 468 of them combinations.
-  Singapore: 2,500 from HSA, 240 combinations. A product with an ingredient DDInter lacks, or
+  Singapore: 2,500 from HSA, 240 combinations. The Philippines: 19,043 from the FDA register
+  (`db/data/phfda-products.json`), 2,260 combinations, on 741 drugs. A product with an ingredient DDInter lacks, or
   holds only as several route or form variants with nothing to choose between them, is held
   back and listed, with the ingredient, in `db/data/ingredients-not-in-ddinter.json`.
 - Aliases. There are 53 drugs with hand-seeded INN/BAN names (`db/data/inn-aliases.json`). The
   PNDF's own names, with their misspellings corrected and each confirmed by RxNorm, are in the
   generated `db/data/pndf-aliases.json`. Together that is 270 names on 223 drugs.
 - Singapore products and legal status from HSA (`db/data/hsa-products.csv`).
+- Philippine supply classes from the FDA register: prescription drug, over-the-counter or
+  household remedy, from single-ingredient registrations only (774 rows on 707 drugs).
 - Philippine National Drug Formulary listings (443 drugs, and 44 combinations matched by their
   whole ingredient set), and an ATC class for the few drugs RxClass left unclassified, from
   DOH's September 2026 release (`db/data/pndf-2026-09.xlsx`).

@@ -71,12 +71,25 @@
           the Department of Health’s list of essential medicines and the reference for
           government procurement, comes from the formulary’s own data release. Compare says
           so when the formulary lists a medicine on its own. The formulary names medicines,
-          not brands, so it adds no Philippine brand names.
+          not brands; Philippine brands come from the FDA, below.
         </p>
         <p class="prose-note">
           Contains information from the Philippine National Drug Formulary data release
           (September 2026), Pharmaceutical Division, Department of Health, Republic of the
           Philippines.
+        </p>
+        <p>
+          Philippine brands come from the <strong>Food and Drug Administration</strong>’s
+          register of drug products, as published on its Verification Portal. A registration
+          means the FDA has authorised the product; it does not mean the product is on a
+          pharmacy shelf today, so MedGuard says “registered in the Philippines”, never
+          “sold”. To confirm a registration, search the
+          <a href="https://verification.fda.gov.ph" target="_blank" rel="noopener noreferrer">FDA Verification Portal</a>.
+        </p>
+        <p class="prose-note">
+          Contains information from the FDA Verification Portal, Food and Drug Administration,
+          Republic of the Philippines, retrieved October 2026. The FDA has not reviewed or
+          endorsed MedGuard.
         </p>
 
         <h2>What MedGuard is not</h2>
@@ -87,10 +100,10 @@
         </ul>
 
         <p class="prose-note">
-          Coverage is reported, not assumed. RxNorm resolves a generic name for 96.4% of drugs
-          and brand names for 72.0%; the rest carry their DDInter name and work normally, they
-          simply cannot be found by brand. Where a name isn’t found at all, MedGuard says so
-          rather than guessing.
+          Coverage is reported, not assumed. RxNorm resolves a generic name for 98.6% of drugs,
+          and 72.7% have a brand in at least one country MedGuard covers; the rest carry their
+          DDInter name and work normally, they simply cannot be found by brand. Where a name
+          isn’t found at all, MedGuard says so rather than guessing.
         </p>
       </div>
     </div>
