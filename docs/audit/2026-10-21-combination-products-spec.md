@@ -268,17 +268,21 @@ Every figure is from the local `db:rebuild` of 2026-10-22 and its `pipeline-stat
   saving a product kept a deregistered brand live for everyone.
 
 **The data.**
-- US: 3,281 products, 474 of them combinations, on 1,271 drugs. They come from RxNorm's
+- US: 3,172 products, 468 of them combinations, on 1,264 drugs. They come from RxNorm's
   branded drugs and packs (SBD, BPCK), looked up for 3,735 brand names (`db/rxnorm-products.js`).
   Augmentin is one product: amoxicillin + clavulanic acid.
+- An RxNorm ingredient goes to the plain DDInter drug before any bracketed variant, and one
+  DDInter holds only as several variants is held back, not guessed: 13 ingredient keys,
+  among them insulin aspart (NovoLog, Fiasp), salicylic acid and oxymetazoline. This came
+  from the final review, below.
 - Singapore: 2,500 products, 240 of them combinations, on 713 drugs. The register's 791
   combination rows gave 275 complete combination candidates. Stored, they are one product per
   brand and ingredient set, whatever the strengths and forms.
 - The PNDF: 49 of its 87 combinations match in full, to 44 ingredient sets.
-- Coverage: 1,367 of 1,939 drugs (70.5%) are in a live product. Per-ingredient brand lists gave
+- Coverage: 1,361 of 1,939 drugs (70.2%) are in a live product. Per-ingredient brand lists gave
   77.9%, because they counted every ingredient of a combination, and partial combinations too.
-- `db/data/ingredients-not-in-ddinter.json` lists the ingredients DDInter lacks, each with its
-  products: 212 from RxNorm, 1,671 from HSA, 39 from the PNDF.
+- `db/data/ingredients-not-in-ddinter.json` lists the ingredients DDInter lacks, or holds only
+  as variants, each with its products: 225 from RxNorm, 1,671 from HSA, 39 from the PNDF.
 
 **What §9 left open, decided.**
 - The REST envelope:
@@ -308,8 +312,18 @@ Every figure is from the local `db:rebuild` of 2026-10-22 and its `pipeline-stat
 - **Compare** says "No active ingredient in common." for two combinations with none in common,
   because "different drug classes" could be false between them.
 
+**The final review** (one fresh reviewer over the whole branch) found three faults, each now
+fixed with a test that failed first:
+- **Critical:** the route variants above. Hemady + thalidomide and Decadron + rilpivirine came
+  back as all-clears though DDInter grades both Major.
+- Two products under one brand string, both picked from the list, were attributed as one entry,
+  so one ingredient taken twice vanished. Attribution now goes by entry, and such entries are
+  named with what they contain.
+- A list asked for an ambiguous brand answered "not in the reference data". It answers 409 with
+  the candidates, and the MCP says AMBIGUOUS.
+
 **Verified.**
-- API 232 tests, MCP 53, agent 14, website 187; lint and build pass.
+- API 242 tests, MCP 54, agent 14, website 187; lint and build pass.
 - Compare driven in Chrome at 1440 and 390 px: Augmentin against Amoxicillin reads Shares an
   ingredient, with the two-sources line.
 - Check and the shelf need a signed-in account, so they are verified by their tests only.

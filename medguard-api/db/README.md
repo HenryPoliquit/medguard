@@ -56,10 +56,11 @@ products is deployed, and refuses until US and SG products exist.
 - **1,939 drugs / 160,235 interactions** from all eight DDInter 2.0 files
   (`db/data/ddinter/*.csv`), via `\copy` into a staging table.
 - Generic names and ATC classes from RxNorm/RxClass (`db/data/rxnorm-cache.json`).
-- Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,281
-  from RxNorm's product records (`db/data/rxnorm-products.json`), 474 of them combinations.
-  Singapore: 2,500 from HSA, 240 combinations. A product with an ingredient DDInter lacks is
-  held back and listed, with the ingredient, in `db/data/ingredients-not-in-ddinter.json`.
+- Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,172
+  from RxNorm's product records (`db/data/rxnorm-products.json`), 468 of them combinations.
+  Singapore: 2,500 from HSA, 240 combinations. A product with an ingredient DDInter lacks, or
+  holds only as several route or form variants with nothing to choose between them, is held
+  back and listed, with the ingredient, in `db/data/ingredients-not-in-ddinter.json`.
 - Aliases. There are 53 drugs with hand-seeded INN/BAN names (`db/data/inn-aliases.json`). The
   PNDF's own names, with their misspellings corrected and each confirmed by RxNorm, are in the
   generated `db/data/pndf-aliases.json`. Together that is 270 names on 223 drugs.

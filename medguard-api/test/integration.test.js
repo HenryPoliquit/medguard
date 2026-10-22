@@ -635,7 +635,8 @@ test('brand coverage across the dataset stays above the level it was fixed to', 
   // this cannot reach 100%; it exists to catch a regression that silently drops a third
   // of them again. Coverage is the share of drugs in at least one live product: 70.5%
   // measured on 2026-10-22 after the product imports (combination-products plan, Task 4),
-  // so the floor sits five points under it. It read 77.9% as per-ingredient brand lists,
+  // so the floor sits five points under it; 70.2% once variant-only ingredients were held
+  // back the same day. It read 77.9% as per-ingredient brand lists,
   // which counted every ingredient of a combination, partial combinations too (spec §5.1).
   const { rows } = await pool.query(
     `SELECT (SELECT count(DISTINCT pi.drug_id) FROM medguard.product_ingredients pi
