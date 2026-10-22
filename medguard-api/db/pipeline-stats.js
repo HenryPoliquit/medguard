@@ -89,6 +89,12 @@ SELECT count(DISTINCT pi.drug_id) AS drugs,
   FROM medguard.product_ingredients pi
   JOIN medguard.products p ON p.product_id = pi.product_id AND p.retired_at IS NULL;
 
+\\echo '--- supply status (drug_legal_status) by country ---'
+SELECT country_code, source, status, count(*) AS drugs
+  FROM medguard.drug_legal_status
+ GROUP BY 1, 2, 3
+ ORDER BY 1, 2, 3;
+
 \\echo '--- national formulary listings (drug_formulary) ---'
 SELECT country_code, source, count(*) AS drugs
   FROM medguard.drug_formulary
