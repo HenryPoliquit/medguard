@@ -31,7 +31,7 @@ import {
   productCandidates,
 } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
-import { partitionProducts, syncProducts } from './products.js';
+import { ingredientMatches, partitionProducts, syncProducts } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 
 const { Pool } = pg;
@@ -158,35 +158,11 @@ async function main() {
     const names = [...new Set([...candidates.keys(), ...statuses.keys()])];
     // Resolved in the same one query: the ingredients of every product, combinations too.
     const allNames = [...new Set([...names, ...products.candidates.flatMap((c) => c.ingredients)])];
-    // Deliberately the three drug-name columns, never a brand.
-    //
-    // An HSA active-ingredient string is a generic name, so matching it against brand
-    // names is wrong on its own terms — and because this importer WRITES brands, as
-    // products, including them would make the import feed itself: each run would
-    // resolve ingredients against brands the previous run stored, and the result would
-    // depend on how many times it had been run. It does not converge in a way anyone
-    // should have to reason about. Three columns, and the import is deterministic.
-    //
-    // An ingredient can match more than one drug: a route variant shares its parent's
-    // generic ("Miconazole (topical)"), and a wrong RxNorm generic once made "trastuzumab"
-    // match Trastuzumab deruxtecan as well as Trastuzumab. It goes to ONE drug, chosen by
-    // rule rather than by whichever row the join returned last, so a rebuild reproduces
-    // it: the drug of exactly that name, then an alias match, then the lowest id.
-    const { rows: matched } = await pool.query(
-      `SELECT q.name AS ingredient, d.drug_id
-         FROM unnest($1::text[]) AS q(name)
-         JOIN medguard.drugs d
-           ON lower(d.drug_name)    = q.name
-           OR lower(d.generic_name) = q.name
-           OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name)
-        ORDER BY q.name,
-                 (lower(d.drug_name) = q.name) DESC,
-                 EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name) DESC,
-                 d.drug_id`,
-      [allNames]
-    );
+    // On a drug's own three names, never a brand (ingredientMatches in db/products.js says
+    // why). Singapore takes each list's first drug: the drug of exactly that name, then an
+    // alias match, then the lowest id.
     const drugFor = new Map();
-    for (const r of matched) if (!drugFor.has(r.ingredient)) drugFor.set(r.ingredient, r.drug_id);
+    for (const [ingredient, list] of await ingredientMatches(pool, allNames)) drugFor.set(ingredient, list[0].id);
 
     // Unresolved ingredients are REPORTED, never dropped silently. Most are genuine
     // coverage gaps rather than normalisation failures — DDInter publishes no bulk file

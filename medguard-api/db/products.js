@@ -68,6 +68,57 @@ export function chooseDrug(candidates, exact) {
   return [...plain].sort((a, b) => (b.rxcui === exact) - (a.rxcui === exact) || a.id - b.id)[0].id;
 }
 
+/**
+ * chooseDrug's rule for a register, whose ingredients carry no RxNorm concept: the first
+ * plain drug in the order given (ingredientMatches' order), else a lone variant, else null.
+ * Several variants are never guessed between.
+ *
+ * @param {{id: number, name: string}[]} candidates
+ */
+export function pickDrug(candidates) {
+  const plain = candidates.find((d) => !d.name.includes('('));
+  if (plain) return plain.id;
+  return candidates.length === 1 ? candidates[0].id : null;
+}
+
+/**
+ * Every DDInter drug each lowercased register ingredient names, on a drug's own three
+ * names, never a brand.
+ *
+ * An ingredient string is a generic name, so matching it against brand names is wrong on
+ * its own terms, and because the importers WRITE brands, as products, including them would
+ * make an import feed itself: each run would resolve ingredients against brands the
+ * previous run stored. Three columns, and the import is deterministic.
+ *
+ * An ingredient can match more than one drug: a route variant shares its parent's generic
+ * ("Miconazole (topical)"). Each list is in one order, by rule rather than by whichever row
+ * the join returned last, so a rebuild reproduces it: the drug of exactly that name, then
+ * an alias match, then the lowest id. A name with no match is absent from the map.
+ *
+ * @returns {Promise<Map<string, {id: number, name: string}[]>>}
+ */
+export async function ingredientMatches(db, names) {
+  const { rows } = await db.query(
+    `SELECT q.name AS ingredient, d.drug_id, d.drug_name
+       FROM unnest($1::text[]) AS q(name)
+       JOIN medguard.drugs d
+         ON lower(d.drug_name)    = q.name
+         OR lower(d.generic_name) = q.name
+         OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name)
+      ORDER BY q.name,
+               (lower(d.drug_name) = q.name) DESC,
+               EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE lower(a) = q.name) DESC,
+               d.drug_id`,
+    [names]
+  );
+  const matches = new Map();
+  for (const r of rows) {
+    if (!matches.has(r.ingredient)) matches.set(r.ingredient, []);
+    matches.get(r.ingredient).push({ id: r.drug_id, name: r.drug_name });
+  }
+  return matches;
+}
+
 export function partitionProducts(candidates, drugFor) {
   const complete = [];
   const missing = new Map(); // ingredient -> Set<brand>

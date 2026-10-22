@@ -3,10 +3,24 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { chooseDrug, ingredientKey, partitionProducts, productSets } from '../db/products.js';
+import { chooseDrug, ingredientKey, partitionProducts, pickDrug, productSets } from '../db/products.js';
 import { writeMissingIngredients } from '../db/missing-ingredients.js';
 import { productCandidates } from '../db/hsa-normalise.js';
 import { attributePairs, sameIngredient } from '../src/services/attribution.js';
+
+test('pickDrug takes a plain drug before a variant, whatever their order', () => {
+  assert.strictEqual(pickDrug([{ id: 5, name: 'Phenylephrine (nasal)' }, { id: 9, name: 'Phenylephrine' }]), 9);
+});
+
+test('pickDrug keeps the order it is given among plain drugs', () => {
+  assert.strictEqual(pickDrug([{ id: 9, name: 'Chlorpheniramine' }, { id: 3, name: 'Dexchlorpheniramine' }]), 9);
+});
+
+test('pickDrug takes a lone variant, and never guesses between several', () => {
+  assert.strictEqual(pickDrug([{ id: 4, name: 'Oxymetazoline (nasal)' }]), 4);
+  assert.strictEqual(pickDrug([{ id: 1, name: 'Salicylic acid (sodium)' }, { id: 2, name: 'Salicylic acid (topical)' }]), null);
+  assert.strictEqual(pickDrug([]), null);
+});
 
 test('ingredientKey sorts ids numerically and drops repeats', () => {
   assert.strictEqual(ingredientKey([340, 12, 12]), '12+340');
