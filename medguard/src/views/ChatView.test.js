@@ -42,4 +42,12 @@ describe('Ask', () => {
     expect(w.find('.error-strip').text()).toMatch(/No lookup was performed/)
     expect(w.find('.answer-block').exists()).toBe(false)
   })
+
+  it('a busy model reads as a failure', async () => {
+    const busy = "The model is busy (Google's usage limit). Try again in a minute. No answer was given."
+    const w = await askWith(Object.assign(new Error(busy), { status: 503 }))
+    expect(w.find('.error-strip').text()).toBe(busy)
+    expect(w.find('.warn-strip').exists()).toBe(false)
+    expect(w.find('.answer-block').exists()).toBe(false)
+  })
 })

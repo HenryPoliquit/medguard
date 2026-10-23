@@ -53,3 +53,18 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   nasal 169, transdermal 150, rectal 135, vaginal 113, otic 56, unknown 991. No form
   recognised: 812. Every live product of the three sources has at least one presentation
   (integration test).
+
+### A demo that fails plainly (2026-10-24)
+
+- **What.** When Vertex refuses a chat turn for quota (429 RESOURCE_EXHAUSTED), wherever in
+  the turn it lands, the agent answers 503 `model_busy` with no answer and no tool calls. The
+  API relays it as "The model is busy (Google's usage limit). Try again in a minute. No answer
+  was given." and gives the turn back to the account's daily allowance. The website shows it
+  in the error strip, as a failure.
+- **Why.** The owner's first fear for the demo was something going wrong live that they could
+  not explain. A quota error used to surface as a generic 502, and a quota error after a
+  lookup had run could have produced a half-finished answer flagged as grounded.
+- **Demo day.** `scripts/demo.mjs` warms and checks the three services (`warmup`, free) and
+  keeps one instance of each up for the morning (`warm`, then `cold`), with the reasoning in
+  `docs/audit/demo-runbook.md`. Measured on 2026-10-24 from cold: MCP 2.0 s, API 4.1 s, agent
+  15.2 s; warm, the public search answered in 0.25 s.

@@ -11,7 +11,7 @@
 // deployment state, not an error, and saying so is better than a timeout.
 import { createHash } from 'node:crypto';
 import config from '../config/index.js';
-import { reserveChatTurn } from '../services/chat.js';
+import { reserveChatTurn, releaseChatTurn } from '../services/chat.js';
 import { commonErrors, errorResponse } from './schemas.js';
 
 // This is the only route where a request costs money, so it carries its own limits on top
@@ -113,6 +113,7 @@ async function routes(fastify) {
         429: { ...errorResponse, description: 'Burst limit, or the daily quota is spent' },
         501: { ...errorResponse, description: 'The agent is not deployed' },
         502: { ...errorResponse, description: 'The agent could not be reached' },
+        503: { ...errorResponse, description: "The model is busy (Google's usage limit); no answer was given" },
         ...commonErrors,
       },
     },
@@ -162,6 +163,14 @@ async function routes(fastify) {
     }
 
     const body = await res.json().catch(() => null);
+    // The model refused for quota: a failure, said plainly, and the turn given back.
+    if (res.status === 503 && body?.error === 'model_busy') {
+      await releaseChatTurn(request.server.pg, request.appUser.user_id);
+      return reply.code(503).send({
+        success: false,
+        error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
+      });
+    }
     if (!res.ok || !body) {
       request.log.error({ status: res.status, body }, 'agent returned an error');
       return reply.code(502).send({

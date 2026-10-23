@@ -296,6 +296,25 @@ test('an unreachable agent is an error, never an answer', async () => {
   });
 });
 
+test('a busy model is a failure, and the turn is given back', async () => {
+  const sql = [];
+  const app = buildApp(async (text) => { sql.push(text); return { rows: [{ turns: 3 }], rowCount: 1 }; });
+  await withAgent('http://agent.test', async () => ({
+    ok: false, status: 503, json: async () => ({ error: 'model_busy' }),
+  }), async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'digoxin and amiodarone?' },
+    });
+    assert.equal(res.statusCode, 503);
+    assert.deepStrictEqual(JSON.parse(res.payload), {
+      success: false,
+      error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
+    });
+    // Reserved before the call, released after it: a refused turn costs nobody's allowance.
+    assert.ok(sql.some((t) => /UPDATE medguard\.chat_usage/.test(t) && /turns - 1/.test(t)), sql.join('\n'));
+  });
+});
+
 // The quota is the limit that protects the bill, so a spent one must stop the request
 // BEFORE the model is called. A 429 that still cost a Vertex turn would be decoration.
 test('a spent daily quota refuses without reaching the agent', async () => {

@@ -31,4 +31,14 @@ async function reserveChatTurn(pg, userId, max) {
   return { allowed: true, used, remaining: Math.max(0, max - used), max };
 }
 
-export { reserveChatTurn };
+// Give back a turn reserved for a call the model refused (Vertex's quota). The user asked
+// nothing that was answered, so it should not count against their day. Never below zero.
+async function releaseChatTurn(pg, userId) {
+  await pg.query(
+    `UPDATE medguard.chat_usage SET turns = turns - 1
+      WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date AND turns > 0`,
+    [userId],
+  );
+}
+
+export { reserveChatTurn, releaseChatTurn };

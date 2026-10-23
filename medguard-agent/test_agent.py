@@ -277,3 +277,42 @@ def test_a_lookup_plus_a_skill_load_is_grounded(agent_module, monkeypatch):
 
 def test_ask_rejects_an_empty_question(client):
     assert client.post("/ask", json={"message": "   "}).status_code == 400
+
+
+class _QuotaRunner(_StubRunner):
+    """Replays its events, then fails the way Vertex does when the quota is spent."""
+
+    async def run_async(self, **_kwargs):
+        for event in self._events:
+            yield event
+        from google.genai.errors import ClientError
+
+        raise ClientError(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "quota"}})
+
+
+def test_a_quota_error_mid_answer_is_a_failure_not_a_grounded_answer(agent_module, monkeypatch):
+    # A lookup has already run when the model is refused. Answering with what was gathered
+    # would flag a half-finished answer as grounded; it must be a plain failure instead.
+    import server
+
+    events = [_StubEvent(_Content([_Part(function_call=_Call("checkInteraction", {"drugA": "Digoxin", "drugB": "Amiodarone"}))]))]
+    monkeypatch.setattr(server, "runner", lambda: _QuotaRunner(events))
+    res = TestClient(server.app).post("/ask", json={"message": "digoxin and amiodarone?"})
+    assert res.status_code == 503
+    body = res.json()
+    assert body == {"error": "model_busy"}
+
+
+def test_another_model_error_is_not_dressed_as_busy(agent_module, monkeypatch):
+    import server
+
+    class _Broken(_StubRunner):
+        async def run_async(self, **_kwargs):
+            from google.genai.errors import ClientError
+
+            raise ClientError(400, {"error": {"code": 400, "message": "bad request"}})
+            yield  # pragma: no cover
+
+    monkeypatch.setattr(server, "runner", lambda: _Broken([]))
+    with pytest.raises(Exception):
+        TestClient(server.app, raise_server_exceptions=True).post("/ask", json={"message": "x"})
