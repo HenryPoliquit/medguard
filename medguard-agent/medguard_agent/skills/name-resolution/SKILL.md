@@ -1,6 +1,6 @@
 ---
 name: name-resolution
-description: What to do when a drug name does not resolve or matches several products — how to search, how to name one product, and how to describe the kind of name that matched.
+description: What to do when a drug name does not resolve or matches several products — how to search, how to name one product and its country, how to read brands and supply classes by country, and how to describe the kind of name that matched.
 ---
 
 # Recovering an unresolved name
@@ -36,6 +36,35 @@ the candidates, and do not check them all together.
   other names. The ambiguity report and `searchDrugs` both give each product's id.
 - `getDrugInfo` reports an ambiguous name the same way: ask which product is meant.
 
+## Brands are national
+
+MedGuard holds brands from the Philippines (the FDA register), Singapore (the HSA register)
+and the United States (RxNorm). Every product a tool names carries its countries, as in
+`[PH; product 123]`, and `getDrugInfo` lists a drug's brands by country. Always say which
+country a brand is from.
+
+One brand name can be a different medicine in each country: Levitra, for example, names
+one medicine in the Philippines and another in the United States. So when a name is
+ambiguous across countries, list each candidate with its country and its ingredients, and
+ask which the pharmacist means. A pharmacist in the Philippines most likely holds the
+Philippine one, but ask; never assume it.
+
+## The brands getDrugInfo lists
+
+For each country it shows the first 10 brands in alphabetical order and how many there are
+("10 of 416"). That is a sample, neither a ranking nor the complete list: never present it
+as "the brands" or "the most common brands". To check one particular brand, call
+`searchDrugs` with its name.
+
+## Registered but not in MedGuard
+
+A brand the pharmacist knows from the Philippine register may still be absent. MedGuard
+holds a product back when one of its ingredients is not in DDInter (Solmux's carbocisteine,
+for example), or when the register's text could name more than one substance, and the
+lookup then says it is not in the reference data. Report it exactly that way: no
+interaction check was performed for it. Never fill the gap from memory, and never call it
+safe.
+
 ## What a name resolves on
 
 A lookup matches the drug's own name, its generic name and its seeded INN/BAN aliases,
@@ -59,5 +88,11 @@ say "the brand".
 ## Identity questions
 
 If the pharmacist is asking what a drug *is* rather than what it interacts with — its
-generic, its brands, its class — use `getDrugInfo`, not an interaction lookup. For a
-combination brand it names each drug the product contains, with its class.
+generic, its brands, its class, its supply class — use `getDrugInfo`, not an interaction
+lookup. For a combination brand it names each drug the product contains, with its class.
+
+A supply class is reported per country, in that regulator's words: the Philippines uses
+Prescription drug, Over-the-counter and Household remedy; Singapore uses Prescription
+only, Pharmacy only and General sale. Several classes mean it varies by preparation, so
+say that rather than picking one. A class for a single drug describes its single-ingredient
+registrations, not one particular box, and a combination product has none on file.

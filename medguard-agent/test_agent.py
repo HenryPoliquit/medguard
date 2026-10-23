@@ -144,6 +144,28 @@ def test_instruction_keeps_the_three_negatives_distinct(agent_module):
     assert "an error means the api failed" in text
 
 
+def test_instruction_knows_brands_are_national_and_registered(agent_module):
+    """One brand string can be a different medicine in each country, and the Philippine and
+    Singapore lists are registers: the instruction must say both, and put supply class in
+    scope only as getDrugInfo reports it."""
+    text = " ".join(agent_module.INSTRUCTION.lower().split())
+    assert "always name the country" in text
+    assert "registered in the philippines" in text
+    assert "never say a medicine is sold in the philippines" in text
+    assert "supply class" in text
+    assert "never infer a combination's supply class from its ingredients" in text
+
+
+def test_name_resolution_skill_covers_countries_and_the_capped_list():
+    from medguard_agent.local_skills import load_skill
+
+    text = " ".join(load_skill("name-resolution").lower().split())
+    assert "which country" in text
+    assert "levitra" in text  # the worked example of one brand, two medicines
+    assert "first 10" in text
+    assert "registered but not in medguard" in text
+
+
 def test_instruction_prefers_the_regimen_tool(agent_module):
     """A model that fans out pairwise instead of calling checkInteractions is the
     predictable and expensive failure, so the instruction has to name the preference."""
