@@ -85,6 +85,7 @@ async function searchDrugs(pg, q, limit = 50) {
 }
 
 const BRAND_LIMIT = 20;
+const MARKET_BRAND_LIMIT = 10;
 
 // One drug's profile by id: identity, the brands of the single-ingredient products it is,
 // and its class tags.
@@ -144,9 +145,17 @@ async function getDrug(pg, name) {
   const drug = await drugProfile(pg, entry.ingredients[0].drugId);
   // Capped, with the total: every consumer of this endpoint is a tool whose output a model
   // pays for, in both content and structuredContent, and Philippine paracetamol alone has
-  // 417 brands. The public profile is not capped, since Compare shows every brand.
+  // 416 brands. The public profile is not capped, since Compare shows every brand.
+  // `markets` says which country registered which brand, with that country's own count and
+  // supply classes; `brand_names` stays, pooled, for clients that predate it.
   const brands = drug.brand_names || [];
-  return { ...drug, brand_names: brands.slice(0, BRAND_LIMIT), brand_count: brands.length };
+  const markets = (await drugMarkets(pg, drug.drug_id)).map((m) => ({
+    country: m.country,
+    brands: m.brands.slice(0, MARKET_BRAND_LIMIT),
+    brand_count: m.brands.length,
+    legal_statuses: m.legalStatuses,
+  }));
+  return { ...drug, brand_names: brands.slice(0, BRAND_LIMIT), brand_count: brands.length, markets };
 }
 
 // The public, lay-facing projection of a drug's IDENTITY only: generic (active
@@ -162,26 +171,21 @@ async function getDrug(pg, name) {
 //
 // `formularies` names the national formularies that list the drug ("pndf"). Empty is not
 // "unlisted": a formulary name that matched no drug leaves no row either.
-async function publicDrugProfile(pg, drugId) {
-  const drug = await drugProfile(pg, drugId);
-  if (!drug) return null;
-  const [brands, statuses, formularies] = await Promise.all([
+// A drug's brands and supply classes by country, from its single-ingredient products and
+// drug_legal_status: [{ country, brands, legalStatuses }], by country code.
+async function drugMarkets(pg, drugId) {
+  const [brands, statuses] = await Promise.all([
     pg.query(
       `SELECT country_code::text AS country_code, array_agg(DISTINCT brand::text ORDER BY brand::text) AS brands
          FROM medguard.products WHERE ingredient_key = $1 AND retired_at IS NULL GROUP BY country_code`,
-      [String(drug.drug_id)]
+      [String(drugId)]
     ),
     pg.query(
       `SELECT country_code, array_agg(status ORDER BY status) AS statuses
          FROM medguard.drug_legal_status WHERE drug_id = $1 GROUP BY country_code`,
-      [drug.drug_id]
-    ),
-    pg.query(
-      'SELECT source FROM medguard.drug_formulary WHERE drug_id = $1 ORDER BY source',
-      [drug.drug_id]
+      [drugId]
     ),
   ]);
-
   const byCountry = new Map();
   for (const r of brands.rows) {
     byCountry.set(r.country_code, { country: r.country_code, brands: r.brands, legalStatuses: [] });
@@ -192,6 +196,19 @@ async function publicDrugProfile(pg, drugId) {
     entry.legalStatuses = r.statuses;
     byCountry.set(r.country_code, entry);
   }
+  return [...byCountry.values()].sort((a, b) => a.country.localeCompare(b.country));
+}
+
+async function publicDrugProfile(pg, drugId) {
+  const drug = await drugProfile(pg, drugId);
+  if (!drug) return null;
+  const [markets, formularies] = await Promise.all([
+    drugMarkets(pg, drug.drug_id),
+    pg.query(
+      'SELECT source FROM medguard.drug_formulary WHERE drug_id = $1 ORDER BY source',
+      [drug.drug_id]
+    ),
+  ]);
 
   return {
     kind: 'drug',
@@ -201,7 +218,7 @@ async function publicDrugProfile(pg, drugId) {
     brandNames: drug.brand_names || [],
     className: drug.class_name,
     classAtc: drug.class_atc,
-    markets: [...byCountry.values()].sort((a, b) => a.country.localeCompare(b.country)),
+    markets,
     formularies: formularies.rows.map((r) => r.source),
     ingredients: [{ genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],
   };

@@ -1024,6 +1024,41 @@
                           "type": "integer",
                           "description": "How many brands there are in all, however many brand_names shows"
                         },
+                        "markets": {
+                          "type": "array",
+                          "description": "Per country: the first 10 brands of its single-ingredient products, how many there are, and every distinct supply class recorded there. Each country's codes are its own: Singapore (HSA) rx, pharmacy, general; the Philippines (FDA) rx, otc, hr.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "country": {
+                                "type": "string",
+                                "description": "ISO 3166-1 alpha-2"
+                              },
+                              "brands": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "brand_count": {
+                                "type": "integer"
+                              },
+                              "legal_statuses": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rx",
+                                    "pharmacy",
+                                    "general",
+                                    "otc",
+                                    "hr"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
                         "class_atc": {
                           "type": [
                             "null",

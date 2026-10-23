@@ -19,6 +19,7 @@ import { resolveEntries, lookupNames } from '../src/services/resolve.js';
 import { CORRECTIONS } from '../db/pndf-normalise.js';
 import { CORRECTIONS as PHFDA_CORRECTIONS } from '../db/phfda-normalise.js';
 import { ingredientMatches, pickDrug } from '../db/products.js';
+import { buildApp, AUTH } from './helper.js';
 
 const { Pool } = pgLib;
 
@@ -585,6 +586,32 @@ test('a drug profile names at most 20 brands, and says how many there are', asyn
   const drug = await drugs.getDrug(pg, 'Acetaminophen');
   assert.strictEqual(drug.brand_names.length, 20);
   assert.ok(drug.brand_count > 20, `brand_count ${drug.brand_count}`);
+});
+
+test('a drug profile gives each country its own brands, count and supply classes', async (t) => {
+  if (!guard(t)) return;
+  // The tools see which country a brand is registered in, never a pooled list of hundreds.
+  const { markets } = await drugs.getDrug(pg, 'Acetaminophen');
+  assert.deepStrictEqual(markets.map((m) => m.country), ['PH', 'SG', 'US']);
+  const ph = markets.find((m) => m.country === 'PH');
+  assert.strictEqual(ph.brands.length, 10);
+  assert.ok(ph.brand_count > 10, `PH brand_count ${ph.brand_count}`);
+  assert.ok(ph.legal_statuses.includes('otc'), JSON.stringify(ph.legal_statuses));
+  assert.ok(ph.legal_statuses.every((s) => ['rx', 'otc', 'hr'].includes(s)));
+  const sg = markets.find((m) => m.country === 'SG');
+  assert.ok(sg.legal_statuses.every((s) => ['rx', 'pharmacy', 'general'].includes(s)));
+});
+
+test("GET /api/drugs/:name sends each country's brands and supply classes, not just the pooled list", async (t) => {
+  if (!guard(t)) return;
+  // A response schema that does not declare a field drops it silently: this goes through the
+  // real route and its schema, on the real database.
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: '/api/drugs/Acetaminophen', headers: AUTH });
+  await app.close();
+  assert.strictEqual(res.statusCode, 200);
+  const ph = JSON.parse(res.payload).data.markets?.find((m) => m.country === 'PH');
+  assert.ok(ph && ph.brands.length === 10 && ph.brand_count > 10 && ph.legal_statuses.includes('otc'), JSON.stringify(ph));
 });
 
 test("each country's supply codes are its own", async (t) => {
