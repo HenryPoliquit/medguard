@@ -59,7 +59,8 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **What.** When Vertex refuses a chat turn for quota (429 RESOURCE_EXHAUSTED), wherever in
   the turn it lands, the agent answers 503 `model_busy` with no answer and no tool calls. The
   API relays it as "The model is busy (Google's usage limit). Try again in a minute. No answer
-  was given." and gives the turn back to the account's daily allowance. The website shows it
+  was given." It gives the turn back only when no model call had answered (a turn Vertex
+  already billed stays counted, so the daily cap still protects the bill). The website shows it
   in the error strip, as a failure.
 - **Why.** The owner's first fear for the demo was something going wrong live that they could
   not explain. A quota error used to surface as a generic 502, and a quota error after a

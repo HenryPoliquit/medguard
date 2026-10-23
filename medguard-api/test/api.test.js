@@ -296,11 +296,12 @@ test('an unreachable agent is an error, never an answer', async () => {
   });
 });
 
-test('a busy model is a failure, and the turn is given back', async () => {
+for (const billed of [false, true]) {
+test(`a busy model is a failure, and only an unbilled turn is given back (billed: ${billed})`, async () => {
   const sql = [];
-  const app = buildApp(async (text) => { sql.push(text); return { rows: [{ turns: 3 }], rowCount: 1 }; });
+  const app = buildApp(async (text) => { sql.push(text); return { rows: [{ turns: 3, day: '2026-10-24' }], rowCount: 1 }; });
   await withAgent('http://agent.test', async () => ({
-    ok: false, status: 503, json: async () => ({ error: 'model_busy' }),
+    ok: false, status: 503, json: async () => ({ error: 'model_busy', billed }),
   }), async () => {
     const res = await app.inject({
       method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'digoxin and amiodarone?' },
@@ -310,10 +311,13 @@ test('a busy model is a failure, and the turn is given back', async () => {
       success: false,
       error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
     });
-    // Reserved before the call, released after it: a refused turn costs nobody's allowance.
-    assert.ok(sql.some((t) => /UPDATE medguard\.chat_usage/.test(t) && /turns - 1/.test(t)), sql.join('\n'));
+    // Given back only when no model call answered: a turn Vertex billed stays counted, or
+    // the daily cap that protects the bill could be walked past.
+    const released = sql.some((t) => /UPDATE medguard\.chat_usage/.test(t) && /turns - 1/.test(t));
+    assert.strictEqual(released, !billed, sql.join('\n'));
   });
 });
+}
 
 // The quota is the limit that protects the bill, so a spent one must stop the request
 // BEFORE the model is called. A 429 that still cost a Vertex turn would be decoration.

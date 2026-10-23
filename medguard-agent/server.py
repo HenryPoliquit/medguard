@@ -62,6 +62,8 @@ async def ask(body: Ask):
     # claim in the answer traces to a lookup, and an answer with no tool calls behind
     # it is exactly the failure this whole architecture exists to prevent.
     tool_calls: list[dict] = []
+    # Whether any model call has answered: a turn refused after one has been billed.
+    billed = False
 
     try:
         async for event in run.run_async(
@@ -69,6 +71,7 @@ async def ask(body: Ask):
             session_id=session.id,
             new_message=types.Content(role="user", parts=[types.Part(text=question)]),
         ):
+            billed = True
             content = getattr(event, "content", None)
             for part in getattr(content, "parts", None) or []:
                 if getattr(part, "function_call", None):
@@ -82,7 +85,7 @@ async def ask(body: Ask):
         # is dropped: a half-finished answer flagged grounded would read as reference data.
         if err.code != 429:
             raise
-        return JSONResponse(status_code=503, content={"error": "model_busy"})
+        return JSONResponse(status_code=503, content={"error": "model_busy", "billed": billed})
 
     return {
         "answer": "".join(answer_parts).strip(),

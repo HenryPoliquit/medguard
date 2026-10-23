@@ -32,7 +32,7 @@ The website words each failure as a failure, never as a finding:
 
 | What happened | What the website says |
 |---|---|
-| The model is over Google's quota | "The model is busy (Google's usage limit). Try again in a minute. No answer was given." The turn is given back. |
+| The model is over Google's quota | "The model is busy (Google's usage limit). Try again in a minute. No answer was given." The turn is given back if no model call had answered. |
 | The agent cannot be reached | "The enquiry agent could not be reached. No lookup was performed." |
 | A name MedGuard does not hold | It is listed as not in the reference data; no all-clear is shown. |
 | A brand that is several products (Neozep) | It is listed as ambiguous, with its candidates to pick from. |

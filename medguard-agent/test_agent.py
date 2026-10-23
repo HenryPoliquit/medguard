@@ -299,8 +299,17 @@ def test_a_quota_error_mid_answer_is_a_failure_not_a_grounded_answer(agent_modul
     monkeypatch.setattr(server, "runner", lambda: _QuotaRunner(events))
     res = TestClient(server.app).post("/ask", json={"message": "digoxin and amiodarone?"})
     assert res.status_code == 503
-    body = res.json()
-    assert body == {"error": "model_busy"}
+    # A model call had already answered, so the turn was billed and must stay counted.
+    assert res.json() == {"error": "model_busy", "billed": True}
+
+
+def test_a_quota_error_before_any_answer_is_unbilled(agent_module, monkeypatch):
+    import server
+
+    monkeypatch.setattr(server, "runner", lambda: _QuotaRunner([]))
+    res = TestClient(server.app).post("/ask", json={"message": "digoxin and amiodarone?"})
+    assert res.status_code == 503
+    assert res.json() == {"error": "model_busy", "billed": False}
 
 
 def test_another_model_error_is_not_dressed_as_busy(agent_module, monkeypatch):

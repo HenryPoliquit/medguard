@@ -22,22 +22,23 @@ async function reserveChatTurn(pg, userId, max) {
      ON CONFLICT (user_id, day) DO UPDATE
             SET turns = medguard.chat_usage.turns + 1
           WHERE medguard.chat_usage.turns < $2
-      RETURNING turns`,
+      RETURNING turns, day`,
     [userId, max],
   );
 
   if (!rows.length) return { allowed: false, used: max, remaining: 0, max };
   const used = Number(rows[0].turns);
-  return { allowed: true, used, remaining: Math.max(0, max - used), max };
+  return { allowed: true, used, remaining: Math.max(0, max - used), max, day: rows[0].day };
 }
 
-// Give back a turn reserved for a call the model refused (Vertex's quota). The user asked
-// nothing that was answered, so it should not count against their day. Never below zero.
-async function releaseChatTurn(pg, userId) {
+// Give back a turn the model refused (Vertex's quota) before any model call answered, so
+// nothing was billed. On the day it was reserved, so a refusal straddling midnight UTC
+// cannot take from the next day's count. Never below zero.
+async function releaseChatTurn(pg, userId, day) {
   await pg.query(
     `UPDATE medguard.chat_usage SET turns = turns - 1
-      WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date AND turns > 0`,
-    [userId],
+      WHERE user_id = $1 AND day = $2 AND turns > 0`,
+    [userId, day],
   );
 }
 

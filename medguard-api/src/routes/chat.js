@@ -163,9 +163,10 @@ async function routes(fastify) {
     }
 
     const body = await res.json().catch(() => null);
-    // The model refused for quota: a failure, said plainly, and the turn given back.
+    // The model refused for quota: a failure, said plainly. The turn is given back only if
+    // no model call had answered; one that had was billed, and stays counted.
     if (res.status === 503 && body?.error === 'model_busy') {
-      await releaseChatTurn(request.server.pg, request.appUser.user_id);
+      if (body.billed === false) await releaseChatTurn(request.server.pg, request.appUser.user_id, quota.day);
       return reply.code(503).send({
         success: false,
         error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
