@@ -31,7 +31,7 @@ import {
   productCandidates,
 } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
-import { ingredientMatches, partitionProducts, syncProducts } from './products.js';
+import { ingredientMatches, partitionProducts, syncProducts, syncPresentations } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 
 const { Pool } = pg;
@@ -218,9 +218,10 @@ async function main() {
     try {
       await client.query('BEGIN');
       const r = await syncProducts(client, { countryCode: 'SG', source: 'hsa', products: complete });
+      r.presentations = (await syncPresentations(client, { countryCode: 'SG', source: 'hsa', products: complete })).stored;
       await client.query('COMMIT');
       console.log(`SG products: inserted ${r.inserted}, unchanged ${r.unchanged}, `
-        + `removed ${r.removed}, kept for shelves ${r.keptForShelves}.`);
+        + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}.`);
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;

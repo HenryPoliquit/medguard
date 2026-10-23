@@ -59,6 +59,21 @@ const commonErrors = {
 
 const notFound = { ...errorResponse, description: 'Not found' };
 
+// What a product comes as, per registration: the register's own strength and form text, and
+// the dosage form and route read from it. Null is unknown, never a guess. Identity only.
+const presentations = {
+  type: 'array',
+  description: "A product's presentations: the register's strength and form, and the form and route read from it",
+  items: {
+    type: 'object',
+    properties: {
+      label: { type: 'string' },
+      dosage_form: { ...nullableString, description: 'tablet, capsule, syrup, solution, cream, …; null when unrecognised' },
+      route: { ...nullableString, description: 'oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated' },
+    },
+  },
+};
+
 // A row from GET /api/drugs. `matched_brand` appears only when the query matched a brand
 // rather than the drug/generic name, so it is present-but-null or absent.
 // A drug row is found by the drug's own names; a product row by its brand
@@ -75,6 +90,7 @@ const drugSearchRow = {
     brand: { type: 'string', description: 'A product row: the brand the query hit' },
     country_codes: { type: 'array', items: { type: 'string' }, description: 'A product row: the countries listing this brand with these ingredients' },
     ingredients: { type: 'array', items: { type: 'string' }, description: 'A product row: the drugs it contains' },
+    presentations,
   },
 };
 
@@ -281,6 +297,7 @@ export {
   notFound,
   forbidden,
   drugSearchRow,
+  presentations,
   interactionPairRow,
   interactionListRow,
   severityCounts,

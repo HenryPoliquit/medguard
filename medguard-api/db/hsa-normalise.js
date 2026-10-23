@@ -16,6 +16,7 @@
 // "chloride" — 24 products in one run. That direction of error produces WRONG matches,
 // not missing ones, which is far worse in a drug-interaction tool.
 import { titleCaseBrand } from './brand-case.js';
+import { presentationOf } from './dosage-form.js';
 
 const TRAILING_QUALIFIERS = new Set([
   'hydrochloride', 'hcl', 'sodium', 'potassium', 'calcium', 'magnesium', 'zinc',
@@ -253,7 +254,9 @@ function productCandidates(rows) {
     if (!brand) { counts.noBrand++; continue; }
     const unique = [...new Set(ingredients)];
     counts[unique.length > 1 ? 'combination' : 'single']++;
-    candidates.push({ brand, ingredients: unique });
+    // The register states the route, so it is read rather than inferred from the form.
+    const label = [row.Strength, String(row.Dosageform || '').toLowerCase()].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
+    candidates.push({ brand, ingredients: unique, presentations: [presentationOf(label, { route: row.RouteofAdministration ?? '' })] });
   }
   return { candidates, counts };
 }

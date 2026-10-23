@@ -111,8 +111,9 @@ test('a register row joined with && is one candidate holding every ingredient', 
   // House casing (db/brand-case.js) keeps all-caps words of three letters or fewer as
   // acronyms, hence "FLU DAY"; casing is not what this test is about.
   assert.deepStrictEqual(candidates, [
-    { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'] },
-    { brand: 'Biogesic', ingredients: ['paracetamol'] },
+    // No route column in these rows, so no route: Singapore's is read, never inferred.
+    { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'], presentations: [{ label: 'tablet', dosageForm: 'tablet', route: null }] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg tablet', dosageForm: 'tablet', route: null }] },
   ]);
   assert.strictEqual(counts.combination, 1);
   assert.strictEqual(counts.single, 1);

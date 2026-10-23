@@ -10,6 +10,7 @@
 // (cdrr) results, harvested by db/phfda-harvest.js into db/data/phfda-products.json.
 import { normaliseIngredient } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
+import { presentationOf } from './dosage-form.js';
 
 const PHFDA_FILE = 'phfda-products.json';
 
@@ -276,7 +277,7 @@ function productCandidates(rows, harvested, opts) {
     const ingredients = ingredientsOf(row, opts);
     if (!ingredients.length || ingredients.some((k) => !k)) { counts['no usable ingredient']++; continue; }
     counts[ingredients.length > 1 ? 'combination' : 'single']++;
-    candidates.push({ brand, ingredients });
+    candidates.push({ brand, ingredients, presentations: [presentationOf(row.form)] });
   }
   return { candidates, counts };
 }

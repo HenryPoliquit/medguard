@@ -412,6 +412,9 @@ test('public product profile exposes identity only — no interaction/severity f
     if (text.includes('FROM medguard.products WHERE ingredient_key')) {
       return { rows: [{ country_code: 'US', brands: ['Augmentin'] }], rowCount: 1 };
     }
+    if (text.trimEnd().endsWith('AS p')) {
+      return { rows: [{ p: [{ label: '875 MG / 125 MG Oral Tablet', dosage_form: 'tablet', route: 'oral' }] }], rowCount: 1 };
+    }
     return { rows: [], rowCount: 0 };
   });
   const res = await app.inject({ method: 'GET', url: '/api/public/products/7' }); // no auth header

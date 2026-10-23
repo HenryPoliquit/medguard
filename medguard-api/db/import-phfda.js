@@ -34,7 +34,7 @@ import { loadEnv } from '../src/config/env.js';
 import {
   PHFDA_FILE, productCandidates, supplyStatuses, saltStems, staleCorrections,
 } from './phfda-normalise.js';
-import { ingredientMatches, partitionProducts, pickDrug, syncProducts } from './products.js';
+import { ingredientMatches, partitionProducts, pickDrug, syncProducts, syncPresentations } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 
 const { Pool } = pg;
@@ -161,6 +161,7 @@ async function main() {
     try {
       await client.query('BEGIN');
       r = await syncProducts(client, { countryCode: 'PH', source: 'phfda', products: complete });
+      r.presentations = (await syncPresentations(client, { countryCode: 'PH', source: 'phfda', products: complete })).stored;
       await client.query(`DELETE FROM medguard.drug_legal_status WHERE country_code = 'PH' AND source = 'phfda'`);
       const values = [...statusRows.values()];
       await client.query(
@@ -179,7 +180,7 @@ async function main() {
     }
     writeMissingIngredients('phfda', missing);
     console.log(`PH products: inserted ${r.inserted}, unchanged ${r.unchanged}, `
-      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}.`);
+      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}.`);
 
     const { rows: [tally] } = await pool.query(
       `SELECT count(DISTINCT p.product_id) AS products, count(DISTINCT lower(p.brand)) AS brands,

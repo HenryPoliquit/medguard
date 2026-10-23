@@ -170,6 +170,26 @@ CREATE TABLE IF NOT EXISTS medguard.product_ingredients (
 CREATE INDEX IF NOT EXISTS idx_product_ingredients_drug ON medguard.product_ingredients(drug_id);
 ALTER TABLE IF EXISTS medguard.product_ingredients OWNER TO postgres;
 
+-- ---------- product_presentations ----------
+-- One row per registration-level presentation of a product: the register's own strength
+-- and form text (Biogesic: "500 mg Tablet", "250 mg/5 mL Suspension"), a dosage form where
+-- a word list recognises it, and a route where the text or the register states one
+-- (db/dosage-form.js). NULL is "unknown", never a guess. Identity information only:
+-- nothing computes with a strength. Written by each product importer through
+-- db/products.js (syncPresentations); a retired product keeps its rows.
+CREATE TABLE IF NOT EXISTS medguard.product_presentations (
+  product_id  INTEGER NOT NULL,
+  label       TEXT NOT NULL,
+  dosage_form VARCHAR(20),
+  route       VARCHAR(20),
+  CONSTRAINT product_presentations_pkey PRIMARY KEY (product_id, label),
+  CONSTRAINT fk_pp_product FOREIGN KEY (product_id)
+    REFERENCES medguard.products(product_id) ON DELETE CASCADE,
+  CONSTRAINT product_presentations_route_chk CHECK (route IN ('oral', 'topical', 'ophthalmic',
+    'otic', 'nasal', 'inhalation', 'parenteral', 'rectal', 'vaginal', 'transdermal'))
+);
+ALTER TABLE IF EXISTS medguard.product_presentations OWNER TO postgres;
+
 -- ---------- formulary_combinations ----------
 -- A national formulary's combination generics (the PNDF's co-amoxiclav), by the set of
 -- DDInter drugs they contain. The formulary lists the combination, not its ingredients,

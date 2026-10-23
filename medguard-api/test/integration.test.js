@@ -1170,3 +1170,45 @@ test('the PNDF classes a drug that had no class, and never adds to one that had'
         AND EXISTS (SELECT 1 FROM medguard.drug_classes r
                      WHERE r.drug_id = p.drug_id AND r.source <> 'PNDF')`), 0);
 });
+
+// ---------- presentations: strength, form and route (data-completion spec §6.4) ----------
+
+test('Biogesic IV is an infusion, and Biogesic a tablet', async (t) => {
+  if (!guard(t)) return;
+  // Through the real public route and its schema, which would drop an undeclared field.
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs?q=Biogesic&limit=20' });
+  await app.close();
+  assert.strictEqual(res.statusCode, 200);
+  const rows = JSON.parse(res.payload).data;
+  const iv = rows.find((r) => r.brand === 'Biogesic IV');
+  assert.ok(iv?.presentations.some((p) => p.dosage_form === 'solution' && p.route === 'parenteral' && /infusion/i.test(p.label)), JSON.stringify(iv));
+  const plain = rows.find((r) => r.brand === 'Biogesic');
+  assert.ok(plain?.presentations.some((p) => p.dosage_form === 'tablet' && p.route === 'oral'), JSON.stringify(plain));
+  const b325 = rows.find((r) => r.brand === 'Biogesic 325');
+  assert.ok(b325?.presentations.some((p) => p.label === '325 mg Tablet'), JSON.stringify(b325));
+});
+
+test("the public drug profile lists each country's products with their forms", async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Acetaminophen' });
+  await app.close();
+  const ph = JSON.parse(res.payload).data.markets.find((m) => m.country === 'PH');
+  const iv = ph.products.find((p) => p.brand === 'Biogesic IV');
+  assert.deepStrictEqual([iv.dosage_forms, iv.routes], [['solution'], ['parenteral']]);
+});
+
+test('every presentation belongs to a live or retired product', async (t) => {
+  if (!guard(t)) return;
+  const count = async (sql) => (await pool.query(sql)).rows[0].n;
+  // The foreign key holds by construction; what matters is that no source with
+  // presentations left a live product without any.
+  assert.strictEqual(await count(
+    `SELECT count(*)::int AS n FROM medguard.products p
+      WHERE p.retired_at IS NULL AND p.source IN ('hsa', 'phfda', 'rxnorm')
+        AND NOT EXISTS (SELECT 1 FROM medguard.product_presentations pp WHERE pp.product_id = p.product_id)`), 0);
+  assert.strictEqual(await count(
+    `SELECT count(*)::int AS n FROM medguard.product_presentations pp
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.products p WHERE p.product_id = pp.product_id)`), 0);
+});

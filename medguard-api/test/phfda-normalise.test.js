@@ -192,8 +192,8 @@ test('a product candidate is every kept row with a brand, combinations included'
     row({ reg: 'DR-5', brand: 'Oldgesic', expires: '2026-01-01' }),
   ], HARVESTED);
   assert.deepStrictEqual(candidates, [
-    { brand: 'Biogesic', ingredients: ['paracetamol'] },
-    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
+    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
   ]);
   assert.strictEqual(counts.rows, 5);
   assert.strictEqual(counts.single, 1);

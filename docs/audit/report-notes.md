@@ -30,3 +30,26 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   Philippines 627 → 589.
 - **Not recovered yet.** Neozep Cold Tablet still holds salicylamide, which DDInter's files
   lack; it is re-checked after the website import.
+
+### Strength, dosage form and route for every product (2026-10-24)
+
+- **What.** A new table, `product_presentations`, holds one row per registration-level
+  presentation of a product: the register's own strength-and-form text, a dosage form read
+  from it by a word list, and a route. Biogesic has a 500 mg tablet and several syrups and
+  suspensions; Biogesic 325 a 325 mg tablet; Biogesic IV a "10 mg/mL Solution for IV
+  Infusion". Search rows and the public product profile carry them, and the public drug
+  profile lists each country's products with their forms and routes.
+- **Sources.** The Philippines: the FDA register's form field. Singapore: HSA's Strength,
+  Dosageform and RouteofAdministration columns, so the route is the register's own statement.
+  The US: RxNorm's names for each branded drug and pack ("Acetaminophen 500 MG Oral Tablet"),
+  fetched once by `db:rxnorm-presentations` (7,282 names) into a committed file, outside the
+  rebuild.
+- **Rule.** A route comes from the text's own route words, then from a form with one usual
+  route (a tablet is oral, a cream topical). A form with several (drops, a solution, a spray)
+  and no route word, or text naming two routes ("Eye/Ear Drops"), leaves the route unknown.
+  Never guessed. A strength is identity information only; nothing computes with it.
+- **Figures.** 33,964 presentations: the Philippines 23,632, the US 6,510, Singapore 3,822.
+  By route: oral 20,813, parenteral 8,768, topical 1,559, ophthalmic 648, inhalation 562,
+  nasal 169, transdermal 150, rectal 135, vaginal 113, otic 56, unknown 991. No form
+  recognised: 812. Every live product of the three sources has at least one presentation
+  (integration test).
