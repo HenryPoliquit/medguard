@@ -26,28 +26,10 @@
         "Fludeoxyglucose [F18] Injection 5-200 mCi/mL"
       ]
     },
-    "45 8mg losartan equivalent to losartan potassium 50mg": {
-      "products": 1,
-      "brands": [
-        "Losartas"
-      ]
-    },
     "5-fluorouracil": {
       "products": 1,
       "brands": [
         "Fluorouracil"
-      ]
-    },
-    "84 anhydrous anidulafungin 122mg": {
-      "products": 1,
-      "brands": [
-        "Eraxis 100mg"
-      ]
-    },
-    "91 6mg losartan equivalent to losartan potassium 100mg": {
-      "products": 1,
-      "brands": [
-        "Losartas"
       ]
     },
     "a missouri 11 2025 pdm09-like strain": {
@@ -60,24 +42,6 @@
       "products": 1,
       "brands": [
         "Vaxigrip Vaccine"
-      ]
-    },
-    "abacavir sulfate 702 0mg": {
-      "products": 1,
-      "brands": [
-        "Triumeq Film Coated Tablet 50mg/"
-      ]
-    },
-    "abacavir sulfate 702 762 mg": {
-      "products": 1,
-      "brands": [
-        "Abalam Abacavir Sulfate & Lamivudine Tablets 600/"
-      ]
-    },
-    "abacavir sulfate 702 mg": {
-      "products": 1,
-      "brands": [
-        "Kivexa"
       ]
     },
     "abrocitinib": {
@@ -99,34 +63,10 @@
         "Haemodialysis Concentrate Nkfs-04 (Acid) For Bicarbonate Dialysis"
       ]
     },
-    "aciclovir sodium 274 4mg": {
-      "products": 1,
-      "brands": [
-        "Salaclovir Powder For Solution For Infusion 250Mg/vial"
-      ]
-    },
     "adrenaline acid": {
       "products": 1,
       "brands": [
         "Adrenaline 1:"
-      ]
-    },
-    "adrenaline tartrate 0 018mg": {
-      "products": 1,
-      "brands": [
-        "Artinibsa 4% With Epinephrine Solution For Injection 1:"
-      ]
-    },
-    "adrenaline tartrate 0 02274mg ml": {
-      "products": 1,
-      "brands": [
-        "Xilonibsa Solution for Injection 2% 1:"
-      ]
-    },
-    "adrenaline tartrate equivalent to adrenaline": {
-      "products": 1,
-      "brands": [
-        "Adrenaline Aguettant Solution For Injection In PRE-Filled Syringe"
       ]
     },
     "aesculin": {
@@ -135,19 +75,7 @@
         "Proctosedyl"
       ]
     },
-    "afatinib dimaleate 29 5600mg": {
-      "products": 1,
-      "brands": [
-        "Giotrif"
-      ]
-    },
-    "afatinib dimaleate 44 3400mg": {
-      "products": 1,
-      "brands": [
-        "Giotrif"
-      ]
-    },
-    "afatinib dimaleate 59 1200mg": {
+    "afatinib dimaleate": {
       "products": 1,
       "brands": [
         "Giotrif"
@@ -202,34 +130,13 @@
         "Dehydrated Alcohol BP"
       ]
     },
-    "alectinib hydrochloride 161 33 mg": {
-      "products": 1,
-      "brands": [
-        "Alecensa Hard"
-      ]
-    },
     "alendronate": {
-      "products": 1,
+      "products": 5,
       "brands": [
-        "APO-Alendronate"
-      ]
-    },
-    "alendronate sodium 91 350mg": {
-      "products": 1,
-      "brands": [
-        "Alendronate Sandoz Film"
-      ]
-    },
-    "alendronate sodium 91 37 mg": {
-      "products": 2,
-      "brands": [
+        "APO-Alendronate",
+        "Alendronate Sandoz Film",
         "Fosamax",
-        "Fosamax Plus™ 70mg/"
-      ]
-    },
-    "alendronate sodium 91 37mg": {
-      "products": 1,
-      "brands": [
+        "Fosamax Plus™ 70mg/",
         "Lendomax"
       ]
     },
@@ -306,28 +213,16 @@
         "Strepsils Cough For Chesty Cough"
       ]
     },
-    "amikacin sulphate equivalent to amikacin": {
-      "products": 1,
-      "brands": [
-        "Akacin"
-      ]
-    },
     "aminolevulinic acid 23 4mg ml equivalent aminolevulinic acid": {
       "products": 1,
       "brands": [
         "Gliolan, Powder For Oral Solution"
       ]
     },
-    "aminophylline eq theophylline 19 7mg": {
+    "aminophylline eq theophylline": {
       "products": 1,
       "brands": [
         "Aminophylline"
-      ]
-    },
-    "amiodarone 47 3mg equivalent to amiodarone": {
-      "products": 1,
-      "brands": [
-        "Diolux"
       ]
     },
     "amivantamab": {
@@ -336,196 +231,10 @@
         "Rybrevant"
       ]
     },
-    "amlodipine besilate 13 868mg": {
-      "products": 1,
-      "brands": [
-        "Amlosin 10 Amlodipine"
-      ]
-    },
-    "amlodipine besilate 13 87 mg": {
-      "products": 4,
-      "brands": [
-        "Coveram",
-        "Natrixam",
-        "Triplixam Film Coated Tablet 10 mg/",
-        "Triplixam Film Coated Tablet 5 mg/"
-      ]
-    },
-    "amlodipine besilate 13 870 mg": {
-      "products": 1,
-      "brands": [
-        "Amlessa S"
-      ]
-    },
-    "amlodipine besilate 13 870mg": {
-      "products": 1,
-      "brands": [
-        "Twynsta"
-      ]
-    },
-    "amlodipine besilate 13 872mg": {
-      "products": 1,
-      "brands": [
-        "Amlodipine Sandoz S"
-      ]
-    },
-    "amlodipine besilate 13 87mg": {
-      "products": 1,
-      "brands": [
-        "Amcad 10"
-      ]
-    },
-    "amlodipine besilate 13 87mg equivalent to amlodipine": {
-      "products": 1,
-      "brands": [
-        "Amcardia 10"
-      ]
-    },
-    "amlodipine besilate 13 88 mg equivalent to amlodipine": {
-      "products": 1,
-      "brands": [
-        "Tenox s"
-      ]
-    },
-    "amlodipine besilate 13 9 mg": {
-      "products": 1,
-      "brands": [
-        "Actapin"
-      ]
-    },
-    "amlodipine besilate 13 9mg": {
-      "products": 3,
-      "brands": [
-        "Concor Amlo",
-        "Lodipin",
-        "Swamlo S"
-      ]
-    },
-    "amlodipine besilate 6 933 mg equivalent to amlodipine": {
-      "products": 1,
-      "brands": [
-        "Amcardia"
-      ]
-    },
-    "amlodipine besilate 6 9335 mg": {
-      "products": 1,
-      "brands": [
-        "Amcad"
-      ]
-    },
-    "amlodipine besilate 6 934mg": {
-      "products": 1,
-      "brands": [
-        "Amlosin 5 Amlodipine"
-      ]
-    },
-    "amlodipine besilate 6 935 mg": {
-      "products": 6,
-      "brands": [
-        "Amlessa S",
-        "Coveram",
-        "Natrixam",
-        "Triplixam Film Coated Tablet 10 mg/",
-        "Triplixam Film Coated Tablet 5 mg/",
-        "Twynsta"
-      ]
-    },
-    "amlodipine besilate 6 935mg": {
-      "products": 1,
-      "brands": [
-        "Twynsta"
-      ]
-    },
-    "amlodipine besilate 6 936mg": {
-      "products": 1,
-      "brands": [
-        "Amlodipine Sandoz S"
-      ]
-    },
-    "amlodipine besilate 6 94 mg equivalent to amlodipine": {
-      "products": 1,
-      "brands": [
-        "Tenox s"
-      ]
-    },
-    "amlodipine besilate 6 95 mg": {
-      "products": 1,
-      "brands": [
-        "Actapin"
-      ]
-    },
-    "amlodipine besilate 6 95mg": {
-      "products": 3,
-      "brands": [
-        "Concor Amlo",
-        "Lodipin",
-        "Swamlo S"
-      ]
-    },
-    "amlodipine besylate 13 86mg": {
-      "products": 1,
-      "brands": [
-        "Anlodin"
-      ]
-    },
-    "amlodipine besylate 13 87mg": {
-      "products": 4,
-      "brands": [
-        "Dafiro",
-        "Exforge",
-        "Exforge HCT Tablet 10mg/",
-        "Zynor"
-      ]
-    },
-    "amlodipine besylate 13 888mg equivalent to amlodipine": {
-      "products": 1,
-      "brands": [
-        "Azoren"
-      ]
-    },
     "amlodipine besylate 13 9mg equiv to amlodipine": {
       "products": 1,
       "brands": [
         "Amlopin"
-      ]
-    },
-    "amlodipine besylate 14mg": {
-      "products": 1,
-      "brands": [
-        "APO-Amlodipine"
-      ]
-    },
-    "amlodipine besylate 6 934mg": {
-      "products": 1,
-      "brands": [
-        "Sunvasc 5"
-      ]
-    },
-    "amlodipine besylate 6 93mg": {
-      "products": 2,
-      "brands": [
-        "Anlodin",
-        "Zynor"
-      ]
-    },
-    "amlodipine besylate 6 944mg": {
-      "products": 1,
-      "brands": [
-        "Varodipine"
-      ]
-    },
-    "amlodipine besylate 6 944mg equivalent to amlodipine": {
-      "products": 1,
-      "brands": [
-        "Azoren"
-      ]
-    },
-    "amlodipine besylate 6 94mg": {
-      "products": 3,
-      "brands": [
-        "Dafiro",
-        "Exforge",
-        "Exforge HCT Tablet 5mg/"
       ]
     },
     "amlodipine besylate 6 950mg equiv to amlodipine": {
@@ -534,34 +243,16 @@
         "Amlopin"
       ]
     },
-    "amlodipine besylate 7mg": {
-      "products": 1,
-      "brands": [
-        "APO-Amlodipine"
-      ]
-    },
     "amlodipine besylate equiv to amlodipine": {
       "products": 1,
       "brands": [
         "Amval Film"
       ]
     },
-    "amlodipine camsylate 7 84mg": {
+    "amlodipine camsylate": {
       "products": 1,
       "brands": [
         "Cozaar®XQ®"
-      ]
-    },
-    "amlodipine mesilate monohydrate 12 79 mg": {
-      "products": 1,
-      "brands": [
-        "Amlotens"
-      ]
-    },
-    "amlodipine mesilate monohydrate 6 395 mg": {
-      "products": 1,
-      "brands": [
-        "Amlotens"
       ]
     },
     "ammonium": {
@@ -580,93 +271,16 @@
       ]
     },
     "amorolfine": {
-      "products": 1,
+      "products": 2,
       "brands": [
+        "Amorolfine Nail Lacquer",
         "Loceryl Nail Lacquer"
-      ]
-    },
-    "amorolfine hydrochloride 55 74mg ml": {
-      "products": 1,
-      "brands": [
-        "Amorolfine Nail Lacquer"
-      ]
-    },
-    "amoxicillin sodium 1060 3mg": {
-      "products": 1,
-      "brands": [
-        "Salaclav Powder For Solution For Injection 1.2G/vial"
-      ]
-    },
-    "amoxicillin trihydrate 287mg 5ml": {
-      "products": 1,
-      "brands": [
-        "Curam"
-      ]
-    },
-    "amoxicillin trihydrate 460mg": {
-      "products": 1,
-      "brands": [
-        "Fleming"
-      ]
-    },
-    "amoxicillin trihydrate 573 40 mg": {
-      "products": 1,
-      "brands": [
-        "Koact 625"
-      ]
-    },
-    "amoxicillin trihydrate 574 mg": {
-      "products": 1,
-      "brands": [
-        "Moxilen"
-      ]
-    },
-    "amoxicillin trihydrate 575 mg": {
-      "products": 1,
-      "brands": [
-        "Pulmoxyl - 500 500 mg (Maroon/yellow)"
-      ]
-    },
-    "amoxicillin trihydrate 575mg": {
-      "products": 1,
-      "brands": [
-        "Fleming"
-      ]
-    },
-    "amoxicillin trihydrate 757mg": {
-      "products": 1,
-      "brands": [
-        "Promox s BP"
       ]
     },
     "amoxicillin trihydrate equiv to amoxicillin": {
       "products": 1,
       "brands": [
         "Koact 1000"
-      ]
-    },
-    "amoxycillin trihydrate 1004 43mg": {
-      "products": 1,
-      "brands": [
-        "Augmentin"
-      ]
-    },
-    "amoxycillin trihydrate 229 58mg 5ml": {
-      "products": 1,
-      "brands": [
-        "Augmentin"
-      ]
-    },
-    "amoxycillin trihydrate 287mg": {
-      "products": 1,
-      "brands": [
-        "Amoxicap"
-      ]
-    },
-    "amoxycillin trihydrate 574mg": {
-      "products": 1,
-      "brands": [
-        "Amoxicap"
       ]
     },
     "amylmetacresol": {
@@ -679,6 +293,12 @@
       "products": 1,
       "brands": [
         "Spikevax dispersion for injection 50mcg/0.5ml in single-dose"
+      ]
+    },
+    "anhydrous anidulafungin": {
+      "products": 1,
+      "brands": [
+        "Eraxis 100mg"
       ]
     },
     "anhydrous glucose 20 g l": {
@@ -769,23 +389,10 @@
         "Vaminolact"
       ]
     },
-    "atazanavir sulfate 341 69 mg": {
-      "products": 1,
-      "brands": [
-        "Reyataz"
-      ]
-    },
     "atogepant": {
       "products": 1,
       "brands": [
         "Aquipta"
-      ]
-    },
-    "atorvastatin calcium 10 34mg": {
-      "products": 2,
-      "brands": [
-        "Atavor Film",
-        "Atocor 10 Film"
       ]
     },
     "atorvastatin calcium 10 34mg eq to atorvastatin": {
@@ -794,28 +401,10 @@
         "Atorvon"
       ]
     },
-    "atorvastatin calcium 10 34mg equivalent to atorvastatin": {
-      "products": 1,
-      "brands": [
-        "Inatorvas"
-      ]
-    },
-    "atorvastatin calcium 10 36mg": {
-      "products": 1,
-      "brands": [
-        "Atoris"
-      ]
-    },
     "atorvastatin calcium 10 36mg corresponding to atorvastatin": {
       "products": 1,
       "brands": [
         "Torvalipin"
-      ]
-    },
-    "atorvastatin calcium 10 85mg": {
-      "products": 1,
-      "brands": [
-        "Lipitor"
       ]
     },
     "atorvastatin calcium 10 9 mg equivalent atorvastatin": {
@@ -824,59 +413,16 @@
         "Atozet"
       ]
     },
-    "atorvastatin calcium 20 68mg": {
-      "products": 1,
-      "brands": [
-        "Atavor Film"
-      ]
-    },
     "atorvastatin calcium 20 68mg eq to atorvastatin": {
       "products": 1,
       "brands": [
         "Atorvon"
       ]
     },
-    "atorvastatin calcium 20 68mg equivalent to atorvastatin": {
-      "products": 1,
-      "brands": [
-        "Inatorvas"
-      ]
-    },
-    "atorvastatin calcium 20 72 mg": {
-      "products": 1,
-      "brands": [
-        "Torvalipin"
-      ]
-    },
-    "atorvastatin calcium 20 72mg": {
-      "products": 1,
-      "brands": [
-        "Atoris"
-      ]
-    },
     "atorvastatin calcium 21 7 mg equivalent atorvastatin": {
       "products": 1,
       "brands": [
         "Atozet"
-      ]
-    },
-    "atorvastatin calcium 21 70mg": {
-      "products": 2,
-      "brands": [
-        "Eturion",
-        "Lipitor"
-      ]
-    },
-    "atorvastatin calcium 41 36mg": {
-      "products": 1,
-      "brands": [
-        "Atavor Film"
-      ]
-    },
-    "atorvastatin calcium 41 36mg equivalent to atorvastatin": {
-      "products": 1,
-      "brands": [
-        "Inatorvas"
       ]
     },
     "atorvastatin calcium 41 44 mg corresponding to atorvastatin": {
@@ -891,49 +437,13 @@
         "Atozet"
       ]
     },
-    "atorvastatin calcium 43 40mg": {
-      "products": 1,
-      "brands": [
-        "Lipitor"
-      ]
-    },
-    "atorvastatin calcium 82 72mg equivalent to atorvastatin": {
-      "products": 1,
-      "brands": [
-        "Inatorvas"
-      ]
-    },
     "atorvastatin calcium 86 8 mg equivalent atorvastatin": {
       "products": 1,
       "brands": [
         "Atozet"
       ]
     },
-    "atorvastatin calcium 86 80mg": {
-      "products": 1,
-      "brands": [
-        "Eturion"
-      ]
-    },
-    "atorvastatin calcium propylene glycol solvate 11mg": {
-      "products": 1,
-      "brands": [
-        "APO-Atorvastatin"
-      ]
-    },
-    "atorvastatin calcium propylene glycol solvate 22mg": {
-      "products": 1,
-      "brands": [
-        "APO-Atorvastatin"
-      ]
-    },
-    "atorvastatin calcium propylene glycol solvate 44mg": {
-      "products": 1,
-      "brands": [
-        "APO-Atorvastatin"
-      ]
-    },
-    "atorvastatin calcium propylene glycol solvate 88mg": {
+    "atorvastatin calcium propylene glycol solvate": {
       "products": 1,
       "brands": [
         "APO-Atorvastatin"
@@ -945,44 +455,19 @@
         "Beatorva 10 Film"
       ]
     },
-    "atorvastatin calcium trihydrate 10 85mg": {
-      "products": 1,
-      "brands": [
-        "Atswift 10"
-      ]
-    },
-    "atorvastatin calcium trihydrate 21 69 mg": {
-      "products": 1,
-      "brands": [
-        "Trinomia Hard S 100mg/"
-      ]
-    },
-    "atorvastatin calcium trihydrate 21 69mg": {
-      "products": 1,
-      "brands": [
-        "Atswift 20"
-      ]
-    },
     "atorvastatin calcium trihydrate 21 69mg corresponding to atorvastatin": {
       "products": 1,
       "brands": [
         "Beatorva 20 Film"
       ]
     },
-    "atorvastatin calcium trihydrate equivalent to atorvastatin": {
-      "products": 2,
-      "brands": [
-        "Atswift-EZ Film",
-        "DR. Reddy's Atorvastatin Film Coated Tablet USP"
-      ]
-    },
-    "atorvastatin calcium10 85mg": {
+    "atorvastatin calcium10": {
       "products": 1,
       "brands": [
         "Eturion"
       ]
     },
-    "atorvastatin calcium43 40mg": {
+    "atorvastatin calcium43": {
       "products": 1,
       "brands": [
         "Eturion"
@@ -1001,27 +486,10 @@
       ]
     },
     "avibactam": {
-      "products": 1,
+      "products": 2,
       "brands": [
-        "Emblaveo"
-      ]
-    },
-    "avibactam sodium 543 5 mg": {
-      "products": 1,
-      "brands": [
+        "Emblaveo",
         "Zavicefta"
-      ]
-    },
-    "azithromycin dihydrate 209 62 mg 5 mg": {
-      "products": 1,
-      "brands": [
-        "Lesvi Lab Azithromycin"
-      ]
-    },
-    "azithromycin dihydrate 209 62 mg 5 ml": {
-      "products": 1,
-      "brands": [
-        "Azithromycin Kern Pharma 200Mg/5ml"
       ]
     },
     "azithromycin dihydrate 210mg eq to azithromycin": {
@@ -1030,47 +498,16 @@
         "Imexa"
       ]
     },
-    "azithromycin dihydrate 262 050mg": {
-      "products": 1,
-      "brands": [
-        "Azithromycin"
-      ]
-    },
-    "azithromycin dihydrate 262 05mg": {
-      "products": 1,
-      "brands": [
-        "Azimax-250"
-      ]
-    },
     "azithromycin dihydrate 262mg eq to azithromycin": {
       "products": 1,
       "brands": [
         "Imexa"
       ]
     },
-    "azithromycin dihydrate 524 03mg": {
-      "products": 2,
-      "brands": [
-        "AZmycin",
-        "Lesvi Lab Azithromycin"
-      ]
-    },
     "azithromycin dihydrate 524 03mg eq to azithromycin": {
       "products": 1,
       "brands": [
         "Azithromycin Mevon Powder For Solution For Infusion 500 mg/vial"
-      ]
-    },
-    "azithromycin dihydrate 524mg": {
-      "products": 1,
-      "brands": [
-        "Azithromycin Kern Pharma"
-      ]
-    },
-    "azithromycin dihydrate equivalent to azithromycin": {
-      "products": 1,
-      "brands": [
-        "Zynomax"
       ]
     },
     "b austria 1359417 2021-like strain": {
@@ -1100,12 +537,6 @@
         "Hibor Solution For Injection In PRE-Filled Syringes"
       ]
     },
-    "bendamustine hydrochloride monohydrate equivalent to bendamustine": {
-      "products": 1,
-      "brands": [
-        "Bendamustine Hydrochloride Advagen"
-      ]
-    },
     "benralizumab": {
       "products": 2,
       "brands": [
@@ -1114,28 +545,12 @@
       ]
     },
     "benserazide": {
-      "products": 2,
+      "products": 4,
       "brands": [
         "Madopar 125",
-        "Madopar Dispersible S"
-      ]
-    },
-    "benserazide hcl 28 5mg equivalent to benserazide": {
-      "products": 1,
-      "brands": [
+        "Madopar 250",
+        "Madopar Dispersible S",
         "Madopar HBS"
-      ]
-    },
-    "benserazide hcl 57mg equivalent to benserazide": {
-      "products": 1,
-      "brands": [
-        "Madopar 250"
-      ]
-    },
-    "benzatropine mesilate": {
-      "products": 1,
-      "brands": [
-        "Benzatropine Phebra"
       ]
     },
     "benzbromarone": {
@@ -1209,29 +624,11 @@
         "Uniflex-N"
       ]
     },
-    "betamethasone dipropionate 0 064": {
-      "products": 1,
-      "brands": [
-        "Beprogel"
-      ]
-    },
     "betamethasone dipropionate 0 064 w w": {
       "products": 2,
       "brands": [
         "Beprosalic",
         "Fobancort"
-      ]
-    },
-    "betamethasone dipropionate 0 643mg": {
-      "products": 1,
-      "brands": [
-        "Daivobet 50mcg/g +"
-      ]
-    },
-    "betamethasone dipropionate 0 643mg g": {
-      "products": 1,
-      "brands": [
-        "Daivobet"
       ]
     },
     "betamethasone phosphate disodium": {
@@ -1240,19 +637,13 @@
         "Bufencon"
       ]
     },
-    "betamethasone valerate 1 214 mg": {
-      "products": 1,
-      "brands": [
-        "Betasone"
-      ]
-    },
-    "betamethasone-17 valerate 0 12": {
+    "betamethasone-17": {
       "products": 1,
       "brands": [
         "B-Tasone-G"
       ]
     },
-    "betamethasone-17- valerate 1 21mg g": {
+    "betamethasone-17-": {
       "products": 1,
       "brands": [
         "Defuzin-B"
@@ -1268,12 +659,6 @@
       "products": 1,
       "brands": [
         "Zafibral"
-      ]
-    },
-    "bictegravir sodium 52 45mg": {
-      "products": 1,
-      "brands": [
-        "Biktarvy Film-Coated Tablets 50MG/"
       ]
     },
     "bifonazole micronized": {
@@ -1305,59 +690,10 @@
         "Soluvit N"
       ]
     },
-    "bisoprolol 2 12 mg": {
-      "products": 1,
-      "brands": [
-        "Bisozen Film"
-      ]
-    },
-    "bisoprolol 2 12mg": {
-      "products": 1,
-      "brands": [
-        "Bisopro"
-      ]
-    },
-    "bisoprolol 4 24 mg": {
-      "products": 1,
-      "brands": [
-        "Cosyrel"
-      ]
-    },
-    "bisoprolol 4 24mg": {
-      "products": 2,
-      "brands": [
-        "Bisopro",
-        "Bisozen Film"
-      ]
-    },
-    "bisoprolol 8 48mg": {
-      "products": 1,
-      "brands": [
-        "Bisozen Film"
-      ]
-    },
-    "bisoprolol 8 49 mg": {
-      "products": 1,
-      "brands": [
-        "Cosyrel"
-      ]
-    },
     "boric acid": {
       "products": 1,
       "brands": [
         "Castellani's Paint (Stainless)"
-      ]
-    },
-    "bosentan monohydrate 129 083mg": {
-      "products": 1,
-      "brands": [
-        "Proart Film"
-      ]
-    },
-    "bosentan monohydrate 64 541mg": {
-      "products": 1,
-      "brands": [
-        "Proart Film"
       ]
     },
     "botulism antitoxin serotype a": {
@@ -1408,19 +744,6 @@
         "Comirnaty, Dispersion For , 30 Micrograms/dose (Single-Dose Vial)"
       ]
     },
-    "brimonidine 1 3mg ml": {
-      "products": 2,
-      "brands": [
-        "Brimochek",
-        "Brimochek -T"
-      ]
-    },
-    "brimonidine tartrate 5mg g": {
-      "products": 1,
-      "brands": [
-        "Mirvaso"
-      ]
-    },
     "bromazepam": {
       "products": 1,
       "brands": [
@@ -1455,29 +778,10 @@
         "Cortiment"
       ]
     },
-    "cabozantinib -malate 25 34mg": {
+    "cabozantinib -malate": {
       "products": 1,
       "brands": [
         "Cabometyx Film"
-      ]
-    },
-    "cabozantinib -malate 50 69mg": {
-      "products": 1,
-      "brands": [
-        "Cabometyx Film"
-      ]
-    },
-    "cabozantinib -malate 76 03mg": {
-      "products": 1,
-      "brands": [
-        "Cabometyx Film"
-      ]
-    },
-    "calcipotriol monohydrate 52 2 mcg g": {
-      "products": 2,
-      "brands": [
-        "Daivobet",
-        "Daivobet 50mcg/g +"
       ]
     },
     "calcium chloride 2h2o": {
@@ -1508,7 +812,7 @@
         "Iberet-Folic-500"
       ]
     },
-    "calcium sennosides 20": {
+    "calcium sennosides": {
       "products": 1,
       "brands": [
         "LAX-TAB Senna"
@@ -1532,25 +836,13 @@
         "Pineapple Brand"
       ]
     },
-    "canagliflozin hemihydrate 102mg": {
+    "canagliflozin hemihydrate": {
       "products": 1,
       "brands": [
         "Invokana™"
       ]
     },
-    "canagliflozin hemihydrate 306mg": {
-      "products": 1,
-      "brands": [
-        "Invokana™"
-      ]
-    },
-    "candesartan 11 54mg": {
-      "products": 1,
-      "brands": [
-        "Candesartan Sandoz"
-      ]
-    },
-    "candesartan 5 8mg": {
+    "candesartan": {
       "products": 1,
       "brands": [
         "Candesartan Sandoz"
@@ -1654,54 +946,10 @@
         "Mucon Mucolytic"
       ]
     },
-    "cariprazine hydrochloride 1 635mg": {
-      "products": 1,
-      "brands": [
-        "Symvenu Hard"
-      ]
-    },
-    "cariprazine hydrochloride 3 270mg": {
-      "products": 1,
-      "brands": [
-        "Symvenu Hard"
-      ]
-    },
-    "cariprazine hydrochloride 4 905mg": {
-      "products": 1,
-      "brands": [
-        "Symvenu Hard"
-      ]
-    },
-    "cariprazine hydrochloride 6 540mg": {
-      "products": 1,
-      "brands": [
-        "Symvenu Hard"
-      ]
-    },
-    "caspofungin acetate 55 49mg equivalent to caspofungin": {
-      "products": 1,
-      "brands": [
-        "Fupascin"
-      ]
-    },
-    "caspofungin acetate 55 52mg equivalent to caspofungin": {
-      "products": 2,
-      "brands": [
-        "Caspocan Powder For Concentrate For Solution For Infusion 50 Mg/vial",
-        "Pergilas"
-      ]
-    },
     "caspofungin acetate 55 52mg vial": {
       "products": 1,
       "brands": [
         "Dalvocans"
-      ]
-    },
-    "caspofungin acetate 77 69mg equivalent to caspofungin": {
-      "products": 2,
-      "brands": [
-        "Fupascin",
-        "Pergilas"
       ]
     },
     "caspofungin acetate 77 69mg vial": {
@@ -1723,88 +971,17 @@
         "Cefazolin-AFT Powder For Injection 1G/vial"
       ]
     },
-    "cefazolin sodium 1 048g": {
-      "products": 1,
+    "cefepime dihydrochloride": {
+      "products": 2,
       "brands": [
-        "Cefazolin Mevon Powder For Solution For Injection OR Infusion 1G/vial"
-      ]
-    },
-    "cefazolin sodium 1048mg": {
-      "products": 1,
-      "brands": [
-        "Zepilen Powder for Injection 1g/vial"
-      ]
-    },
-    "cefazolin sodium 524mg": {
-      "products": 1,
-      "brands": [
-        "Cefazolin-AFT Powder For Injection /Vial"
-      ]
-    },
-    "cefazolin sodium usp": {
-      "products": 1,
-      "brands": [
-        "Cezolin"
-      ]
-    },
-    "cefepime dihydrochloride monohydrate 1189 2mg": {
-      "products": 1,
-      "brands": [
-        "Cefepime Kabi Powder For Solution For Injection OR Infusion 1 g/vial"
-      ]
-    },
-    "cefepime dihydrochloride monohydrate 2378 5mg": {
-      "products": 1,
-      "brands": [
+        "Cefepime Kabi Powder For Solution For Injection OR Infusion 1 g/vial",
         "Cefepime Kabi Powder For Solution For Injection OR Infusion 2 g/vial"
-      ]
-    },
-    "cefepime hydrochloride 1189 mg": {
-      "products": 1,
-      "brands": [
-        "Cefepime-AFT Powder For Injection 1G/vial"
-      ]
-    },
-    "cefepime hydrochloride 2378mg": {
-      "products": 1,
-      "brands": [
-        "Cefevon powder for solution for injection 2g/vial"
-      ]
-    },
-    "cefotaxime sodium equivalent to cefotaxime": {
-      "products": 1,
-      "brands": [
-        "Cytaxin"
-      ]
-    },
-    "ceftaroline fosamil 600 mg": {
-      "products": 1,
-      "brands": [
-        "Zinforo Powder for Concentrate for Solution for Infusion 600mg/vial"
-      ]
-    },
-    "ceftazidime pentahydrate 1 164g equivalent to ceftazidime": {
-      "products": 1,
-      "brands": [
-        "Ceftazidime Mevon Powder For Solution For Injection OR Infusion 1G/"
-      ]
-    },
-    "ceftazidime pentahydrate 2329 7 mg": {
-      "products": 1,
-      "brands": [
-        "Zavicefta"
       ]
     },
     "ceftazidime pentahydrate with sod carbonate1 121g vial": {
       "products": 1,
       "brands": [
         "Tazime"
-      ]
-    },
-    "ceftolozane sulfate 1147mg": {
-      "products": 1,
-      "brands": [
-        "Zerbaxa"
       ]
     },
     "ceftriaxone disodium": {
@@ -1815,35 +992,10 @@
         "Tricefin"
       ]
     },
-    "ceftriaxone sodium 0 540g": {
-      "products": 1,
-      "brands": [
-        "Ceftriaxone-AFT"
-      ]
-    },
-    "ceftriaxone sodium 1 079g": {
-      "products": 2,
-      "brands": [
-        "Ceftriaxone Mevon Powder For Solution For Injection/ Infusion 1G/vial",
-        "Ceftriaxone-AFT Powder For Injection 1G/vial"
-      ]
-    },
     "ceftriaxone sodium 1 185 g vial": {
       "products": 1,
       "brands": [
         "Triaxone"
-      ]
-    },
-    "ceftriaxone sodium 2 158g": {
-      "products": 1,
-      "brands": [
-        "Ceftriaxone Mevon Powder For Solution For Injection/ Infusion 2G/vial"
-      ]
-    },
-    "ceftriaxone sodium 2 159g": {
-      "products": 1,
-      "brands": [
-        "Ceftriaxone-AFT"
       ]
     },
     "ceftriaxone sodium 2 37 g vial": {
@@ -1852,61 +1004,12 @@
         "Triaxone"
       ]
     },
-    "ceftriaxone sodium 3 5 h2o 1193mg": {
-      "products": 1,
+    "ceftriaxone sodium 3 5 h2o": {
+      "products": 3,
       "brands": [
+        "Ceftriaxone Kabi Powder For Solution For Infusion 2.0G/vial",
+        "Ceftriaxone Kabi Powder For Solution For Injection 0.5G/vial",
         "Ceftriaxone Kabi Powder For Solution For Injection 1G/vial"
-      ]
-    },
-    "ceftriaxone sodium 3 5 h2o 2386mg": {
-      "products": 1,
-      "brands": [
-        "Ceftriaxone Kabi Powder For Solution For Infusion 2.0G/vial"
-      ]
-    },
-    "ceftriaxone sodium 3 5 h2o 596 5mg": {
-      "products": 1,
-      "brands": [
-        "Ceftriaxone Kabi Powder For Solution For Injection 0.5G/vial"
-      ]
-    },
-    "ceftriaxone sodium equivalent to ceftriaxone": {
-      "products": 4,
-      "brands": [
-        "Cyrosef Powder For Solution For Injection 1GM",
-        "Cyrosef Powder For Solution For Injection 2GM",
-        "Medaxone Powder For Solution For Injection OR Infusion 1 G/vial",
-        "Medaxone Powder For Solution For Injection OR Infusion 2 G/vial"
-      ]
-    },
-    "cefuroxime axetil 300 6mg": {
-      "products": 1,
-      "brands": [
-        "Axetine Film"
-      ]
-    },
-    "cefuroxime axetil 601 2 mg": {
-      "products": 1,
-      "brands": [
-        "Axetine film"
-      ]
-    },
-    "cefuroxime sodium 1 578g": {
-      "products": 1,
-      "brands": [
-        "Cefuroxime-AFT Powder For Injection /Vial"
-      ]
-    },
-    "cefuroxime sodium 263mg": {
-      "products": 1,
-      "brands": [
-        "Cefuroxime-AFT Powder For Injection /Vial"
-      ]
-    },
-    "cefuroxime sodium 789mg": {
-      "products": 1,
-      "brands": [
-        "Cefuroxime-AFT Powder For Injection /Vial"
       ]
     },
     "centella asiatica extract": {
@@ -1972,18 +1075,10 @@
         "Silvin"
       ]
     },
-    "chlormethine hydrochloride equivalent to chlormethine": {
+    "chlormethine": {
       "products": 1,
       "brands": [
         "Ledaga"
-      ]
-    },
-    "chlorpromazine hcl bp": {
-      "products": 3,
-      "brands": [
-        "Chlorpromazine 100",
-        "Chlorpromazine 25",
-        "Chlorpromazine Hydrochloride"
       ]
     },
     "chlortetracycline": {
@@ -1992,19 +1087,7 @@
         "Chlortralim Ophthalmic"
       ]
     },
-    "cholecalciferol 70 mcg": {
-      "products": 1,
-      "brands": [
-        "Fosamax Plus™ 70mg/"
-      ]
-    },
-    "choline fenofibrate 178 8mg": {
-      "products": 1,
-      "brands": [
-        "Trilipix"
-      ]
-    },
-    "choline fenofibrate 59 6mg": {
+    "choline fenofibrate": {
       "products": 1,
       "brands": [
         "Trilipix"
@@ -2034,12 +1117,6 @@
         "Imcil Powder For Solution For Injection OR Infusion 500Mg/500mg PER"
       ]
     },
-    "cinacalcet hydrochloride 27 55 mg": {
-      "products": 1,
-      "brands": [
-        "Regpara"
-      ]
-    },
     "cinchocaine": {
       "products": 1,
       "brands": [
@@ -2054,76 +1131,10 @@
         "Cinnaron s"
       ]
     },
-    "ciprofloxacin hcl 3 5 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ciloxan Sterile Ophthalmic And Otic"
-      ]
-    },
-    "ciprofloxacin hcl monohydrate 582 0mg": {
-      "products": 1,
-      "brands": [
-        "Cipro-500 Sandoz Film"
-      ]
-    },
-    "ciprofloxacin hcl monohydrate equivalent to ciprofloxacin": {
-      "products": 1,
-      "brands": [
-        "Viprolox"
-      ]
-    },
-    "ciprofloxacin hydrochloride 2 33mg": {
-      "products": 1,
-      "brands": [
-        "Cetraxal EAR Drops /ML"
-      ]
-    },
-    "ciprofloxacin hydrochloride monohydrate 3 49mg": {
-      "products": 1,
-      "brands": [
-        "Cetraxal Plus"
-      ]
-    },
     "cis -flupenthixol decanoate": {
       "products": 1,
       "brands": [
         "Fluanxol Depot"
-      ]
-    },
-    "cisatracurium 2 68 mg ml": {
-      "products": 1,
-      "brands": [
-        "Nimbex"
-      ]
-    },
-    "cisatracurium 201 0 mg 30 ml": {
-      "products": 1,
-      "brands": [
-        "Nimbex Forte"
-      ]
-    },
-    "citric acid anhydrous bp": {
-      "products": 1,
-      "brands": [
-        "Potcit Mixture"
-      ]
-    },
-    "clarithromycin 257 mg": {
-      "products": 1,
-      "brands": [
-        "Klerimed 250"
-      ]
-    },
-    "clarithromycin 515mg": {
-      "products": 1,
-      "brands": [
-        "Klerimed 500"
-      ]
-    },
-    "clarithromycin citrate 638 8mg": {
-      "products": 1,
-      "brands": [
-        "Clarie OD"
       ]
     },
     "clascoterone": {
@@ -2174,66 +1185,29 @@
         "Dalacin C"
       ]
     },
-    "clindamycin phosphate 11 9mg g": {
-      "products": 1,
-      "brands": [
-        "Tidact"
-      ]
-    },
-    "clindamycin phosphate 178 23 mg ml": {
-      "products": 1,
-      "brands": [
-        "Clindamycin-hameln"
-      ]
-    },
-    "clopidogrel bisulfate 97 875 mg": {
-      "products": 1,
-      "brands": [
-        "Platless"
-      ]
-    },
-    "clopidogrel bisulfate 97 875mg": {
-      "products": 2,
+    "clopidogrel bisulfate": {
+      "products": 4,
       "brands": [
         "Gridokline",
+        "Placta",
+        "Platless",
         "Thinoclo"
       ]
     },
-    "clopidogrel bisulfate 97 87mg": {
-      "products": 1,
-      "brands": [
-        "Placta"
-      ]
-    },
     "clopidogrel bisulphate": {
-      "products": 2,
+      "products": 5,
       "brands": [
         "Acordogrel Clopidogrel Tablets USP",
-        "Clopidogrel Sandoz Film"
-      ]
-    },
-    "clopidogrel bisulphate 97 86 mg": {
-      "products": 1,
-      "brands": [
-        "Clopido"
+        "Apo-Clopidogrel 75mg",
+        "Clopido",
+        "Clopidogrel Sandoz Film",
+        "Clopivid"
       ]
     },
     "clopidogrel bisulphate 97 875 mg equivalent clopidogrel": {
       "products": 1,
       "brands": [
         "Ceruvin"
-      ]
-    },
-    "clopidogrel bisulphate 97 90mg": {
-      "products": 1,
-      "brands": [
-        "Clopivid"
-      ]
-    },
-    "clopidogrel bisulphate 98 0 mg": {
-      "products": 1,
-      "brands": [
-        "Apo-Clopidogrel 75mg"
       ]
     },
     "clopidogrel bisulphate form i 97 86mg equ to clopidogrel": {
@@ -2243,33 +1217,13 @@
       ]
     },
     "clopidogrel hydrogen": {
-      "products": 1,
+      "products": 5,
       "brands": [
+        "Clopiswift",
+        "Deplatt",
+        "Myoclip Film",
+        "Platel Film",
         "Plavix"
-      ]
-    },
-    "clopidogrel hydrogen sulfate 97 875 mg": {
-      "products": 1,
-      "brands": [
-        "Deplatt"
-      ]
-    },
-    "clopidogrel hydrogen sulfate 97 875mg": {
-      "products": 1,
-      "brands": [
-        "Myoclip Film"
-      ]
-    },
-    "clopidogrel hydrogen sulfate equivalent to clopidogrel": {
-      "products": 1,
-      "brands": [
-        "Platel Film"
-      ]
-    },
-    "clopidogrel hydrogen sulphate equivalent to clopidogrel": {
-      "products": 1,
-      "brands": [
-        "Clopiswift"
       ]
     },
     "clostridium botulinum neurotoxin type a free from complexing proteins": {
@@ -2291,12 +1245,6 @@
       "products": 1,
       "brands": [
         "Dysport"
-      ]
-    },
-    "cloxacillin sodium 547 mg": {
-      "products": 1,
-      "brands": [
-        "Meixam"
       ]
     },
     "coagulation factor viii": {
@@ -2324,19 +1272,13 @@
         "Sebitar ( Reformulated )"
       ]
     },
-    "coated mirtazapine 125 mg": {
+    "coated mirtazapine": {
       "products": 1,
       "brands": [
         "Remeron Soltab"
       ]
     },
-    "coated mirtazapine 62 5 mg": {
-      "products": 1,
-      "brands": [
-        "Remeron Soltab"
-      ]
-    },
-    "cobimetinib hemifumarate 22 20mg": {
+    "cobimetinib hemifumarate": {
       "products": 1,
       "brands": [
         "Cotellic"
@@ -2497,40 +1439,13 @@
         "Cupripen"
       ]
     },
-    "dabigatran etexilate mesilate": {
-      "products": 1,
+    "dabigatran etexilate": {
+      "products": 4,
       "brands": [
-        "Leaxolar S"
-      ]
-    },
-    "dabigatran etexilate mesilate 126 83 mg": {
-      "products": 1,
-      "brands": [
-        "Pradaxa , hard s"
-      ]
-    },
-    "dabigatran etexilate mesilate 172 95mg": {
-      "products": 1,
-      "brands": [
-        "Pradaxa 150mg, Hard s"
-      ]
-    },
-    "dabigatran etexilate mesilate 86 48mg": {
-      "products": 1,
-      "brands": [
+        "Leaxolar S",
+        "Pradaxa , hard s",
+        "Pradaxa 150mg, Hard s",
         "Pradaxa 75mg, hard s"
-      ]
-    },
-    "dabrafenib mesylate 59 25mg equivalent to dabrafenib": {
-      "products": 1,
-      "brands": [
-        "Tafinlar Hard"
-      ]
-    },
-    "dabrafenib mesylate 88 88mg equivalent to dabrafenib": {
-      "products": 1,
-      "brands": [
-        "Tafinlar Hard"
       ]
     },
     "danicopan": {
@@ -2540,28 +1455,11 @@
       ]
     },
     "dapagliflozin propanediol": {
-      "products": 2,
+      "products": 4,
       "brands": [
         "Edistride",
-        "Sidapvia Fixed Dose Combination"
-      ]
-    },
-    "dapagliflozin propanediol 12 30mg": {
-      "products": 1,
-      "brands": [
-        "Forxiga"
-      ]
-    },
-    "dapagliflozin propanediol 12 3mg": {
-      "products": 1,
-      "brands": [
-        "Xigduo XR"
-      ]
-    },
-    "dapagliflozin propanediol 6 15mg": {
-      "products": 2,
-      "brands": [
         "Forxiga",
+        "Sidapvia Fixed Dose Combination",
         "Xigduo XR"
       ]
     },
@@ -2583,43 +1481,7 @@
         "Prezista™"
       ]
     },
-    "darunavir ethanolate 162 62 mg": {
-      "products": 1,
-      "brands": [
-        "Prezista™"
-      ]
-    },
-    "darunavir ethanolate 433 64 mg": {
-      "products": 1,
-      "brands": [
-        "Prezista™"
-      ]
-    },
-    "darunavir ethanolate 650 46 mg": {
-      "products": 1,
-      "brands": [
-        "Prezista™"
-      ]
-    },
-    "darunavir ethanolate 81 31 mg": {
-      "products": 1,
-      "brands": [
-        "Prezista™"
-      ]
-    },
-    "darunavir ethanolate 867 28mg": {
-      "products": 1,
-      "brands": [
-        "Prezista™"
-      ]
-    },
-    "darunavir propylene glycolate 683 33mg": {
-      "products": 1,
-      "brands": [
-        "Darunavir Mevon"
-      ]
-    },
-    "darunavir propylene glycolate 911 10mg": {
+    "darunavir propylene glycolate": {
       "products": 1,
       "brands": [
         "Darunavir Mevon"
@@ -2637,65 +1499,11 @@
         "Datroway Powder For Concentrate For Solution For Infusion 100Mg/vial"
       ]
     },
-    "degarelix acetate 128 mg": {
-      "products": 1,
-      "brands": [
-        "Firmagon"
-      ]
-    },
-    "degarelix acetate 88 2 mg": {
-      "products": 1,
-      "brands": [
-        "Firmagon"
-      ]
-    },
     "desloratadine micronized": {
       "products": 2,
       "brands": [
         "Aerius",
         "Aerius D-12"
-      ]
-    },
-    "desmopressin 0 089 mg ml": {
-      "products": 1,
-      "brands": [
-        "Minirin Nasal 10 mcg/dose"
-      ]
-    },
-    "desmopressin 3 56 mcg ml": {
-      "products": 1,
-      "brands": [
-        "Minirin"
-      ]
-    },
-    "desmopressin acetate 135mcg": {
-      "products": 1,
-      "brands": [
-        "Minirin Oral Lyophilisate"
-      ]
-    },
-    "desmopressin acetate 28mcg": {
-      "products": 1,
-      "brands": [
-        "Nocdurna Oral Lyophilisate"
-      ]
-    },
-    "desmopressin acetate 56mcg": {
-      "products": 1,
-      "brands": [
-        "Nocdurna Oral Lyophilisate"
-      ]
-    },
-    "desmopressin acetate 67mcg": {
-      "products": 1,
-      "brands": [
-        "Minirin Oral Lyophilisate"
-      ]
-    },
-    "desvenlafaxine succinate 75 87 mg": {
-      "products": 1,
-      "brands": [
-        "Pristiq Extended-Release"
       ]
     },
     "deucravacitinib": {
@@ -2716,12 +1524,6 @@
         "Polydexa"
       ]
     },
-    "dexamethasone sodium phosphate 1 32mg ml": {
-      "products": 1,
-      "brands": [
-        "Ducressa EYE Drops Solution 1Mg/ml +"
-      ]
-    },
     "dexchlorpheniramine": {
       "products": 6,
       "brands": [
@@ -2734,33 +1536,16 @@
       ]
     },
     "dexketoprofen trometamol": {
-      "products": 1,
+      "products": 2,
       "brands": [
-        "Ketesse"
-      ]
-    },
-    "dexketoprofen trometamol 36 90 mg": {
-      "products": 1,
-      "brands": [
+        "Ketesse",
         "Skudexa"
-      ]
-    },
-    "dexmedetomidine hydrochloride 118mcg ml": {
-      "products": 1,
-      "brands": [
-        "Dexmedetomidine Kabi"
       ]
     },
     "dexpanthenol": {
       "products": 1,
       "brands": [
         "Cernevit"
-      ]
-    },
-    "dextromethorphan 10 99 mg 5 ml": {
-      "products": 1,
-      "brands": [
-        "Sunthorphan"
       ]
     },
     "dextromethorphan hbr": {
@@ -2782,41 +1567,6 @@
       "products": 1,
       "brands": [
         "Dexcophan"
-      ]
-    },
-    "dextrose anhydrous 1 36 g 100 ml": {
-      "products": 2,
-      "brands": [
-        "Dianeal LOW Calcium (2.5 mEq/l) Peritoneal Dialysis Solution With 1.5% Dextrose",
-        "Dianeal PD-2 Peritoneal Dialysis Solution With 1.5% Dextrose"
-      ]
-    },
-    "dextrose anhydrous 2 27 g 100 ml": {
-      "products": 2,
-      "brands": [
-        "Dianeal LOW Calcium (2.5 mEq/l) Peritoneal Dialysis Solution With 2.5% Dextrose",
-        "Dianeal PD-2 Peritoneal Dialysis Solution With 2.5% Dextrose"
-      ]
-    },
-    "dextrose anhydrous 3 86 g 100 ml": {
-      "products": 2,
-      "brands": [
-        "Dianeal LOW Calcium (2.5 mEq/l) Peritoneal Dialysis Solution With 4.25% Dextrose",
-        "Dianeal PD-2 Peritoneal Dialysis Solution With 4.25% Dextrose"
-      ]
-    },
-    "dextrose anhydrous 4 5 g 100 ml": {
-      "products": 3,
-      "brands": [
-        "Dextrose 5% And Sodium Chloride 0.45% USP",
-        "Dextrose 5% And Sodium Chloride 0.9% USP",
-        "Dextrose USP"
-      ]
-    },
-    "dextrose anhydrous 63 64 g 100 ml": {
-      "products": 1,
-      "brands": [
-        "Dextrose USP"
       ]
     },
     "dextrose hydrous": {
@@ -2844,16 +1594,11 @@
         "Rhewlin"
       ]
     },
-    "diclofenac diethylamine 1 16 g 100 g": {
-      "products": 1,
+    "diclofenac diethylamine": {
+      "products": 2,
       "brands": [
+        "Voltaren 12 Hours Emul",
         "Voltaren Emul"
-      ]
-    },
-    "diclofenac diethylamine 2 32": {
-      "products": 1,
-      "brands": [
-        "Voltaren 12 Hours Emul"
       ]
     },
     "diclofenac diethylammonium": {
@@ -2883,16 +1628,10 @@
         "Travocort"
       ]
     },
-    "diluted nitroglycerin usp 5 00mg": {
+    "diluted nitroglycerin": {
       "products": 1,
       "brands": [
         "Myonit Insta Nitroglycerin Sublingual S USP"
-      ]
-    },
-    "dimenhydrinate bp": {
-      "products": 1,
-      "brands": [
-        "APO-Dimenhydrinate"
       ]
     },
     "dimethicone": {
@@ -2995,25 +1734,6 @@
         "Cernevit"
       ]
     },
-    "docetaxel trihydrate 21 34mg ml": {
-      "products": 1,
-      "brands": [
-        "Taxotere"
-      ]
-    },
-    "docetaxel trihydrate 85 36mg 4ml": {
-      "products": 1,
-      "brands": [
-        "Taxotere"
-      ]
-    },
-    "dolutegravir sodium 52 6mg": {
-      "products": 2,
-      "brands": [
-        "Tivicay",
-        "Triumeq Film Coated Tablet 50mg/"
-      ]
-    },
     "domperidone": {
       "products": 7,
       "brands": [
@@ -3032,75 +1752,6 @@
         "Lormalzi"
       ]
     },
-    "donepezil 20 98 mg": {
-      "products": 1,
-      "brands": [
-        "Aricept"
-      ]
-    },
-    "donepezil 4 56 mg": {
-      "products": 1,
-      "brands": [
-        "Alzer 5 Donepezil Hydrochloride Film"
-      ]
-    },
-    "donepezil 4 56mg": {
-      "products": 3,
-      "brands": [
-        "Donepezil Mevon",
-        "Jubdozil Film",
-        "Torpezil"
-      ]
-    },
-    "donepezil 4 56mg equivalent to donepezil": {
-      "products": 1,
-      "brands": [
-        "Dopezil"
-      ]
-    },
-    "donepezil 9 12 mg": {
-      "products": 1,
-      "brands": [
-        "Jubdozil Film"
-      ]
-    },
-    "donepezil 9 12mg": {
-      "products": 2,
-      "brands": [
-        "Donepezil Mevon",
-        "Torpezil"
-      ]
-    },
-    "donepezil 9 12mg equivalent to donepezil": {
-      "products": 1,
-      "brands": [
-        "Dopezil"
-      ]
-    },
-    "dorzolamide hydrochloride 22 26mg equivalent to dorzolamide": {
-      "products": 1,
-      "brands": [
-        "Dorzolamide And Timolol Stada"
-      ]
-    },
-    "dorzolamide hydrochloride 22 26mg ml": {
-      "products": 1,
-      "brands": [
-        "Cosopt-S Ophthalmic"
-      ]
-    },
-    "dorzolamide hydrochloride 22 3 mg ml": {
-      "products": 1,
-      "brands": [
-        "Zolichek"
-      ]
-    },
-    "dorzolamide hydrochloride 22 3mg ml": {
-      "products": 1,
-      "brands": [
-        "Zolichek-T"
-      ]
-    },
     "dostarlimab": {
       "products": 1,
       "brands": [
@@ -3113,25 +1764,7 @@
         "Espin"
       ]
     },
-    "doxazosin mesylate 2 43mg": {
-      "products": 1,
-      "brands": [
-        "Cardura"
-      ]
-    },
-    "doxycycline hyclate 115mg equivalent to doxycycline": {
-      "products": 1,
-      "brands": [
-        "Doxymycin-100 S"
-      ]
-    },
-    "doxycycline hyclate 122 55mg": {
-      "products": 1,
-      "brands": [
-        "Doxycap U.S.P"
-      ]
-    },
-    "dried aluminium hydroxide 360 mg": {
+    "dried aluminium hydroxide": {
       "products": 1,
       "brands": [
         "Actal"
@@ -3148,12 +1781,6 @@
       "products": 1,
       "brands": [
         "Iberet-Folic-500"
-      ]
-    },
-    "dronedarone hydrochloride 426mg": {
-      "products": 1,
-      "brands": [
-        "Multaq®"
       ]
     },
     "dydrogesterone": {
@@ -3175,12 +1802,6 @@
       "products": 1,
       "brands": [
         "Kestine"
-      ]
-    },
-    "edoxaban tosilate": {
-      "products": 1,
-      "brands": [
-        "Lixiana"
       ]
     },
     "efgartigimod alfa": {
@@ -3213,40 +1834,16 @@
         "Elrexfio"
       ]
     },
-    "eltrombopag olamine 31 9 mg": {
+    "eltrombopag olamine": {
       "products": 1,
       "brands": [
         "Revolade"
       ]
     },
-    "eltrombopag olamine 63 8 mg": {
-      "products": 1,
-      "brands": [
-        "Revolade"
-      ]
-    },
-    "enalapril maleate usp": {
-      "products": 1,
-      "brands": [
-        "Gliotenzide"
-      ]
-    },
-    "enalaprilat 14 148mg": {
+    "enalaprilat": {
       "products": 1,
       "brands": [
         "Korandil"
-      ]
-    },
-    "entecavir monohydrate 0 533mg equivalent to entecavir": {
-      "products": 1,
-      "brands": [
-        "Entecavir-Teva FC"
-      ]
-    },
-    "entecavir monohydrate equivalent to entecavir": {
-      "products": 1,
-      "brands": [
-        "Tecavir Film"
       ]
     },
     "entrectinib or": {
@@ -3267,7 +1864,7 @@
         "Myonal"
       ]
     },
-    "epinephrine bitartrate 0 018mg ml": {
+    "epinephrine bitartrate": {
       "products": 2,
       "brands": [
         "Octocaine",
@@ -3285,18 +1882,6 @@
       "brands": [
         "Recormon PRE-Filled Syringe",
         "Recormon Pre-filled Syringe"
-      ]
-    },
-    "epoprostenol sodium 0 531mg": {
-      "products": 1,
-      "brands": [
-        "Veletri Powder For Solution For Infusion /Vial"
-      ]
-    },
-    "epoprostenol sodium 1 593mg": {
-      "products": 1,
-      "brands": [
-        "Veletri Powder For Solution For Infusion /Vial"
       ]
     },
     "eptacog alfa rfviia": {
@@ -3331,83 +1916,11 @@
         "Aimovig Solution For Injection In PRE-Filled Syringe"
       ]
     },
-    "erlotinib hydrochloride 163 93 mg": {
-      "products": 1,
-      "brands": [
-        "Tarceva"
-      ]
-    },
-    "ertapenem sodium 1 046 g": {
-      "products": 1,
-      "brands": [
-        "Ertapenem Mevon Powder For Concentrate For Solution For Infusion 1G/vial"
-      ]
-    },
     "erythromycin ethylsuccinate": {
       "products": 2,
       "brands": [
         "Erysol",
         "Retorin"
-      ]
-    },
-    "escitalopram oxalate 12 77mg": {
-      "products": 1,
-      "brands": [
-        "Lepax"
-      ]
-    },
-    "esketamine hcl 32 2mg": {
-      "products": 1,
-      "brands": [
-        "Spravato"
-      ]
-    },
-    "esomeprazole magnesium 20 645 mg equivalent to esomeprazole": {
-      "products": 1,
-      "brands": [
-        "Emanera Gastro-Resistant S"
-      ]
-    },
-    "esomeprazole magnesium 20 70mg": {
-      "products": 1,
-      "brands": [
-        "Esoz"
-      ]
-    },
-    "esomeprazole magnesium 41 290 mg equivalent to esomeprazole": {
-      "products": 1,
-      "brands": [
-        "Emanera Gastro-Resistant S"
-      ]
-    },
-    "esomeprazole magnesium 41 40mg": {
-      "products": 1,
-      "brands": [
-        "Esoz"
-      ]
-    },
-    "esomeprazole magnesium trihydrate 22 3mg": {
-      "products": 1,
-      "brands": [
-        "Nexium Mups"
-      ]
-    },
-    "esomeprazole magnesium trihydrate 44 5mg": {
-      "products": 1,
-      "brands": [
-        "Nexium Mups"
-      ]
-    },
-    "esomeprazole sodium 42 55mg": {
-      "products": 1,
-      "brands": [
-        "Epivetier Powder For Solution For Injection OR Infusion PER"
-      ]
-    },
-    "esomeprazole sodium 42 56mg": {
-      "products": 1,
-      "brands": [
-        "Emazole Powder For Solution For Injection/infusion 40Mg/vial"
       ]
     },
     "esomeprazole sodium 42 6 mg eq to esomeprazole": {
@@ -3416,62 +1929,23 @@
         "Sompraz IV Powder For Solution For Injection 40Mg/vial"
       ]
     },
-    "esomeprazole sodium equivalent to esomeprazole": {
-      "products": 2,
-      "brands": [
-        "Escopro Powder For Solution For Injection/infusion",
-        "Esmozin"
-      ]
-    },
-    "estradiol as hemihydrate 2 07mg equivalent to": {
+    "estradiol as hemihydrate": {
       "products": 1,
       "brands": [
         "Trisequens"
       ]
     },
     "estradiol hemihydrate": {
-      "products": 2,
+      "products": 8,
       "brands": [
         "Divi 0.5mg/dose",
-        "Divi 1mg/dose"
-      ]
-    },
-    "estradiol hemihydrate 0 0103mg equivalent to estradiol": {
-      "products": 1,
-      "brands": [
-        "Vagifem® Vaginal"
-      ]
-    },
-    "estradiol hemihydrate 1 03 mg": {
-      "products": 3,
-      "brands": [
+        "Divi 1mg/dose",
         "Estrofem",
         "Femoston 1/10",
-        "Femoston Conti 1/5"
-      ]
-    },
-    "estradiol hemihydrate 1 03mg equivalent to": {
-      "products": 1,
-      "brands": [
-        "Trisequens"
-      ]
-    },
-    "estradiol hemihydrate 2 06 mg": {
-      "products": 1,
-      "brands": [
-        "Femoston 2/10"
-      ]
-    },
-    "estradiol hemihydrate 2 07 mg": {
-      "products": 1,
-      "brands": [
-        "Estrofem"
-      ]
-    },
-    "estradiol hemihydrate 2 07mg equivalent to": {
-      "products": 1,
-      "brands": [
-        "Trisequens"
+        "Femoston 2/10",
+        "Femoston Conti 1/5",
+        "Trisequens",
+        "Vagifem® Vaginal"
       ]
     },
     "estradiol micronized": {
@@ -3484,24 +1958,6 @@
       "products": 1,
       "brands": [
         "Dicynone"
-      ]
-    },
-    "etelcalcetide hydrochloride 11 54 mg": {
-      "products": 1,
-      "brands": [
-        "Parsabiv"
-      ]
-    },
-    "etelcalcetide hydrochloride 2 88 mg": {
-      "products": 1,
-      "brands": [
-        "Parsabiv"
-      ]
-    },
-    "etelcalcetide hydrochloride 5 77 mg": {
-      "products": 1,
-      "brands": [
-        "Parsabiv"
       ]
     },
     "ethinyl estradiol micronized": {
@@ -3635,88 +2091,10 @@
         "Berodual"
       ]
     },
-    "fentanyl citrate 0 0785mg": {
-      "products": 1,
-      "brands": [
-        "Fentanyl Kalceks"
-      ]
-    },
-    "fentanyl citrate 0 0785mg equivalent to fentanyl": {
-      "products": 1,
-      "brands": [
-        "Fentanyl-hameln"
-      ]
-    },
-    "fentanyl citrate 1257 g": {
-      "products": 1,
-      "brands": [
-        "Abstral Sublingual"
-      ]
-    },
-    "fentanyl citrate 157 1 g": {
-      "products": 1,
-      "brands": [
-        "Abstral Sublingual"
-      ]
-    },
-    "fentanyl citrate 314 2 g": {
-      "products": 1,
-      "brands": [
-        "Abstral Sublingual"
-      ]
-    },
-    "fentanyl citrate 471 3 g": {
-      "products": 1,
-      "brands": [
-        "Abstral Sublingual"
-      ]
-    },
-    "fentanyl citrate 628 4 g": {
-      "products": 1,
-      "brands": [
-        "Abstral Sublingual"
-      ]
-    },
-    "fentanyl citrate 78 5mcg": {
-      "products": 1,
-      "brands": [
-        "Martindale Pharma Fentanyl Solution For Injection /ML"
-      ]
-    },
-    "fentanyl citrate 942 6 g": {
-      "products": 1,
-      "brands": [
-        "Abstral Sublingual"
-      ]
-    },
-    "ferric carboxymaltose 180 mg": {
-      "products": 1,
-      "brands": [
-        "Ferinject"
-      ]
-    },
     "ferric chloride hexahydrate": {
       "products": 1,
       "brands": [
         "Addaven"
-      ]
-    },
-    "ferric derisomaltose 417 mg ml": {
-      "products": 1,
-      "brands": [
-        "Monofer®"
-      ]
-    },
-    "fexofenadine 112mg": {
-      "products": 1,
-      "brands": [
-        "Fexodin Film"
-      ]
-    },
-    "fexofenadine 28 mg 5 ml": {
-      "products": 1,
-      "brands": [
-        "Telfast"
       ]
     },
     "fezolinetant": {
@@ -3768,13 +2146,7 @@
         "Jyseleca"
       ]
     },
-    "fimasartan potassium trihydrate 132 02mg": {
-      "products": 1,
-      "brands": [
-        "Kanarb"
-      ]
-    },
-    "fimasartan potassium trihydrate 66 01mg": {
+    "fimasartan": {
       "products": 1,
       "brands": [
         "Kanarb"
@@ -3799,18 +2171,6 @@
         "Kerendia"
       ]
     },
-    "fingolimod hcl 0 28mg": {
-      "products": 1,
-      "brands": [
-        "Gilenya"
-      ]
-    },
-    "fingolimod hcl 0 56 mg": {
-      "products": 1,
-      "brands": [
-        "Gilenya"
-      ]
-    },
     "fish oil rich in omega -3 acids": {
       "products": 3,
       "brands": [
@@ -3824,12 +2184,6 @@
       "brands": [
         "Smofkabiven Extra Nitrogen",
         "Smofkabiven Extra Nitrogen Electrolyte-Free"
-      ]
-    },
-    "fludarabine phosphate usp": {
-      "products": 1,
-      "brands": [
-        "Fludarabine Phosphate Powder For Solution For Injection/ Infusion USP"
       ]
     },
     "flunarizine": {
@@ -3851,12 +2205,6 @@
       "products": 1,
       "brands": [
         "Fludeoxyglucose F"
-      ]
-    },
-    "fluoxetine hcl 22 4mg": {
-      "products": 1,
-      "brands": [
-        "Magrilan"
       ]
     },
     "flupentixol dihydrochloride": {
@@ -3896,28 +2244,10 @@
         "Rekovelle Solution For Injection In A PRE-Filled PEN"
       ]
     },
-    "formoterol 1 8 mcg": {
-      "products": 1,
-      "brands": [
-        "Symbicort Rapihaler Suspension For Inhalation 80/2.25 mcg/actuation"
-      ]
-    },
-    "formoterol 3 7 mcg": {
-      "products": 2,
-      "brands": [
-        "Symbicort Rapihaler Suspension For Inhalation 160/4.5 mcg/actuation",
-        "Symbicort Rapihaler Suspension For Inhalation 80/4.5 mcg/actuation"
-      ]
-    },
     "fosaprepitant dimeglumine": {
-      "products": 1,
+      "products": 3,
       "brands": [
-        "Apritant IV"
-      ]
-    },
-    "fosaprepitant dimeglumine 245 3mg": {
-      "products": 2,
-      "brands": [
+        "Apritant IV",
         "Emend® I.V.",
         "Fosaprepitant-AFT"
       ]
@@ -3932,12 +2262,6 @@
       "products": 1,
       "brands": [
         "Monurol"
-      ]
-    },
-    "fosnetupitant chloride hydrochloride equivalent to fosnetupitant": {
-      "products": 1,
-      "brands": [
-        "Akynzeo® IV Concentrate for Solution for Infusion 235 mg/0.25 mg/vial"
       ]
     },
     "framycetin": {
@@ -3993,16 +2317,11 @@
       ]
     },
     "gadoterate meglumine": {
-      "products": 1,
-      "brands": [
-        "Dotagraf Solution For Injection 0.5 Mmol/ml"
-      ]
-    },
-    "gadoterate meglumine 376 9mg ml": {
-      "products": 2,
+      "products": 3,
       "brands": [
         "Clariscan Solution For Injection In PRE-Filled Syringe 0.5 Mmol/ml",
-        "Clariscan Solution For Injection In Vial 0.5 Mmol/ml"
+        "Clariscan Solution For Injection In Vial 0.5 Mmol/ml",
+        "Dotagraf Solution For Injection 0.5 Mmol/ml"
       ]
     },
     "gadoxetate disodium": {
@@ -4012,19 +2331,13 @@
         "Primovist Solution For Injection In Vial 0.25 mmol/ml"
       ]
     },
-    "galantamine hbr 10 25 mg": {
+    "galantamine hbr": {
       "products": 1,
       "brands": [
         "Reminyl"
       ]
     },
-    "galantamine hbr 30 76 mg": {
-      "products": 1,
-      "brands": [
-        "Reminyl"
-      ]
-    },
-    "galantamine hbr20 51 mg": {
+    "galantamine hbr20": {
       "products": 1,
       "brands": [
         "Reminyl"
@@ -4048,66 +2361,6 @@
       "products": 1,
       "brands": [
         "Naglazyme"
-      ]
-    },
-    "gemcitabine hcl 1138 53 mg": {
-      "products": 1,
-      "brands": [
-        "Gemibine-1000 Powder For Solution For Infusion 1 G"
-      ]
-    },
-    "gemcitabine hcl 1144mg": {
-      "products": 1,
-      "brands": [
-        "Gemzar 1gm"
-      ]
-    },
-    "gemcitabine hcl 221 71 mg": {
-      "products": 1,
-      "brands": [
-        "Gemibine-200"
-      ]
-    },
-    "gemcitabine hcl 230mg": {
-      "products": 1,
-      "brands": [
-        "Gemzar"
-      ]
-    },
-    "gemcitabine hydrochloride 1138mg": {
-      "products": 1,
-      "brands": [
-        "Gemtero (Gemcitabine Hydrochloride) For Injection 1G/vial"
-      ]
-    },
-    "gemcitabine hydrochloride 227 6mg": {
-      "products": 1,
-      "brands": [
-        "Gemtero (Gemcitabine Hydrochloride) For Injection 200Mg/vial"
-      ]
-    },
-    "gemcitabine hydrochloride 43 2668mg ml": {
-      "products": 1,
-      "brands": [
-        "Gemita®"
-      ]
-    },
-    "gemcitabine hydrochloride 45 56 mg ml": {
-      "products": 1,
-      "brands": [
-        "Gemcitabine Sandoz"
-      ]
-    },
-    "gemcitabine hydrochloride equivalent to gemcitabine": {
-      "products": 1,
-      "brands": [
-        "Gemcitabine-Teva"
-      ]
-    },
-    "gentamicin sulphate 0 54": {
-      "products": 1,
-      "brands": [
-        "B-Tasone-G"
       ]
     },
     "germanium": {
@@ -4156,13 +2409,6 @@
         "Oliclinomel N7-1000 E"
       ]
     },
-    "glucose monohydrate 55 0g equivalent to anhydrous glucose": {
-      "products": 2,
-      "brands": [
-        "Potassium Chloride 0.15% w/v and Glucose 5% w/v Intravenous Infusion BP",
-        "Potassium Chloride 0.3% w/v and Glucose 5% w/v Intravenous Infusion BP"
-      ]
-    },
     "glycerol": {
       "products": 1,
       "brands": [
@@ -4190,19 +2436,6 @@
         "Periolimel N4E"
       ]
     },
-    "glycopyrronium bromide 63mcg": {
-      "products": 2,
-      "brands": [
-        "Seebri Breezhaler Inhalation Powder, Hard",
-        "Ultibro Breezhaler Inhalation Powder Hard 110/"
-      ]
-    },
-    "glycopyrronium bromide equivalent to glycopyrronium": {
-      "products": 1,
-      "brands": [
-        "Enerzair Breezhaler Inhalation Powder, Hard Capsule 150 MCG /"
-      ]
-    },
     "glycyrrhetinic acid": {
       "products": 1,
       "brands": [
@@ -4225,36 +2458,6 @@
       "products": 1,
       "brands": [
         "Locametz 25 micrograms, kit for radiopharmaceutical preparation of gallium(68Ga) gozetotide"
-      ]
-    },
-    "granisetron hcl 1 12 mg ml": {
-      "products": 1,
-      "brands": [
-        "Kytril"
-      ]
-    },
-    "granisetron hydrochloride 1 12 mg": {
-      "products": 1,
-      "brands": [
-        "Granisetron-AFT"
-      ]
-    },
-    "granisetron hydrochloride 1 120mg": {
-      "products": 1,
-      "brands": [
-        "Emenat S"
-      ]
-    },
-    "granisetron hydrochloride 1 12mg ml": {
-      "products": 1,
-      "brands": [
-        "Granisetron Kabi"
-      ]
-    },
-    "granisetron hydrochloride equivalent to granisetron": {
-      "products": 1,
-      "brands": [
-        "Granodex"
       ]
     },
     "guaifenesin": {
@@ -4580,12 +2783,6 @@
         "Presartan H 50/12.5 Film"
       ]
     },
-    "hydrochlorothiazide usp": {
-      "products": 1,
-      "brands": [
-        "Gliotenzide"
-      ]
-    },
     "hydrocortisone aceponate": {
       "products": 2,
       "brands": [
@@ -4634,13 +2831,7 @@
         "Bonviva"
       ]
     },
-    "ibuprofen acid 200mg": {
-      "products": 1,
-      "brands": [
-        "Nurofen Express Caplets"
-      ]
-    },
-    "ibuprofen acid 400 mg": {
+    "ibuprofen acid": {
       "products": 1,
       "brands": [
         "Nurofen Express Caplets"
@@ -4676,7 +2867,7 @@
         "Elaprase (TM)"
       ]
     },
-    "iloprost trometamol 0 013 mg ml": {
+    "iloprost trometamol": {
       "products": 1,
       "brands": [
         "Ventavis"
@@ -4686,42 +2877,6 @@
       "products": 1,
       "brands": [
         "Redistra"
-      ]
-    },
-    "imatinib mesylate 119 47 mg": {
-      "products": 1,
-      "brands": [
-        "Veenat Film"
-      ]
-    },
-    "imatinib mesylate 119 470mg": {
-      "products": 1,
-      "brands": [
-        "Imatinib-AFT S"
-      ]
-    },
-    "imatinib mesylate 119 5 mg": {
-      "products": 1,
-      "brands": [
-        "Glivec Film"
-      ]
-    },
-    "imatinib mesylate 477 88 mg": {
-      "products": 1,
-      "brands": [
-        "Veenat Film"
-      ]
-    },
-    "imatinib mesylate 477 88mg": {
-      "products": 1,
-      "brands": [
-        "Imatinib-AFT S"
-      ]
-    },
-    "imatinib mesylate equivalent to imatinib": {
-      "products": 1,
-      "brands": [
-        "Imatiqual FC"
       ]
     },
     "imidapril": {
@@ -4826,19 +2981,6 @@
       "products": 1,
       "brands": [
         "Leqvio Solution For Injection In Prefilled Syringe /"
-      ]
-    },
-    "indacaterol acetate equivalent to indacaterol": {
-      "products": 2,
-      "brands": [
-        "Atectura Breezhaler Inhalation Powder, Hard",
-        "Enerzair Breezhaler Inhalation Powder, Hard Capsule 150 MCG /"
-      ]
-    },
-    "indacaterol maleate 143mcg": {
-      "products": 1,
-      "brands": [
-        "Ultibro Breezhaler Inhalation Powder Hard 110/"
       ]
     },
     "indium": {
@@ -4983,34 +3125,10 @@
         "Xenetix 350 350 mgi/ml"
       ]
     },
-    "iodixanol 550 mg": {
-      "products": 1,
-      "brands": [
-        "Hengrui Iodixanol Solution For Injection 270 MG I/ML"
-      ]
-    },
-    "iodixanol 652 mg": {
-      "products": 1,
-      "brands": [
-        "Hengrui Iodixanol Solution For Injection 320 MG I/ML"
-      ]
-    },
     "ioflupane": {
       "products": 1,
       "brands": [
         "Datscan Solution For Injection 74 Mbq/ml"
-      ]
-    },
-    "iohexol 647 mg ml": {
-      "products": 1,
-      "brands": [
-        "Omnipaque 300 mg I/ml"
-      ]
-    },
-    "iohexol 755 mg ml": {
-      "products": 1,
-      "brands": [
-        "Omnipaque 350 mg I/ml"
       ]
     },
     "iomeprol": {
@@ -5025,58 +3143,10 @@
         "African SEA-Coconut Cough Mixture"
       ]
     },
-    "ipratropium bromide 0 261 mg ml": {
-      "products": 1,
-      "brands": [
-        "Berodual"
-      ]
-    },
-    "ipratropium bromide monohydrate 0 52mg 2 5ml": {
-      "products": 1,
-      "brands": [
-        "Combivent Unit Dose"
-      ]
-    },
-    "ipratropium bromide monohydrate 21 mcg": {
-      "products": 1,
-      "brands": [
-        "Iprovent Inhaler 20 mcg/puff"
-      ]
-    },
     "iptacopan": {
       "products": 1,
       "brands": [
         "Fabhalta"
-      ]
-    },
-    "irinotecan 17 33 mg ml": {
-      "products": 1,
-      "brands": [
-        "Irinotecan Hydrochloride Advagen"
-      ]
-    },
-    "irinotecan 34 66 mg": {
-      "products": 1,
-      "brands": [
-        "Irinocan 40"
-      ]
-    },
-    "irinotecan 34 66mg": {
-      "products": 1,
-      "brands": [
-        "Irinox 40 Irinotecan Hydrochloride"
-      ]
-    },
-    "irinotecan 86 65 mg": {
-      "products": 1,
-      "brands": [
-        "Irinocan 100"
-      ]
-    },
-    "irinotecan 86 65mg": {
-      "products": 1,
-      "brands": [
-        "Irinox 100 Irinotecan Hydrochloride"
       ]
     },
     "irinotecan hydrochloride trihydrate equ irinotecan85 65mg vial": {
@@ -5091,7 +3161,7 @@
         "Iritec"
       ]
     },
-    "iron -hydroxide polymaltose complex 357mg": {
+    "iron -hydroxide polymaltose complex": {
       "products": 1,
       "brands": [
         "Maltofer"
@@ -5128,18 +3198,6 @@
         "Fersinol"
       ]
     },
-    "isavuconazonium sulfate 186 3 mg": {
-      "products": 1,
-      "brands": [
-        "Cresemba S"
-      ]
-    },
-    "isavuconazonium sulfate 372 6mg": {
-      "products": 1,
-      "brands": [
-        "Cresemba"
-      ]
-    },
     "isoconazole": {
       "products": 2,
       "brands": [
@@ -5169,24 +3227,6 @@
         "Imdur Durules"
       ]
     },
-    "ixazomib citrate 3 3mg": {
-      "products": 1,
-      "brands": [
-        "Ninlaro"
-      ]
-    },
-    "ixazomib citrate 4 3mg": {
-      "products": 1,
-      "brands": [
-        "Ninlaro"
-      ]
-    },
-    "ixazomib citrate 5 7mg": {
-      "products": 1,
-      "brands": [
-        "Ninlaro"
-      ]
-    },
     "japanese encephalitis virus": {
       "products": 1,
       "brands": [
@@ -5210,18 +3250,6 @@
       "brands": [
         "Axcel Kaopec",
         "Kaomix Oral Mixture"
-      ]
-    },
-    "ketamine hcl 57 7 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ketamine Hydrochloride USP"
-      ]
-    },
-    "ketamine hydrochloride 57 7 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ketamine Hameln Injection /ML"
       ]
     },
     "ketorolac tromethamine": {
@@ -5408,12 +3436,6 @@
         "Lacipil"
       ]
     },
-    "lactic acid 16 7 equivalent to lactic acid": {
-      "products": 1,
-      "brands": [
-        "Duofilm Collodion"
-      ]
-    },
     "lactobacillus": {
       "products": 1,
       "brands": [
@@ -5432,31 +3454,13 @@
         "Takhzyro Solution For Injection In PRE-Filled Syringe"
       ]
     },
-    "lanreotide acetate 113 6mg": {
-      "products": 1,
-      "brands": [
-        "Somatuline Autogel Prolonged Release Solution for Injection in a Pre-filled Syringe"
-      ]
-    },
-    "lanreotide acetate 149 4mg": {
-      "products": 1,
-      "brands": [
-        "Somatuline Autogel Prolonged Release Solution for Injection in a Pre-filled Syringe"
-      ]
-    },
-    "lanreotide acetate 77 9mg": {
-      "products": 1,
-      "brands": [
-        "Somatuline Autogel Prolonged Release Solution for Injection in a Pre-filled Syringe"
-      ]
-    },
     "lanthanum": {
       "products": 1,
       "brands": [
         "Fosrenol Chewable"
       ]
     },
-    "lapatinib ditosylate 405 0mg": {
+    "lapatinib ditosylate": {
       "products": 1,
       "brands": [
         "Tykerb"
@@ -5492,7 +3496,7 @@
         "Sunlenca"
       ]
     },
-    "lenalidomide ammonium chloride equivalent to lenalidomide": {
+    "lenalidomide ammonium": {
       "products": 1,
       "brands": [
         "Lenalidomide Grindeks Hard"
@@ -5508,18 +3512,6 @@
       "products": 1,
       "brands": [
         "Lenangio 10 S"
-      ]
-    },
-    "lenvatinib mesilate 12 25 mg": {
-      "products": 1,
-      "brands": [
-        "Lenvima Hard S"
-      ]
-    },
-    "lenvatinib mesilate 4 9 mg": {
-      "products": 1,
-      "brands": [
-        "Lenvima Hard"
       ]
     },
     "leucine": {
@@ -5538,23 +3530,12 @@
       ]
     },
     "leuprorelin": {
-      "products": 3,
+      "products": 4,
       "brands": [
+        "Camcevi Prolonged-Release Suspension For Injection 42 MG PER Syringe",
         "Eligard ®",
         "Leuprorelin Sandoz In Syringe",
         "Lucrin Depot for Injection PDS"
-      ]
-    },
-    "leuprorelin mesilate": {
-      "products": 1,
-      "brands": [
-        "Camcevi Prolonged-Release Suspension For Injection 42 MG PER Syringe"
-      ]
-    },
-    "levobupivacaine hydrochloride monohydrate equivalent to levobupivacaine": {
-      "products": 1,
-      "brands": [
-        "L-Ascain"
       ]
     },
     "levocetirizine dihydrochloride": {
@@ -5568,67 +3549,24 @@
       ]
     },
     "levofloxacin hemihydrate": {
-      "products": 3,
+      "products": 12,
       "brands": [
+        "Avatac Film",
+        "Cravit I.V.",
+        "Ducressa EYE Drops Solution 1Mg/ml +",
+        "Levin 250 Levofloxacin Film",
+        "Levin 500 Levofloxacin",
         "Levofloxacin Mevon",
+        "Levofloxacin-Hameln",
         "Levores",
-        "Sachlard Film"
-      ]
-    },
-    "levofloxacin hemihydrate 256 23mg": {
-      "products": 1,
-      "brands": [
-        "Avatac Film"
-      ]
-    },
-    "levofloxacin hemihydrate 5 1246 mg ml": {
-      "products": 1,
-      "brands": [
-        "Cravit I.V."
+        "Locikline",
+        "Lufi-500"
       ]
     },
     "levofloxacin hemihydrate 5 1246 mg ml equivalent levofloxacin": {
       "products": 1,
       "brands": [
         "Levofloxacin Kabi"
-      ]
-    },
-    "levofloxacin hemihydrate 5 12mg ml": {
-      "products": 2,
-      "brands": [
-        "Ducressa EYE Drops Solution 1Mg/ml +",
-        "Volequin"
-      ]
-    },
-    "levofloxacin hemihydrate 5 13 mg": {
-      "products": 1,
-      "brands": [
-        "Levofloxacin-Hameln"
-      ]
-    },
-    "levofloxacin hemihydrate 512 46mg": {
-      "products": 1,
-      "brands": [
-        "Avatac Film"
-      ]
-    },
-    "levofloxacin hemihydrate 512 47 mg": {
-      "products": 1,
-      "brands": [
-        "Locikline"
-      ]
-    },
-    "levofloxacin hemihydrate 518 52 mg equivalent to levofloxacin": {
-      "products": 1,
-      "brands": [
-        "Lufi-500"
-      ]
-    },
-    "levofloxacin hemihydrate equivalent to levofloxacin": {
-      "products": 2,
-      "brands": [
-        "Levin 250 Levofloxacin Film",
-        "Levin 500 Levofloxacin"
       ]
     },
     "levofloxacin hydrate": {
@@ -5643,34 +3581,16 @@
         "Vagisil Medicated Creme"
       ]
     },
-    "lidocaine hcl monohydrate 21 34mg ml": {
-      "products": 1,
-      "brands": [
-        "Octocaine"
-      ]
-    },
     "lidocaine hydrochloride 1h2o": {
       "products": 1,
       "brands": [
         "Trachisan Forte"
       ]
     },
-    "lidocaine hydrochloride monohydrate 3 2": {
-      "products": 1,
-      "brands": [
-        "Soov Bite"
-      ]
-    },
     "light liquid paraffin": {
       "products": 1,
       "brands": [
         "QV Flare UP Bath OIL"
-      ]
-    },
-    "lignocaine hydrochloride monohydrate 2 33 g 100 g": {
-      "products": 1,
-      "brands": [
-        "Cathejell Lignocaine"
       ]
     },
     "lipegfilgrastim": {
@@ -5689,12 +3609,6 @@
       "products": 1,
       "brands": [
         "Vyvanse S"
-      ]
-    },
-    "lisinopril dihydrate 10 89 mg": {
-      "products": 1,
-      "brands": [
-        "Lisdene"
       ]
     },
     "lisinopril dihydrate equiv to lisinopril": {
@@ -5755,52 +3669,6 @@
       "products": 1,
       "brands": [
         "Afstyla"
-      ]
-    },
-    "losartan 45 76 mg": {
-      "products": 2,
-      "brands": [
-        "Lozarsin Film",
-        "Sartocad 50 Film"
-      ]
-    },
-    "losartan 45 76mg": {
-      "products": 1,
-      "brands": [
-        "Cozaar®XQ®"
-      ]
-    },
-    "losartan 45 77 mg": {
-      "products": 1,
-      "brands": [
-        "Losagen (Losartan Potassium) S"
-      ]
-    },
-    "losartan 45 8 mg": {
-      "products": 2,
-      "brands": [
-        "Losarb Plus",
-        "Losartas"
-      ]
-    },
-    "losartan 91 52mg": {
-      "products": 2,
-      "brands": [
-        "Cozaar®XQ®",
-        "Sartocad 100 Film"
-      ]
-    },
-    "losartan 91 54 mg": {
-      "products": 1,
-      "brands": [
-        "Losagen (Losartan Potassium) S"
-      ]
-    },
-    "losartan 91 6 mg": {
-      "products": 2,
-      "brands": [
-        "Losarb Plus",
-        "Losartas"
       ]
     },
     "loteprednol etabonate micronized sterile": {
@@ -5930,14 +3798,9 @@
       ]
     },
     "magnesium sulfate heptahydrate": {
-      "products": 1,
+      "products": 2,
       "brands": [
-        "Magnesium Sulfate-AFT"
-      ]
-    },
-    "magnesium sulfate heptahydrate as": {
-      "products": 1,
-      "brands": [
+        "Magnesium Sulfate-AFT",
         "Smofkabiven Extra Nitrogen"
       ]
     },
@@ -6058,13 +3921,6 @@
         "Deanxit"
       ]
     },
-    "memantine 8 31mg": {
-      "products": 2,
-      "brands": [
-        "Memantine Mevon",
-        "Nemdatine Film"
-      ]
-    },
     "meningococcal group a oligosaccharide conjugated to crm197 protein": {
       "products": 1,
       "brands": [
@@ -6128,65 +3984,6 @@
         "Nucala Solution For Injection In PRE-Filled Syringe"
       ]
     },
-    "meropenem trihydrate 1 14 g": {
-      "products": 1,
-      "brands": [
-        "Archifar Powder For Solution For Injection/infusion 1G/vial"
-      ]
-    },
-    "meropenem trihydrate 1140 mg": {
-      "products": 1,
-      "brands": [
-        "Meropenem Mevon Powder for Solution for Injection or Infusion 1 g/vial"
-      ]
-    },
-    "meropenem trihydrate 1140mg": {
-      "products": 2,
-      "brands": [
-        "Meronem",
-        "Meropenem Labatec IV Powder for Injection or Infusion 1g/vial"
-      ]
-    },
-    "meropenem trihydrate 1140mg equivalent to anhydrous meropenem": {
-      "products": 1,
-      "brands": [
-        "Meropenem Kabi Powder For Solution For Injection OR Infusion 1G/vial"
-      ]
-    },
-    "meropenem trihydrate 570 4mg": {
-      "products": 1,
-      "brands": [
-        "Archifar Powder For Solution For Injection/infusion /Vial"
-      ]
-    },
-    "meropenem trihydrate 570 mg": {
-      "products": 2,
-      "brands": [
-        "Meropenem Labatec IV Powder for Injection or Infusion /vial",
-        "Meropenem Mevon Powder for Solution for Injection or Infusion /vial"
-      ]
-    },
-    "meropenem trihydrate 570mg": {
-      "products": 1,
-      "brands": [
-        "Meronem"
-      ]
-    },
-    "meropenem trihydrate 570mg equivalent to anhydrous meropenem": {
-      "products": 1,
-      "brands": [
-        "Meropenem Kabi"
-      ]
-    },
-    "meropenem trihydrate equivalent to meropenem": {
-      "products": 4,
-      "brands": [
-        "Mepronem Powder For Solution For Injection OR Infusion 1G/vial",
-        "Mepronem Powder For Solution For Injection OR Infusion 500Mg/vial",
-        "Merogram 1000 Powder For Solution For Injection 1000Mg/vial",
-        "Merogram 500"
-      ]
-    },
     "mesna": {
       "products": 2,
       "brands": [
@@ -6198,91 +3995,6 @@
       "products": 1,
       "brands": [
         "Restore"
-      ]
-    },
-    "metformin 195 mg": {
-      "products": 1,
-      "brands": [
-        "Formet"
-      ]
-    },
-    "metformin 195mg": {
-      "products": 1,
-      "brands": [
-        "Diabetmin"
-      ]
-    },
-    "metformin 389 91mg": {
-      "products": 1,
-      "brands": [
-        "Trajenta DUO"
-      ]
-    },
-    "metformin 390 mg": {
-      "products": 1,
-      "brands": [
-        "Formet"
-      ]
-    },
-    "metformin 390 mg equivalent to metformin": {
-      "products": 1,
-      "brands": [
-        "Auro Metformin 500 Film-Coated Tablets BP"
-      ]
-    },
-    "metformin 390mg": {
-      "products": 1,
-      "brands": [
-        "Xigduo XR"
-      ]
-    },
-    "metformin 585mg": {
-      "products": 1,
-      "brands": [
-        "Meijumet"
-      ]
-    },
-    "metformin 662 85mg": {
-      "products": 1,
-      "brands": [
-        "Trajenta DUO"
-      ]
-    },
-    "metformin 663 mg": {
-      "products": 1,
-      "brands": [
-        "Formet"
-      ]
-    },
-    "metformin 663 mg equivalent to metformin": {
-      "products": 1,
-      "brands": [
-        "Auro Metformin 850 Film-Coated Tablets BP"
-      ]
-    },
-    "metformin 779 83mg": {
-      "products": 1,
-      "brands": [
-        "Trajenta DUO"
-      ]
-    },
-    "metformin 780mg": {
-      "products": 2,
-      "brands": [
-        "Meijumet",
-        "Xigduo XR"
-      ]
-    },
-    "metformin base 390 mg": {
-      "products": 1,
-      "brands": [
-        "Glucomet"
-      ]
-    },
-    "metformin base 585 mg": {
-      "products": 1,
-      "brands": [
-        "Glucophage XR Extended"
       ]
     },
     "methisoprinol": {
@@ -6317,60 +4029,6 @@
         "Weisen-U"
       ]
     },
-    "methylphenidate 15 57mg": {
-      "products": 1,
-      "brands": [
-        "Concerta Extended-Release"
-      ]
-    },
-    "methylphenidate 17 3mg": {
-      "products": 1,
-      "brands": [
-        "Medikinet MR"
-      ]
-    },
-    "methylphenidate 23 34mg": {
-      "products": 1,
-      "brands": [
-        "Concerta Extended-Release"
-      ]
-    },
-    "methylphenidate 25 95mg": {
-      "products": 1,
-      "brands": [
-        "Medikinet MR"
-      ]
-    },
-    "methylphenidate 31 13mg": {
-      "products": 1,
-      "brands": [
-        "Concerta Extended-Release"
-      ]
-    },
-    "methylphenidate 34 60mg": {
-      "products": 1,
-      "brands": [
-        "Medikinet MR"
-      ]
-    },
-    "methylphenidate 4 35mg": {
-      "products": 1,
-      "brands": [
-        "Medikinet MR"
-      ]
-    },
-    "methylphenidate 46 71mg": {
-      "products": 1,
-      "brands": [
-        "Concerta Extended-Release"
-      ]
-    },
-    "methylphenidate 8 65mg": {
-      "products": 1,
-      "brands": [
-        "Medikinet MR"
-      ]
-    },
     "methylprednisolone hydrogen": {
       "products": 1,
       "brands": [
@@ -6389,20 +4047,6 @@
         "Proveblue"
       ]
     },
-    "micafungin sodium 50 86 mg equivalent to micafungin": {
-      "products": 1,
-      "brands": [
-        "Mycamine Powder For Solution For Infusion 50Mg/vial"
-      ]
-    },
-    "micafungin sodium equivalent to micafungin": {
-      "products": 3,
-      "brands": [
-        "Micafungin Biocon",
-        "Micafungin Pharmazac Powder For Concentrate For Solution For Infusion 50Mg/vial",
-        "Micafungin-AFT"
-      ]
-    },
     "micronised ebastine": {
       "products": 1,
       "brands": [
@@ -6415,7 +4059,7 @@
         "Utrogestan"
       ]
     },
-    "micronized flavonoidic fraction equivalent to diosmin and hesperidin": {
+    "micronized flavonoidic fraction": {
       "products": 1,
       "brands": [
         "Euvein"
@@ -6427,43 +4071,7 @@
         "Utrogestan Capsule (White)"
       ]
     },
-    "midazolam hcl 555 9mg": {
-      "products": 1,
-      "brands": [
-        "Domi"
-      ]
-    },
-    "midazolam hydrochloride 1 11 mg ml": {
-      "products": 1,
-      "brands": [
-        "Midazolam-Hameln"
-      ]
-    },
-    "midazolam hydrochloride 5 56 mg ml": {
-      "products": 1,
-      "brands": [
-        "Midazolam-Hameln"
-      ]
-    },
-    "midazolam maleate 20 40 mg": {
-      "products": 1,
-      "brands": [
-        "Dormicum"
-      ]
-    },
-    "minocycline hydrochloride 21 59mg g": {
-      "products": 1,
-      "brands": [
-        "Periocline Periodontal"
-      ]
-    },
-    "minocycline hydrochloride 53 98mg": {
-      "products": 1,
-      "brands": [
-        "Borymycin"
-      ]
-    },
-    "mirogabalin besilate": {
+    "mirogabalin": {
       "products": 1,
       "brands": [
         "Tarlige"
@@ -6494,18 +4102,18 @@
       ]
     },
     "mometasone": {
-      "products": 12,
+      "products": 14,
       "brands": [
         "APO-Mometasone Aqueous Nasal Spray 50Mcg/metered",
         "Asmanex Twisthaler",
         "Atectura Breezhaler Inhalation Powder, Hard",
+        "Clarispray Allergy",
         "Elomet",
         "Elosone",
         "Enerzair Breezhaler Inhalation Powder, Hard Capsule 150 MCG /",
         "Exnise",
         "Melomet",
-        "Monasal",
-        "Nasonex Aqueous"
+        "Mometasone NTC Nasal Spray Suspension 50 Mcg/actuation"
       ]
     },
     "mometasone furoate monohydrate 51 73 mcg actuation": {
@@ -6514,22 +4122,10 @@
         "Momensa Nasal Suspension 50 Mcg/actuation"
       ]
     },
-    "mometasone furoate monohydrate 51 731mcg": {
-      "products": 1,
-      "brands": [
-        "Clarispray Allergy"
-      ]
-    },
     "mometasone furoate monohydrate 51 731ug": {
       "products": 1,
       "brands": [
         "Mometasone Sandoz"
-      ]
-    },
-    "mometasone furoate monohydrate 51 7mcg equivalent to mometasone": {
-      "products": 1,
-      "brands": [
-        "Mometasone NTC Nasal Spray Suspension 50 Mcg/actuation"
       ]
     },
     "monobasic": {
@@ -6537,25 +4133,6 @@
       "brands": [
         "Fleet",
         "Fleet For Children"
-      ]
-    },
-    "montelukast sodium 10 4 mg": {
-      "products": 2,
-      "brands": [
-        "Lukakline",
-        "Singulair"
-      ]
-    },
-    "montelukast sodium 10 400 mg": {
-      "products": 1,
-      "brands": [
-        "Monast 10 Montelukast Sodium S"
-      ]
-    },
-    "montelukast sodium 10 40mg": {
-      "products": 1,
-      "brands": [
-        "Montelair"
       ]
     },
     "montelukast sodium 10 40mg eq to montelukast": {
@@ -6570,13 +4147,6 @@
         "Montelukast Sandoz Film"
       ]
     },
-    "montelukast sodium 10 4mg": {
-      "products": 2,
-      "brands": [
-        "Oxair Film",
-        "Regulair"
-      ]
-    },
     "montelukast sodium 10 4mg equivalent montelukast": {
       "products": 1,
       "brands": [
@@ -6589,73 +4159,10 @@
         "Montelukast Mevon Chewable"
       ]
     },
-    "montelukast sodium 4 160 mg": {
-      "products": 1,
-      "brands": [
-        "Monast 4 Montelukast Sodium Paediatric Chewable"
-      ]
-    },
-    "montelukast sodium 4 160mg": {
-      "products": 1,
-      "brands": [
-        "Singulair Oral S 4 mg/sachet"
-      ]
-    },
-    "montelukast sodium 4 16mg": {
-      "products": 3,
-      "brands": [
-        "Lukakline Chewable",
-        "Regulair Chewable",
-        "Singulair Chewable"
-      ]
-    },
-    "montelukast sodium 4 16mg equivalent to montelukast": {
-      "products": 1,
-      "brands": [
-        "Montelukast Sandoz Chewable"
-      ]
-    },
-    "montelukast sodium 5 20mg": {
-      "products": 1,
-      "brands": [
-        "Regulair Chewable"
-      ]
-    },
-    "montelukast sodium 5 20mg equivalent to montelukast": {
-      "products": 1,
-      "brands": [
-        "Montelukast Sandoz Chewable"
-      ]
-    },
-    "montelukast sodium 5 2mg": {
-      "products": 2,
-      "brands": [
-        "Lukakline Chewable",
-        "Singulair Chewable"
-      ]
-    },
-    "montelukast sodium 5 2mg equivalent to montelukast": {
-      "products": 1,
-      "brands": [
-        "Montelair Chewable"
-      ]
-    },
     "moroctocog alfa": {
       "products": 1,
       "brands": [
         "Xyntha"
-      ]
-    },
-    "morphine 7 52 mg ml": {
-      "products": 1,
-      "brands": [
-        "Morphine-hameln 10 mg/ml"
-      ]
-    },
-    "morphine base 7 5 mg": {
-      "products": 1,
-      "brands": [
-        "MST Continus"
       ]
     },
     "morphine sulfate pentahydrate": {
@@ -6675,54 +4182,6 @@
       "products": 1,
       "brands": [
         "Aphexda Lyophilized Powder For Solution For Injection 62 Mg/vial"
-      ]
-    },
-    "moxifloxacin hcl 436 37 mg": {
-      "products": 1,
-      "brands": [
-        "Moxifloxacin-Teva F.C."
-      ]
-    },
-    "moxifloxacin hcl 5 45 mg ml": {
-      "products": 1,
-      "brands": [
-        "Vigamox Ophthalmic"
-      ]
-    },
-    "moxifloxacin hydrochloride 436 33 mg": {
-      "products": 1,
-      "brands": [
-        "Moxetero Moxifloxacin"
-      ]
-    },
-    "moxifloxacin hydrochloride 436 33mg": {
-      "products": 1,
-      "brands": [
-        "Floxsafe 400 Film"
-      ]
-    },
-    "moxifloxacin hydrochloride 436 3mg": {
-      "products": 1,
-      "brands": [
-        "Moloxin"
-      ]
-    },
-    "moxifloxacin hydrochloride 436 8 mg": {
-      "products": 1,
-      "brands": [
-        "Joyloxin Film"
-      ]
-    },
-    "moxifloxacin hydrochloride 437 5mg 250ml": {
-      "products": 1,
-      "brands": [
-        "Moxifloxacin Kabi"
-      ]
-    },
-    "moxifloxacin hydrochloride 5 45mg ml": {
-      "products": 1,
-      "brands": [
-        "MO-Floren Ophthalmic Solution 0.5% USP"
       ]
     },
     "mrna encoding lp 8 1": {
@@ -6751,35 +4210,14 @@
       ]
     },
     "mycophenolate": {
-      "products": 4,
+      "products": 7,
       "brands": [
         "Accocept 180 Gastro-Resistant",
         "Accocept 360 Gastro-Resistant",
+        "Mofecon-GR 180 Gastro-Resistant",
+        "Mofecon-GR 360 Gastro-Resistant",
         "Murest-DR 180 Delayed-Release",
-        "Murest-DR 360 Delayed-Release"
-      ]
-    },
-    "mycophenolate sodium 192 35mg": {
-      "products": 1,
-      "brands": [
-        "Mofecon-GR 180 Gastro-Resistant"
-      ]
-    },
-    "mycophenolate sodium 192 4mg": {
-      "products": 1,
-      "brands": [
-        "Myfortic Gastro-Resistant"
-      ]
-    },
-    "mycophenolate sodium 384 70mg": {
-      "products": 1,
-      "brands": [
-        "Mofecon-GR 360 Gastro-Resistant"
-      ]
-    },
-    "mycophenolate sodium 384 8mg": {
-      "products": 1,
-      "brands": [
+        "Murest-DR 360 Delayed-Release",
         "Myfortic Gastro-Resistant"
       ]
     },
@@ -6810,41 +4248,10 @@
         "Fraxiparine Multidose"
       ]
     },
-    "naloxone 2 25mg": {
-      "products": 1,
-      "brands": [
-        "Targin®"
-      ]
-    },
-    "naloxone 4 50mg": {
-      "products": 1,
-      "brands": [
-        "Targin®"
-      ]
-    },
     "nandrolone decanoate": {
       "products": 1,
       "brands": [
         "Deca-Durabolin"
-      ]
-    },
-    "naratriptan hydrochloride 2 78mg": {
-      "products": 1,
-      "brands": [
-        "Naratriptan"
-      ]
-    },
-    "nebivolol hydrochloride 5 45mg": {
-      "products": 2,
-      "brands": [
-        "Nebilet",
-        "Nevopres"
-      ]
-    },
-    "nebivolol hydrochloride equivalent to nebivolol": {
-      "products": 1,
-      "brands": [
-        "Nevolet 5 Nebivolol s"
       ]
     },
     "neisseria meningitidis group a polysaccharide": {
@@ -6944,25 +4351,13 @@
         "Niraben"
       ]
     },
-    "nilotinib hcl monohydrate 165 45mg": {
-      "products": 1,
-      "brands": [
-        "Tasigna"
-      ]
-    },
-    "nilotinib hydrochloride monohydrate 220 6 mg": {
-      "products": 1,
-      "brands": [
-        "Tasigna"
-      ]
-    },
-    "nintedanib ethanesulfonate 120 40": {
+    "nintedanib ethanesulfonate": {
       "products": 1,
       "brands": [
         "Ofev Soft"
       ]
     },
-    "nintedanib ethanesulfonate 180 60mg": {
+    "nintedanib ethanesulfonate 120 40": {
       "products": 1,
       "brands": [
         "Ofev Soft"
@@ -7015,27 +4410,6 @@
         "Spinraza"
       ]
     },
-    "octreotide acetate 22 4mg": {
-      "products": 1,
-      "brands": [
-        "Sandostatin LAR"
-      ]
-    },
-    "octreotide acetate 33 6mg": {
-      "products": 1,
-      "brands": [
-        "Sandostatin LAR"
-      ]
-    },
-    "octreotide acetate equivalent to octreotide": {
-      "products": 4,
-      "brands": [
-        "Octreotide-Teva Powder And Solvent For PR Suspension For Injection 20Mg/vial",
-        "Octreotide-Teva Powder And Solvent For PR Suspension For Injection 30Mg/vial",
-        "Sciotide LAI Powder and Solvent for Prolonged-Release",
-        "Sciotide LAI Powder and Solvent for Prolonged-Release Suspension for Injection 30mg/vial"
-      ]
-    },
     "oestrogens": {
       "products": 1,
       "brands": [
@@ -7066,37 +4440,7 @@
         "Olmezen"
       ]
     },
-    "olopatadine hcl 11 1 mg ml": {
-      "products": 1,
-      "brands": [
-        "Patanol Sterile Ophthalmic"
-      ]
-    },
-    "olopatadine hydrochloride 0 222": {
-      "products": 1,
-      "brands": [
-        "Pataday® Sterile Ophthalmic"
-      ]
-    },
-    "olopatadine hydrochloride 0 776": {
-      "products": 1,
-      "brands": [
-        "Pazeo Ophthalmic"
-      ]
-    },
-    "olopatadine hydrochloride 1 11mg ml": {
-      "products": 1,
-      "brands": [
-        "Alerchek Ophthalmic"
-      ]
-    },
-    "olopatadine hydrochloride 2 22mg ml": {
-      "products": 1,
-      "brands": [
-        "Alerchek Ophthalmic"
-      ]
-    },
-    "omega-3-acid ethyl esters 90 460mg and doconexent 380mg ethyl esters and -tocopherol 4 mg": {
+    "omega-3-acid ethyl esters 90 460mg and doconexent 380mg ethyl esters and -tocopherol": {
       "products": 1,
       "brands": [
         "Omacor Soft"
@@ -7109,23 +4453,11 @@
         "Nutriflex® Omega Special B. Braun"
       ]
     },
-    "omeprazole magnesium 20 6mg": {
-      "products": 1,
-      "brands": [
-        "Losec Mups"
-      ]
-    },
     "omidenepag isopropyl": {
       "products": 2,
       "brands": [
         "Eybelis Ophthalmic",
         "Eybelis-S Ophthalmic"
-      ]
-    },
-    "ondansetron hcl dihydrate 10mg": {
-      "products": 1,
-      "brands": [
-        "Odnatron Film"
       ]
     },
     "ondansetron hcl dihydrate eq to ondansetron": {
@@ -7140,106 +4472,10 @@
         "Ondero Ondansetron BP"
       ]
     },
-    "ondansetron hydrochloride dihydrate 10 000mg": {
-      "products": 1,
-      "brands": [
-        "Ondavell"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 10 mg": {
-      "products": 1,
-      "brands": [
-        "Natzo 8 S"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 2 49 mg ml": {
-      "products": 1,
-      "brands": [
-        "Onron 4"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 2 495 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ondansetron Hexal 2mg/ml"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 2 495mg": {
-      "products": 1,
-      "brands": [
-        "Ondansetron B. Braun"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 2 50 mg equivalent to ondansetron": {
-      "products": 1,
-      "brands": [
-        "Ondansetron Kabi"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 2 5mg ml": {
-      "products": 1,
-      "brands": [
-        "Ondavell"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 2 949mg ml": {
-      "products": 1,
-      "brands": [
-        "Ondansetron-AFT"
-      ]
-    },
-    "ondansetron hydrochloride dihydrate 5 mg": {
-      "products": 1,
-      "brands": [
-        "Natzo 4 S"
-      ]
-    },
-    "ondansetron hydrochloride equivalent to ondansetron": {
-      "products": 1,
-      "brands": [
-        "Vomiz 8"
-      ]
-    },
     "orelabrutinib": {
       "products": 1,
       "brands": [
         "Hibruka"
-      ]
-    },
-    "oseltamivir phosphate 39 4mg equivalent to oseltamivir": {
-      "products": 1,
-      "brands": [
-        "Tamiflu"
-      ]
-    },
-    "oseltamivir phosphate 59 10 mg equivalent to oseltamivir": {
-      "products": 1,
-      "brands": [
-        "Tamiflu"
-      ]
-    },
-    "oseltamivir phosphate 98 5 mg": {
-      "products": 1,
-      "brands": [
-        "Tamiflu"
-      ]
-    },
-    "oseltamivir phosphate 98 5mg equivalent to oseltamivir": {
-      "products": 1,
-      "brands": [
-        "Starflu-75 S"
-      ]
-    },
-    "osimertinib mesylate 47 7mg": {
-      "products": 1,
-      "brands": [
-        "Tagrisso"
-      ]
-    },
-    "osimertinib mesylate 95 4mg": {
-      "products": 1,
-      "brands": [
-        "Tagrisso"
       ]
     },
     "oteracil": {
@@ -7248,124 +4484,16 @@
         "TS-One"
       ]
     },
-    "oxycodone 18 mg": {
-      "products": 1,
-      "brands": [
-        "Oxycontin® NEO Controlled-Release"
-      ]
-    },
-    "oxycodone 4 50mg": {
-      "products": 1,
-      "brands": [
-        "Targin®"
-      ]
-    },
-    "oxycodone 9 00mg": {
-      "products": 1,
-      "brands": [
-        "Targin®"
-      ]
-    },
-    "oxycodone 9 mg": {
-      "products": 1,
-      "brands": [
-        "Oxycontin® NEO Controlled-Release"
-      ]
-    },
-    "oxycodone hydrochloride 10mg ml": {
-      "products": 1,
-      "brands": [
-        "OxyNorm®"
-      ]
-    },
-    "paliperidone palmitate 117 mg": {
-      "products": 1,
-      "brands": [
-        "Invega Sustenna Prolonged Release Suspension for IM"
-      ]
-    },
-    "paliperidone palmitate 156 mg": {
-      "products": 1,
-      "brands": [
-        "Invega Sustenna Prolonged Release Suspension for IM"
-      ]
-    },
-    "paliperidone palmitate 234 mg": {
-      "products": 1,
-      "brands": [
-        "Invega Sustenna Prolonged Release Suspension for IM"
-      ]
-    },
-    "paliperidone palmitate 273mg": {
-      "products": 1,
-      "brands": [
-        "Invega Trinza Prolonged Release Suspension For IM"
-      ]
-    },
-    "paliperidone palmitate 39 mg": {
-      "products": 1,
-      "brands": [
-        "Invega Sustenna Prolonged Release Suspension for IM"
-      ]
-    },
-    "paliperidone palmitate 410 28mg": {
-      "products": 1,
-      "brands": [
-        "Invega Trinza Prolonged Release Suspension For IM"
-      ]
-    },
-    "paliperidone palmitate 546mg": {
-      "products": 1,
-      "brands": [
-        "Invega Trinza Prolonged Release Suspension For IM"
-      ]
-    },
-    "paliperidone palmitate 78 mg": {
-      "products": 1,
-      "brands": [
-        "Invega Sustenna Prolonged Release Suspension for IM"
-      ]
-    },
-    "paliperidone palmitate 819mg": {
-      "products": 1,
-      "brands": [
-        "Invega Trinza Prolonged Release Suspension For IM"
-      ]
-    },
     "palivizumab": {
       "products": 1,
       "brands": [
         "Synagis"
       ]
     },
-    "palonosetron hcl 0 56mg": {
-      "products": 1,
-      "brands": [
-        "Akynzeo"
-      ]
-    },
-    "palonosetron hydrochloride 0 28 mg 5ml": {
-      "products": 1,
-      "brands": [
-        "Aloxi®"
-      ]
-    },
-    "palonosetron hydrochloride equivalent to palonosetron": {
-      "products": 1,
-      "brands": [
-        "Akynzeo® IV Concentrate for Solution for Infusion 235 mg/0.25 mg/vial"
-      ]
-    },
     "pamabrom": {
       "products": 1,
       "brands": [
         "Panadol Menstrual Caplet"
-      ]
-    },
-    "pamidronic acid 2 53 mg ml": {
-      "products": 1,
-      "brands": [
-        "Pamisol Concentrated"
       ]
     },
     "pancreas powder": {
@@ -7381,68 +4509,24 @@
       ]
     },
     "pantoprazole sodium sesquihydrate": {
-      "products": 5,
+      "products": 14,
       "brands": [
         "Controloc",
+        "Duonazole Enteric-Coated",
+        "Pantin 20 Pantoprazole Gastro-Resistant",
+        "Pantin 40 Pantoprazole Gastro-Resistant",
         "Pantobex Delayed",
+        "Pantonex DR-20",
+        "Pantonex DR-40",
         "Pantoprazole Auxilto Powder For Solution For Injection 40Mg/vial",
         "Pantoprazole Kalceks Powder For Solution For Injection 40Mg/vial",
-        "Pantoprazole-AFT Powder For Injection 40Mg/vial"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 22 550 mg": {
-      "products": 1,
-      "brands": [
-        "Pantin 20 Pantoprazole Gastro-Resistant"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 22 56 mg equivalent to pantoprazole": {
-      "products": 1,
-      "brands": [
-        "Pantonex DR-20"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 45 10mg": {
-      "products": 1,
-      "brands": [
         "Pantoprazole Sandoz Gastro Resistant"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 45 110 mg": {
-      "products": 1,
-      "brands": [
-        "Pantin 40 Pantoprazole Gastro-Resistant"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 45 112mg": {
-      "products": 1,
-      "brands": [
-        "Pantotab Gastro Resistant"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 45 11mg": {
-      "products": 2,
-      "brands": [
-        "Duonazole Enteric-Coated",
-        "Pantoprazole Sandoz Powder For Solution For Injection /Vial"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 45 11mg equivalent to pantoprazole": {
-      "products": 1,
-      "brands": [
-        "Pantonex DR-40"
       ]
     },
     "pantoprazole sodium sesquihydrate 45 1mg eqvt to pantoprazole": {
       "products": 1,
       "brands": [
         "Pantolexin"
-      ]
-    },
-    "pantoprazole sodium sesquihydrate 45 2 mg": {
-      "products": 1,
-      "brands": [
-        "Pantosala Powder For Solution For Injection 40 Mg/vial"
       ]
     },
     "pantoprazole sodium sesquihydrate 45 2mg eqvt to pantoprazole": {
@@ -7458,20 +4542,15 @@
       ]
     },
     "parecoxib": {
-      "products": 6,
+      "products": 7,
       "brands": [
+        "Dynastat",
         "Pacxib Powder For Solution For Injection 40Mg/vial",
         "Paracox Powder For Solution For Injection 40Mg/vial",
         "Parecoxib Mylan Powder For Solution For Injection 40Mg/vial",
         "Parecoxib Sandoz",
         "Parecoxib WB Powder for Solution for Injection 40 mg/vial",
         "Parecoxib-AFT"
-      ]
-    },
-    "parecoxib sodium 42 36mg": {
-      "products": 1,
-      "brands": [
-        "Dynastat"
       ]
     },
     "paroxetine hcl hemihydrate 14 25mg equv to paroxetin": {
@@ -7484,42 +4563,6 @@
       "products": 1,
       "brands": [
         "Seroxat CR"
-      ]
-    },
-    "paroxetine hydrochloride 22 2mg": {
-      "products": 1,
-      "brands": [
-        "Apo-Paroxetine 20mg"
-      ]
-    },
-    "pasireotide pamoate 27 42mg": {
-      "products": 1,
-      "brands": [
-        "Signifor LAR"
-      ]
-    },
-    "pasireotide pamoate 54 84mg": {
-      "products": 1,
-      "brands": [
-        "Signifor LAR"
-      ]
-    },
-    "pasireotide pamoate 82 26mg": {
-      "products": 1,
-      "brands": [
-        "Signifor LAR"
-      ]
-    },
-    "pazopanib hydrochloride 216 7 mg": {
-      "products": 1,
-      "brands": [
-        "Votrient"
-      ]
-    },
-    "pazopanib hydrochloride 433 4 mg": {
-      "products": 1,
-      "brands": [
-        "Votrient"
       ]
     },
     "pegunigalsidase alfa": {
@@ -7546,42 +4589,22 @@
         "Pemetrexed Kabi"
       ]
     },
-    "pemetrexed disodium 551 4 mg": {
-      "products": 1,
+    "pemetrexed disodium": {
+      "products": 3,
       "brands": [
-        "Podoxred"
-      ]
-    },
-    "pemetrexed disodium 551 424mg": {
-      "products": 1,
-      "brands": [
-        "Pemetrexed Powder For Solution For Infusion /vial"
-      ]
-    },
-    "pemetrexed disodium equivalent to pemetrexed": {
-      "products": 1,
-      "brands": [
+        "Pemetrexed Powder For Solution For Infusion /vial",
+        "Podoxred",
         "Relitrexed"
       ]
     },
     "pemetrexed disodium hemipentahydrate": {
-      "products": 3,
+      "products": 5,
       "brands": [
+        "Pemcord 100 Powder for Solution for infusion 100mg/vial",
         "Pemetrexed Advagen Powder For Concentrate For Solution For Infusion /",
         "Pemetrexed Advagen Powder For Concentrate For Solution For Infusion 500 MG/",
+        "Pemex Powder For Solution For Injection /Vial",
         "Pexarite 500"
-      ]
-    },
-    "pemetrexed disodium hemipentahydrate 120 82mg": {
-      "products": 1,
-      "brands": [
-        "Pemcord 100 Powder for Solution for infusion 100mg/vial"
-      ]
-    },
-    "pemetrexed disodium hemipentahydrate 120 8mg": {
-      "products": 1,
-      "brands": [
-        "Pemex Powder For Solution For Injection /Vial"
       ]
     },
     "pemetrexed disodium hemipentahydrate 604 11 mg vial": {
@@ -7590,21 +4613,10 @@
         "Pemcord 500"
       ]
     },
-    "pemetrexed disodium hemipentahydrate 604 1mg": {
-      "products": 1,
+    "pemetrexed disodium heptahydrate": {
+      "products": 2,
       "brands": [
-        "Pemex Powder For Solution For Injection /Vial"
-      ]
-    },
-    "pemetrexed disodium heptahydrate 139 79 mg": {
-      "products": 1,
-      "brands": [
-        "Pexitaz 100 Powder For Solution For Injection 100 Mg/vial"
-      ]
-    },
-    "pemetrexed disodium heptahydrate 698 97mg": {
-      "products": 1,
-      "brands": [
+        "Pexitaz 100 Powder For Solution For Injection 100 Mg/vial",
         "Pexitaz 500 Powder For Solution For Injection 500Mg/vial"
       ]
     },
@@ -7638,62 +4650,12 @@
         "Sonazoid Powder And Solvent For Dispersion For Injection 16 Microlitre PER"
       ]
     },
-    "perindopril 3 338 mg equivalent to perindopril tert-butylamine": {
-      "products": 1,
-      "brands": [
-        "Hiten 4 S"
-      ]
-    },
-    "perindopril 3 34 mg": {
-      "products": 1,
-      "brands": [
-        "Amlessa S"
-      ]
-    },
-    "perindopril 3 395 mg": {
-      "products": 4,
-      "brands": [
-        "Cosyrel",
-        "Coveram",
-        "Coversyl Plus",
-        "Triplixam Film Coated Tablet 5 mg/"
-      ]
-    },
-    "perindopril 6 68 mg": {
-      "products": 1,
-      "brands": [
-        "Amlessa S"
-      ]
-    },
-    "perindopril 6 79 mg": {
-      "products": 2,
-      "brands": [
-        "Coveram",
-        "Triplixam Film Coated Tablet 10 mg/"
-      ]
-    },
-    "perindopril 6 790 mg": {
-      "products": 1,
-      "brands": [
-        "Cosyrel"
-      ]
-    },
     "perindopril arginine": {
-      "products": 1,
+      "products": 3,
       "brands": [
+        "Coversyl 10mg",
+        "Coversyl 5mg",
         "Coversyl Plus"
-      ]
-    },
-    "perindopril arginine 10mg": {
-      "products": 1,
-      "brands": [
-        "Coversyl 10mg"
-      ]
-    },
-    "perindopril arginine 5mg": {
-      "products": 1,
-      "brands": [
-        "Coversyl 5mg"
       ]
     },
     "perindopril erbumine": {
@@ -7791,12 +4753,6 @@
         "Trophamine"
       ]
     },
-    "phenylephrine hydrochloride 60 9mcg ml": {
-      "products": 1,
-      "brands": [
-        "Phenylalpha Solution For Injection In PRE-Filled Syringe"
-      ]
-    },
     "pibrentasvir": {
       "products": 1,
       "brands": [
@@ -7815,34 +4771,10 @@
         "Pinetarsol Bath OIL"
       ]
     },
-    "piperacillin sodium 4 170g": {
-      "products": 1,
-      "brands": [
-        "Piptaz-AFT Powder For Solution For Injection 4.5G/vial"
-      ]
-    },
-    "piperacillin sodium 4 17g": {
-      "products": 1,
-      "brands": [
-        "Salataz Powder For Solution For Injection/infusion 4.5G/vial"
-      ]
-    },
     "piperacillin sodium 4 25310g eq to piperacillin": {
       "products": 1,
       "brands": [
         "Piperacillin/Tazobactam Sandoz Powder for solution for Injection/Infusion 4.5g"
-      ]
-    },
-    "piperacillin sodium 4170 mg": {
-      "products": 1,
-      "brands": [
-        "Tazocin For Injection 4.5 g/vial"
-      ]
-    },
-    "piperacillin sodium equivalent to piperacillin": {
-      "products": 1,
-      "brands": [
-        "Tazpen For Injection 4.5g/VIAL"
       ]
     },
     "piperacillin sodium sterile 4 170 g corresponding to piperacillin": {
@@ -7872,21 +4804,10 @@
       ]
     },
     "pitavastatin calcium hydrate": {
-      "products": 1,
+      "products": 2,
       "brands": [
+        "Livalo",
         "Livazebe"
-      ]
-    },
-    "pitavastatin calcium hydrate 2 2mg": {
-      "products": 1,
-      "brands": [
-        "Livalo"
-      ]
-    },
-    "pitavastatin calcium hydrate 4 4mg": {
-      "products": 1,
-      "brands": [
-        "Livalo"
       ]
     },
     "plasma proteins": {
@@ -8315,14 +5236,8 @@
         "Synflorix Suspension for Injection (Prefilled Syringe)"
       ]
     },
-    "potassium citrate bp": {
-      "products": 1,
-      "brands": [
-        "Potcit Mixture"
-      ]
-    },
     "potassium clavulanate": {
-      "products": 7,
+      "products": 9,
       "brands": [
         "Amoklavin-BID Film",
         "Augmentin",
@@ -8330,37 +5245,9 @@
         "Clamox",
         "Curam",
         "Curam 1000Mg+200mg",
-        "Moxiclav Powder For Solution For Injection/ Infusion 1.2G/vial"
-      ]
-    },
-    "potassium clavulanate 148 91 mg": {
-      "products": 1,
-      "brands": [
-        "Koact 625"
-      ]
-    },
-    "potassium clavulanate 148 91mg": {
-      "products": 1,
-      "brands": [
-        "Augmentin"
-      ]
-    },
-    "potassium clavulanate 238 4 mg": {
-      "products": 1,
-      "brands": [
+        "Koact 625",
+        "Moxiclav Powder For Solution For Injection/ Infusion 1.2G/vial",
         "Salaclav Powder For Solution For Injection 1.2G/vial"
-      ]
-    },
-    "potassium clavulanate 33 95mg 5ml": {
-      "products": 1,
-      "brands": [
-        "Augmentin"
-      ]
-    },
-    "potassium clavulanate 84mg 5ml": {
-      "products": 1,
-      "brands": [
-        "Curam"
       ]
     },
     "potassium clavulanate diluted with silica colloidal hydrated": {
@@ -8494,18 +5381,6 @@
         "Synflorix Suspension for Injection (Prefilled Syringe)"
       ]
     },
-    "prucalopride succinate 1 321mg": {
-      "products": 1,
-      "brands": [
-        "Resolor"
-      ]
-    },
-    "prucalopride succinate 2 642mg": {
-      "products": 1,
-      "brands": [
-        "Resolor"
-      ]
-    },
     "purified capsular polysaccharide of hib": {
       "products": 1,
       "brands": [
@@ -8536,88 +5411,10 @@
         "Typhim VI"
       ]
     },
-    "quetiapine 100 mg": {
-      "products": 1,
-      "brands": [
-        "Quetiapine Sandoz"
-      ]
-    },
-    "quetiapine 25 mg": {
-      "products": 1,
-      "brands": [
-        "Quetiapine Sandoz"
-      ]
-    },
-    "quetiapine fumarate 115 06mg": {
-      "products": 1,
-      "brands": [
-        "APO-Quetiapine"
-      ]
-    },
-    "quetiapine fumarate 115 13 mg": {
-      "products": 1,
-      "brands": [
-        "Ketipinor"
-      ]
-    },
-    "quetiapine fumarate 172 69mg": {
-      "products": 1,
-      "brands": [
-        "Seroquel XR"
-      ]
-    },
-    "quetiapine fumarate 230 12mg": {
-      "products": 1,
-      "brands": [
-        "APO-Quetiapine"
-      ]
-    },
-    "quetiapine fumarate 230 26 mg": {
-      "products": 1,
-      "brands": [
-        "Ketipinor"
-      ]
-    },
-    "quetiapine fumarate 230 26mg": {
-      "products": 1,
-      "brands": [
-        "Seroquel XR"
-      ]
-    },
-    "quetiapine fumarate 28 77mg": {
-      "products": 1,
-      "brands": [
-        "APO-Quetiapine"
-      ]
-    },
     "quetiapine fumarate 28 78 mg eq quetiapine": {
       "products": 1,
       "brands": [
         "Ketipinor"
-      ]
-    },
-    "quetiapine fumarate 345 38mg": {
-      "products": 1,
-      "brands": [
-        "Seroquel XR"
-      ]
-    },
-    "quetiapine fumarate 345 mg": {
-      "products": 1,
-      "brands": [
-        "Seroquel"
-      ]
-    },
-    "quetiapine fumarate 460 50mg": {
-      "products": 1,
-      "brands": [
-        "Seroquel XR"
-      ]
-    },
-    "quetiapine fumarate 57 56mg": {
-      "products": 1,
-      "brands": [
-        "Seroquel XR"
       ]
     },
     "rabbit anti-human t-lymphocyte immunoglobulin": {
@@ -8632,19 +5429,7 @@
         "Thymoglobuline 5mg/ml"
       ]
     },
-    "rabeprazole 18 85 mg": {
-      "products": 1,
-      "brands": [
-        "Acilesol Gastro- Resistant"
-      ]
-    },
-    "rabeprazole 18 85mg": {
-      "products": 1,
-      "brands": [
-        "Rabeprazole Sandoz Gastro Resistant"
-      ]
-    },
-    "rabeprazole free base 18 85mg": {
+    "rabeprazole free": {
       "products": 1,
       "brands": [
         "Bepraz Gastro Resistant"
@@ -8667,12 +5452,6 @@
       "products": 1,
       "brands": [
         "Xofigo Solution For Injection 1100kBq/ML"
-      ]
-    },
-    "raltegravir potassium 434 4mg": {
-      "products": 1,
-      "brands": [
-        "Isentress® 400MG"
       ]
     },
     "ranibizumab": {
@@ -8752,12 +5531,6 @@
         "Oliclinomel N7-1000 E"
       ]
     },
-    "regorafenib monohydrate 41 49mg": {
-      "products": 1,
-      "brands": [
-        "Stivarga"
-      ]
-    },
     "relatlimab": {
       "products": 1,
       "brands": [
@@ -8776,12 +5549,6 @@
         "HyperRHO"
       ]
     },
-    "ribociclib succinate 254 4mg": {
-      "products": 1,
-      "brands": [
-        "Kisqali"
-      ]
-    },
     "riboflavin": {
       "products": 2,
       "brands": [
@@ -8793,18 +5560,6 @@
       "products": 1,
       "brands": [
         "Cernevit"
-      ]
-    },
-    "rilpivirine hcl 27 5mg": {
-      "products": 1,
-      "brands": [
-        "Odefsey Film-Coated Tablet 200MG/"
-      ]
-    },
-    "rilpivirine hydrochloride 27 50 mg": {
-      "products": 1,
-      "brands": [
-        "Edurant"
       ]
     },
     "riociguat micronized": {
@@ -8831,7 +5586,7 @@
         "Actonel Once-A-Week"
       ]
     },
-    "risedronate sodium hemipentahydrate 40 17 mg": {
+    "risedronate sodium hemipentahydrate": {
       "products": 1,
       "brands": [
         "Risedronate Mevon"
@@ -8843,13 +5598,7 @@
         "Indronate"
       ]
     },
-    "risedronic acid 139 2mg equivalent to risedronate": {
-      "products": 1,
-      "brands": [
-        "Actonel® Once -a-Month Film"
-      ]
-    },
-    "ritlecitinib tosylate equivalent to ritlecitinib": {
+    "ritlecitinib": {
       "products": 1,
       "brands": [
         "Litfulo"
@@ -8886,115 +5635,16 @@
         "Besremi Solution for Injection in Prefilled Syringe 500 micrograms/mL"
       ]
     },
-    "ropivacaine base 1 76 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ropivacaine-AFT"
-      ]
-    },
-    "ropivacaine base 1 765 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ropivacaine-AFT"
-      ]
-    },
-    "ropivacaine base 6 620 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ropivacaine-AFT"
-      ]
-    },
-    "ropivacaine base 8 826 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ropivacaine-AFT"
-      ]
-    },
-    "rosuvastatin calcium 10 395mg": {
-      "products": 1,
-      "brands": [
-        "Rofast 10"
-      ]
-    },
-    "rosuvastatin calcium 10 396mg": {
-      "products": 1,
-      "brands": [
-        "Rosuvastatin Sandoz Film"
-      ]
-    },
-    "rosuvastatin calcium 10 4 mg": {
-      "products": 1,
-      "brands": [
-        "Crestor"
-      ]
-    },
-    "rosuvastatin calcium 10 42mg": {
-      "products": 1,
-      "brands": [
-        "Rovast Film"
-      ]
-    },
-    "rosuvastatin calcium 10 4mg": {
-      "products": 2,
-      "brands": [
-        "Cholostar Film",
-        "Rovas-10"
-      ]
-    },
     "rosuvastatin calcium 10 6 mg equivalent rosuvastatin": {
       "products": 1,
       "brands": [
         "APO-Rosuvastatin Film"
       ]
     },
-    "rosuvastatin calcium 20 790 mg": {
-      "products": 1,
-      "brands": [
-        "Rofast 20"
-      ]
-    },
-    "rosuvastatin calcium 20 79mg": {
-      "products": 1,
-      "brands": [
-        "Rosuvastatin Sandoz Film"
-      ]
-    },
-    "rosuvastatin calcium 20 80 mg": {
-      "products": 1,
-      "brands": [
-        "Crestor"
-      ]
-    },
-    "rosuvastatin calcium 20 8000mg": {
-      "products": 1,
-      "brands": [
-        "Alvostat Film"
-      ]
-    },
-    "rosuvastatin calcium 20 8mg": {
-      "products": 1,
-      "brands": [
-        "Rovas-20"
-      ]
-    },
     "rosuvastatin calcium 21 2 mg equivalent rosuvastatin": {
       "products": 1,
       "brands": [
         "APO-Rosuvastatin Film"
-      ]
-    },
-    "rosuvastatin calcium 5 2 mg": {
-      "products": 1,
-      "brands": [
-        "Crestor"
-      ]
-    },
-    "rosuvastatin calcium equivalent to rosuvastatin": {
-      "products": 3,
-      "brands": [
-        "Rost 10 Rosuvastatin",
-        "Rost 20 Rosuvastatin",
-        "Roswera"
       ]
     },
     "roxithromycin": {
@@ -9029,19 +5679,13 @@
         "ProQuad Refrigerator Stable Formulation"
       ]
     },
-    "rupatadine fumarate 1 280 mg": {
+    "rupatadine": {
       "products": 1,
       "brands": [
         "Rupafin"
       ]
     },
-    "rupatadine fumarate 12 8mg": {
-      "products": 1,
-      "brands": [
-        "Rupafin"
-      ]
-    },
-    "rupatadine fumarate eq to rupatadine 10mg": {
+    "rupatadine fumarate eq to rupatadine": {
       "products": 1,
       "brands": [
         "Zealargy"
@@ -9053,30 +5697,6 @@
         "Adynovate"
       ]
     },
-    "ruxolitinib phosphate 13 20mg": {
-      "products": 1,
-      "brands": [
-        "Jakavi"
-      ]
-    },
-    "ruxolitinib phosphate 19 80mg": {
-      "products": 1,
-      "brands": [
-        "Jakavi"
-      ]
-    },
-    "ruxolitinib phosphate 26 40mg": {
-      "products": 1,
-      "brands": [
-        "Jakavi"
-      ]
-    },
-    "ruxolitinib phosphate 6 60mg": {
-      "products": 1,
-      "brands": [
-        "Jakavi"
-      ]
-    },
     "saccharomyces boulardii": {
       "products": 2,
       "brands": [
@@ -9084,19 +5704,7 @@
         "Bioflor S"
       ]
     },
-    "sacubitril valsartan sodium salt complex 113 103mg": {
-      "products": 1,
-      "brands": [
-        "Entresto Film"
-      ]
-    },
-    "sacubitril valsartan sodium salt complex 226 206mg": {
-      "products": 1,
-      "brands": [
-        "Entresto Film"
-      ]
-    },
-    "sacubitril valsartan sodium salt complex 56 551mg": {
+    "sacubitril valsartan sodium salt complex": {
       "products": 1,
       "brands": [
         "Entresto Film"
@@ -9106,25 +5714,6 @@
       "products": 1,
       "brands": [
         "Azmasol HFA Inhalation Aerosol"
-      ]
-    },
-    "salbutamol sulphate 2 41 mg 5 ml": {
-      "products": 1,
-      "brands": [
-        "Salbutamol"
-      ]
-    },
-    "salbutamol sulphate 3 01mg 2 5ml": {
-      "products": 1,
-      "brands": [
-        "Combivent Unit Dose"
-      ]
-    },
-    "salmeterol xinafoate equivalent to salmeterol": {
-      "products": 2,
-      "brands": [
-        "Respiro Aerosol Inhaler 25 MCG/125 MCG PER Dose",
-        "Respiro Aerosol Inhaler 25Mcg/250mcg PER Dose"
       ]
     },
     "salmon calcitonin synthetic": {
@@ -9189,7 +5778,7 @@
         "Senokot"
       ]
     },
-    "sennosides 60 12 50 mg": {
+    "sennosides": {
       "products": 1,
       "brands": [
         "Senna"
@@ -9223,90 +5812,10 @@
         "Zalain Vaginal"
       ]
     },
-    "sertraline hydrochloride 111 90 mg": {
-      "products": 1,
-      "brands": [
-        "Inosert 100"
-      ]
-    },
-    "sertraline hydrochloride 55 95 mg": {
-      "products": 1,
-      "brands": [
-        "Inosert 50"
-      ]
-    },
-    "sertraline hydrochloride 56mg": {
-      "products": 1,
-      "brands": [
-        "Setrof"
-      ]
-    },
-    "sildenafil citrate 140 28 mg": {
-      "products": 1,
-      "brands": [
-        "Sife 100 Sildenafil Citrate Film"
-      ]
-    },
     "sildenafil citrate 140 450 mg corresponding to sildenafil": {
       "products": 1,
       "brands": [
         "Sildenafil Stada® Film"
-      ]
-    },
-    "sildenafil citrate 140 450mg": {
-      "products": 1,
-      "brands": [
-        "Viagra"
-      ]
-    },
-    "sildenafil citrate 140 482mg": {
-      "products": 1,
-      "brands": [
-        "Olvion Film"
-      ]
-    },
-    "sildenafil citrate 140 485mg": {
-      "products": 1,
-      "brands": [
-        "Androz 100"
-      ]
-    },
-    "sildenafil citrate 140 48mg": {
-      "products": 3,
-      "brands": [
-        "A-Sildenafil",
-        "Remenafil",
-        "Vivic"
-      ]
-    },
-    "sildenafil citrate 140 4mg": {
-      "products": 1,
-      "brands": [
-        "Sildegra"
-      ]
-    },
-    "sildenafil citrate 70 225mg": {
-      "products": 1,
-      "brands": [
-        "Viagra"
-      ]
-    },
-    "sildenafil citrate 70 24 mg": {
-      "products": 1,
-      "brands": [
-        "Sife 50 Sildenafil Citrate Film"
-      ]
-    },
-    "sildenafil citrate 70 241mg": {
-      "products": 1,
-      "brands": [
-        "Olvion Film"
-      ]
-    },
-    "sildenafil citrate 70 243mg": {
-      "products": 1,
-      "brands": [
-        "Androz 50"
       ]
     },
     "silver sulphadiazine": {
@@ -9315,22 +5824,10 @@
         "Silvin"
       ]
     },
-    "simethicone 65 47mg": {
-      "products": 1,
-      "brands": [
-        "Alumag Plus S"
-      ]
-    },
     "siponimod fumaric acid equiv siponimod": {
       "products": 1,
       "brands": [
         "Mayzent"
-      ]
-    },
-    "sirolimus 100": {
-      "products": 1,
-      "brands": [
-        "Rapamune"
       ]
     },
     "sitagliptin phosphate eq to sitagliptin": {
@@ -9341,12 +5838,6 @@
         "Instadip 50 Film Coated Tablet USP"
       ]
     },
-    "sitagliptin phosphate monohydrate 64 25mg": {
-      "products": 1,
-      "brands": [
-        "Janumet™"
-      ]
-    },
     "sodium acetate 3h2o": {
       "products": 2,
       "brands": [
@@ -9355,7 +5846,7 @@
       ]
     },
     "sodium acetate trihydrate": {
-      "products": 10,
+      "products": 11,
       "brands": [
         "Aminoplasmal B.braun 10% E",
         "Gelaspan",
@@ -9366,31 +5857,15 @@
         "Plasma-Lyte A",
         "SmofKabiven",
         "SmofKabiven Peripheral",
-        "Sterofundin ISO"
-      ]
-    },
-    "sodium acetate trihydrate as": {
-      "products": 1,
-      "brands": [
         "Smofkabiven Extra Nitrogen"
       ]
     },
     "sodium alendronate": {
-      "products": 1,
+      "products": 3,
       "brands": [
+        "Alendronate Mevon",
+        "Buffered Binosto Effervescent",
         "Fosacord"
-      ]
-    },
-    "sodium alendronate trihydrate 91 35 mg": {
-      "products": 1,
-      "brands": [
-        "Alendronate Mevon"
-      ]
-    },
-    "sodium alendronate trihydrate 91 37mg": {
-      "products": 1,
-      "brands": [
-        "Buffered Binosto Effervescent"
       ]
     },
     "sodium alginate": {
@@ -9615,7 +6090,7 @@
         "Picoprep"
       ]
     },
-    "sodium polyhydroxyaluminium monocarbonate hexitol complex 333mg": {
+    "sodium polyhydroxyaluminium monocarbonate hexitol complex": {
       "products": 1,
       "brands": [
         "Actal Plus"
@@ -9646,7 +6121,7 @@
         "Pariet"
       ]
     },
-    "sodium s-lactate solution 50": {
+    "sodium s-lactate solution": {
       "products": 3,
       "brands": [
         "Balance 1.5% Glucose 1.25 Mmol/l Calcium Peritoneal Dialysis Solution (Capd 17 Formulation)",
@@ -9696,12 +6171,6 @@
       "products": 1,
       "brands": [
         "Genotropin For Injection 16 iu (5.3 mg) /ml"
-      ]
-    },
-    "sorafenib tosylate 274 0 mg": {
-      "products": 1,
-      "brands": [
-        "Nexavar"
       ]
     },
     "sorbitol solution": {
@@ -9764,7 +6233,7 @@
         "African SEA-Coconut Cough Mixture"
       ]
     },
-    "sterile aripiprazole monohydrate 416mg vial equivalent to anhydrous aripiprazole": {
+    "sterile aripiprazole monohydrate 416mg vial": {
       "products": 1,
       "brands": [
         "Abilify Maintena"
@@ -9782,22 +6251,10 @@
         "Gelaspan"
       ]
     },
-    "sucroferric oxyhydroxide 2 500mg": {
+    "sucroferric oxyhydroxide": {
       "products": 1,
       "brands": [
         "Velphoro® Chewable"
-      ]
-    },
-    "sugammadex sodium 108 8mg": {
-      "products": 1,
-      "brands": [
-        "Bridion Solution For Injection /ml"
-      ]
-    },
-    "sugammadex sodium equivalent to sugammadex": {
-      "products": 1,
-      "brands": [
-        "Sugammadex Baxter"
       ]
     },
     "sulbactam": {
@@ -9845,71 +6302,19 @@
         "Unasyn"
       ]
     },
-    "sumatriptan succinate 70mg": {
-      "products": 1,
-      "brands": [
-        "Sumatran"
-      ]
-    },
     "sunitinib malate": {
-      "products": 2,
+      "products": 3,
       "brands": [
         "Alsuni S",
+        "Nibinase Hard Gelatin",
         "Sutent"
       ]
     },
-    "sunitinib malate equivalent to sunitinib": {
-      "products": 1,
-      "brands": [
-        "Nibinase Hard Gelatin"
-      ]
-    },
     "suxamethonium": {
-      "products": 1,
+      "products": 2,
       "brands": [
-        "Ethicholine"
-      ]
-    },
-    "suxamethonium 37mg": {
-      "products": 1,
-      "brands": [
+        "Ethicholine",
         "Martindale Pharma Suxamethonium Chloride"
-      ]
-    },
-    "tacrolimus monohydrate 0 51 mg": {
-      "products": 1,
-      "brands": [
-        "Advagraf Prolonged Release Hard"
-      ]
-    },
-    "tacrolimus monohydrate 0 511mg equivalent to tacrolimus": {
-      "products": 1,
-      "brands": [
-        "Tacrolimus Sandoz"
-      ]
-    },
-    "tacrolimus monohydrate 1 02 mg": {
-      "products": 1,
-      "brands": [
-        "Advagraf Prolonged Release Hard"
-      ]
-    },
-    "tacrolimus monohydrate 1 022mg equivalent to tacrolimus": {
-      "products": 1,
-      "brands": [
-        "Tacrolimus Sandoz"
-      ]
-    },
-    "tacrolimus monohydrate 5 1 mg": {
-      "products": 1,
-      "brands": [
-        "Advagraf Prolonged Release Hard"
-      ]
-    },
-    "tacrolimus monohydrate equivalent to tacrolimus": {
-      "products": 1,
-      "brands": [
-        "Salvado"
       ]
     },
     "tafluprost": {
@@ -9930,30 +6335,6 @@
       "products": 1,
       "brands": [
         "Talvey"
-      ]
-    },
-    "tamoxifen citrate 15 2 mg": {
-      "products": 1,
-      "brands": [
-        "Nolvadex"
-      ]
-    },
-    "tamoxifen citrate 30 4mg": {
-      "products": 1,
-      "brands": [
-        "Nolvadex-D"
-      ]
-    },
-    "tamsulosin 0 367mg": {
-      "products": 1,
-      "brands": [
-        "Tamsin"
-      ]
-    },
-    "tamsulosin 0 37 mg": {
-      "products": 1,
-      "brands": [
-        "Duodart s"
       ]
     },
     "tar": {
@@ -9988,10 +6369,13 @@
         "Vaminolact"
       ]
     },
-    "tazobactam sodium 0 537g": {
-      "products": 1,
+    "tazobactam": {
+      "products": 4,
       "brands": [
-        "Piptaz-AFT Powder For Solution For Injection 4.5G/vial"
+        "Piptaz-AFT Powder For Solution For Injection 4.5G/vial",
+        "Salataz Powder For Solution For Injection/infusion 4.5G/vial",
+        "Tazpen For Injection 4.5g/VIAL",
+        "Zerbaxa"
       ]
     },
     "tazobactam sodium 0 54733g eq to tazobactam": {
@@ -10006,24 +6390,6 @@
         "Tazocin For Injection 4.5 g/vial"
       ]
     },
-    "tazobactam sodium 536 6mg": {
-      "products": 1,
-      "brands": [
-        "Salataz Powder For Solution For Injection/infusion 4.5G/vial"
-      ]
-    },
-    "tazobactam sodium 537mg": {
-      "products": 1,
-      "brands": [
-        "Zerbaxa"
-      ]
-    },
-    "tazobactam sodium equivalent to tazobactam": {
-      "products": 1,
-      "brands": [
-        "Tazpen For Injection 4.5g/VIAL"
-      ]
-    },
     "tazobactam sodium sterile 536 6 mg corresponding to tazobactam": {
       "products": 1,
       "brands": [
@@ -10034,13 +6400,6 @@
       "products": 1,
       "brands": [
         "Tecvayli"
-      ]
-    },
-    "tedizolid 165mg": {
-      "products": 2,
-      "brands": [
-        "Sivextro",
-        "Sivextro Lyophilized Powder For Solution For Infusion PER"
       ]
     },
     "tegafur": {
@@ -10056,7 +6415,7 @@
         "K-CAB"
       ]
     },
-    "tenofovir alafenamide fumarate 28 04mg": {
+    "tenofovir alafenamide": {
       "products": 2,
       "brands": [
         "Biktarvy Film-Coated Tablets 50MG/",
@@ -10070,30 +6429,14 @@
         "Vemlidy Film"
       ]
     },
-    "tenofovir alafenamide hemifumarate 28 0mg": {
-      "products": 1,
-      "brands": [
-        "Descovy Film"
-      ]
-    },
     "tenofovir disoproxil": {
-      "products": 3,
+      "products": 6,
       "brands": [
         "Albivir",
         "Hovid Tenofovir Disoproxil Fumarate Film",
-        "Virclean F.C."
-      ]
-    },
-    "tenofovir disoproxil 245mg": {
-      "products": 1,
-      "brands": [
-        "Tenof Tenofovir Disoproxil Fumarate"
-      ]
-    },
-    "tenofovir disoproxil 245mg equivalent to tenofovir disoproxil": {
-      "products": 2,
-      "brands": [
+        "Tenof Tenofovir Disoproxil Fumarate",
         "Truvada",
+        "Virclean F.C.",
         "Virkil"
       ]
     },
@@ -10103,40 +6446,11 @@
         "Tepmetko"
       ]
     },
-    "terazosin hydrochloride 1 187mg": {
-      "products": 1,
-      "brands": [
-        "Hytrin"
-      ]
-    },
-    "terazosin hydrochloride 2 374mg": {
-      "products": 1,
-      "brands": [
-        "Hytrin"
-      ]
-    },
-    "terazosin hydrochloride 5 935mg": {
-      "products": 1,
-      "brands": [
-        "Hytrin"
-      ]
-    },
     "terlipressin": {
-      "products": 1,
+      "products": 2,
       "brands": [
+        "Glypressin",
         "Terlipressin-AFT"
-      ]
-    },
-    "terlipressin 0 85 mg 8 5 ml": {
-      "products": 1,
-      "brands": [
-        "Glypressin"
-      ]
-    },
-    "testosterone 1": {
-      "products": 1,
-      "brands": [
-        "Andro"
       ]
     },
     "testosterone cypionate": {
@@ -10286,83 +6600,6 @@
         "Livial"
       ]
     },
-    "timolol maleate 6 8 mg": {
-      "products": 1,
-      "brands": [
-        "DuoTrav Eye Drops, Solution (5mg/40mcg) per mL"
-      ]
-    },
-    "timolol maleate 6 8 mg ml": {
-      "products": 1,
-      "brands": [
-        "Ganfort PF EYE Drops (Bimatoprost 0.3mg/ml, Timolol 5.0mg/ml)"
-      ]
-    },
-    "timolol maleate 6 83 mg": {
-      "products": 1,
-      "brands": [
-        "Timoptol Ophthalmic"
-      ]
-    },
-    "timolol maleate 6 83mg equivalent to timolol": {
-      "products": 1,
-      "brands": [
-        "Dorzolamide And Timolol Stada"
-      ]
-    },
-    "timolol maleate 6 83mg ml": {
-      "products": 2,
-      "brands": [
-        "Cosopt-S Ophthalmic",
-        "Xalacom"
-      ]
-    },
-    "timolol maleate 6 84 mg ml": {
-      "products": 1,
-      "brands": [
-        "Tapcom-S Ophthalmic"
-      ]
-    },
-    "timolol maleate 6 84mg ml": {
-      "products": 1,
-      "brands": [
-        "Timo-Comod 0.5%"
-      ]
-    },
-    "timolol maleate 6 8mg ml": {
-      "products": 5,
-      "brands": [
-        "Azarga 10mg/mL + 5mg/mL eye drops",
-        "Combigan®",
-        "Ganfort",
-        "Latochek-T",
-        "Zolichek-T"
-      ]
-    },
-    "timolol maleate 6 8mg ml equivalent to timolol": {
-      "products": 1,
-      "brands": [
-        "Brimochek -T"
-      ]
-    },
-    "timolol maleate equivalent to timolol": {
-      "products": 1,
-      "brands": [
-        "Lata-T Latanoprost & Timolol EYE Drops 0.005%"
-      ]
-    },
-    "tipiracil hydrochloride 7 065mg": {
-      "products": 1,
-      "brands": [
-        "Lonsurf"
-      ]
-    },
-    "tipiracil hydrochloride 9 420mg": {
-      "products": 1,
-      "brands": [
-        "Lonsurf"
-      ]
-    },
     "tirzepatide": {
       "products": 2,
       "brands": [
@@ -10404,25 +6641,13 @@
         "Comirnaty Original/omicron BA.4-5 Dispersion For 5/5 Micrograms/dose (Single-Dose Vial)"
       ]
     },
-    "tramadol 88 mg 2ml": {
-      "products": 1,
-      "brands": [
-        "Mabron"
-      ]
-    },
-    "trametinib dimethyl sulfoxide 0 5635mg": {
+    "trametinib dimethyl sulfoxide": {
       "products": 1,
       "brands": [
         "Mekinist"
       ]
     },
-    "trametinib dimethyl sulfoxide 2 254mg": {
-      "products": 1,
-      "brands": [
-        "Mekinist"
-      ]
-    },
-    "trametinib dimethylsulfoxide 5 30 mg": {
+    "trametinib dimethylsulfoxide": {
       "products": 1,
       "brands": [
         "Mekinist®"
@@ -10492,40 +6717,10 @@
         "Vastarel XR Extended-Release Hard"
       ]
     },
-    "triptorelin 95 6 mcg ml": {
-      "products": 1,
-      "brands": [
-        "Decapeptyl"
-      ]
-    },
     "triptorelin acetate 4 12 mg syringe": {
       "products": 1,
       "brands": [
         "Decapeptyl CR"
-      ]
-    },
-    "triptorelin acetate 4 9 mg": {
-      "products": 1,
-      "brands": [
-        "Diphereline P.R."
-      ]
-    },
-    "triptorelin embonate 16 8 mg": {
-      "products": 1,
-      "brands": [
-        "Pamorelin Powder for Suspension for Injection per"
-      ]
-    },
-    "triptorelin embonate 31 mg": {
-      "products": 1,
-      "brands": [
-        "Pamorelin Powder for Suspension for Injection per"
-      ]
-    },
-    "triptorelin embonate 5 6mg": {
-      "products": 1,
-      "brands": [
-        "Pamorelin Powder for Suspension for Injection per"
       ]
     },
     "tuberculin ppd rt 23": {
@@ -10568,13 +6763,6 @@
         "Dorithricin Throat S"
       ]
     },
-    "umeclidinium bromide 74 2 mcg": {
-      "products": 2,
-      "brands": [
-        "Incruse Ellipta",
-        "Trelegy Ellipta Inhalation Powder 100 MCG/"
-      ]
-    },
     "umeclidinium bromide 74 2 mcg dose": {
       "products": 1,
       "brands": [
@@ -10605,22 +6793,10 @@
         "Vaborem"
       ]
     },
-    "valaciclovir hydrochloride 556 0 mg": {
-      "products": 1,
-      "brands": [
-        "Valovir 500 Valacyclovir S"
-      ]
-    },
     "valbenazine ditosylate": {
       "products": 1,
       "brands": [
         "Remleas Hard"
-      ]
-    },
-    "valganciclovir hydrochloride 496 3 mg equivalent to valganciclovir": {
-      "products": 1,
-      "brands": [
-        "Valgan 450 Valganciclovir"
       ]
     },
     "valine": {
@@ -10650,12 +6826,6 @@
         "Vanconex Lyophilized Powder For Injection 1G/vial"
       ]
     },
-    "vancomycin hydrochloride 512 56mg": {
-      "products": 1,
-      "brands": [
-        "Vancosala Powder For Solution For Injection OR Infusion PER"
-      ]
-    },
     "vancomycin hydrochloride 512 571 mg vial": {
       "products": 1,
       "brands": [
@@ -10666,12 +6836,6 @@
       "products": 1,
       "brands": [
         "Vanconex Lyophilized Powder For Injection 500Mg/vial"
-      ]
-    },
-    "vancomycin hydrochloride 512mg": {
-      "products": 1,
-      "brands": [
-        "Vancomycin Kabi"
       ]
     },
     "varicella virus": {
@@ -10698,46 +6862,10 @@
         "Vpriv Powder For Solution For Infusion 400 Units/vial"
       ]
     },
-    "vemurafenib in hypromellose acetate succinate 800mg": {
+    "vemurafenib in hypromellose": {
       "products": 1,
       "brands": [
         "Zelboraf"
-      ]
-    },
-    "venlafaxine hydrochloride 169 71mg": {
-      "products": 1,
-      "brands": [
-        "Deprevix Modified Release Hard"
-      ]
-    },
-    "venlafaxine hydrochloride 169 71mg equivalent to venlafaxine": {
-      "products": 1,
-      "brands": [
-        "Venlex Forte XR"
-      ]
-    },
-    "venlafaxine hydrochloride 84 85 mg": {
-      "products": 1,
-      "brands": [
-        "ViePax XR 75mg"
-      ]
-    },
-    "venlafaxine hydrochloride 84 85mg": {
-      "products": 1,
-      "brands": [
-        "Efexor XR"
-      ]
-    },
-    "venlafaxine hydrochloride 84 86 mg equivalent to venlafaxine": {
-      "products": 1,
-      "brands": [
-        "Venlex XR"
-      ]
-    },
-    "venlafaxine hydrochloride 84 86mg": {
-      "products": 1,
-      "brands": [
-        "Deprevix Modified Release Hard"
       ]
     },
     "vericiguat": {
@@ -10765,15 +6893,10 @@
       ]
     },
     "vilanterol trifenatate": {
-      "products": 1,
+      "products": 2,
       "brands": [
+        "Trelegy Ellipta Inhalation Powder 100 MCG/",
         "Trelegy Ellipta Inhalation Powder 200 MCG/"
-      ]
-    },
-    "vilanterol trifenatate 40 mcg": {
-      "products": 1,
-      "brands": [
-        "Trelegy Ellipta Inhalation Powder 100 MCG/"
       ]
     },
     "vilanterol trifenatate 40 mcg dose": {
@@ -10812,13 +6935,7 @@
         "Alphanate For Injection 500 iu/vial"
       ]
     },
-    "vonoprazan fumarate 13 36mg": {
-      "products": 1,
-      "brands": [
-        "Vocinti"
-      ]
-    },
-    "vonoprazan fumarate 26 72mg": {
+    "vonoprazan": {
       "products": 1,
       "brands": [
         "Vocinti"
@@ -10847,19 +6964,13 @@
         "Water For S BP"
       ]
     },
-    "xylometazoline hydrochloride 0 1": {
-      "products": 1,
-      "brands": [
-        "Snup Stada®"
-      ]
-    },
     "zinc acetate dihydrate": {
       "products": 1,
       "brands": [
         "Nutriflex® Omega Special B. Braun"
       ]
     },
-    "zinc sulfate heptahydrate as": {
+    "zinc sulfate heptahydrate": {
       "products": 1,
       "brands": [
         "Smofkabiven Extra Nitrogen"
@@ -10882,61 +6993,6 @@
       "products": 1,
       "brands": [
         "Vyloy™"
-      ]
-    },
-    "zoledronic acid monohydrate 0 8528 mg ml": {
-      "products": 1,
-      "brands": [
-        "Amonzitra"
-      ]
-    },
-    "zoledronic acid monohydrate 0 85mg ml equivalent to zoledronic acid": {
-      "products": 1,
-      "brands": [
-        "Zoledronic Acid"
-      ]
-    },
-    "zoledronic acid monohydrate 4 264 mg": {
-      "products": 2,
-      "brands": [
-        "Zoldonat Concentrate For Solution For Infusion /",
-        "Zolidin"
-      ]
-    },
-    "zoledronic acid monohydrate 4 264 mg equivalent to zoledronic acid": {
-      "products": 1,
-      "brands": [
-        "Zobone"
-      ]
-    },
-    "zoledronic acid monohydrate 4 264mg": {
-      "products": 1,
-      "brands": [
-        "Zometa"
-      ]
-    },
-    "zoledronic acid monohydrate 4 264mg 5ml": {
-      "products": 1,
-      "brands": [
-        "Zoledronic Acid Fresenius Kabi"
-      ]
-    },
-    "zoledronic acid monohydrate 4 26mg 5ml equivalent to zoledronic acid": {
-      "products": 1,
-      "brands": [
-        "Zoletem"
-      ]
-    },
-    "zoledronic acid monohydrate 5 33 mg 100 ml": {
-      "products": 1,
-      "brands": [
-        "Bonetem-Z"
-      ]
-    },
-    "zoledronic acid monohydrate equivalent to zoledronic acid": {
-      "products": 1,
-      "brands": [
-        "Zoltero 4 Zoledronic Acid Concentrate Solution For Infusion /"
       ]
     },
     "zuclopenthixol decanoate": {
@@ -10962,49 +7018,10 @@
         "Sanbe Hest 200"
       ]
     },
-    "0 5 bupivacaine in 8 dextrose": {
-      "products": 7,
-      "brands": [
-        "Becaine Heavy",
-        "Bellucaine-H",
-        "Bivucan",
-        "Bupivaxine",
-        "Gopi Heavy",
-        "Senpivac 0.5% Heavy",
-        "Ultracaine Heavy"
-      ]
-    },
-    "0 9": {
-      "products": 18,
-      "brands": [
-        "0.9% NaCl-Sapher",
-        "0.9% Sodchlorsaph",
-        "A.N.B.",
-        "Dexros 0.9%",
-        "ISO - Quinosil",
-        "NIR-NS",
-        "NS",
-        "NaCl-Saph",
-        "Naclo",
-        "Nacsave"
-      ]
-    },
-    "0 9 sodium chloride s": {
-      "products": 1,
-      "brands": [
-        "One-Dex Pnss"
-      ]
-    },
     "1-menthol": {
       "products": 1,
       "brands": [
         "Salonsip Gel-Patch Hot"
-      ]
-    },
-    "10 dextrose in water": {
-      "products": 1,
-      "brands": [
-        "Fluidex 10"
       ]
     },
     "13c-urea": {
@@ -11019,136 +7036,10 @@
         "Strepsils Orange with Vitamin C"
       ]
     },
-    "20 mg per 5 ml syrup": {
-      "products": 1,
-      "brands": [
-        "Prime Kit Duo"
-      ]
-    },
-    "20 mg per 5 ml syrup isowest": {
-      "products": 1,
-      "brands": [
-        "Trio-Kit"
-      ]
-    },
-    "5 amino acid": {
-      "products": 1,
-      "brands": [
-        "Aminozyre"
-      ]
-    },
-    "5 amino acids": {
-      "products": 5,
-      "brands": [
-        "Alamin SN 5",
-        "Evamin SN 5",
-        "Nutrilon SN 5",
-        "Nutrimax",
-        "Nutrimin SN 5"
-      ]
-    },
-    "5 dextrose in 0 3": {
-      "products": 1,
-      "brands": [
-        "A.N.B. Solution of Dextrose in Normal Saline"
-      ]
-    },
-    "5 dextrose in 0 9": {
-      "products": 5,
-      "brands": [
-        "A.N.B",
-        "Axadex DNS",
-        "NIR-DNS",
-        "Norsalin-D",
-        "Sodiko"
-      ]
-    },
-    "5 dextrose in lactated ringer s": {
-      "products": 1,
-      "brands": [
-        "A.N.B."
-      ]
-    },
-    "5 dextrose in lactated ringer s solution": {
-      "products": 5,
-      "brands": [
-        "D5-Lrsaph",
-        "Marilact-D",
-        "One-Dex Dslr",
-        "Siti-D5LR",
-        "Visolact-D"
-      ]
-    },
-    "5 dextrose in water": {
-      "products": 7,
-      "brands": [
-        "A.N.B. D5W",
-        "Biofleks",
-        "Fluidex 5",
-        "Nir-5D",
-        "Saph-D5",
-        "Saph-D5W",
-        "Siti-D5water"
-      ]
-    },
-    "5 ml suspension isoniazid": {
-      "products": 1,
-      "brands": [
-        "Prime Kit Duo"
-      ]
-    },
-    "5 ml suspension isoniazid 200 mg": {
-      "products": 2,
-      "brands": [
-        "Duo Pedia Kit",
-        "Tri Pedia Kit"
-      ]
-    },
-    "5 ml suspension picinaf": {
-      "products": 1,
-      "brands": [
-        "Trio-Kit"
-      ]
-    },
-    "5 ml suspension rifampicin 200 mg": {
-      "products": 1,
-      "brands": [
-        "Tri Pedia Kit"
-      ]
-    },
-    "5 ml suspension zynaphar": {
-      "products": 1,
-      "brands": [
-        "Trio-Kit"
-      ]
-    },
-    "5 ml syrup": {
-      "products": 2,
-      "brands": [
-        "Duo Pedia Kit",
-        "Tri Pedia Kit"
-      ]
-    },
-    "5 sorbitol": {
-      "products": 5,
-      "brands": [
-        "Alamin SN 5",
-        "Aminozyre",
-        "Evamin SN 5",
-        "Nutrilon SN 5",
-        "Nutrimin SN 5"
-      ]
-    },
     "500mg": {
       "products": 1,
       "brands": [
         "Khrizvitcee 500"
-      ]
-    },
-    "7 amino acids": {
-      "products": 1,
-      "brands": [
-        "Nutrimax"
       ]
     },
     "abrus precatorius": {
@@ -11260,9 +7151,10 @@
       ]
     },
     "amino acid": {
-      "products": 5,
+      "products": 6,
       "brands": [
         "Ambisor",
+        "Aminozyre",
         "Combiflex Lipid Central",
         "Promino 5",
         "Siti-Aminos",
@@ -11270,8 +7162,9 @@
       ]
     },
     "amino acids": {
-      "products": 26,
+      "products": 31,
       "brands": [
+        "Alamin SN 5",
         "Aminocent",
         "Aminoden",
         "Aminolife",
@@ -11280,26 +7173,13 @@
         "Celgro S-2",
         "Chiamin-A",
         "Chiamin-S",
-        "Chiamin-S-2",
-        "Combiflex Lipid Peri"
+        "Chiamin-S-2"
       ]
     },
     "amino acids with electrolytes": {
       "products": 1,
       "brands": [
         "MG TNA-Peri"
-      ]
-    },
-    "amiodarone hydrochloride bp": {
-      "products": 1,
-      "brands": [
-        "Miorad"
-      ]
-    },
-    "amlodipine as besilate": {
-      "products": 1,
-      "brands": [
-        "Olmesar-Am 5/20"
       ]
     },
     "amlodipine ashydrochlorothiazide": {
@@ -11683,6 +7563,18 @@
         "Evacaine"
       ]
     },
+    "bupivacaine in 8 dextrose": {
+      "products": 7,
+      "brands": [
+        "Becaine Heavy",
+        "Bellucaine-H",
+        "Bivucan",
+        "Bupivaxine",
+        "Gopi Heavy",
+        "Senpivac 0.5% Heavy",
+        "Ultracaine Heavy"
+      ]
+    },
     "bupivacaine w": {
       "products": 2,
       "brands": [
@@ -11718,18 +7610,6 @@
         "Calbornate Plus D",
         "Calcernate Plus D",
         "Calcie"
-      ]
-    },
-    "calcium calcium carbonate": {
-      "products": 1,
-      "brands": [
-        "Calsate"
-      ]
-    },
-    "calcium calcium citrate": {
-      "products": 1,
-      "brands": [
-        "Bewell-C Plus"
       ]
     },
     "calcium carbonate hydroxide": {
@@ -11918,12 +7798,6 @@
         "Tai Chi Ginger Rub"
       ]
     },
-    "cefepime as": {
-      "products": 1,
-      "brands": [
-        "Cefemarc"
-      ]
-    },
     "cefepime with arginine": {
       "products": 3,
       "brands": [
@@ -11952,19 +7826,6 @@
       "products": 1,
       "brands": [
         "Ceftazimed-1 Plus"
-      ]
-    },
-    "ceftriaxone as": {
-      "products": 2,
-      "brands": [
-        "Axtrin",
-        "Pneumosolv"
-      ]
-    },
-    "cefuroxime as": {
-      "products": 1,
-      "brands": [
-        "Xefu"
       ]
     },
     "cefuroxime with sterile water for injection": {
@@ -12155,12 +8016,6 @@
         "Triple C-1000"
       ]
     },
-    "clindamycin as": {
-      "products": 1,
-      "brands": [
-        "Potecin"
-      ]
-    },
     "clopidogrel bisulfate": {
       "products": 1,
       "brands": [
@@ -12228,12 +8083,6 @@
       "products": 1,
       "brands": [
         "Toothache Drops"
-      ]
-    },
-    "cyanocobalamin 25 mcg": {
-      "products": 1,
-      "brands": [
-        "Drexifer"
       ]
     },
     "cyanocobalamin vitamin b12": {
@@ -12343,12 +8192,6 @@
         "Tiger Balm Plaster-RD"
       ]
     },
-    "desferrioxamine mesilate": {
-      "products": 1,
-      "brands": [
-        "Desferal"
-      ]
-    },
     "dexchlorpheniramine": {
       "products": 3,
       "brands": [
@@ -12378,12 +8221,6 @@
         "Metadem"
       ]
     },
-    "dexmedetomidine as": {
-      "products": 1,
-      "brands": [
-        "Demedin"
-      ]
-    },
     "dexmedetomidine in 0 9 w": {
       "products": 1,
       "brands": [
@@ -12404,12 +8241,6 @@
         "Tears Naturale II"
       ]
     },
-    "dextrose 50": {
-      "products": 1,
-      "brands": [
-        "Glucotrose-50"
-      ]
-    },
     "dextrose hydrous": {
       "products": 2,
       "brands": [
@@ -12417,10 +8248,50 @@
         "Dianeal PD-4 Low Calcium w/4.25% Dextrose Peritoneal Dialysis Solution"
       ]
     },
-    "dextrose in water": {
+    "dextrose in 0 3": {
       "products": 1,
       "brands": [
-        "Dextrosol 5"
+        "A.N.B. Solution of Dextrose in Normal Saline"
+      ]
+    },
+    "dextrose in 0 9": {
+      "products": 5,
+      "brands": [
+        "A.N.B",
+        "Axadex DNS",
+        "NIR-DNS",
+        "Norsalin-D",
+        "Sodiko"
+      ]
+    },
+    "dextrose in lactated ringer s": {
+      "products": 1,
+      "brands": [
+        "A.N.B."
+      ]
+    },
+    "dextrose in lactated ringer s solution": {
+      "products": 5,
+      "brands": [
+        "D5-Lrsaph",
+        "Marilact-D",
+        "One-Dex Dslr",
+        "Siti-D5LR",
+        "Visolact-D"
+      ]
+    },
+    "dextrose in water": {
+      "products": 9,
+      "brands": [
+        "A.N.B. D5W",
+        "Biofleks",
+        "Dextrosol 5",
+        "Fluidex 10",
+        "Fluidex 5",
+        "Nir-5D",
+        "Saph-D5",
+        "Saph-D5W",
+        "Siti-D5water"
       ]
     },
     "dha": {
@@ -12601,7 +8472,7 @@
         "Kamillosan M"
       ]
     },
-    "each kit contains rifampicin 200 mg": {
+    "each kit contains rifampicin": {
       "products": 1,
       "brands": [
         "Duo Pedia Kit"
@@ -12665,18 +8536,6 @@
       "products": 1,
       "brands": [
         "Laxasaph-GE50"
-      ]
-    },
-    "eribulin mesilate": {
-      "products": 1,
-      "brands": [
-        "Halaven"
-      ]
-    },
-    "erlotinib as": {
-      "products": 1,
-      "brands": [
-        "Riltared"
       ]
     },
     "esflurbiprofen": {
@@ -12867,18 +8726,6 @@
       "products": 1,
       "brands": [
         "Flupenxol"
-      ]
-    },
-    "folic acid 1 mg": {
-      "products": 1,
-      "brands": [
-        "Fezilic"
-      ]
-    },
-    "folic acid 250 mcg": {
-      "products": 1,
-      "brands": [
-        "Anemicon Plus"
       ]
     },
     "folic acid pyridoxine": {
@@ -13370,6 +9217,12 @@
         "Co-Alvoprel"
       ]
     },
+    "iron 250 mg ferrous sulfate": {
+      "products": 1,
+      "brands": [
+        "Anemicon"
+      ]
+    },
     "iron amino acid chelate": {
       "products": 1,
       "brands": [
@@ -13381,35 +9234,6 @@
       "brands": [
         "Fenemik",
         "Venrose"
-      ]
-    },
-    "iron equivalent to 250 mg ferrous": {
-      "products": 1,
-      "brands": [
-        "Anemicon"
-      ]
-    },
-    "iron ferric carboxymaltose": {
-      "products": 3,
-      "brands": [
-        "Fercatris",
-        "Ferinject",
-        "Ferridex"
-      ]
-    },
-    "iron ferric hydroxide sucrose complex": {
-      "products": 11,
-      "brands": [
-        "Bliron",
-        "Clfer",
-        "Eoferon",
-        "Ferriscript",
-        "Ferronfree",
-        "Feruvin",
-        "Irofer",
-        "Irofree",
-        "Irsuc",
-        "Isufer"
       ]
     },
     "iron ferrous fumarate": {
@@ -13491,21 +9315,6 @@
       "products": 1,
       "brands": [
         "Hera Iron"
-      ]
-    },
-    "iron iron sucrose": {
-      "products": 29,
-      "brands": [
-        "Aeferose",
-        "Anemles",
-        "Biferron",
-        "Biorose",
-        "Bliron",
-        "Dubesone",
-        "Eufercros",
-        "FeMax",
-        "Ferriscript",
-        "Fersucros"
       ]
     },
     "iron polymaltose complex": {
@@ -13637,13 +9446,7 @@
         "Aminoral"
       ]
     },
-    "ketotifen as": {
-      "products": 1,
-      "brands": [
-        "Netofen"
-      ]
-    },
-    "kit contains rifampicin 200 mg": {
+    "kit contains rifampicin": {
       "products": 2,
       "brands": [
         "Prime Kit Duo",
@@ -13780,7 +9583,7 @@
         "Xovell"
       ]
     },
-    "levofloxacin tablets usp 750 mg": {
+    "levofloxacin tablets": {
       "products": 1,
       "brands": [
         "Adolox 750"
@@ -14245,12 +10048,6 @@
         "Olmenov-40"
       ]
     },
-    "olopatadine as": {
-      "products": 1,
-      "brands": [
-        "Optihist-Pat"
-      ]
-    },
     "omega 3": {
       "products": 1,
       "brands": [
@@ -14372,12 +10169,6 @@
         "Bearse"
       ]
     },
-    "pantoprazole as": {
-      "products": 1,
-      "brands": [
-        "Zerocid"
-      ]
-    },
     "paracetamol cetamol": {
       "products": 1,
       "brands": [
@@ -14409,6 +10200,18 @@
         "Katinko Peppermint",
         "Katinko Peppermint Oil",
         "Rhinovell"
+      ]
+    },
+    "per 5 ml syrup": {
+      "products": 1,
+      "brands": [
+        "Prime Kit Duo"
+      ]
+    },
+    "per 5 ml syrup isowest": {
+      "products": 1,
+      "brands": [
+        "Trio-Kit"
       ]
     },
     "per kit contains sitagliptin 50 mg film coated tablet": {
@@ -14703,13 +10506,6 @@
         "Neumeth"
       ]
     },
-    "prochlorperazine mesilate": {
-      "products": 2,
-      "brands": [
-        "Mesiloid",
-        "Prometil"
-      ]
-    },
     "propylene glycol": {
       "products": 1,
       "brands": [
@@ -14736,13 +10532,6 @@
         "Kabiven Peripheral"
       ]
     },
-    "pyrazinamide 250 mg": {
-      "products": 2,
-      "brands": [
-        "Tri Pedia Kit",
-        "Trio-Kit"
-      ]
-    },
     "pyrazinamide rifampicin isoniazid": {
       "products": 1,
       "brands": [
@@ -14753,13 +10542,6 @@
       "products": 1,
       "brands": [
         "Nervesaph-Plus"
-      ]
-    },
-    "pyridoxine hcl 200 mg": {
-      "products": 2,
-      "brands": [
-        "Prime Kit Duo",
-        "Trio-Kit"
       ]
     },
     "pyridoxine hydrochloride b": {
@@ -14919,13 +10701,6 @@
         "Nat C 1000"
       ]
     },
-    "rosuvastatin as": {
-      "products": 2,
-      "brands": [
-        "Better Rozz 20",
-        "Rosufen"
-      ]
-    },
     "rosuvastatin ezetimibe": {
       "products": 1,
       "brands": [
@@ -15073,6 +10848,12 @@
         "Resistancee +"
       ]
     },
+    "sodium chloride s": {
+      "products": 1,
+      "brands": [
+        "One-Dex Pnss"
+      ]
+    },
     "sodium picosulfate": {
       "products": 1,
       "brands": [
@@ -15102,12 +10883,6 @@
       "products": 1,
       "brands": [
         "Hydrasaph"
-      ]
-    },
-    "sugammadex as": {
-      "products": 1,
-      "brands": [
-        "Sugamba"
       ]
     },
     "sulbactam": {
@@ -15140,6 +10915,39 @@
       "products": 1,
       "brands": [
         "Ampimax"
+      ]
+    },
+    "suspension isoniazid": {
+      "products": 3,
+      "brands": [
+        "Duo Pedia Kit",
+        "Prime Kit Duo",
+        "Tri Pedia Kit"
+      ]
+    },
+    "suspension picinaf": {
+      "products": 1,
+      "brands": [
+        "Trio-Kit"
+      ]
+    },
+    "suspension rifampicin": {
+      "products": 1,
+      "brands": [
+        "Tri Pedia Kit"
+      ]
+    },
+    "suspension zynaphar": {
+      "products": 1,
+      "brands": [
+        "Trio-Kit"
+      ]
+    },
+    "syrup": {
+      "products": 2,
+      "brands": [
+        "Duo Pedia Kit",
+        "Tri Pedia Kit"
       ]
     },
     "syzygium aromaticum": {
@@ -15641,27 +11449,6 @@
         "Ascorfed-Z",
         "HighCee Plus",
         "Zryt-XR"
-      ]
-    },
-    "zinc sulfate monohydrate 41 17 mg": {
-      "products": 1,
-      "brands": [
-        "Fezilic"
-      ]
-    },
-    "zinc zinc gluconate": {
-      "products": 1,
-      "brands": [
-        "Zinbee"
-      ]
-    },
-    "zinc zinc sulfate monohydrate": {
-      "products": 4,
-      "brands": [
-        "Celermin",
-        "Kalista OD",
-        "Vitcee Plus",
-        "Zincavit"
       ]
     },
     "zingiber officinale": {

@@ -237,6 +237,26 @@ test('a substance named in "(as …)" is never reduced to the element it is coun
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Salbutamol (as sulfate)' }), { drugsNamed }), ['salbutamol']);
 });
 
+test('a compound named in "(as …)" after its own element is that compound', () => {
+  // "Iron (as Iron Sucrose)": the register counts the iron, and the medicine is iron sucrose.
+  const ids = { 'iron sucrose': [1], iron: [2], iohexol: [7], iodine: [3] };
+  const drugsNamed = (n) => new Set(ids[n] ?? []);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iron (as Iron Sucrose)' }), { drugsNamed }), ['iron sucrose']);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iodine (as Iohexol)' }), { drugsNamed }), ['iodine iohexol']);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Glucosamine Sulfate (as sodium chloride)' }), { drugsNamed }), ['glucosamine']);
+});
+
+test("the iron salts and Neozep's paracetamol are named as RxNorm names them", () => {
+  // Each checked on 2026-10-24: RxNorm's exact match for the register's text is the target.
+  const isSaltStem = (n) => n === 'iron';
+  const key = (generic) => ingredientsOf(row({ generic }), { isSaltStem });
+  assert.deepStrictEqual(key('Iron (as Ferric Hydroxide Sucrose Complex)'), ['iron sucrose']);
+  assert.deepStrictEqual(key('Iron (as Ferric Carboxymaltose)'), ['ferric carboxymaltose']);
+  assert.deepStrictEqual(key('N-Acetyl-P-Aminophenol + Salicylamide'), ['acetaminophen', 'salicylamide']);
+  // An iron salt DDInter does not hold is held back, never reduced to Iron.
+  assert.deepStrictEqual(key('Iron [equivalent to 250 mg Ferrous Sulfate (Dried)]'), ['iron 250 mg ferrous sulfate']);
+});
+
 test('"For Export Use Only" is export only too', () => {
   assert.strictEqual(skipReason(row({ reg: 'DR-XY47971 (For Export Use Only)' }), HARVESTED), 'export only');
 });
