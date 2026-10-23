@@ -14,7 +14,8 @@ is have moved to [`archive/`](./archive/).
   registration whose ingredients DDInter holds becomes a product, with the FDA's supply classes,
   and Compare opens on the Philippines and says "registered". Approved by the owner on
   2026-10-22, built to its [plan](./2026-10-22-ph-fda-brands-plan.md) on
-  `feature/ph-fda-brands` (PR #1), and on Cloud SQL and deployed since 2026-10-23. The
+  `feature/ph-fda-brands`, merged into `main` and `develop` with the repository migration of
+  2026-10-24, and on Cloud SQL and deployed since 2026-10-23. The
   [import record](./2026-10-23-ph-fda-import.md) holds the harvest, the funnel, the 66 checked
   corrections, what was held back and the coverage.
 
