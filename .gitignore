@@ -22,6 +22,8 @@ medguard-api/db/data/rxnorm-cache.json
 
 # The FDA harvest's resume file (db/phfda-harvest.js); deleted when a harvest completes
 medguard-api/db/data/phfda-harvest.progress.jsonl
+# The DDInter website harvest's resume file (db/ddinter-site-harvest.js); deleted when it completes
+medguard-api/db/data/ddinter/site-harvest.progress.jsonl
 
 # Dependencies / build output (belt-and-suspenders over the sub-.gitignores)
 node_modules/
