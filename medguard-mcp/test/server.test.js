@@ -499,7 +499,8 @@ test('an ambiguous name is reported with its candidates, and nothing is called c
   const client = await connect(stubClient({ rows: [], known: ['warfarin'], ambiguous }));
   const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Zz', 'Warfarin'] } });
   const text = res.content[0].text;
-  assert.match(text, /AMBIGUOUS: "Zz" matches several products \(Zz: Acetaminophen \[product 3\]; Zz: Acetaminophen \+ Ibuprofen \[product 4\]\)\. Nothing was checked for it; call again with its product id\./);
+  // Each candidate names its country: one brand string can be a different medicine in each.
+  assert.match(text, /AMBIGUOUS: "Zz" matches several products \(Zz: Acetaminophen \[US; product 3\]; Zz: Acetaminophen \+ Ibuprofen \[SG; product 4\]\)\. Nothing was checked for it; call again with its product id\./);
   assert.doesNotMatch(text, /compatible/i);
   await client.close();
 });
@@ -537,7 +538,38 @@ test('searchDrugs lists a product with its ingredients and its id', async () => 
   const client = await connect(stubClient({ searchRows }));
   const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'neo' } });
   assert.match(res.content[0].text, /Paracetamol -> Acetaminophen/);
-  assert.match(res.content[0].text, /Neozep \(Acetaminophen \+ Chlorpheniramine \+ Phenylephrine\) \[product 12\]/);
+  assert.match(res.content[0].text, /Neozep \(Acetaminophen \+ Chlorpheniramine \+ Phenylephrine\) \[PH; product 12\]/);
+  await client.close();
+});
+
+test("getDrugInfo names each country's brands and supply class in that country's words", async () => {
+  const drug = {
+    kind: 'drug', drug_name: 'Acetaminophen', generic_name: 'acetaminophen', classes: [],
+    brand_names: ['4Fever'], brand_count: 479,
+    markets: [
+      { country: 'PH', brands: ['Biogesic'], brand_count: 416, legal_statuses: ['otc', 'rx'] },
+      { country: 'SG', brands: ['Panadol'], brand_count: 52, legal_statuses: ['general'] },
+      { country: 'US', brands: ['Tylenol'], brand_count: 11, legal_statuses: [] },
+    ],
+  };
+  const client = await connect(stubClient({ drug }));
+  const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Acetaminophen' } });
+  const text = res.content[0].text;
+  assert.ok(text.includes('Philippines: registered as Biogesic (1 of 416); supply class varies by preparation: Over-the-counter, Prescription drug.'), text);
+  assert.ok(text.includes('Singapore: registered as Panadol (1 of 52); supply class: General sale.'), text);
+  assert.ok(text.includes('United States: sold as Tylenol (1 of 11); no supply class on file.'), text);
+  assert.doesNotMatch(text, /4Fever/, 'the pooled list gives way to the per-country one');
+  await client.close();
+});
+
+test('getDrugInfo says a combination has no supply class on file, never an ingredient’s', async () => {
+  const drug = {
+    kind: 'product', product_id: 12, brand: 'Neozep', country_codes: ['PH'],
+    ingredients: [{ drug_name: 'Acetaminophen', generic_name: 'acetaminophen', class_atc: 'N02BE', class_name: 'Anilides' }],
+  };
+  const client = await connect(stubClient({ drug }));
+  const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Neozep' } });
+  assert.match(res.content[0].text, /No supply class is on file for a combination product/);
   await client.close();
 });
 

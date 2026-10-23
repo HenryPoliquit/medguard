@@ -79,10 +79,39 @@ function insideOnlyText(rows) {
     + `${rows.map((r) => `${r.drug_1} + ${r.drug_2} in ${joinAnd(r.inside)} (DDInter level: ${r.level})`).join('; ')}.`;
 }
 
+// A product's tag: the countries that registered it, then its id. One brand string can be a
+// different medicine in each country (Philippine Levitra is levetiracetam), so the country
+// travels with every product a tool names.
+const productTag = (countries, id) => `[${(countries || []).length ? `${countries.join(', ')}; ` : ''}product ${id}]`;
+
+// ---------- countries (docs/audit/2026-10-22-ph-fda-brands-spec.md) ----------
+// The Philippine and Singapore lists are registers, so a brand there is registered, which
+// does not mean it is on a shelf; the US list is RxNorm's record of products sold. Supply
+// classes are each regulator's own words, never translated between countries: a code that is
+// not the country's own is relayed as the API sent it rather than relabelled.
+const COUNTRY_NAMES = { PH: 'Philippines', SG: 'Singapore', US: 'United States' };
+const SUPPLY_LABELS = {
+  PH: { rx: 'Prescription drug', otc: 'Over-the-counter', hr: 'Household remedy' },
+  SG: { rx: 'Prescription only', pharmacy: 'Pharmacy only', general: 'General sale' },
+};
+
+function marketText({ country, brands = [], brand_count: count = brands.length, legal_statuses: statuses = [] }) {
+  const name = COUNTRY_NAMES[country] || country;
+  const verb = country === 'US' ? 'sold as' : 'registered as';
+  const listed = brands.length
+    ? `${verb} ${brands.join(', ')}${count > brands.length ? ` (${brands.length} of ${count})` : ''}`
+    : 'no brands on file';
+  const labels = statuses.map((s) => SUPPLY_LABELS[country]?.[s] || s);
+  const supply = !labels.length ? 'no supply class on file'
+    : labels.length === 1 ? `supply class: ${labels[0]}`
+      : `supply class varies by preparation: ${labels.join(', ')}`;
+  return `${name}: ${listed}; ${supply}.`;
+}
+
 // A non-lookup, like "not in the reference data": nothing was checked for the name.
 function ambiguousText(list, retry = 'call again with its product id') {
   const each = list.map((a) => `AMBIGUOUS: "${a.name}" matches several products (${
-    a.candidates.map((c) => `${c.brand}: ${(c.ingredients || []).join(' + ')} [product ${c.productId}]`).join('; ')
+    a.candidates.map((c) => `${c.brand}: ${(c.ingredients || []).join(' + ')} ${productTag(c.countryCodes, c.productId)}`).join('; ')
   }).`);
   return `${each.join(' ')} Nothing was checked for ${list.length === 1 ? 'it' : 'them'}; ${retry}.`;
 }
@@ -334,7 +363,7 @@ function buildMcpServer(client) {
       }
       const text = rows
         .map((r) => {
-          if (r.kind === 'product') return `${r.brand} (${(r.ingredients || []).join(' + ')}) [product ${r.product_id}]`;
+          if (r.kind === 'product') return `${r.brand} (${(r.ingredients || []).join(' + ')}) ${productTag(r.country_codes, r.product_id)}`;
           const hit = r.matched_brand || r.matched_alias;
           return hit ? `${hit} -> ${r.drug_name}` : r.drug_name;
         })
@@ -351,8 +380,11 @@ function buildMcpServer(client) {
     {
       title: 'Get one drug’s identity and class',
       description:
-        'Identity of ONE drug already known by name, generic, or brand: resolved generic/brand ' +
-        'names and ATC class tags. No interaction data. Use searchDrugs for a partial name.',
+        'Identity of ONE drug already known by name, generic, or brand: generic name, ATC class ' +
+        'tags, and by country (Philippines, Singapore, United States) the brands registered or ' +
+        'sold there and the supply class recorded there, in that regulator\'s own words. A ' +
+        'combination product is described by its ingredients and has no supply class on file. ' +
+        'No interaction data. Use searchDrugs for a partial name.',
       inputSchema: { name: z.string().describe('Name, generic, or brand') },
       annotations: READ_ONLY,
     },
@@ -381,12 +413,19 @@ function buildMcpServer(client) {
           i.class_name ? `${i.class_name}, ${i.class_atc}` : 'no class on file'})`);
         const where = (drug.country_codes || []).length ? ` (${drug.country_codes.join(', ')})` : '';
         const text = `${drug.brand}${where} — a product containing ${joinAnd(parts)}. `
-          + 'Check it against other medicines with checkInteractions.';
+          + 'Check it against other medicines with checkInteractions. No supply class is on file for a '
+          + 'combination product: supply classes come from single-ingredient registrations only.';
         return { content: [{ type: 'text', text }], structuredContent: drug };
       }
       const classNames = (drug.classes || []).map((c) => `${c.class_name} (${c.atc_code})`).join('; ') || 'none on file';
+      const generic = `${drug.drug_name} — generic: ${drug.generic_name || 'n/a'}; classes: ${classNames}.`;
+      if (Array.isArray(drug.markets)) {
+        const countries = drug.markets.map(marketText).join(' ') || 'No brands or supply classes on file in any country.';
+        const text = `${generic} By country: ${countries} searchDrugs finds any brand by name.`;
+        return { content: [{ type: 'text', text }], structuredContent: drug };
+      }
+      // An API that predates `markets` sends the pooled list, capped, and maybe its count.
       const shown = drug.brand_names || [];
-      // The API caps the list and says how many there are; an older API sends no count.
       const more = drug.brand_count > shown.length ? ` (${shown.length} of ${drug.brand_count}; searchDrugs finds any one)` : '';
       const brands = (shown.join(', ') || 'none on file') + more;
       const text = `${drug.drug_name} — generic: ${drug.generic_name || 'n/a'}; brands: ${brands}; classes: ${classNames}.`;
