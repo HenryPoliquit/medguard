@@ -298,3 +298,50 @@ then the API, then the database.
 - Website: the previous Hosting release.
 - Database: the backup above.
 
+## 12. The agent learns countries (2026-10-23)
+
+The agent reaches data only through the MCP tools, so its numbers were live from the rollout.
+But nothing had told it about countries, and the tools hid the one fact a Manila pharmacist
+needs: for "Levitra", the agent saw two products, levetiracetam and vardenafil, with no country.
+
+**What changed:**
+- **API.** `GET /api/drugs/:name` gives a drug's `markets`: per country, its first 10 brands,
+  how many there are, and its supply classes. The pooled `brand_names` stays for older clients.
+- **MCP.**
+  - Every product a tool names carries its countries, `[PH; product 123]`.
+  - `getDrugInfo` lists brands and supply class by country, "registered as" for the
+    Philippines and Singapore, "sold as" for the US, each class in its own regulator's words.
+  - It says a combination has no supply class on file.
+- **Agent.** The instruction gains a `<countries>` block: name every brand's country, never
+  assume one, say "registered" and never "sold" for the two registers, and report supply classes
+  only as stated, never inferred for a combination from its ingredients. The `name-resolution`
+  skill carries the detail.
+
+**Grounding evaluation**, 18 questions (15 existing, 3 new) on the local stack with
+`gemini-3.6-flash`. With the owner's approval, about 19 billed turns plus tool round trips:
+18 questions, one retry, and an earlier attempt that a session end cut off after at most one
+turn.
+- **17 of 18 grounded, as before.** The one without a lookup is Q15: it declines dosing
+  advice, as in the previous run.
+- **Severity faithful 11 of 11, negatives distinct 3 of 3.**
+- **Q13** first hit Vertex 429 RESOURCE_EXHAUSTED, Google's quota, and was retried once on its
+  own. It passed, listing warfarin's brands and supply classes by country.
+- **Two expectations were corrected after the run, and the answers rescored without a model call:**
+  - Q5 (digoxin + amiodarone) now expects the "not checkable" answer, which the data has given
+    since 2026-09-20.
+  - Q17 (Neozep) accepts checking each product by its id with labelled results, and asking
+    which. A union of the two products, or one unlabelled result, would still fail.
+- **Read by hand:**
+  - Q16 names Levitra's two medicines, each with its country (US "sold", PH "registered", with
+    its supply class), and asks which box it is.
+  - Q17 lists both Neozep products, checks each with warfarin separately, and asks which is
+    being dispensed.
+  - Q18 says Solmux is not in the reference data, explicitly not a safety finding.
+
+**Deployed:**
+- API `medguard-api-00009-d7p`, then MCP `medguard-mcp-00006-7r6`, then agent
+  `medguard-agent-00005-bcv`. The agent is still private: an unauthenticated call gets 403.
+- The live MCP gives warfarin's brands by country and Levitra's two products with their
+  countries.
+- **Rollback:** API `00008-skb`, MCP `00005-ssl`, agent `00004-rmj`.
+
