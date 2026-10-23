@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
@@ -11,8 +11,15 @@ import CompareView from './CompareView.vue'
 
 const stubs = { 'v-icon': true }
 
-// The chosen country is remembered per browser; every test starts as a first-time reader.
-beforeEach(() => localStorage.clear())
+// The chosen country is remembered per browser; every test starts as a first-time reader,
+// in Manila unless it says otherwise, since the first country shown follows the time zone.
+const inTimeZone = (timeZone) => vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+  .mockReturnValue({ timeZone })
+beforeEach(() => {
+  localStorage.clear()
+  inTimeZone('Asia/Manila')
+})
+afterEach(() => vi.restoreAllMocks())
 
 // Looks a medicine up the way a first-time visitor does, through an example chip, and
 // returns the page once the profile the API sent has rendered.
@@ -103,7 +110,26 @@ describe('Compare, for a combination', () => {
 describe('Compare, by country', () => {
   const brands = (n) => Array.from({ length: n }, (_, i) => `Brand ${String(i + 1).padStart(2, '0')}`)
 
-  it('opens on the Philippines for a first-time reader', () => {
+  it('opens on the Philippines for a first-time reader in Manila', () => {
+    const w = mount(CompareView, { global: { stubs } })
+    expect(w.find('#market-select').element.value).toBe('PH')
+  })
+
+  it('opens on Singapore for a reader in Singapore', () => {
+    inTimeZone('Asia/Singapore')
+    const w = mount(CompareView, { global: { stubs } })
+    expect(w.find('#market-select').element.value).toBe('SG')
+  })
+
+  it('opens on every country for a reader outside the three it covers', () => {
+    inTimeZone('Europe/London')
+    const w = mount(CompareView, { global: { stubs } })
+    expect(w.find('#market-select').element.value).toBe('ALL')
+  })
+
+  it('still opens on the country a reader chose, wherever they are', () => {
+    inTimeZone('Europe/London')
+    localStorage.setItem('medguard.market', 'PH')
     const w = mount(CompareView, { global: { stubs } })
     expect(w.find('#market-select').element.value).toBe('PH')
   })

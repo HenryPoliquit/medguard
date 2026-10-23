@@ -54,10 +54,36 @@ export const MARKETS = [
 // names at once, which is also why drug-name RESOLUTION is never filtered by this.
 export const ALL_MARKETS = 'ALL'
 
-// Default selection for a first-time visitor: the Philippines, the primary market. Never
-// the US, whose list comes from RxNorm and is the one this feature exists to stop
-// presenting as universal. A reader who already chose a country keeps it.
-export const DEFAULT_MARKET = 'PH'
+// The first country a first-time visitor sees: the one they are in, read from the browser's
+// time zone, when MedGuard covers it; otherwise every country. A reader who already chose a
+// country keeps it.
+//
+// The time zone, not the IP address or the Geolocation API: it needs no permission prompt and
+// no network call, and nothing about the reader leaves the browser. Not the language either,
+// because many Philippine browsers report en-US. It is wrong only for a reader whose computer
+// is set to another country's zone, and the picker corrects that in one click.
+const US_ZONES = new Set([
+  'America/New_York', 'America/Detroit', 'America/Chicago', 'America/Menominee',
+  'America/Denver', 'America/Boise', 'America/Phoenix', 'America/Los_Angeles',
+  'America/Anchorage', 'America/Juneau', 'America/Sitka', 'America/Metlakatla',
+  'America/Yakutat', 'America/Nome', 'America/Adak', 'Pacific/Honolulu',
+])
+const US_ZONE_PREFIXES = ['America/Indiana/', 'America/Kentucky/', 'America/North_Dakota/', 'US/']
+
+export function marketForTimeZone(timeZone) {
+  if (timeZone === 'Asia/Manila') return 'PH'
+  if (timeZone === 'Asia/Singapore' || timeZone === 'Singapore') return 'SG'
+  if (timeZone && (US_ZONES.has(timeZone) || US_ZONE_PREFIXES.some((p) => timeZone.startsWith(p)))) return 'US'
+  return ALL_MARKETS
+}
+
+export function defaultMarket() {
+  try {
+    return marketForTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  } catch {
+    return ALL_MARKETS
+  }
+}
 
 // Primary navigation. `auth: true` shows only when signed in; `auth: false` only when
 // signed out; omit `auth` to always show. `role: 'pharmacist'` narrows a link further,

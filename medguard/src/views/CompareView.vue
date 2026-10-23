@@ -184,7 +184,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { PUBLIC_DISCLAIMER, MARKETS, ALL_MARKETS, DEFAULT_MARKET } from '@/config/site'
+import { PUBLIC_DISCLAIMER, MARKETS, ALL_MARKETS, defaultMarket } from '@/config/site'
 import {
   usePublicDrugProfile, nameOf, verdictFor, countryName, supplyLabel, brandHeading, marketsFor,
 } from '@/composables/usePublicDrugProfile'
@@ -208,9 +208,9 @@ const isValid = (v) => v === ALL_MARKETS || MARKETS.some((m) => m.code === v)
 function storedMarket() {
   try {
     const v = localStorage.getItem(STORAGE_KEY)
-    return isValid(v) ? v : DEFAULT_MARKET
+    return isValid(v) ? v : defaultMarket()
   } catch {
-    return DEFAULT_MARKET
+    return defaultMarket()
   }
 }
 const market = ref(storedMarket())
