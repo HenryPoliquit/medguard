@@ -25,6 +25,7 @@
     "db:pndf-aliases": "node db/pndf-aliases.js",
     "db:rxnorm-products": "node db/rxnorm-products.js",
     "db:rxnorm-presentations": "node db/rxnorm-presentations.js",
+    "db:review-missing": "node db/review-missing.js",
     "db:aliases": "node db/seed-aliases.js",
     "db:rebuild": "node db/rebuild.js"
   },

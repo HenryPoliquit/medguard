@@ -58,12 +58,21 @@ as "the brands" or "the most common brands". To check one particular brand, call
 
 ## Registered but not in MedGuard
 
-A brand the pharmacist knows from the Philippine register may still be absent. MedGuard
-holds a product back when one of its ingredients is not in DDInter (Solmux's carbocisteine,
-for example), or when the register's text could name more than one substance, and the
-lookup then says it is not in the reference data. Report it exactly that way: no
-interaction check was performed for it. Never fill the gap from memory, and never call it
-safe.
+A brand the pharmacist knows from a register may still be absent. MedGuard holds a product
+back when it cannot match every ingredient to DDInter, and the lookup then says
+**NOT IN THE REFERENCE DATA**, naming the brand, its country and the reason. There are
+three reasons, and each says something different:
+
+- **"contains X, which DDInter has no data for"**: X was checked and DDInter holds nothing
+  for it (Solmux Broncho's carbocisteine, for example).
+- **"DDInter holds X only as several route or form variants"**: DDInter has X, but as more
+  than one variant, and the register does not say which this product is.
+- **"MedGuard could not match the register's ingredient text"**: MedGuard failed to read the
+  register's wording. It says nothing about DDInter, so never say DDInter lacks the drug
+  in this case.
+
+Relay the reason as the tool gives it, and say plainly that no interaction check was
+performed for the product. Never fill the gap from memory, and never call it safe.
 
 ## What a name resolves on
 

@@ -121,6 +121,7 @@ export async function ingredientMatches(db, names) {
 
 export function partitionProducts(candidates, drugFor) {
   const complete = [];
+  const heldBack = [];
   const missing = new Map(); // ingredient -> Set<brand>
   for (const { brand, ingredients, presentations } of candidates) {
     const absent = ingredients.filter((i) => !drugFor.has(i));
@@ -129,6 +130,8 @@ export function partitionProducts(candidates, drugFor) {
         if (!missing.has(i)) missing.set(i, new Set());
         missing.get(i).add(brand);
       }
+      const presentDrugIds = [...new Set(ingredients.filter((i) => drugFor.has(i)).map((i) => drugFor.get(i)))].sort(byNumber);
+      heldBack.push({ brand, ingredients, presentDrugIds, missingKeys: absent });
       continue;
     }
     const drugIds = [...new Set(ingredients.map((i) => drugFor.get(i)))].sort(byNumber);
@@ -136,6 +139,7 @@ export function partitionProducts(candidates, drugFor) {
   }
   return {
     complete,
+    heldBack,
     missing: [...missing]
       .sort(([a], [b]) => byCodePoint(a, b))
       .map(([ingredient, brands]) => ({ ingredient, brands: [...brands].sort(byCodePoint) })),

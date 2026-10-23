@@ -1,7 +1,8 @@
 import { searchDrugs, getDrug, parsePrescription } from '../services/drugs.js';
+import { heldBackFor } from '../services/heldBack.js';
 import {
   nameParams, searchSchema, nullableString, ambiguousCandidate, ambiguousResponse,
-  commonErrors, notFound, drugSearchRow, listResponse, objectResponse,
+  commonErrors, notFound, heldBackNotFound, drugSearchRow, listResponse, objectResponse,
 } from './schemas.js';
 
 // Full profile from GET /api/drugs/:name — everything the drugs table holds for one
@@ -98,12 +99,15 @@ async function routes(fastify) {
         + 'class tags. No interaction data.',
       security: [{ bearerAuth: [] }],
       ...nameParams,
-      response: { 200: objectResponse(drugProfile), 404: notFound, 409: ambiguousResponse, ...commonErrors },
+      response: { 200: objectResponse(drugProfile), 404: heldBackNotFound, 409: ambiguousResponse, ...commonErrors },
     },
     preHandler: [fastify.authenticateClient],
   }, async (request, reply) => {
     const drug = await getDrug(fastify.pg, request.params.name);
-    if (!drug) return reply.code(404).send({ success: false, error: 'Drug not found' });
+    if (!drug) {
+      const held = (await heldBackFor(fastify.pg, [request.params.name])).get(request.params.name.trim().toLowerCase()) ?? [];
+      return reply.code(404).send({ success: false, error: 'Drug not found', held_back: held });
+    }
     if (drug.kind === 'ambiguous') {
       return reply.code(409).send({ success: false, error: 'ambiguous', candidates: drug.candidates });
     }

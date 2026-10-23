@@ -179,3 +179,29 @@ test('an ingredient DDInter holds only as several route forms is not guessed', (
   // not say which; the wrong one missed six Major rows.
   assert.strictEqual(chooseDrug([drug(3, 'Insulin aspart (aspart protamine)', '51428'), drug(4, 'Insulin aspart (aspart)', '51428')], '51428'), null);
 });
+
+// ---------- held-back products (data-completion spec §6.3) ----------
+
+test('a missing key reads as variants, reviewed absent, or unmatched text, in that order', async () => {
+  const { classifyMissing } = await import('../db/held-back.js');
+  const reviewedAbsent = new Set(['carbocisteine', 'insulin aspart']);
+  const variants = new Map([['insulin aspart', ['Insulin (aspart)', 'Insulin (aspart protamine)']]]);
+  const opts = { reviewedAbsent, variants };
+  assert.deepStrictEqual(classifyMissing('insulin aspart', opts),
+    { key: 'insulin aspart', reason: 'variants-only', variants: ['Insulin (aspart)', 'Insulin (aspart protamine)'] });
+  assert.deepStrictEqual(classifyMissing('carbocisteine', opts), { key: 'carbocisteine', reason: 'not-in-ddinter' });
+  // Never reviewed: a parse failure is never called a gap in DDInter.
+  assert.deepStrictEqual(classifyMissing('losartan 45 8mg x', opts), { key: 'losartan 45 8mg x', reason: 'unmatched-text' });
+});
+
+test('a held-back product keeps the ingredients DDInter does hold', () => {
+  const drugFor = new Map([['paracetamol', 7], ['phenylephrine', 9]]);
+  const { complete, heldBack } = partitionProducts([
+    { brand: 'Neozep Z+ Forte', ingredients: ['phenylephrine', 'paracetamol', 'zinc'] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'] },
+  ], drugFor);
+  assert.deepStrictEqual(complete, [{ brand: 'Biogesic', drugIds: [7] }]);
+  assert.deepStrictEqual(heldBack, [{
+    brand: 'Neozep Z+ Forte', ingredients: ['phenylephrine', 'paracetamol', 'zinc'], presentDrugIds: [7, 9], missingKeys: ['zinc'],
+  }]);
+});

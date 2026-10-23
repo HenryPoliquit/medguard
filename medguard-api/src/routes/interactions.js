@@ -1,6 +1,7 @@
 import { checkInteractions, listForDrug } from '../services/interactions.js';
+import { heldBackFor } from '../services/heldBack.js';
 import {
-  commonErrors, notFound, errorResponse, checkExtras, publicEntries, ambiguousResponse,
+  commonErrors, heldBackNotFound, errorResponse, checkExtras, publicEntries, ambiguousResponse,
   interactionPairRow, interactionListRow, severityCounts, listResponse,
 } from './schemas.js';
 
@@ -90,6 +91,7 @@ async function routes(fastify) {
       data: r.interactions,
       count: r.interactions.length,
       unresolved: r.unresolved,
+      heldBack: r.heldBack,
       ambiguous: r.ambiguous,
       duplications: r.duplications,
       unpublished: r.unpublished,
@@ -131,7 +133,7 @@ async function routes(fastify) {
           },
         }),
         400: { ...errorResponse, description: 'Invalid severity filter' },
-        404: notFound,
+        404: heldBackNotFound,
         409: ambiguousResponse,
         ...commonErrors,
       },
@@ -149,7 +151,8 @@ async function routes(fastify) {
       return reply.code(409).send({ success: false, error: 'ambiguous', candidates: ambiguous[0].candidates });
     }
     if (unresolved.length) {
-      return reply.code(404).send({ success: false, error: `Drug not found in the reference data: ${unresolved[0]}` });
+      const held = (await heldBackFor(fastify.pg, unresolved)).get(unresolved[0].trim().toLowerCase()) ?? [];
+      return reply.code(404).send({ success: false, error: `Drug not found in the reference data: ${unresolved[0]}`, held_back: held });
     }
     // `count` is this page; `total` is everything matching. A caller that reads only
     // `count` and concludes it has the whole list is the failure this shape prevents.

@@ -21,7 +21,35 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: f
 // One place that phrases the "we never looked this up" answer, so all four
 // interaction-aware tools refuse identically. The word "compatible" must not appear:
 // the caller is a model, and it relays whichever word it is handed.
-function unresolvedText(names) {
+function unresolvedText(allNames, heldBack = []) {
+  const held = heldBack.filter((h) => allNames.includes(h.name) && (h.products || []).length);
+  const names = allNames.filter((n) => !held.some((h) => h.name === n));
+  const parts = held.map(heldBackText);
+  if (names.length) parts.push(notFoundText(names));
+  return parts.join(' ');
+}
+
+// A registered product MedGuard holds back: still not in the reference data, but saying why,
+// each reason in words that are true of it. Only a reviewed key may say DDInter has no data;
+// an unreviewed one says MedGuard could not match the register's text (spec §6.3).
+const IN_COUNTRY = { PH: 'registered in the Philippines', SG: 'registered in Singapore', US: 'sold in the United States' };
+function heldBackText({ name, products }) {
+  const why = [...new Set(products.map((p) => {
+    const by = (reason) => (p.ingredients_missing || []).filter((m) => m.reason === reason).map((m) => m.name);
+    const reasons = [];
+    const absent = by('not-in-ddinter');
+    const variants = by('variants-only');
+    const unmatched = by('unmatched-text');
+    if (absent.length) reasons.push(`contains ${joinAnd(absent)}, which DDInter has no data for`);
+    if (variants.length) reasons.push(`contains ${joinAnd(variants)}, which DDInter holds only as several route or form variants, and the register does not say which`);
+    if (unmatched.length) reasons.push(`MedGuard could not match the register's ingredient text (${unmatched.join('; ')})`);
+    return [IN_COUNTRY[p.country_code] || `registered in ${p.country_code}`, ...reasons].join('; ');
+  }))];
+  return `NOT IN THE REFERENCE DATA: ${name} — ${why.join(' / ')}. Nothing was checked for it — this is NOT a `
+    + 'finding of compatibility, safety, or absence of risk.';
+}
+
+function notFoundText(names) {
   return `Not in the reference data: ${names.join(', ')}. No interaction lookup was performed for `
     + `${names.length === 1 ? 'it' : 'them'}, so nothing can be said about `
     + `${names.length === 1 ? 'that drug' : 'those drugs'} — this is NOT a finding of compatibility, `
@@ -161,7 +189,7 @@ function regimenAnswer(res, asked) {
   }
   if (ambiguous.length) lines.push(ambiguousText(ambiguous));
   // Always last, so it is the note the model ends on.
-  if (unresolved.length) lines.push(unresolvedText(unresolved));
+  if (unresolved.length) lines.push(unresolvedText(unresolved, res.heldBack || []));
 
   return {
     content: [{ type: 'text', text: lines.join(' ') }],
@@ -252,7 +280,7 @@ function buildMcpServer(client) {
       const ambiguous = res.ambiguous || [];
       const retry = 'call checkInteractions with its product id';
       if (unresolved.length) {
-        const text = unresolvedText(unresolved) + (ambiguous.length ? ` ${ambiguousText(ambiguous, retry)}` : '');
+        const text = unresolvedText(unresolved, res.heldBack || []) + (ambiguous.length ? ` ${ambiguousText(ambiguous, retry)}` : '');
         return { content: [{ type: 'text', text }], structuredContent: { unresolved, ambiguous } };
       }
       if (ambiguous.length) {
@@ -396,7 +424,10 @@ function buildMcpServer(client) {
         // A 404 here is an answer, not a failure: the drug simply isn't on file. So is a
         // 409: the name matches several products, and the caller must say which.
         if (err instanceof NotFoundError) {
-          return { content: [{ type: 'text', text: `No drug found matching "${name}".` }] };
+          const text = err.heldBack.length
+            ? heldBackText({ name, products: err.heldBack })
+            : `No drug found matching "${name}".`;
+          return { content: [{ type: 'text', text }] };
         }
         if (err instanceof AmbiguousError) {
           const ambiguous = [{ name, candidates: err.candidates }];
@@ -462,7 +493,7 @@ function buildMcpServer(client) {
         // error would invite the model to retry or to hedge, rather than report it.
         if (err instanceof NotFoundError) {
           return {
-            content: [{ type: 'text', text: unresolvedText([drug]) }],
+            content: [{ type: 'text', text: unresolvedText([drug], [{ name: drug, products: err.heldBack }]) }],
             structuredContent: { unresolved: [drug] },
           };
         }

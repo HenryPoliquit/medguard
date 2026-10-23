@@ -22,6 +22,7 @@ import { loadEnv } from '../src/config/env.js';
 import { chooseDrug, partitionProducts, syncProducts, syncPresentations } from './products.js';
 import { presentationOf } from './dosage-form.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
+import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
 const { Pool } = pg;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -85,6 +86,13 @@ async function main() {
     }
     const partition = partitionProducts(candidates, drugFor);
     const { complete } = partition;
+    // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
+    const reviewedAbsent = readReviewedAbsent();
+    const heldBack = partition.heldBack.map((h) => ({
+      brand: h.brand,
+      presentDrugIds: h.presentDrugIds,
+      missing: h.missingKeys.map((k) => classifyMissing(k, { reviewedAbsent, variants: variants })),
+    }));
     // Listed with the reason, so an ingredient DDInter does hold is not read as one it lacks.
     const missing = partition.missing.map((m) => (variants.has(m.ingredient)
       ? { ...m, ingredient: `${m.ingredient}, held back: DDInter holds it only as route or form variants (${variants.get(m.ingredient).join('; ')}), and the ingredient does not say which` }
@@ -93,13 +101,14 @@ async function main() {
     await client.query('BEGIN');
     const r = await syncProducts(client, { countryCode: 'US', source: 'rxnorm', products: complete });
     const { stored } = await syncPresentations(client, { countryCode: 'US', source: 'rxnorm', products: complete });
+    const held = await syncHeldBack(client, { countryCode: 'US', source: 'rxnorm', heldBack });
     await client.query('COMMIT');
     writeMissingIngredients('rxnorm', missing);
 
     const combos = complete.filter((p) => p.drugIds.length > 1).length;
     console.log(`US products: ${r.inserted + r.unchanged} from ${complete.length} complete set(s), `
       + `${combos} of them combinations. Inserted ${r.inserted}, unchanged ${r.unchanged}, `
-      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${stored}.`);
+      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${stored}; held back ${held.stored}.`);
     console.log(`  held back: ${candidates.length - complete.length} set(s) with an ingredient DDInter lacks, `
       + `or holds only as variants; ${missing.length} ingredient(s) listed in ingredients-not-in-ddinter.json.`);
     if (variants.size) {

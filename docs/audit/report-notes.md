@@ -69,3 +69,30 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   keeps one instance of each up for the morning (`warm`, then `cold`), with the reasoning in
   `docs/audit/demo-runbook.md`. Measured on 2026-10-24 from cold: MCP 2.0 s, API 4.1 s, agent
   15.2 s; warm, the public search answered in 0.25 s.
+
+### Held-back products, stored and served with a truthful reason (2026-10-24)
+
+- **What.** Registered products MedGuard cannot check, because an ingredient is not a DDInter
+  drug, are now stored (`held_back_products`) with the ingredients DDInter does hold and,
+  for each one it does not, a reason. They are served by `GET /api/public/held-back`, beside
+  an unresolved name in an interaction check (`heldBack`), and in the 404 of a drug lookup
+  (`held_back`). They never resolve as a checkable entry, never reach search or a profile,
+  and cannot be saved to a shelf. The MCP phrases them once: "NOT IN THE REFERENCE DATA:
+  Solmux Broncho — registered in the Philippines; contains carbocisteine, which DDInter has
+  no data for. Nothing was checked for it".
+- **Three reasons, all true.** "DDInter has no data for X" only for a key that was reviewed:
+  `db:review-missing` asks RxNorm's exact match for every held-back key, and a key is absent
+  only when RxNorm knows it and neither the concept nor its ingredient is a DDInter drug, by
+  enriched rxcui or by name. "DDInter holds X only as several route or form variants" when
+  the importer could not choose. Everything else says "MedGuard could not match the register's
+  ingredient text": most held-back keys are parse failures, and calling losartan "not in
+  DDInter" would be false. A first review run marked megestrol and alendronate absent; they
+  are DDInter drugs enriched as precise forms, and following each cached concept to its
+  ingredient fixed it.
+- **Figures.** 4,867 held-back products: the Philippines 3,035, Singapore 1,309, the US 523.
+  Of 1,663 distinct keys reviewed, 637 are absent from DDInter (carbocisteine, guaifenesin,
+  zinc, salicylamide); by reason over all held-back ingredients: not in DDInter 4,522 (637
+  keys), unmatched text 2,438 (1,026 keys), variants only 168 (16 keys).
+- **Note.** Plain Solmux (carbocisteine alone) is in neither register file, because the
+  Philippine harvest searches only names MedGuard knows; the held-back Solmux products are
+  Solmux Broncho (the Philippines) and Solmux Paediatric (Singapore).

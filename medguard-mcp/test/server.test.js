@@ -624,3 +624,39 @@ test('listInteractionsBySeverity answers a combination with its ingredients', as
     + 'Ask about each ingredient by name, or check them together with checkInteractions.');
   await client.close();
 });
+
+// ---------- held-back products (data-completion spec §6.3) ----------
+
+const SOLMUX = {
+  name: 'Solmux',
+  products: [{
+    brand: 'Solmux', country_code: 'PH', source: 'phfda', ingredients_known: [],
+    ingredients_missing: [{ name: 'carbocisteine', reason: 'not-in-ddinter' }],
+  }],
+};
+
+test('a held-back name says why it was not checked', async () => {
+  const client = await connect(stubClient({ known: ['salbutamol'], heldBack: [SOLMUX] }));
+  const res = await client.callTool({ name: 'checkInteraction', arguments: { drugA: 'Solmux', drugB: 'Salbutamol' } });
+  const text = res.content[0].text;
+  assert.match(text, /NOT IN THE REFERENCE DATA: Solmux — registered in the Philippines; contains carbocisteine, which DDInter has no data for/);
+  assert.doesNotMatch(text, /compatible/i);
+  const info = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Solmux' } });
+  assert.match(info.content[0].text, /NOT IN THE REFERENCE DATA: Solmux — registered in the Philippines/);
+  const list = await client.callTool({ name: 'listInteractionsBySeverity', arguments: { drug: 'Solmux' } });
+  assert.match(list.content[0].text, /which DDInter has no data for/);
+  await client.close();
+});
+
+test('an unmatched register text never claims the drug is missing from DDInter', async () => {
+  const held = { name: 'Odd', products: [{ brand: 'Odd', country_code: 'SG', source: 'hsa', ingredients_known: ['Losartan'],
+    ingredients_missing: [{ name: 'losartan 45 8mg x', reason: 'unmatched-text' }, { name: 'insulin aspart', reason: 'variants-only' }] }] };
+  const client = await connect(stubClient({ known: ['salbutamol'], heldBack: [held] }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Odd', 'Salbutamol'] } });
+  const text = res.content[0].text;
+  assert.match(text, /NOT IN THE REFERENCE DATA: Odd — registered in Singapore;/);
+  assert.match(text, /MedGuard could not match the register's ingredient text \(losartan 45 8mg x\)/);
+  assert.match(text, /insulin aspart, which DDInter holds only as several route or form variants/);
+  assert.doesNotMatch(text, /no data for/);
+  await client.close();
+});

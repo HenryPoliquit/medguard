@@ -166,6 +166,18 @@ def test_name_resolution_skill_covers_countries_and_the_capped_list():
     assert "registered but not in medguard" in text
 
 
+def test_name_resolution_skill_gives_the_three_held_back_reasons_truthfully():
+    """A held-back product says why, and only a reviewed reason may say DDInter lacks a drug:
+    an unmatched register text is MedGuard's failure to read it, not a gap in DDInter."""
+    from medguard_agent.local_skills import load_skill
+
+    text = " ".join(load_skill("name-resolution").lower().split())
+    assert "which ddinter has no data for" in text
+    assert "only as several route or form variants" in text
+    assert "could not match the register's ingredient text" in text
+    assert "never say ddinter lacks" in text
+
+
 def test_instruction_prefers_the_regimen_tool(agent_module):
     """A model that fans out pairwise instead of calling checkInteractions is the
     predictable and expensive failure, so the instruction has to name the preference."""

@@ -33,6 +33,7 @@ import {
 import { titleCaseBrand } from './brand-case.js';
 import { ingredientMatches, partitionProducts, syncProducts, syncPresentations } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
+import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -182,7 +183,15 @@ async function main() {
     console.log(`  unresolved (top 10, by product count):`);
     for (const [n, c] of unresolved.slice(0, 10)) console.log(`    ${String(c).padStart(4)}  ${n}`);
 
-    const { complete, missing } = partitionProducts(products.candidates, drugFor);
+    const partition = partitionProducts(products.candidates, drugFor);
+    const { complete, missing } = partition;
+    // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
+    const reviewedAbsent = readReviewedAbsent();
+    const heldBack = partition.heldBack.map((h) => ({
+      brand: h.brand,
+      presentDrugIds: h.presentDrugIds,
+      missing: h.missingKeys.map((k) => classifyMissing(k, { reviewedAbsent, variants: new Map() })),
+    }));
     const combos = complete.filter((p) => p.drugIds.length > 1).length;
     console.log(`  products: ${complete.length} complete, ${combos} of them combinations `
       + `(from ${products.counts.combination} combination rows, all skipped before); `
@@ -219,9 +228,10 @@ async function main() {
       await client.query('BEGIN');
       const r = await syncProducts(client, { countryCode: 'SG', source: 'hsa', products: complete });
       r.presentations = (await syncPresentations(client, { countryCode: 'SG', source: 'hsa', products: complete })).stored;
+      r.heldBack = (await syncHeldBack(client, { countryCode: 'SG', source: 'hsa', heldBack })).stored;
       await client.query('COMMIT');
       console.log(`SG products: inserted ${r.inserted}, unchanged ${r.unchanged}, `
-        + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}.`);
+        + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}; held back ${r.heldBack}.`);
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;

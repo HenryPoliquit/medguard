@@ -17,9 +17,11 @@
 // or re-maps one. That is the point of the split.
 
 class NotFoundError extends Error {
-  constructor(message) {
+  // heldBack: registered products of that name the API holds back, with why (may be empty).
+  constructor(message, heldBack = []) {
     super(message);
     this.name = 'NotFoundError';
+    this.heldBack = heldBack;
   }
 }
 
@@ -55,7 +57,7 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
     }
 
     const json = await res.json().catch(() => ({}));
-    if (res.status === 404) throw new NotFoundError(json.error || 'Not found');
+    if (res.status === 404) throw new NotFoundError(json.error || 'Not found', json.held_back ?? []);
     if (res.status === 409 && Array.isArray(json.candidates)) {
       throw new AmbiguousError(json.error || 'ambiguous', json.candidates);
     }

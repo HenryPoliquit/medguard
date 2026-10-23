@@ -1,4 +1,5 @@
 import { findDuplications, findUnpublishedCategoryDrugs } from './classes.js';
+import { heldBackFor } from './heldBack.js';
 import { resolveEntries } from './resolve.js';
 import { attributePairs, sameIngredient } from './attribution.js';
 
@@ -45,7 +46,7 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
   const names = Array.isArray(drugNames) ? drugNames : [];
   const none = {
     interactions: [], unresolved: [], ambiguous: [], duplications: [], unpublished: [],
-    sameIngredient: [], entries: [],
+    sameIngredient: [], entries: [], heldBack: [],
   };
   if (!names.length && !productIds.length) return none;
   const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names, productIds, includeRetired });
@@ -57,7 +58,12 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
     err.statusCode = 400;
     throw err;
   }
-  const found = { ...none, unresolved, ambiguous, entries, sameIngredient: sameIngredient(entries) };
+  // A name a register lists but MedGuard holds back stays unresolved: nothing was checked
+  // for it. It also says why, so the reader is not left thinking it was misspelt.
+  const held = unresolved.length ? await heldBackFor(pg, unresolved) : new Map();
+  const heldBack = unresolved.filter((n) => held.has(n.trim().toLowerCase()))
+    .map((name) => ({ name, products: held.get(name.trim().toLowerCase()) }));
+  const found = { ...none, unresolved, ambiguous, entries, sameIngredient: sameIngredient(entries), heldBack };
   if (ids.length < 2) return found;
   // Shared-class duplication is a second, independent finding over the same resolved
   // set. It reuses these ids rather than resolving again, so the two answers can never

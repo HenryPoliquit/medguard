@@ -1212,3 +1212,63 @@ test('every presentation belongs to a live or retired product', async (t) => {
     `SELECT count(*)::int AS n FROM medguard.product_presentations pp
       WHERE NOT EXISTS (SELECT 1 FROM medguard.products p WHERE p.product_id = pp.product_id)`), 0);
 });
+
+// ---------- held-back products (data-completion spec §6.3) ----------
+
+import { readReviewedAbsent } from '../db/held-back.js';
+import { searchHeldBack } from '../src/services/heldBack.js';
+
+test('Solmux is served as held back, with its reason', async (t) => {
+  if (!guard(t)) return;
+  // Plain Solmux (carbocisteine alone) is in neither register file: the PH harvest finds a
+  // product only through a name MedGuard knows. Solmux Broncho is salbutamol + carbocisteine.
+  const [row] = (await searchHeldBack(pg, 'Solmux', 20)).filter((r) => r.brand === 'Solmux Broncho' && r.country_code === 'PH');
+  assert.ok(row, 'Solmux Broncho should be held back in the Philippines');
+  assert.deepStrictEqual(row.ingredients_known, ['Salbutamol']);
+  const carbo = row.ingredients_missing.find((m) => m.name === 'carbocisteine');
+  assert.ok(carbo, JSON.stringify(row));
+  // Its reason is "not in DDInter" only if db:review-missing found it absent.
+  assert.strictEqual(carbo.reason, readReviewedAbsent().has('carbocisteine') ? 'not-in-ddinter' : 'unmatched-text');
+});
+
+test('a held-back name in a check stays unresolved and never compatible', async (t) => {
+  if (!guard(t)) return;
+  const r = await interactions.checkInteractions(pg, ['Solmux Broncho', 'Salbutamol']);
+  assert.deepStrictEqual(r.unresolved, ['Solmux Broncho']);
+  assert.deepStrictEqual(r.heldBack.map((h) => h.name), ['Solmux Broncho']);
+  assert.ok(r.heldBack[0].products.length > 0);
+  assert.deepStrictEqual(r.interactions, []);
+  assert.deepStrictEqual(r.unpublished, []);
+});
+
+test('an unreviewed key never claims the drug is missing from DDInter', async (t) => {
+  if (!guard(t)) return;
+  const reviewed = readReviewedAbsent();
+  const { rows } = await pool.query(
+    `SELECT m->>'key' AS key, m->>'reason' AS reason FROM medguard.held_back_products h, jsonb_array_elements(h.missing) m`);
+  assert.ok(rows.some((r) => r.reason === 'unmatched-text'));
+  const false_ = rows.filter((r) => r.reason === 'not-in-ddinter' && !reviewed.has(r.key));
+  assert.deepStrictEqual(false_, []);
+});
+
+test('a live brand is never answered as held back', async (t) => {
+  if (!guard(t)) return;
+  // Neozep Z+ Forte is held back (zinc); Neozep itself is live, as two products.
+  const r = await interactions.checkInteractions(pg, ['Neozep']);
+  assert.deepStrictEqual(r.ambiguous.map((a) => a.name), ['Neozep']);
+  assert.deepStrictEqual(r.heldBack, []);
+  assert.deepStrictEqual(r.unresolved, []);
+});
+
+test('GET /api/public/held-back serves its fields, and a 404 names the held-back products', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: '/api/public/held-back?q=Solmux' });
+  const notFound = await app.inject({ method: 'GET', url: '/api/drugs/Solmux%20Broncho', headers: AUTH });
+  await app.close();
+  assert.strictEqual(res.statusCode, 200);
+  const row = JSON.parse(res.payload).data.find((r) => r.brand === 'Solmux Broncho');
+  assert.deepStrictEqual(Object.keys(row).sort(), ['brand', 'country_code', 'ingredients_known', 'ingredients_missing', 'source']);
+  assert.strictEqual(notFound.statusCode, 404);
+  assert.ok(JSON.parse(notFound.payload).held_back.some((h) => h.brand === 'Solmux Broncho'));
+});

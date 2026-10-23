@@ -59,6 +59,39 @@ const commonErrors = {
 
 const notFound = { ...errorResponse, description: 'Not found' };
 
+// A registered product MedGuard cannot check, because an ingredient is not a DDInter drug.
+// Never a finding: nothing was checked for it (spec §6.3).
+const heldBackRow = {
+  type: 'object',
+  properties: {
+    brand: { type: 'string' },
+    country_code: { type: 'string' },
+    source: { type: 'string' },
+    ingredients_known: { type: 'array', items: { type: 'string' }, description: 'The ingredients DDInter does hold' },
+    ingredients_missing: {
+      type: 'array',
+      description: 'The ingredients that hold it back, each with why: not-in-ddinter (reviewed: DDInter has no data for it), '
+        + "variants-only (DDInter holds it only as route or form variants, and the register does not say which), or "
+        + "unmatched-text (MedGuard could not match the register's ingredient text)",
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          reason: { type: 'string', enum: ['not-in-ddinter', 'variants-only', 'unmatched-text'] },
+        },
+      },
+    },
+  },
+};
+
+// 404 for a name not in the reference data, with the registered products of that name
+// MedGuard holds back, if any: still not found, but now saying why.
+const heldBackNotFound = {
+  ...errorResponse,
+  description: 'Not in the reference data. held_back lists registered products of this name that cannot be checked, and why.',
+  properties: { ...errorResponse.properties, held_back: { type: 'array', items: heldBackRow } },
+};
+
 // What a product comes as, per registration: the register's own strength and form text, and
 // the dosage form and route read from it. Null is unknown, never a guess. Identity only.
 const presentations = {
@@ -221,6 +254,16 @@ const checkExtras = {
       },
     },
   },
+  heldBack: {
+    type: 'array',
+    description:
+      'Unresolved names that are registered products MedGuard holds back, each with its products and why. '
+      + 'Nothing was checked for them: not a finding of compatibility.',
+    items: {
+      type: 'object',
+      properties: { name: { type: 'string' }, products: { type: 'array', items: heldBackRow } },
+    },
+  },
   unpublished: {
     type: 'array',
     description:
@@ -295,6 +338,8 @@ export {
   errorResponse,
   commonErrors,
   notFound,
+  heldBackRow,
+  heldBackNotFound,
   forbidden,
   drugSearchRow,
   presentations,

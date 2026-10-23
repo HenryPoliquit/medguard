@@ -24,6 +24,8 @@ function stubClient({
   // through two entries, names that match several products, what was entered, a
   // combination asked about as one drug, and a profile lookup that is ambiguous.
   sameIngredient = [], ambiguous = [], entries = [], combination = null, ambiguousDrug = null,
+  // Registered products MedGuard holds back ({ name, products }), beside unresolved names.
+  heldBack = [],
 } = {}) {
   listRows = listRows || rows;
   const calls = [];
@@ -41,7 +43,7 @@ function stubClient({
       const data = resolved >= 2 ? rows : [];
       return {
         success: true, data, count: data.length, unresolved, ambiguous, duplications, unpublished,
-        sameIngredient, entries,
+        sameIngredient, entries, heldBack: heldBack.filter((h) => unresolved.includes(h.name)),
       };
     },
     async searchDrugs(q, limit) {
@@ -52,7 +54,7 @@ function stubClient({
     async getDrug(name) {
       calls.push(['getDrug', name]);
       if (ambiguousDrug) throw new AmbiguousError('ambiguous', ambiguousDrug);
-      if (!drug) throw new NotFoundError('Drug not found');
+      if (!drug) throw new NotFoundError('Drug not found', heldBack.find((h) => h.name === name)?.products ?? []);
       return { success: true, data: drug };
     },
     // Mirrors the paged REST shape: a page of rows plus totals for the WHOLE set, so a
@@ -61,7 +63,7 @@ function stubClient({
       calls.push(['listForDrug', name, { severity, limit, offset }]);
       if (ambiguousDrug) throw new AmbiguousError('ambiguous', ambiguousDrug);
       if (missing([name]).length) {
-        throw new NotFoundError(`Drug not found in the reference data: ${name}`);
+        throw new NotFoundError(`Drug not found in the reference data: ${name}`, heldBack.find((h) => h.name === name)?.products ?? []);
       }
       if (combination) {
         return {
