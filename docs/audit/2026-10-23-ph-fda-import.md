@@ -1,7 +1,8 @@
 # Philippine FDA import: what the register gave
 
 **Date:** 2026-10-23 · **Type:** build record and measurement · **Status:** built and committed
-on branch `feature/ph-fda-brands`, imported locally. Not yet on Cloud SQL or deployed.
+on branch `feature/ph-fda-brands` (PR #1), imported locally, then on Cloud SQL and deployed on
+2026-10-23 (§11).
 Design: [`2026-10-22-ph-fda-brands-spec.md`](./2026-10-22-ph-fda-brands-spec.md). Plan:
 [`2026-10-22-ph-fda-brands-plan.md`](./2026-10-22-ph-fda-brands-plan.md). Every number below
 comes from the runs named beside it, on the local `medguard` database.
@@ -261,3 +262,39 @@ From the plan's "Measured since the spec", and this build:
 - **"0.9% Sodium Chloride"** loses its name to the salt rule; a leading strength should be
   stripped before it.
 - **The FDA email**, if a reason comes up.
+
+## 11. Rollout (2026-10-23)
+
+On the owner's word, in the corrected order of the plan's Task 12: back up, then the clients,
+then the API, then the database.
+
+1. **Backup.** `gs://medguard-501507-db-backups/medguard-2026-10-23-pre-phfda.sql.gz` (1.1 MiB).
+   The dump holds all 14 tables: 8 reference tables and 6 account tables.
+2. **MCP.** `medguard-mcp-00005-ssl`. `/health` answers, and `tools/list` gives the five tools.
+3. **Website.** Firebase Hosting, built against the deployed API. The bundle names no localhost.
+4. **API.** `medguard-api-00008-skb`. `/health` reports the database up; `/openapi.json` lists
+   `otc` and `hr`.
+5. **Database.** `db:rebuild` ran on Cloud SQL through the Auth Proxy, by the guarded script, in
+   809 s. It refuses any target without `cloudsql.*` settings.
+   - The US and Singapore imports reported `unchanged`.
+   - The Philippine import reported `inserted 19039`.
+   - Fingerprinted with `COLLATE "C"`: every reference table equals local's (products 24,711
+     `e10a1476…`, drug_legal_status 1,470 `4bc0ae50…`, interactions 160,235 `4dc7a49a…`).
+   - All six account tables are unchanged from before.
+
+**Checked live** (`medguard-501507.web.app` and the deployed API):
+- Compare opens on the Philippines.
+- Biogesic reads "Registered in the Philippines as", "Varies by preparation", then 24 brands
+  and "All 416 brands".
+- Neozep says it matches several products, and the API answers it as ambiguous with the syrup
+  and the drops.
+- Singapore reads "Registered in Singapore as".
+- Solmux and Unihexol 350 answer "Drug not found", never an all-clear.
+- Bioflu is a product: acetaminophen, chlorpheniramine and phenylephrine.
+
+**Rollback:**
+- API `medguard-api-00007-k88`.
+- MCP `medguard-mcp-00004-r44`.
+- Website: the previous Hosting release.
+- Database: the backup above.
+

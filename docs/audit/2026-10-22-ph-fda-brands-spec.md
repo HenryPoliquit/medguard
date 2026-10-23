@@ -228,7 +228,8 @@ owner's go-ahead:
 ## 10. As built (2026-10-23)
 
 Built to [the plan](./2026-10-22-ph-fda-brands-plan.md) on `feature/ph-fda-brands`, imported on
-the local database; not yet on Cloud SQL or deployed. The measured figures and every correction's
+the local database, then on Cloud SQL and deployed on 2026-10-23 (record §11). The measured
+figures and every correction's
 evidence are in [`2026-10-23-ph-fda-import.md`](./2026-10-23-ph-fda-import.md).
 
 - **The harvest** searched 2,213 names, none refused, and gave 32,627 registrations. It took
