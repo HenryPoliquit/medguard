@@ -96,3 +96,22 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Note.** Plain Solmux (carbocisteine alone) is in neither register file, because the
   Philippine harvest searches only names MedGuard knows; the held-back Solmux products are
   Solmux Broncho (the Philippines) and Solmux Paediatric (Singapore).
+
+### DDInter's website harvested (2026-10-24)
+
+- **What.** `db:ddinter-site-harvest` asked DDInter's website for every drug's interactions
+  (`POST /server/interact-with/<id>/`), one request at a time, about two seconds apart,
+  starting from MedGuard's 1,939 DDInter ids and following every partner it named. It took
+  83 minutes and wrote four committed files under `db/data/ddinter/`, under the site's
+  CC BY-NC-SA 4.0 licence, the same as the bulk files.
+- **Why.** The eight bulk files omit ATC categories C, G, J, M, N and S, so MedGuard called
+  pairs such as digoxin + amiodarone "not checkable". The website answers for every drug.
+- **The level mapping is proven, not assumed.** The site gives each pair a number. Over the
+  159,975 pairs both sources hold, 3 was Major in all 26,668, 2 Moderate in all 96,666, 1
+  Minor in all 6,828 and 0 Unknown in all 29,813: a one-to-one mapping with no
+  disagreement. The harvester would have written nothing had any level's word covered under
+  98% of its pairs.
+- **Figures.** 2,276 drugs, every one answered (337 more than the files name); 294,871
+  pairs; 293 pairs the site lists at two different levels from its two sides, set aside and
+  never stored (most involve one drug, DDInter1920). Digoxin has 733 interactions on the
+  site; amiodarone + digoxin is Major.
