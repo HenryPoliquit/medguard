@@ -33,6 +33,10 @@ CREATE TABLE IF NOT EXISTS medguard.drugs (
 );
 -- Added after the table shipped; this file is re-run on existing databases.
 ALTER TABLE IF EXISTS medguard.drugs ADD COLUMN IF NOT EXISTS alt_names TEXT[];
+-- True when DDInter's website answered for this drug, so its interactions are on file
+-- whatever its ATC categories; the "not checkable" rule applies only to drugs it is false
+-- for (src/services/classes.js, findUnpublishedCategoryDrugs).
+ALTER TABLE IF EXISTS medguard.drugs ADD COLUMN IF NOT EXISTS interactions_complete BOOLEAN NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_drugs_drug_name ON medguard.drugs(drug_name);
 -- Case-insensitive lookup / prefix search on drug name.
 CREATE INDEX IF NOT EXISTS idx_drugs_drug_name_lower ON medguard.drugs(lower(drug_name));
@@ -48,7 +52,7 @@ CREATE TABLE IF NOT EXISTS medguard.interactions (
   drug_id_2      INTEGER NOT NULL,
   level          VARCHAR(20) NOT NULL,   -- DDInter: Major | Moderate | Minor | Unknown
   severity       VARCHAR(20) NOT NULL,   -- derived: critical | caution | compatible
-  mechanism      TEXT,                   -- NULL: DDInter bulk export carries no per-pair mechanism
+  mechanism      TEXT,                   -- NULL from the files; the website's flags, ';'-joined
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT interactions_pkey PRIMARY KEY (interaction_id),
   CONSTRAINT interactions_severity_chk CHECK (severity IN ('critical', 'caution', 'compatible')),
@@ -62,6 +66,11 @@ CREATE INDEX IF NOT EXISTS idx_interactions_drug_id_2 ON medguard.interactions(d
 CREATE INDEX IF NOT EXISTS idx_interactions_severity  ON medguard.interactions(severity);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_interactions_pair
   ON medguard.interactions(LEAST(drug_id_1, drug_id_2), GREATEST(drug_id_1, drug_id_2));
+-- Where a row came from: DDInter's bulk files, or its website for a pair the files lack
+-- (db/import-ddinter.js). A pair in both keeps the file's row.
+ALTER TABLE IF EXISTS medguard.interactions ADD COLUMN IF NOT EXISTS source VARCHAR(10) NOT NULL DEFAULT 'file';
+ALTER TABLE IF EXISTS medguard.interactions DROP CONSTRAINT IF EXISTS interactions_source_chk;
+ALTER TABLE IF EXISTS medguard.interactions ADD CONSTRAINT interactions_source_chk CHECK (source IN ('file', 'site'));
 ALTER TABLE IF EXISTS medguard.interactions OWNER TO postgres;
 
 -- ---------- drug_legal_status ----------

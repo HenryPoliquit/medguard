@@ -821,13 +821,16 @@ test('brand coverage across the dataset stays above the level it was fixed to', 
   // so the floor sits five points under it; 70.2% once variant-only ingredients were held
   // back the same day. It read 77.9% as per-ingredient brand lists,
   // which counted every ingredient of a combination, partial combinations too (spec §5.1).
+  // DDInter's website added 337 drugs on 2026-10-24, mostly vaccines, contrast agents and
+  // newer medicines with few registered products, so the denominator grew faster than the
+  // products: 65.3% measured then (1,487 of 2,276), and the floor sits two points under it.
   const { rows } = await pool.query(
     `SELECT (SELECT count(DISTINCT pi.drug_id) FROM medguard.product_ingredients pi
                JOIN medguard.products p ON p.product_id = pi.product_id AND p.retired_at IS NULL)::int AS covered,
             (SELECT count(*) FROM medguard.drugs)::int AS total`
   );
   const share = rows[0].covered / rows[0].total;
-  assert.ok(share > 0.655, `brand coverage ${(share * 100).toFixed(1)}% is below the 65.5% floor`);
+  assert.ok(share > 0.633, `brand coverage ${(share * 100).toFixed(1)}% is below the 63.3% floor`);
 });
 
 // ---------------------------------------------------------------------------
@@ -998,7 +1001,12 @@ test('two different drugs never share a generic name', async (t) => {
   // its parent's on purpose: "Acyclovir (topical)" is acyclovir. One known exception:
   // RxNorm has no concept for estrone sulfate, so it resolves to estrone, what the body
   // converts it to; typing "estrone" matching both is the cautious direction.
-  const allowed = new Set(['estrone']);
+  // DDInter's website lists some substances under several ids of its own, and MedGuard keeps
+  // each id as a drug (2026-10-24): two Ga-68 gozetotide entries, two Phuket influenza B
+  // antigens, and tozinameran by age band beside Pfizer-BioNTech's. A name reaching each of
+  // them checks every row DDInter holds for that substance.
+  const allowed = new Set(['estrone', 'gallium ga-68 gozetotide', 'influenza b virus b/phuket/3073/2013 antigen',
+    'sars-cov-2 (covid-19) vaccine, mrna-bnt162b2']);
   const { rows } = await pool.query(String.raw`
     SELECT lower(generic_name) AS generic, array_agg(drug_name ORDER BY drug_name) AS drugs
       FROM medguard.drugs
@@ -1271,4 +1279,44 @@ test('GET /api/public/held-back serves its fields, and a 404 names the held-back
   assert.deepStrictEqual(Object.keys(row).sort(), ['brand', 'country_code', 'ingredients_known', 'ingredients_missing', 'source']);
   assert.strictEqual(notFound.statusCode, 404);
   assert.ok(JSON.parse(notFound.payload).held_back.some((h) => h.brand === 'Solmux Broncho'));
+});
+
+// ---------- DDInter's website, imported beside its files (data-completion spec §6.1) ----------
+
+test("digoxin and amiodarone carry DDInter's own level, from its website", async (t) => {
+  if (!guard(t)) return;
+  const r = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
+  assert.strictEqual(r.interactions.length, 1);
+  assert.strictEqual(r.interactions[0].level, 'Major');
+  assert.strictEqual(r.interactions[0].severity, 'critical');
+  const { rows } = await pool.query(
+    `SELECT i.source FROM medguard.interactions i
+       JOIN medguard.drugs a ON a.drug_id = i.drug_id_1 JOIN medguard.drugs b ON b.drug_id = i.drug_id_2
+      WHERE ARRAY[a.drug_name, b.drug_name] <@ ARRAY['Digoxin', 'Amiodarone']::varchar[]`);
+  assert.deepStrictEqual(rows, [{ source: 'site' }]);
+});
+
+test("the files' rows are kept whole", async (t) => {
+  if (!guard(t)) return;
+  assert.strictEqual(await count(`SELECT count(*) AS n FROM medguard.interactions WHERE source = 'file'`), 160235);
+});
+
+test('every site row is a DDInter level', async (t) => {
+  if (!guard(t)) return;
+  assert.ok(await count(`SELECT count(*) AS n FROM medguard.interactions WHERE source = 'site'`) > 100000);
+  assert.strictEqual(await count(
+    `SELECT count(*) AS n FROM medguard.interactions
+      WHERE source = 'site' AND level NOT IN ('Major', 'Moderate', 'Minor', 'Unknown')`), 0);
+});
+
+test('a site drug never takes over another drug of the same name', async (t) => {
+  if (!guard(t)) return;
+  assert.strictEqual(await count(
+    `SELECT count(*) AS n FROM (SELECT ddinter_id FROM medguard.drugs WHERE ddinter_id IS NOT NULL
+                                 GROUP BY 1 HAVING count(*) > 1) d`), 0);
+  // Every id the site answered for is one drug: none was dropped as a name collision.
+  const ids = fs.readFileSync(new URL('../db/data/ddinter/site-drugs.csv', import.meta.url), 'utf8')
+    .split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(',')[0]);
+  const { rows } = await pool.query('SELECT ddinter_id FROM medguard.drugs WHERE ddinter_id = ANY($1)', [ids]);
+  assert.strictEqual(rows.length, ids.length);
 });

@@ -24,9 +24,11 @@ const DATA_DIR = path.join(__dirname, 'data', 'ddinter');
 // Every category DDInter 2.0 publishes as a bulk download: A (alimentary tract and
 // metabolism), B (blood), D (dermatologicals), H (systemic hormonal), L (antineoplastic
 // and immunomodulating), P (antiparasitic), R (respiratory), V (various). DDInter offers
-// no download for C, J, M or N, so a pair whose BOTH drugs sit in one of those categories
-// is absent from the source and will read as "no known interaction" here.
+// no download for C, G, J, M, N or S; its website answers for those drugs, and the pairs
+// the files lack come from there (SITE_FILES, written by db/ddinter-site-harvest.js).
 const CSV_FILES = ['A.csv', 'B.csv', 'D.csv', 'H.csv', 'L.csv', 'P.csv', 'R.csv', 'V.csv'];
+const SITE_FILES = ['site-drugs.csv', 'site-pairs.csv'];
+const copyFrom = (table, file) => `\\copy ${table} FROM '${path.join(DATA_DIR, file).replace(/\\/g, '/')}' WITH (FORMAT csv, HEADER true)`;
 const DDINTER_LEVELS = ['Major', 'Moderate', 'Minor', 'Unknown'];
 
 // Severity CASE arms generated from the single JS source of truth.
@@ -96,6 +98,40 @@ FROM (
            ${levelRankSql('stg.level')} DESC
 ) paired;
 
+-- DDInter's website: every drug it answered for, and every pair, levels already mapped to
+-- DDInter's words by the harvest's proof (db/ddinter-site.js provenSiteLevels).
+CREATE TEMP TABLE site_drugs (ddinter_id text, drug_name text, answered text) ON COMMIT DROP;
+CREATE TEMP TABLE site_pairs (ddinter_id_a text, ddinter_id_b text, level text, mechanism text) ON COMMIT DROP;
+${copyFrom('site_drugs', 'site-drugs.csv')}
+${copyFrom('site_pairs', 'site-pairs.csv')}
+
+-- Drugs only the site names, by DDInter id. A name another drug already holds (ignoring
+-- case) is never merged into it: that drug would take the other's interactions.
+INSERT INTO medguard.drugs (drug_name, ddinter_id)
+SELECT s.drug_name, s.ddinter_id FROM site_drugs s
+ WHERE NOT EXISTS (SELECT 1 FROM medguard.drugs d WHERE d.ddinter_id = s.ddinter_id)
+   AND NOT EXISTS (SELECT 1 FROM medguard.drugs d WHERE lower(d.drug_name) = lower(s.drug_name))
+ON CONFLICT (drug_name) DO NOTHING;
+
+\\echo 'Site drugs left unmapped, because another drug holds the name (none expected):'
+SELECT s.ddinter_id, s.drug_name FROM site_drugs s
+ WHERE NOT EXISTS (SELECT 1 FROM medguard.drugs d WHERE d.ddinter_id = s.ddinter_id);
+
+-- Only the pairs the files lack: a pair in both keeps the file's row. Severity from the
+-- same generated CASE as the files, so it stays a projection of severityFromLevel().
+INSERT INTO medguard.interactions (drug_id_1, drug_id_2, level, severity, mechanism, source)
+SELECT LEAST(a.drug_id, b.drug_id), GREATEST(a.drug_id, b.drug_id), p.level,
+       ${severityCaseSql('p.level')}, NULLIF(p.mechanism, ''), 'site'
+  FROM site_pairs p
+  JOIN medguard.drugs a ON a.ddinter_id = p.ddinter_id_a
+  JOIN medguard.drugs b ON b.ddinter_id = p.ddinter_id_b
+ WHERE a.drug_id <> b.drug_id
+ ORDER BY 1, 2
+ON CONFLICT DO NOTHING;
+
+UPDATE medguard.drugs d
+   SET interactions_complete = EXISTS (SELECT 1 FROM site_drugs s WHERE s.ddinter_id = d.ddinter_id AND s.answered = 't');
+
 COMMIT;
 
 SELECT 'drugs' AS table, count(*) FROM medguard.drugs
@@ -103,12 +139,12 @@ UNION ALL
 SELECT 'interactions', count(*) FROM medguard.interactions
 ORDER BY 1;
 
-SELECT severity, count(*) FROM medguard.interactions GROUP BY severity ORDER BY 1;
+SELECT source, severity, count(*) FROM medguard.interactions GROUP BY 1, 2 ORDER BY 1, 2;
 `;
 }
 
 function run() {
-  for (const f of CSV_FILES) {
+  for (const f of [...CSV_FILES, ...SITE_FILES]) {
     const p = path.join(DATA_DIR, f);
     if (!fs.existsSync(p)) {
       console.error(`Missing data file: ${p}`);

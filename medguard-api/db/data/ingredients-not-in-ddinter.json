@@ -26,12 +26,6 @@
         "Fludeoxyglucose [F18] Injection 5-200 mCi/mL"
       ]
     },
-    "5-fluorouracil": {
-      "products": 1,
-      "brands": [
-        "Fluorouracil"
-      ]
-    },
     "a missouri 11 2025 pdm09-like strain": {
       "products": 1,
       "brands": [
@@ -42,12 +36,6 @@
       "products": 1,
       "brands": [
         "Vaxigrip Vaccine"
-      ]
-    },
-    "abrocitinib": {
-      "products": 1,
-      "brands": [
-        "Cibinqo"
       ]
     },
     "aceclofenac": {
@@ -153,12 +141,6 @@
         "Myozyme® (Alglucosidase alfa) 50mg"
       ]
     },
-    "alirocumab": {
-      "products": 1,
-      "brands": [
-        "Praluent Solution For Injection In A PRE-Filled PEN"
-      ]
-    },
     "alpha-ketoglutaric acid": {
       "products": 1,
       "brands": [
@@ -217,18 +199,6 @@
       "products": 1,
       "brands": [
         "Gliolan, Powder For Oral Solution"
-      ]
-    },
-    "aminophylline eq theophylline": {
-      "products": 1,
-      "brands": [
-        "Aminophylline"
-      ]
-    },
-    "amivantamab": {
-      "products": 1,
-      "brands": [
-        "Rybrevant"
       ]
     },
     "amlodipine besylate 13 9mg equiv to amlodipine": {
@@ -350,33 +320,6 @@
         "New Tonin Troche L"
       ]
     },
-    "arginine": {
-      "products": 11,
-      "brands": [
-        "Aminoplasmal B.braun 10% E",
-        "Aminoplasmal-15%",
-        "Nutriflex® Omega Special B. Braun",
-        "Olimel N7E",
-        "Olimel N9E",
-        "Periolimel N4E",
-        "SmofKabiven",
-        "SmofKabiven Electrolyte Free",
-        "SmofKabiven Peripheral",
-        "Trophamine"
-      ]
-    },
-    "asciminib": {
-      "products": 1,
-      "brands": [
-        "Scemblix"
-      ]
-    },
-    "asfotase alfa": {
-      "products": 1,
-      "brands": [
-        "Strensiq"
-      ]
-    },
     "aspartic acid": {
       "products": 7,
       "brands": [
@@ -387,12 +330,6 @@
         "Olimel N9E",
         "Periolimel N4E",
         "Vaminolact"
-      ]
-    },
-    "atogepant": {
-      "products": 1,
-      "brands": [
-        "Aquipta"
       ]
     },
     "atorvastatin calcium 10 34mg eq to atorvastatin": {
@@ -473,23 +410,10 @@
         "Eturion"
       ]
     },
-    "avacopan": {
-      "products": 1,
-      "brands": [
-        "Tavneos Hard"
-      ]
-    },
     "avalglucosidase alfa": {
       "products": 1,
       "brands": [
         "Nexviazyme"
-      ]
-    },
-    "avibactam": {
-      "products": 2,
-      "brands": [
-        "Emblaveo",
-        "Zavicefta"
       ]
     },
     "azithromycin dihydrate 210mg eq to azithromycin": {
@@ -525,23 +449,10 @@
         "Decomit"
       ]
     },
-    "belzutifan": {
-      "products": 1,
-      "brands": [
-        "Welireg®"
-      ]
-    },
     "bemiparin": {
       "products": 1,
       "brands": [
         "Hibor Solution For Injection In PRE-Filled Syringes"
-      ]
-    },
-    "benralizumab": {
-      "products": 2,
-      "brands": [
-        "Fasenra Solution For Injection 30Mg/ml (Autoinjector PEN)",
-        "Fasenra Solution For Injection 30Mg/ml (PRE-Filled Syringe)"
       ]
     },
     "benserazide": {
@@ -772,9 +683,8 @@
       ]
     },
     "budesonide micronized": {
-      "products": 2,
+      "products": 1,
       "brands": [
-        "Budesonide",
         "Cortiment"
       ]
     },
@@ -818,12 +728,6 @@
         "LAX-TAB Senna"
       ]
     },
-    "calfactant": {
-      "products": 1,
-      "brands": [
-        "Infasurf Intratracheal"
-      ]
-    },
     "camphor": {
       "products": 1,
       "brands": [
@@ -840,12 +744,6 @@
       "products": 1,
       "brands": [
         "Invokana™"
-      ]
-    },
-    "candesartan": {
-      "products": 1,
-      "brands": [
-        "Candesartan Sandoz"
       ]
     },
     "candesartan cilexetil": {
@@ -867,29 +765,11 @@
         "Tabrecta"
       ]
     },
-    "carbachol": {
-      "products": 1,
-      "brands": [
-        "Miostat Intraocular"
-      ]
-    },
     "carbetocin": {
       "products": 2,
       "brands": [
         "Duratocin RTS",
         "Obitocin Solution for Injection in Prefilled Syringe"
-      ]
-    },
-    "carbidopa": {
-      "products": 7,
-      "brands": [
-        "Antipar Film Coated Tablet 100 mg/",
-        "Antipar Film Coated Tablet 150 mg/",
-        "Credanil 25/",
-        "Stalevo Film Coated Tablets 100/25/",
-        "Stalevo Film Coated Tablets 150/37.5/",
-        "Stalevo Film Coated Tablets 50/12.5/",
-        "Tidomet Forte"
       ]
     },
     "carbidopa monohydrate 54 1mg corresponds to carbidopa": {
@@ -1135,12 +1015,6 @@
       "products": 1,
       "brands": [
         "Fluanxol Depot"
-      ]
-    },
-    "clascoterone": {
-      "products": 1,
-      "brands": [
-        "Winlevi"
       ]
     },
     "clavulanate": {
@@ -1439,15 +1313,6 @@
         "Cupripen"
       ]
     },
-    "dabigatran etexilate": {
-      "products": 4,
-      "brands": [
-        "Leaxolar S",
-        "Pradaxa , hard s",
-        "Pradaxa 150mg, Hard s",
-        "Pradaxa 75mg, hard s"
-      ]
-    },
     "danicopan": {
       "products": 1,
       "brands": [
@@ -1506,12 +1371,6 @@
         "Aerius D-12"
       ]
     },
-    "deucravacitinib": {
-      "products": 1,
-      "brands": [
-        "Sotyktu"
-      ]
-    },
     "dexamethasone sodium 21-phosphate": {
       "products": 1,
       "brands": [
@@ -1522,17 +1381,6 @@
       "products": 1,
       "brands": [
         "Polydexa"
-      ]
-    },
-    "dexchlorpheniramine": {
-      "products": 6,
-      "brands": [
-        "Axcel Dexchlorpheniramine Forte",
-        "Dexchloramine",
-        "Dextramine",
-        "Polarax",
-        "Polarine",
-        "Somin TAB"
       ]
     },
     "dexketoprofen trometamol": {
@@ -1616,12 +1464,6 @@
         "Visanne"
       ]
     },
-    "difelikefalin": {
-      "products": 1,
-      "brands": [
-        "Korsuva Solution For Injection 50 Micrograms/ ML"
-      ]
-    },
     "diflucortolone": {
       "products": 1,
       "brands": [
@@ -1664,16 +1506,6 @@
       "products": 1,
       "brands": [
         "Smecta Sachet 3 g/sachet"
-      ]
-    },
-    "diosmin": {
-      "products": 5,
-      "brands": [
-        "Daflon",
-        "Davmorid Film",
-        "Diosper Film",
-        "Ruventin Film",
-        "Vessosmin Film"
       ]
     },
     "diphtheria toxoid": {
@@ -1752,12 +1584,6 @@
         "Lormalzi"
       ]
     },
-    "dostarlimab": {
-      "products": 1,
-      "brands": [
-        "Jemperli"
-      ]
-    },
     "dosulepin": {
       "products": 1,
       "brands": [
@@ -1804,12 +1630,6 @@
         "Kestine"
       ]
     },
-    "efgartigimod alfa": {
-      "products": 1,
-      "brands": [
-        "Vyvgart"
-      ]
-    },
     "elacestrant dihydrochloride": {
       "products": 1,
       "brands": [
@@ -1838,12 +1658,6 @@
       "products": 1,
       "brands": [
         "Revolade"
-      ]
-    },
-    "enalaprilat": {
-      "products": 1,
-      "brands": [
-        "Korandil"
       ]
     },
     "entrectinib or": {
@@ -1890,12 +1704,6 @@
         "NovoSeven®"
       ]
     },
-    "eptinezumab": {
-      "products": 1,
-      "brands": [
-        "Vyepti"
-      ]
-    },
     "eravacycline dihydrochloride": {
       "products": 1,
       "brands": [
@@ -1907,13 +1715,6 @@
       "brands": [
         "Erdomed Dispersible",
         "Erdomed Hard S"
-      ]
-    },
-    "erenumab": {
-      "products": 2,
-      "brands": [
-        "Aimovig Solution For Injection In PRE-Filled PEN",
-        "Aimovig Solution For Injection In PRE-Filled Syringe"
       ]
     },
     "erythromycin ethylsuccinate": {
@@ -2017,13 +1818,6 @@
       "products": 1,
       "brands": [
         "Afinitor"
-      ]
-    },
-    "evolocumab": {
-      "products": 2,
-      "brands": [
-        "Repatha Solution For Injection In PRE-Filled Autoinjector",
-        "Repatha Solution For Injection In PRE-Filled Syringe"
       ]
     },
     "factor ii": {
@@ -2165,12 +1959,6 @@
         "Adacel, Suspension For Injection In PRE-Filled Syringe"
       ]
     },
-    "finerenone": {
-      "products": 1,
-      "brands": [
-        "Kerendia"
-      ]
-    },
     "fish oil rich in omega -3 acids": {
       "products": 3,
       "brands": [
@@ -2270,13 +2058,6 @@
         "Proctosedyl"
       ]
     },
-    "fremanezumab": {
-      "products": 2,
-      "brands": [
-        "Ajovy Solution For Injection In PRE-Filled PEN",
-        "Ajovy Solution For Injection In PRE-Filled Syringe"
-      ]
-    },
     "fruquintinib": {
       "products": 1,
       "brands": [
@@ -2302,12 +2083,6 @@
       "products": 1,
       "brands": [
         "Disuf"
-      ]
-    },
-    "futibatinib": {
-      "products": 1,
-      "brands": [
-        "Lytgobi film"
       ]
     },
     "gadobenate dimeglumine": {
@@ -2341,13 +2116,6 @@
       "products": 1,
       "brands": [
         "Reminyl"
-      ]
-    },
-    "galcanezumab": {
-      "products": 2,
-      "brands": [
-        "Emgality Solution For Injection In PRE-Filled PEN",
-        "Emgality Solution For Injection In PRE-Filled Syringe"
       ]
     },
     "gallium": {
@@ -2515,13 +2283,6 @@
       "products": 1,
       "brands": [
         "Havrix Junior Vaccine 720 elisa units/"
-      ]
-    },
-    "hepatitis b immune globulin": {
-      "products": 2,
-      "brands": [
-        "HyperHEP B",
-        "HyperHEP B Pre-filled Syringe"
       ]
     },
     "hepatitis b surface antigen": {
@@ -2855,12 +2616,6 @@
         "Vazkepa Soft"
       ]
     },
-    "idarucizumab": {
-      "products": 1,
-      "brands": [
-        "Praxbind Solution For Injection/infusion"
-      ]
-    },
     "idursulfase": {
       "products": 1,
       "brands": [
@@ -2988,12 +2743,6 @@
       "brands": [
         "Indium (In111) Chloride 370 MBq/ml",
         "Octreoscan"
-      ]
-    },
-    "indocyanine green": {
-      "products": 1,
-      "brands": [
-        "Verdye"
       ]
     },
     "influenza virus a croatia 10136rv 2023 - like strain": {
@@ -3129,12 +2878,6 @@
       "products": 1,
       "brands": [
         "Datscan Solution For Injection 74 Mbq/ml"
-      ]
-    },
-    "iomeprol": {
-      "products": 1,
-      "brands": [
-        "Iomeron"
       ]
     },
     "ipecacuanha tincture": {
@@ -3448,12 +3191,6 @@
         "Lacteol Fort"
       ]
     },
-    "lanadelumab": {
-      "products": 1,
-      "brands": [
-        "Takhzyro Solution For Injection In PRE-Filled Syringe"
-      ]
-    },
     "lanthanum": {
       "products": 1,
       "brands": [
@@ -3482,18 +3219,6 @@
       "products": 1,
       "brands": [
         "Ebglyss Solution For Injection In PRE-Filled PEN"
-      ]
-    },
-    "lecanemab": {
-      "products": 1,
-      "brands": [
-        "Leqembi"
-      ]
-    },
-    "lenacapavir": {
-      "products": 1,
-      "brands": [
-        "Sunlenca"
       ]
     },
     "lenalidomide ammonium": {
@@ -3659,12 +3384,6 @@
         "Acam"
       ]
     },
-    "loncastuximab tesirine": {
-      "products": 1,
-      "brands": [
-        "Zynlonta®"
-      ]
-    },
     "lonoctocog alfa": {
       "products": 1,
       "brands": [
@@ -3681,13 +3400,6 @@
       "products": 1,
       "brands": [
         "Luconac External For Nails"
-      ]
-    },
-    "luspatercept": {
-      "products": 2,
-      "brands": [
-        "Reblozyl",
-        "Reblozyl Powder For Solution For Injection 75 Mg/vial"
       ]
     },
     "lutetium": {
@@ -3818,17 +3530,6 @@
         "SmofKabiven Peripheral"
       ]
     },
-    "magnesium trisilicate": {
-      "products": 6,
-      "brands": [
-        "Allumag M",
-        "Allumag MPS",
-        "Alumag S",
-        "Magtasil Antacid Mixture",
-        "Semor Stomach",
-        "Welusil"
-      ]
-    },
     "magnesium trisilicate light": {
       "products": 2,
       "brands": [
@@ -3856,22 +3557,10 @@
         "Peditrace Concentrate For Parenteral"
       ]
     },
-    "maribavir": {
-      "products": 1,
-      "brands": [
-        "Livtencity"
-      ]
-    },
     "marstacimab": {
       "products": 1,
       "brands": [
         "Hympavzi Solution For Injection In Single-Dose PRE-Filled PEN"
-      ]
-    },
-    "mavacamten": {
-      "products": 1,
-      "brands": [
-        "Camzyos S"
       ]
     },
     "measles virus": {
@@ -3977,13 +3666,6 @@
         "Menopur Solution For Injection In PRE-Filled PEN /"
       ]
     },
-    "mepolizumab": {
-      "products": 2,
-      "brands": [
-        "Nucala Solution For Injection In PRE-Filled PEN",
-        "Nucala Solution For Injection In PRE-Filled Syringe"
-      ]
-    },
     "mesna": {
       "products": 2,
       "brands": [
@@ -4002,13 +3684,6 @@
       "brands": [
         "Imin S",
         "Isoprinosine"
-      ]
-    },
-    "methoxy polyethylene glycol-epoetin beta": {
-      "products": 2,
-      "brands": [
-        "Mircera Solution for Injection (Pre-filled Syringe)",
-        "Mircera Solution for Injection 75mcg/0.3ml (Pre-filled Syringe)"
       ]
     },
     "methyl 5-aminolevulinate hydrochloride 20 w w eq to methyl 5-aminolevulinate": {
@@ -4033,12 +3708,6 @@
       "products": 1,
       "brands": [
         "LYO-Drol"
-      ]
-    },
-    "methylprednisolone sodium succinate 633 60mg equv methylprednisolone": {
-      "products": 1,
-      "brands": [
-        "Methylprednisolone"
       ]
     },
     "methylthioninium": {
@@ -4077,12 +3746,6 @@
         "Tarlige"
       ]
     },
-    "mirvetuximab soravtansine": {
-      "products": 1,
-      "brands": [
-        "Elahere"
-      ]
-    },
     "moclobemide": {
       "products": 1,
       "brands": [
@@ -4099,21 +3762,6 @@
       "products": 1,
       "brands": [
         "Omjjara"
-      ]
-    },
-    "mometasone": {
-      "products": 14,
-      "brands": [
-        "APO-Mometasone Aqueous Nasal Spray 50Mcg/metered",
-        "Asmanex Twisthaler",
-        "Atectura Breezhaler Inhalation Powder, Hard",
-        "Clarispray Allergy",
-        "Elomet",
-        "Elosone",
-        "Enerzair Breezhaler Inhalation Powder, Hard Capsule 150 MCG /",
-        "Exnise",
-        "Melomet",
-        "Mometasone NTC Nasal Spray Suspension 50 Mcg/actuation"
       ]
     },
     "mometasone furoate monohydrate 51 73 mcg actuation": {
@@ -4170,12 +3818,6 @@
       "brands": [
         "Morphus Morphine Sulfate Oral BP",
         "Oramorph"
-      ]
-    },
-    "mosunetuzumab": {
-      "products": 1,
-      "brands": [
-        "Lunsumio"
       ]
     },
     "motixafortide": {
@@ -4363,13 +4005,6 @@
         "Ofev Soft"
       ]
     },
-    "nirmatrelvir": {
-      "products": 2,
-      "brands": [
-        "Paxlovid",
-        "Paxlovid (Nirmatrelvir And Ritonavir)"
-      ]
-    },
     "nirsevimab": {
       "products": 1,
       "brands": [
@@ -4482,12 +4117,6 @@
       "products": 1,
       "brands": [
         "TS-One"
-      ]
-    },
-    "palivizumab": {
-      "products": 1,
-      "brands": [
-        "Synagis"
       ]
     },
     "pamabrom": {
@@ -4626,12 +4255,6 @@
         "DBL Pentamidine Isethionate For Injection BP"
       ]
     },
-    "pentetic acid": {
-      "products": 1,
-      "brands": [
-        "Technescan Dtpa"
-      ]
-    },
     "pentetreotide": {
       "products": 1,
       "brands": [
@@ -4718,12 +4341,6 @@
         "Tropex"
       ]
     },
-    "pheniramine": {
-      "products": 1,
-      "brands": [
-        "Naphcon-A Sterile Ophthalmic"
-      ]
-    },
     "phenol": {
       "products": 3,
       "brands": [
@@ -4751,12 +4368,6 @@
         "SmofKabiven Electrolyte Free",
         "SmofKabiven Peripheral",
         "Trophamine"
-      ]
-    },
-    "pibrentasvir": {
-      "products": 1,
-      "brands": [
-        "Maviret"
       ]
     },
     "pinazepam": {
@@ -5275,12 +4886,6 @@
         "Betadine® Antiseptic"
       ]
     },
-    "povidone-iodine": {
-      "products": 1,
-      "brands": [
-        "Betadine Sore Throat"
-      ]
-    },
     "powdered aloe": {
       "products": 1,
       "brands": [
@@ -5454,13 +5059,6 @@
         "Xofigo Solution For Injection 1100kBq/ML"
       ]
     },
-    "ranibizumab": {
-      "products": 2,
-      "brands": [
-        "Lucentis 10mg/ml",
-        "Lucentis Solution For Injection In PRE-Filled Syringe"
-      ]
-    },
     "ranitidine hcl form ii": {
       "products": 1,
       "brands": [
@@ -5627,12 +5225,6 @@
       "products": 1,
       "brands": [
         "Romiplate Powder For Solution For Injection 250 μg/vial"
-      ]
-    },
-    "ropeginterferon alfa-2b": {
-      "products": 1,
-      "brands": [
-        "Besremi Solution for Injection in Prefilled Syringe 500 micrograms/mL"
       ]
     },
     "rosuvastatin calcium 10 6 mg equivalent rosuvastatin": {
@@ -6186,12 +5778,6 @@
         "Winrevair® Powder For Solution For Injection (Vial Only)"
       ]
     },
-    "sotorasib": {
-      "products": 1,
-      "brands": [
-        "Lumakras"
-      ]
-    },
     "soy-bean oil refined": {
       "products": 2,
       "brands": [
@@ -6213,18 +5799,6 @@
         "Lipidem 200mg/ml",
         "Lipofundin Mct/lct",
         "Nutriflex® Omega Special B. Braun"
-      ]
-    },
-    "soybean oil": {
-      "products": 1,
-      "brands": [
-        "SMOFlipid"
-      ]
-    },
-    "spesolimab": {
-      "products": 1,
-      "brands": [
-        "Spevigo"
       ]
     },
     "squill liquid pro syrup": {
@@ -6257,24 +5831,10 @@
         "Velphoro® Chewable"
       ]
     },
-    "sulbactam": {
-      "products": 3,
-      "brands": [
-        "Unasyn 1500",
-        "Unasyn 3000",
-        "Unasyn 750"
-      ]
-    },
     "sulbutiamine": {
       "products": 1,
       "brands": [
         "Arcalion"
-      ]
-    },
-    "sulfur hexafluoride": {
-      "products": 1,
-      "brands": [
-        "Sonovue Powder For Dispersion"
       ]
     },
     "sulphasalazine": {
@@ -6369,15 +5929,6 @@
         "Vaminolact"
       ]
     },
-    "tazobactam": {
-      "products": 4,
-      "brands": [
-        "Piptaz-AFT Powder For Solution For Injection 4.5G/vial",
-        "Salataz Powder For Solution For Injection/infusion 4.5G/vial",
-        "Tazpen For Injection 4.5g/VIAL",
-        "Zerbaxa"
-      ]
-    },
     "tazobactam sodium 0 54733g eq to tazobactam": {
       "products": 1,
       "brands": [
@@ -6396,12 +5947,6 @@
         "Piperacillin/tazobactam Kabi"
       ]
     },
-    "teclistamab": {
-      "products": 1,
-      "brands": [
-        "Tecvayli"
-      ]
-    },
     "tegafur": {
       "products": 2,
       "brands": [
@@ -6415,13 +5960,6 @@
         "K-CAB"
       ]
     },
-    "tenofovir alafenamide": {
-      "products": 2,
-      "brands": [
-        "Biktarvy Film-Coated Tablets 50MG/",
-        "Odefsey Film-Coated Tablet 200MG/"
-      ]
-    },
     "tenofovir alafenamide hemifumarate": {
       "products": 2,
       "brands": [
@@ -6429,28 +5967,10 @@
         "Vemlidy Film"
       ]
     },
-    "tenofovir disoproxil": {
-      "products": 6,
-      "brands": [
-        "Albivir",
-        "Hovid Tenofovir Disoproxil Fumarate Film",
-        "Tenof Tenofovir Disoproxil Fumarate",
-        "Truvada",
-        "Virclean F.C.",
-        "Virkil"
-      ]
-    },
     "tepotinib hydrochloride hydrate": {
       "products": 1,
       "brands": [
         "Tepmetko"
-      ]
-    },
-    "terlipressin": {
-      "products": 2,
-      "brands": [
-        "Glypressin",
-        "Terlipressin-AFT"
       ]
     },
     "testosterone cypionate": {
@@ -6520,13 +6040,6 @@
       "products": 1,
       "brands": [
         "Stamicis Kit for Radiopharmaceutical Preparation"
-      ]
-    },
-    "tezepelumab": {
-      "products": 2,
-      "brands": [
-        "Tezspire Solution For Injection 210 MG In PRE-Filled PEN",
-        "Tezspire Solution For Injection 210 MG In PRE-Filled Syringe"
       ]
     },
     "thallous": {
@@ -6600,13 +6113,6 @@
         "Livial"
       ]
     },
-    "tirzepatide": {
-      "products": 2,
-      "brands": [
-        "Mounjaro",
-        "Mounjaro KwikPen Solution for Injection in Pre-filled Pen"
-      ]
-    },
     "tislelizumab": {
       "products": 1,
       "brands": [
@@ -6629,16 +6135,6 @@
       "products": 1,
       "brands": [
         "Loqtorzi"
-      ]
-    },
-    "tozinameran": {
-      "products": 5,
-      "brands": [
-        "Comirnaty Original/omicron BA.4-5 Concentrate For Dispersion For 1.5/1.5 Micrograms/dose",
-        "Comirnaty Original/omicron BA.4-5 Concentrate For Dispersion For 5/5 Micrograms/dose (MDV)",
-        "Comirnaty Original/omicron BA.4-5 Dispersion For 15/15 Micrograms/dose (Multi-Dose Vial)",
-        "Comirnaty Original/omicron BA.4-5 Dispersion For 15/15 Micrograms/dose (Single-Dose Vial)",
-        "Comirnaty Original/omicron BA.4-5 Dispersion For 5/5 Micrograms/dose (Single-Dose Vial)"
       ]
     },
     "trametinib dimethyl sulfoxide": {
@@ -6740,21 +6236,6 @@
       "brands": [
         "Novoeight",
         "Novoeight Powder And Solvent For Solution For Injection 1000Iu/vial"
-      ]
-    },
-    "tyrosine": {
-      "products": 10,
-      "brands": [
-        "Aminoplasmal B.braun 10% E",
-        "Aminoplasmal-15%",
-        "Olimel N7E",
-        "Olimel N9E",
-        "Periolimel N4E",
-        "SmofKabiven",
-        "SmofKabiven Electrolyte Free",
-        "SmofKabiven Peripheral",
-        "Trophamine",
-        "Vaminolact"
       ]
     },
     "tyrothricin": {
@@ -6868,12 +6349,6 @@
         "Zelboraf"
       ]
     },
-    "vericiguat": {
-      "products": 1,
-      "brands": [
-        "Verquvo"
-      ]
-    },
     "vibrio cholerae o1 inaba classic strain": {
       "products": 1,
       "brands": [
@@ -6933,12 +6408,6 @@
         "Alphanate For Injection 1000 iu/vial",
         "Alphanate For Injection 250 iu/vial",
         "Alphanate For Injection 500 iu/vial"
-      ]
-    },
-    "vonoprazan": {
-      "products": 1,
-      "brands": [
-        "Vocinti"
       ]
     },
     "vortioxetine -lactate": {
@@ -7242,12 +6711,6 @@
         "Thymogam"
       ]
     },
-    "apagliflozin": {
-      "products": 1,
-      "brands": [
-        "Xigduo Xr"
-      ]
-    },
     "apis mellifera l": {
       "products": 2,
       "brands": [
@@ -7290,13 +6753,6 @@
       "products": 1,
       "brands": [
         "Fertillum"
-      ]
-    },
-    "avibactam": {
-      "products": 2,
-      "brands": [
-        "Emblaveo",
-        "Zavicefta"
       ]
     },
     "aztreonam beta": {
@@ -7361,12 +6817,6 @@
       "products": 1,
       "brands": [
         "Zervit"
-      ]
-    },
-    "beclometasone diproprionate": {
-      "products": 1,
-      "brands": [
-        "Trimbow"
       ]
     },
     "bee pollen": {
@@ -7696,33 +7146,10 @@
         "Sartan H-28.5"
       ]
     },
-    "capsaicin": {
-      "products": 3,
-      "brands": [
-        "Salonsip Gel-Patch Hot",
-        "Tai Chi Chili",
-        "Tai Chi Ginger"
-      ]
-    },
     "caraway": {
       "products": 1,
       "brands": [
         "Carminasen"
-      ]
-    },
-    "carbidopa": {
-      "products": 17,
-      "brands": [
-        "LC-Dopa",
-        "Lavida",
-        "Lecarpone",
-        "Levocarbdin",
-        "Medolev 125",
-        "Medolev 275",
-        "Pardopa",
-        "Parkimet 125",
-        "Roligvo 250",
-        "Sinedin"
       ]
     },
     "carbocisteine": {
@@ -7914,12 +7341,6 @@
         "Belara"
       ]
     },
-    "chlorphenamine malaeate": {
-      "products": 1,
-      "brands": [
-        "Saphclophenesin"
-      ]
-    },
     "cholecalciferol vitamin d3": {
       "products": 2,
       "brands": [
@@ -8060,12 +7481,6 @@
         "Carminasen"
       ]
     },
-    "coenzyme q10": {
-      "products": 1,
-      "brands": [
-        "Vita-Antioxidant"
-      ]
-    },
     "copper": {
       "products": 2,
       "brands": [
@@ -8157,14 +7572,6 @@
         "Trivitplex"
       ]
     },
-    "dapagliflozin metformin": {
-      "products": 3,
-      "brands": [
-        "Catania Max",
-        "Catania Plus",
-        "Diaduo-GE"
-      ]
-    },
     "deanol": {
       "products": 2,
       "brands": [
@@ -8190,14 +7597,6 @@
       "products": 1,
       "brands": [
         "Tiger Balm Plaster-RD"
-      ]
-    },
-    "dexchlorpheniramine": {
-      "products": 3,
-      "brands": [
-        "Allerspeed",
-        "Betadex",
-        "Celeright"
       ]
     },
     "dexketoprofen": {
@@ -8663,7 +8062,7 @@
       ]
     },
     "ferrous sulfate": {
-      "products": 32,
+      "products": 33,
       "brands": [
         "Aperus F",
         "Com-Femic",
@@ -8684,10 +8083,9 @@
       ]
     },
     "ferrous sulfate heptahydrate": {
-      "products": 2,
+      "products": 1,
       "brands": [
-        "Ironfer",
-        "Vino De Quina"
+        "Ironfer"
       ]
     },
     "fimasartan": {
@@ -8775,13 +8173,6 @@
       "products": 1,
       "brands": [
         "Primovist"
-      ]
-    },
-    "garlic extract": {
-      "products": 2,
-      "brands": [
-        "Propan Fit",
-        "Rani Fit"
       ]
     },
     "gemigliptin": {
@@ -9252,8 +8643,9 @@
       ]
     },
     "iron ferrous sulfate": {
-      "products": 29,
+      "products": 34,
       "brands": [
+        "Anemifer",
         "Anifer",
         "Appebest",
         "Appecare",
@@ -9262,25 +8654,13 @@
         "Apps",
         "Brisofer",
         "Brisofer-OB",
-        "Buclicap",
-        "Buclirich"
+        "Buclicap"
       ]
     },
     "iron ferrous sulfate heptahhydrate": {
       "products": 1,
       "brands": [
         "Ironfer-30"
-      ]
-    },
-    "iron ferrous sulfate heptahydrate": {
-      "products": 6,
-      "brands": [
-        "Anemifer",
-        "Ferolem",
-        "Ferrisol",
-        "Fesusaph-30",
-        "Meferr",
-        "TG Healthy Kidz"
       ]
     },
     "iron folic acid": {
@@ -9733,14 +9113,6 @@
         "Sterofundin ISO"
       ]
     },
-    "magnesium trisilicate": {
-      "products": 3,
-      "brands": [
-        "Alumag Plus",
-        "Antamac",
-        "Contylan"
-      ]
-    },
     "malpighia emarginata": {
       "products": 1,
       "brands": [
@@ -9843,12 +9215,6 @@
         "FlanaxPlus"
       ]
     },
-    "methoxy polyethylene glycol - epoetin beta": {
-      "products": 1,
-      "brands": [
-        "Mircera"
-      ]
-    },
     "methylprednisolone aceponate": {
       "products": 1,
       "brands": [
@@ -9894,21 +9260,6 @@
         "Tiger Balm Red"
       ]
     },
-    "mometasone": {
-      "products": 24,
-      "brands": [
-        "Atectura Breezhaler",
-        "Enerzair Breezhaler",
-        "Metamist DM",
-        "Modexa",
-        "Momate",
-        "Momeclir",
-        "Momefine",
-        "Momenase",
-        "Momenex",
-        "Momeright"
-      ]
-    },
     "monobasic": {
       "products": 1,
       "brands": [
@@ -9919,16 +9270,6 @@
       "products": 1,
       "brands": [
         "Fertillum"
-      ]
-    },
-    "multivitamin": {
-      "products": 5,
-      "brands": [
-        "Apetab",
-        "Appetech",
-        "Appetiz",
-        "Ferlin",
-        "Gin-Z"
       ]
     },
     "multivitamins": {
@@ -10014,13 +9355,6 @@
       "brands": [
         "Ezeequit 1",
         "Skiip"
-      ]
-    },
-    "nirmatrelvir": {
-      "products": 2,
-      "brands": [
-        "Nirmacom",
-        "Paxlovid"
       ]
     },
     "nonanoic acid vanillylamide": {
@@ -10221,14 +9555,18 @@
       ]
     },
     "perindopril arginine": {
-      "products": 6,
+      "products": 14,
       "brands": [
+        "Amloperi",
+        "Coveram",
+        "Coversyl",
         "Coversyl Plus",
         "Peridun-10",
         "Peridun-5",
         "Peroque-10",
         "Peroque-5",
-        "Triplixam"
+        "Triplixam",
+        "Triveram"
       ]
     },
     "perindopril erbumine": {
@@ -10303,17 +9641,6 @@
       "products": 1,
       "brands": [
         "Auralgan"
-      ]
-    },
-    "pheniramine": {
-      "products": 6,
-      "brands": [
-        "Allerloupe",
-        "Decocon A",
-        "Irazol",
-        "Naphcon-A",
-        "Phenazol",
-        "Vistallerg"
       ]
     },
     "phenol": {
@@ -10440,43 +9767,6 @@
       "products": 1,
       "brands": [
         "Amamcla"
-      ]
-    },
-    "povidone - iodine": {
-      "products": 2,
-      "brands": [
-        "IO-Cure",
-        "Pyodine"
-      ]
-    },
-    "povidone iodine": {
-      "products": 22,
-      "brands": [
-        "Bactillin",
-        "Betadine",
-        "Clearthroat",
-        "Floradine",
-        "Guavidone",
-        "Maxi-AID",
-        "Maxi-Aid",
-        "Maxi-Aid Gargle",
-        "Maxidine",
-        "Maxidyne"
-      ]
-    },
-    "povidone-iodine": {
-      "products": 60,
-      "brands": [
-        "Alfa Fresh",
-        "Alfa Gargle",
-        "Bac Away",
-        "Bacticide",
-        "Betacare",
-        "Betadine",
-        "Betamed",
-        "Betasol",
-        "Betasol®",
-        "Dermaidpov"
       ]
     },
     "povidone-iodine vinodine": {
@@ -10755,21 +10045,6 @@
         "Kantana"
       ]
     },
-    "salicylic acid, held back: DDInter holds it only as route or form variants (Salicylic acid (sodium); Salicylic acid (topical)), and the ingredient does not say which": {
-      "products": 27,
-      "brands": [
-        "AP - AP Solution",
-        "Ap-Ap Solution",
-        "Apsol",
-        "Apsync",
-        "Bensarex",
-        "Benzoderm",
-        "Bonil Solution",
-        "Corncallus",
-        "Dermaidsal",
-        "Diprosalic"
-      ]
-    },
     "scutellaria baicalensis root extract": {
       "products": 1,
       "brands": [
@@ -10786,13 +10061,6 @@
       "products": 1,
       "brands": [
         "Carminasen"
-      ]
-    },
-    "senna leaves": {
-      "products": 2,
-      "brands": [
-        "Watsonal Castoria",
-        "Watsonal Castoria Nf"
       ]
     },
     "silver nitrate, held back: DDInter holds it only as route or form variants (Silver nitrate (ophthalmic); Silver nitrate (topical)), and the ingredient does not say which": {
@@ -10883,21 +10151,6 @@
       "products": 1,
       "brands": [
         "Hydrasaph"
-      ]
-    },
-    "sulbactam": {
-      "products": 191,
-      "brands": [
-        "Actacil",
-        "Aepisul 1.5",
-        "Aepisul 750",
-        "Ambicef-S",
-        "Amebactam-1.5",
-        "Amebactam-750",
-        "Amkotam",
-        "Ampicare",
-        "Ampihil 1.5",
-        "Ampihil 750"
       ]
     },
     "sulfur": {
@@ -10992,21 +10245,6 @@
         "Piperacillin (as Sodium) + Tazobactam (as Sodium)"
       ]
     },
-    "tazobactam": {
-      "products": 236,
-      "brands": [
-        "Aezar",
-        "Aezitam 2.25",
-        "Aezitam 4.5",
-        "Ampita",
-        "Amracitam",
-        "Aurotazevan",
-        "Avitam 2.25",
-        "Avitam 4.5",
-        "Azilin",
-        "Azumtaz"
-      ]
-    },
     "teneligliptin": {
       "products": 1,
       "brands": [
@@ -11017,24 +10255,6 @@
       "products": 1,
       "brands": [
         "Tenelizone"
-      ]
-    },
-    "tenofovir alafenamide": {
-      "products": 2,
-      "brands": [
-        "Kocitaf",
-        "Tafnext -Em"
-      ]
-    },
-    "tenofovir disoproxil": {
-      "products": 6,
-      "brands": [
-        "Acriptega",
-        "Avonza",
-        "Kovatraxx",
-        "Teldy",
-        "Teno-Em",
-        "Trustiva"
       ]
     },
     "testosterone enantate": {
@@ -11443,14 +10663,6 @@
         "Scalpex"
       ]
     },
-    "zinc sulfate heptahydrate": {
-      "products": 3,
-      "brands": [
-        "Ascorfed-Z",
-        "HighCee Plus",
-        "Zryt-XR"
-      ]
-    },
     "zingiber officinale": {
       "products": 3,
       "brands": [
@@ -11499,12 +10711,6 @@
       "products": 1,
       "brands": [
         "Sodium Chloride + Potassium Chloride + Calcium Lactate Pentahydrate"
-      ]
-    },
-    "Carbidopa": {
-      "products": 1,
-      "brands": [
-        "Levodopa + Carbidopa"
       ]
     },
     "Carbohydrate": {
@@ -11675,22 +10881,10 @@
         "Soya Bean Oil + Medium Chain Triglycerides + Olive oil + Purified Fish Oil"
       ]
     },
-    "Sulbactam": {
-      "products": 1,
-      "brands": [
-        "Ampicillin + Sulbactam"
-      ]
-    },
     "Tartaric Acid": {
       "products": 1,
       "brands": [
         "Sodium Bicarbonate + Glutamic Acid + Tartaric Acid + Silicon resin"
-      ]
-    },
-    "Tazobactam (as Sodium)": {
-      "products": 1,
-      "brands": [
-        "Piperacillin + Tazobactam"
       ]
     },
     "Tegafur": {
@@ -11847,17 +11041,6 @@
         "Kinrix",
         "PEDIARIX",
         "Pentacel"
-      ]
-    },
-    "acellular pertussis vaccine, inactivated (precise form 1300186)": {
-      "products": 6,
-      "brands": [
-        "Adacel",
-        "Boostrix",
-        "Daptacel",
-        "Infanrix",
-        "Quadracel",
-        "Vaxelis"
       ]
     },
     "acetic acid": {
@@ -12765,18 +11948,6 @@
         "Motazol"
       ]
     },
-    "mometasone (precise form 30145)": {
-      "products": 7,
-      "brands": [
-        "Dulera",
-        "Florfinasone",
-        "Klentz",
-        "Mometamax Single",
-        "Posatex",
-        "Ryaltris",
-        "Simplera"
-      ]
-    },
     "monofluorophosphate (precise form 56501)": {
       "products": 1,
       "brands": [
@@ -13124,28 +12295,6 @@
         "Exaprin",
         "Frenadol",
         "Saleto"
-      ]
-    },
-    "salicylic acid (precise form 9907), held back: DDInter holds it only as route or form variants (Salicylic acid (sodium); Salicylic acid (topical)), and the ingredient does not say which": {
-      "products": 2,
-      "brands": [
-        "Azo Urinary Tract Defense",
-        "Cystex"
-      ]
-    },
-    "salicylic acid, held back: DDInter holds it only as route or form variants (Salicylic acid (sodium); Salicylic acid (topical)), and the ingredient does not say which": {
-      "products": 76,
-      "brands": [
-        "AcneWorx",
-        "Acneclir",
-        "Acnevir",
-        "Ala Seb T",
-        "Bensal",
-        "Broda Acne Spa",
-        "Clear Proof Acne Medication",
-        "Clearskin Blemish",
-        "Clearskin Pore Penetrating Black Mineral Mask",
-        "Clearskin Professional Daily Correcting"
       ]
     },
     "samidorphan": {

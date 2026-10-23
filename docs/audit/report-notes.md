@@ -115,3 +115,32 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   pairs; 293 pairs the site lists at two different levels from its two sides, set aside and
   never stored (most involve one drug, DDInter1920). Digoxin has 733 interactions on the
   site; amiodarone + digoxin is Major.
+
+### DDInter's website pairs imported beside its files (2026-10-24)
+
+- **What.** `db/import-ddinter.js` now adds, after the eight files, every pair the website
+  holds that the files lack, and every drug only the website names. Each interaction row
+  records its `source` ('file' or 'site'); a pair in both keeps the file's row. Severity is
+  derived by the same generated SQL from `severityFromLevel()`, so no level is MedGuard's
+  own. A site drug whose name another drug already holds (ignoring case) would be reported,
+  never merged: there were none.
+- **Figures.** Interactions 160,235 → 295,131: the files' 160,235 kept whole, 134,896 added
+  from the site (Major 24,050, Moderate 92,733, Minor 5,511, Unknown 12,602). Drugs 1,939 →
+  2,276; every one answered by the site, so `interactions_complete` is true for all. RxNorm
+  enrichment of the new drugs resolved 297 of 364 attempted (the rest are vaccines,
+  mixtures and parenteral solutions with no exact RxNorm concept, reported). Brand coverage
+  fell from 72.7% to 65.3% because the new drugs are mostly vaccines, contrast agents and
+  newer medicines with few registered products; the test floor moved to 63.3%.
+- **Products recovered by the new drugs.** US 3,172 → 3,246, Singapore 2,894 → 3,010, the
+  Philippines 19,113 → 19,673; held-back products 4,867 → 4,097, and keys reviewed as absent
+  from DDInter 637 → 529 (candesartan and tazobactam, for example, are DDInter drugs now).
+  Ten more Philippine corrections, each RxNorm's exact match landing on the drug, came from
+  the `--suggest` pass (povidone iodine alone covers 27 products), and a hydrate is no
+  longer treated as a different salt ("Mometasone furoate (as monohydrate)").
+- **Moves, by the existing rules.** Salicylic acid and dinoprostone products moved from a
+  route variant to the plain drug the site added (a plain drug before any variant). A
+  Singapore "Cortisone" cream, which is hydrocortisone, is no longer stored as a brand: Cortisone
+  is now a drug, and a brand that is a drug's own name is dropped, as the Philippine importer
+  already did.
+- **Neozep Cold Tablet** cannot resolve: its only registration is "For Export Only", which
+  the importer skips by design.

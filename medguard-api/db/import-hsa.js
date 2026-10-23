@@ -183,7 +183,13 @@ async function main() {
     console.log(`  unresolved (top 10, by product count):`);
     for (const [n, c] of unresolved.slice(0, 10)) console.log(`    ${String(c).padStart(4)}  ${n}`);
 
-    const partition = partitionProducts(products.candidates, drugFor);
+    // A brand that is a drug's own name is not a trade name, and no lookup of it could ever
+    // reach the product: "Cortisone" cream is hydrocortisone, and Cortisone is a drug. The
+    // same rule as the Philippine importer.
+    const brandHits = await ingredientMatches(pool, [...new Set(products.candidates.map((c) => c.brand.toLowerCase()))]);
+    const branded = products.candidates.filter((c) => !brandHits.has(c.brand.toLowerCase()));
+    console.log(`  brand is a drug name: ${products.candidates.length - branded.length} skipped`);
+    const partition = partitionProducts(branded, drugFor);
     const { complete, missing } = partition;
     // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();

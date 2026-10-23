@@ -193,7 +193,21 @@ const CORRECTIONS = {
   tocopherol: 'vitamin e', // synonym (WHO A11HA03)
   'tramadol hyrochloride': 'tramadol', // misspelling
   'valproate semisodium': 'valproic acid', // synonym: divalproex sodium (WHO N03AG01)
+  // Found by --suggest once DDInter's website added the drugs (2026-10-24); each target is
+  // RxNorm's exact match landing on the DDInter drug of that name.
+  'apagliflozin': 'dapagliflozin', // misspelling
+  'beclometasone diproprionate': 'beclometasone', // misspelling, and its salt (DDInter's alias)
+  'chlorphenamine malaeate': 'chlorphenamine', // misspelling, and its salt
+  'coenzyme q10': 'ubidecarenone', // synonym: RxNorm's exact match (WHO C01EB09)
+  'dapagliflozin metformin': 'dapagliflozin + metformin', // missing "+": a combination
+  'garlic extract': 'garlic', // synonym: RxNorm's exact match is garlic preparation
+  'methoxy polyethylene glycol - epoetin beta': 'methoxy polyethylene glycol-epoetin beta', // spacing
+  'povidone - iodine': 'povidone-iodine', // spacing
+  'povidone iodine': 'povidone-iodine', // spelling: RxNorm's exact match (WHO D08AG02)
+  'senna leaves': 'senna leaf', // synonym: RxNorm's exact match is senna leaf extract
 };
+
+const HYDRATE = /(\s+(anhydrous|(mono|di|tri|tetra|penta|hexa|hepta|hemi|sesqui)hydrate))+$/;
 
 // The keys a row gives before corrections apply. `drugsNamed(name)` is the set of DDInter
 // drug ids a name reaches (empty by default); corrections only inform the "(as …)" check.
@@ -219,8 +233,9 @@ function rawKeys(row, { isSaltStem, drugsNamed, corrections }) {
       if (compound.startsWith(`${bare} `) && drugsNamed(compound).size) return compound;
     }
     // A salt DDInter holds as its own drug keeps its salt: "Isosorbide (as Mononitrate)" is
-    // isosorbide mononitrate, never Isosorbide.
-    if (bare !== salted && isSaltStem(bare)) return salted;
+    // isosorbide mononitrate, never Isosorbide. Its water of crystallisation is not part of
+    // the salt: "Mometasone furoate (as monohydrate)" is mometasone furoate.
+    if (bare !== salted && isSaltStem(bare)) return salted.replace(HYDRATE, '');
     // "(as Y)" naming a substance rather than salt words, where Y is a DDInter drug the part's
     // own name does not reach, is never reduced to the bare name: "Iodine (as Iohexol)" is a
     // contrast agent counted as iodine, and as Iodine, Iohexol + Metformin (Major) read as an

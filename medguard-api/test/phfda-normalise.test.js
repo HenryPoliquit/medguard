@@ -257,6 +257,22 @@ test("the iron salts and Neozep's paracetamol are named as RxNorm names them", (
   assert.deepStrictEqual(key('Iron [equivalent to 250 mg Ferrous Sulfate (Dried)]'), ['iron 250 mg ferrous sulfate']);
 });
 
+test("the website's new drugs are reached by the register's own spellings", () => {
+  const key = (generic) => ingredientsOf(row({ generic }));
+  assert.deepStrictEqual(key('Povidone Iodine'), ['povidone-iodine']);
+  assert.deepStrictEqual(key('Coenzyme Q10'), ['ubidecarenone']);
+  assert.deepStrictEqual(key('Dapagliflozin Metformin'), ['dapagliflozin', 'metformin']);
+});
+
+test('a hydrate is not a different salt', () => {
+  // DDInter holds Mometasone furoate as its own drug, so the salt is kept; the water of
+  // crystallisation is not part of it.
+  const isSaltStem = (n) => n === 'mometasone';
+  for (const generic of ['Mometasone furoate (as monohydrate)', 'Mometasone Furoate(As Monohydrate)', 'Mometasone Furoate']) {
+    assert.deepStrictEqual(ingredientsOf(row({ generic }), { isSaltStem }), ['mometasone furoate'], generic);
+  }
+});
+
 test('"For Export Use Only" is export only too', () => {
   assert.strictEqual(skipReason(row({ reg: 'DR-XY47971 (For Export Use Only)' }), HARVESTED), 'export only');
 });
