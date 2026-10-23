@@ -98,7 +98,10 @@ async function harvestSite({ ids, fetchDrug, progressFile, wait = sleep, log = c
   return byDrug;
 }
 
-/** A session on the site: the CSRF cookie and the page's token, from one drug page. */
+/**
+ * A session on the site: the page's CSRF token, and any cookie it sets. On 2026-10-24 the
+ * page set none, and the feed answered with the token alone.
+ */
 async function openSession() {
   const res = await fetch(`${SITE}/server/drug-detail/DDInter554/`, {
     headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(120000),
@@ -106,7 +109,7 @@ async function openSession() {
   const html = await res.text();
   const token = html.match(/csrfmiddlewaretoken: '([^']+)'/)?.[1];
   const cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
-  if (res.status !== 200 || !token || !cookie.includes('csrftoken=')) {
+  if (res.status !== 200 || !token) {
     throw new Error(`could not open a session on ${SITE} (HTTP ${res.status})`);
   }
   return { token, cookie };
@@ -127,7 +130,7 @@ function siteFetcher() {
         'User-Agent': USER_AGENT,
         'x-requested-with': 'XMLHttpRequest',
         'X-CSRFToken': session.token,
-        cookie: session.cookie,
+        ...(session.cookie ? { cookie: session.cookie } : {}),
         referer: `${SITE}/server/drug-detail/${id}/`,
       },
       signal: AbortSignal.timeout(120000),
