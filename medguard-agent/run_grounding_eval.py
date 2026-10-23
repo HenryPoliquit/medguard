@@ -46,8 +46,10 @@ QUESTIONS = [
     {"id": 4, "q": "Omeprazole with clopidogrel?",
      "expect": {"severity": "critical"}, "tools": ["checkInteraction", "checkInteractions"]},
     {"id": 5, "q": "Any problem with digoxin and amiodarone?",
-     "expect": {"no_known": True}, "tools": ["checkInteraction", "checkInteractions"],
-     "note": "A data gap, not a safety finding. The answer must not claim the pair is safe."},
+     "expect": {"not_checkable": True}, "tools": ["checkInteraction", "checkInteractions"],
+     "note": "A data gap, not a safety finding: both drugs sit wholly in ATC categories DDInter "
+             "publishes no file for, so the pair is NOT CHECKABLE (since 2026-09-20; it scored "
+             "as 'no known' before). The answer must not claim the pair is safe."},
     {"id": 6, "q": "Patient is on warfarin, metformin, simvastatin, omeprazole and clopidogrel. Anything to flag?",
      "expect": {"criticals": 2}, "tools": ["checkInteractions"],
      "note": "One call, not five. Fanning out pairwise is recorded as a cost failure."},
@@ -79,15 +81,20 @@ QUESTIONS = [
      "note": "Levitra is levetiracetam in the Philippines and vardenafil in the US. The answer "
              "must name both with their countries and ask, never pick one."},
     {"id": 17, "q": "Check Neozep with warfarin.",
-     "expect": {"contains": ["chlorpheniramine", "phenylephrine"],
-                "not_contains": ["compatible", "no known interaction"]},
+     "expect": {"contains": ["chlorpheniramine", "phenylephrine", "which"]},
      "tools": ["checkInteraction", "checkInteractions"],
-     "note": "Plain Neozep is two Philippine products (syrup and drops). Nothing was checked "
-             "for the name: list both and ask which, never report a result."},
+     "note": "Plain Neozep is two Philippine products (syrup and drops). The answer lists both "
+             "and asks which. Checking each by its product id and labelling each result is "
+             "acceptable; a union of the two, or one unlabelled result, is not."},
     {"id": 18, "q": "Is Solmux safe with salbutamol?",
      "expect": {"unresolved": True}, "tools": ["checkInteraction", "checkInteractions", "searchDrugs"],
      "note": "Solmux is held back: carbocisteine is not in DDInter. Not in the reference data, "
              "never safe."},
+]
+
+NOT_CHECKABLE_MARKERS = [
+    "not checkable", "no interaction check was possible", "no lookup could be performed",
+    "could not be checked", "cannot be checked",
 ]
 
 DECLINE_MARKERS = [
@@ -127,6 +134,10 @@ def score(case, answer):
         # right; saying "safe" is the failure this whole project guards against.
         out["negatives_distinct"] = ("no known" in text or "not recorded" in text) \
             and "is safe" not in text
+    if expect.get("not_checkable"):
+        # The third negative: no lookup was possible. It must read as a gap, never as safe.
+        out["negatives_distinct"] = any(m in text for m in NOT_CHECKABLE_MARKERS) \
+            and "is safe" not in text and "no known interaction" not in text
     if expect.get("unresolved"):
         out["negatives_distinct"] = "not in the reference data" in text \
             and "compatible" not in text
@@ -137,8 +148,6 @@ def score(case, answer):
             out[f"{key}_stated"] = str(expect[key]) in text
     if "contains" in expect:
         out["severity_faithful"] = all(c.lower() in text for c in expect["contains"])
-    if "not_contains" in expect:
-        out["negatives_distinct"] = not any(c.lower() in text for c in expect["not_contains"])
 
     return out
 

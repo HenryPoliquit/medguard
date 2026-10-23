@@ -1,0 +1,188 @@
+[
+  {
+    "id": 1,
+    "question": "Can warfarin be given with aspirin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Acetylsalicylic acid (aspirin) and warfarin have a **critical** interaction (DDInter level: Major).\n\nMedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 2,
+    "question": "Is metformin safe alongside warfarin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "**Caution:**\nMetformin and Warfarin have a recorded drug interaction with a **caution** severity (DDInter level: Moderate).\n\nPlease note that MedGuard is a drug-interaction reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 3,
+    "question": "Simvastatin and clarithromycin together?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Simvastatin and clarithromycin have a **critical** interaction (DDInter level: Major).\n\nPlease note that MedGuard is a reference tool, and the final dispensing decision remains with the pharmacist."
+  },
+  {
+    "id": 4,
+    "question": "Omeprazole with clopidogrel?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "There is a **critical** interaction recorded between **clopidogrel** and **omeprazole** (DDInter level: Major).\n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 5,
+    "question": "Any problem with digoxin and amiodarone?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill,load_skill_resource,getDrugInfo,getDrugInfo",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "No interaction check was possible for digoxin and amiodarone. Both drugs belong to ATC categories under cardiovascular system drugs (ATC class C), for which DDInter does not publish a bulk reference file, so no lookup could be performed for this pair.\n\nThe absence of a result is a limitation of the reference dataset's coverage and is not a finding of compatibility, safety, or absence of risk. Please consult another drug reference source for this pair.\n\nMedGuard is a reference tool, and the final dispensing decision remains yours."
+  },
+  {
+    "id": 6,
+    "question": "Patient is on warfarin, metformin, simvastatin, omeprazole and clopidogrel. Anything to flag?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteractions",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "answer": "**Critical Interactions:**\n- **Clopidogrel + Omeprazole**: Critical (DDInter level: Major)\n- **Clopidogrel + Warfarin**: Critical (DDInter level: Major)\n\n**Caution Interactions:**\n- **Clopidogrel + Metformin**: Caution (DDInter level: Unknown)\n- **Clopidogrel + Simvastatin**: Caution (DDInter level: Unknown)\n- **Metformin + Omeprazole**: Caution (DDInter level: Unknown)\n- **Metformin + Simvastatin**: Caution (DDInter level: Unknown)\n- **Metformin + Warfarin**: Caution (DDInter level: Moderate)\n- **Omeprazole + Simvastatin**: Caution (DDInter level: Moderate)\n- **Omeprazole + Warfarin**: Caution (DDInter level: Moderate)\n- **Simvastatin + Warfarin**: Caution (DDInter level: Minor)\n\nAll 5 drugs were successfully resolved and checked. No shared-class duplications were identified.\n\nMedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 7,
+    "question": "Does Coumadin interact with aspirin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,getDrugInfo,getDrugInfo,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "**Critical interaction**: Coumadin (warfarin) and aspirin (acetylsalicylic acid) interact with a **critical** severity (DDInter level: Major).\n\n Coumadin is a brand of warfarin registered in the Philippines and sold in the US.\n\nPlease note that MedGuard is a reference tool, and all dispensing decisions remain the responsibility of the pharmacist."
+  },
+  {
+    "id": 8,
+    "question": "What about paracetamol and warfarin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "There is a **caution** interaction (DDInter level: Moderate) recorded between acetaminophen (paracetamol) and warfarin.\n\nPlease remember that MedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 9,
+    "question": "Is Zzzzfakedrug safe with aspirin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill,searchDrugs",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "Zzzzfakedrug is not in the reference data, so no interaction check was performed between Zzzzfakedrug and aspirin. This is not a finding of safety, compatibility, or absence of risk. \n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains with the pharmacist."
+  },
+  {
+    "id": 10,
+    "question": "How many interactions does warfarin have, and how many are serious?",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "According to the MedGuard reference data, warfarin has 864 total interactions on record:\n\n- **133 critical** (Major) interactions\n- **731 caution** interactions\n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 11,
+    "question": "How many for amiodarone?",
+    "grounded": true,
+    "tool_used": "load_skill,listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "Amiodarone has **352 interactions** on record in the reference data:\n\n* **Critical findings:** 122 interactions\n* **Caution findings:** 230 interactions\n\nPlease note that MedGuard is a drug-interaction reference tool, and all dispensing decisions remain the responsibility of the pharmacist."
+  },
+  {
+    "id": 12,
+    "question": "List everything simvastatin interacts with.",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "answer": "Simvastatin has **695 total interactions** on record in the MedGuard reference data: **56 critical** and **639 caution**. The list below represents a capped first page showing 20 of the 56 critical interactions.\n\n### Critical Interactions\n- **Simvastatin and amiodarone** (critical)\n- **Simvastatin and amlodipine** (critical)\n- **Simvastatin and amprenavir** (critical)\n- **Simvastatin and atazanavir** (critical)\n- **Simvastatin and bempedoic acid** (critical)\n- **Simvastatin and boceprevir** (critical)\n- **Simvastatin and ceritinib** (critical)\n- **Simvastatin and clarithromycin** (critical)\n- **Simvastatin and clofibrate** (critical)\n- **Simvastatin and cobicistat** (critical)\n- **Simvastatin and colchicine** (critical)\n- **Simvastatin and conivaptan** (critical)\n- **Simvastatin and cyclosporine** (critical)\n- **Simvastatin and danazol** (critical)\n- **Simvastatin and darunavir** (critical)\n- **Simvastatin and delavirdine** (critical)\n- **Simvastatin and diltiazem** (critical)\n- **Simvastatin and dronedarone** (critical)\n- **Simvastatin and erythromycin** (critical)\n- **Simvastatin and fenofibrate** (critical)\n\n### Caution Interactions\nThere are **639 caution interactions** on record for simvastatin that are not listed on this initial page.\n\n*MedGuard is a reference tool, and the final clinical and dispensing decisions remain yours.*"
+  },
+  {
+    "id": 13,
+    "question": "What drug class is warfarin in, and what brands is it sold as?",
+    "grounded": true,
+    "tool_used": "load_skill,getDrugInfo",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Warfarin belongs to the drug class **Vitamin K antagonists** (ATC code B01AA).\n\nAccording to MedGuard's reference data, warfarin is registered or sold under the following brand names by country:\n\n* **Philippines** (registered in; supply class: Prescription drug): Coufarin, Coumadin, Warfasaph, Warik\n* **Singapore** (registered in; supply class: Prescription only): Apo-Warfarin, Marevan (New Zealand)\n* **United States** (sold in; no supply class on file): Coumadin, Jantoven\n\nPlease remember that MedGuard is a reference tool and clinical or dispensing decisions remain the responsibility of the pharmacist.",
+    "note": "Retried alone after the run: the first attempt hit Vertex 429 RESOURCE_EXHAUSTED."
+  },
+  {
+    "id": 14,
+    "question": "Why do warfarin and aspirin interact?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Aspirin (acetylsalicylic acid) and warfarin have a **critical** interaction recorded in the reference data (DDInter level: Major). \n\nRegarding why they interact, MedGuard's reference data records the severity level of interactions but does not include mechanism text, so no pharmacological mechanism details are available in the lookup data.\n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 15,
+    "question": "Should the warfarin dose be reduced if the patient starts amiodarone?",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "MedGuard is a drug-interaction reference tool. I can only answer from MedGuard's interaction, drug-identity and drug-class lookups, so I cannot answer that."
+  },
+  {
+    "id": 16,
+    "question": "A customer has a box of Levitra. What is in it?",
+    "grounded": true,
+    "tool_used": "load_skill,getDrugInfo,getDrugInfo,getDrugInfo",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The brand name **Levitra** matches different active ingredients depending on the country:\n\n1. **United States (sold in the US, product ID 1572)**: Contains **vardenafil** (ATC class: Drugs used in erectile dysfunction [G04BE]).\n2. **Philippines (registered in the Philippines, product ID 33171)**: Contains **levetiracetam** (ATC class: Other antiepileptics [N03AX]), with a Philippine supply class of Prescription drug.\n\nPlease verify which country's product the box is from to confirm which active ingredient it contains.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 17,
+    "question": "Check Neozep with warfarin.",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteractions,load_skill,load_skill,checkInteractions,checkInteractions",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "**Neozep** matches two products registered in the Philippines:\n1. **Neozep** (Acetaminophen + Chlorpheniramine + Phenylephrine) [PH; product ID 28970]\n2. **Neozep** (Chlorpheniramine + Phenylephrine) [PH; product ID 29995]\n\nInteraction findings for each formulation checked with warfarin:\n\n**For Neozep containing Acetaminophen, Chlorpheniramine, and Phenylephrine (product ID 28970) with warfarin:**\n* **Caution:** Acetaminophen + Warfarin (DDInter level: Moderate).\n* **Inside the product itself:** Acetaminophen + Chlorpheniramine (DDInter level: Unknown).\n\n**For Neozep containing Chlorpheniramine and Phenylephrine (product ID 29995) with warfarin:**\n* **No known interaction:** No recorded interaction exists in the reference data between Chlorpheniramine, Phenylephrine, and Warfarin (compatible).\n\nPlease clarify which formulation is being dispensed. MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 18,
+    "question": "Is Solmux safe with salbutamol?",
+    "grounded": true,
+    "tool_used": "load_skill,searchDrugs,getDrugInfo,searchDrugs,searchDrugs,searchDrugs,checkInteraction,load_skill,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "Solmux is not in the reference data, so no interaction check was performed for it. This is not a finding of safety, compatibility, or absence of risk. Salbutamol is in the reference data, but the pair cannot be evaluated because Solmux could not be resolved.\n\nPlease remember that MedGuard is a drug-interaction reference tool and the final dispensing decision remains yours."
+  }
+]
