@@ -31,7 +31,7 @@ import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import { readProgress } from './phfda-harvest.js';
-import { SITE, parseInteractResponse, mergeSitePairs, provenSiteLevels, idNumber } from './ddinter-site.js';
+import { SITE, parseInteractResponse, mergeSitePairs, provenSiteLevels, conflictRows, idNumber } from './ddinter-site.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(here, 'data', 'ddinter');
@@ -153,6 +153,9 @@ function siteFetcher() {
   };
 }
 
+// The pairs the site lists at two levels, kept at the worse (db/ddinter-site.js conflictRows).
+const conflictsCsv = (rows) => csvFile('ddinter_id_a,ddinter_id_b,level,levels', rows.map((r) => [r.a, r.b, r.level, r.levels]));
+
 const csv = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 const csvFile = (header, rows) => [header, ...rows.map((r) => r.map(csv).join(','))].join('\n') + '\n';
 function writeAtomic(file, text) {
@@ -215,6 +218,7 @@ async function main() {
     pairs.map((p) => [p.a, p.b, mapping.get(p.level), p.mechanism.join(';')])));
   writeAtomic(path.join(DIR, 'site-drugs.csv'), csvFile('ddinter_id,drug_name,answered',
     ids.map((id) => [id, nameOf.get(id), byDrug.get(id) ? 't' : 'f'])));
+  writeAtomic(path.join(DIR, 'site-conflicts.csv'), conflictsCsv(conflictRows(conflicts, mapping)));
   writeAtomic(path.join(DIR, 'site-disagreements.csv'), csvFile('ddinter_id_a,drug_a,ddinter_id_b,drug_b,site_level,file_level',
     disagreements.map((s) => [s.a, nameOf.get(s.a), s.b, nameOf.get(s.b), mapping.get(s.siteLevel), s.fileLevel])));
   writeAtomic(path.join(DIR, 'site-harvest.json'), `${JSON.stringify({
@@ -246,4 +250,4 @@ if (entry && import.meta.url === entry) {
   });
 }
 
-export { harvestSite, PACE_MS };
+export { harvestSite, conflictsCsv, PACE_MS };

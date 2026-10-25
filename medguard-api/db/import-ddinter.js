@@ -27,7 +27,7 @@ const DATA_DIR = path.join(__dirname, 'data', 'ddinter');
 // no download for C, G, J, M, N or S; its website answers for those drugs, and the pairs
 // the files lack come from there (SITE_FILES, written by db/ddinter-site-harvest.js).
 const CSV_FILES = ['A.csv', 'B.csv', 'D.csv', 'H.csv', 'L.csv', 'P.csv', 'R.csv', 'V.csv'];
-const SITE_FILES = ['site-drugs.csv', 'site-pairs.csv'];
+const SITE_FILES = ['site-drugs.csv', 'site-pairs.csv', 'site-conflicts.csv'];
 const copyFrom = (table, file) => `\\copy ${table} FROM '${path.join(DATA_DIR, file).replace(/\\/g, '/')}' WITH (FORMAT csv, HEADER true)`;
 const DDINTER_LEVELS = ['Major', 'Moderate', 'Minor', 'Unknown'];
 
@@ -125,6 +125,21 @@ SELECT LEAST(a.drug_id, b.drug_id), GREATEST(a.drug_id, b.drug_id), p.level,
   FROM site_pairs p
   JOIN medguard.drugs a ON a.ddinter_id = p.ddinter_id_a
   JOIN medguard.drugs b ON b.ddinter_id = p.ddinter_id_b
+ WHERE a.drug_id <> b.drug_id
+ ORDER BY 1, 2
+ON CONFLICT DO NOTHING;
+
+-- Pairs the site lists at two levels from its two sides, kept at the worse (the files'
+-- tie-break, levelRankSql): dropped, they read as "no known interaction". Only where the
+-- files hold no row, like every site pair.
+CREATE TEMP TABLE site_conflicts (ddinter_id_a text, ddinter_id_b text, level text, levels text) ON COMMIT DROP;
+${copyFrom('site_conflicts', 'site-conflicts.csv')}
+INSERT INTO medguard.interactions (drug_id_1, drug_id_2, level, severity, source)
+SELECT LEAST(a.drug_id, b.drug_id), GREATEST(a.drug_id, b.drug_id), c.level,
+       ${severityCaseSql('c.level')}, 'site'
+  FROM site_conflicts c
+  JOIN medguard.drugs a ON a.ddinter_id = c.ddinter_id_a
+  JOIN medguard.drugs b ON b.ddinter_id = c.ddinter_id_b
  WHERE a.drug_id <> b.drug_id
  ORDER BY 1, 2
 ON CONFLICT DO NOTHING;

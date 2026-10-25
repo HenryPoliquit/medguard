@@ -95,4 +95,21 @@ function provenSiteLevels(overlap, siteLevels = []) {
   return mapping;
 }
 
-export { SITE, MECHANISMS, MAPPING_FLOOR, parseInteractResponse, mergeSitePairs, provenSiteLevels, idNumber };
+// DDInter's words, worst first: the rank the file import's tie-break uses.
+const WORST_FIRST = ['Major', 'Moderate', 'Minor', 'Unknown'];
+
+/**
+ * The pairs mergeSitePairs set aside, each kept at the worse of the two levels its sides
+ * gave: [{ a, b, level, levels }], levels the mapped words joined with ';'. Dropping such a
+ * pair would read as "no known interaction" for a pair DDInter lists at Moderate and Major;
+ * both levels are DDInter's own, and keeping the worse is the files' tie-break.
+ */
+function conflictRows(conflicts, mapping) {
+  return conflicts.map(({ a, b, levels }) => {
+    const words = levels.map((l) => mapping.get(l));
+    const level = WORST_FIRST.find((w) => words.includes(w));
+    return { a, b, level, levels: words.join(';') };
+  });
+}
+
+export { SITE, MECHANISMS, MAPPING_FLOOR, parseInteractResponse, mergeSitePairs, provenSiteLevels, conflictRows, idNumber };

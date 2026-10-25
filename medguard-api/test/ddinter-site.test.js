@@ -52,6 +52,16 @@ test('a pair the site lists at two levels is set aside, not stored', () => {
   assert.strictEqual(pairs.length, 0);
 });
 
+test('a pair set aside for two levels is kept at the worse of them', async () => {
+  // Dropping it would read as "no known interaction" for a pair DDInter lists at Moderate AND
+  // Major. Both are DDInter's own levels; the worse is kept, as the files' tie-break does.
+  const { conflictRows } = await import('../db/ddinter-site.js');
+  const mapping = new Map([[3, 'Major'], [2, 'Moderate'], [1, 'Minor'], [0, 'Unknown']]);
+  assert.deepStrictEqual(conflictRows([{ a: 'DDInter281', b: 'DDInter1297', levels: [2, 3] }], mapping),
+    [{ a: 'DDInter281', b: 'DDInter1297', level: 'Major', levels: 'Moderate;Major' }]);
+  assert.deepStrictEqual(conflictRows([{ a: 'DDInter1', b: 'DDInter2', levels: [0, 1] }], mapping)[0].level, 'Minor');
+});
+
 test('the level mapping is proven, not assumed', () => {
   const o = (siteLevel, fileLevel, pairs) => ({ siteLevel, fileLevel, pairs });
   const mapping = provenSiteLevels([o(3, 'Major', 990), o(3, 'Moderate', 10), o(2, 'Moderate', 500), o(1, 'Minor', 40)]);

@@ -1373,3 +1373,21 @@ test('Enhertu is trastuzumab deruxtecan in every country', async (t) => {
   assert.deepStrictEqual(rows.map((r) => r.drug_name), rows.map(() => 'Trastuzumab deruxtecan'));
   assert.ok(rows.some((r) => r.country === 'US'));
 });
+
+test("a pair the site lists at two levels keeps DDInter's worse level, never an all-clear", async (t) => {
+  if (!guard(t)) return;
+  // Bromocriptine + netupitant is Moderate from one side of DDInter's site and Major from the
+  // other, and the files hold no row. Dropped, it read as "no known interaction".
+  const r = await interactions.checkInteractions(pg, ['Bromocriptine', 'Netupitant']);
+  assert.deepStrictEqual(r.interactions.map((i) => [i.level, i.severity]), [['Major', 'critical']]);
+  // Every listed conflict is now a row, from the files or kept from the site.
+  const ids = fs.readFileSync(new URL('../db/data/ddinter/site-conflicts.csv', import.meta.url), 'utf8')
+    .split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(',').slice(0, 2));
+  const { rows: [{ n }] } = await pool.query(
+    `SELECT count(*)::int AS n FROM unnest($1::text[], $2::text[]) AS c(a, b)
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.interactions i
+                          JOIN medguard.drugs x ON x.drug_id = i.drug_id_1 JOIN medguard.drugs y ON y.drug_id = i.drug_id_2
+                         WHERE (x.ddinter_id, y.ddinter_id) IN ((c.a, c.b), (c.b, c.a)))`,
+    [ids.map((p) => p[0]), ids.map((p) => p[1])]);
+  assert.strictEqual(n, 0);
+});
