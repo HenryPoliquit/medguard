@@ -224,3 +224,17 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   read by hand.
 - **Record.** `docs/audit/2026-10-25-data-completion.md` §7;
   `medguard-agent/grounding-results-3.6-flash-2026-10-25.json`.
+
+### Smaller fixes from the should-list (2026-10-25)
+
+- **US Enhertu** was stored as plain trastuzumab: RxNorm names its precise ingredient
+  "fam-trastuzumab deruxtecan-nxki" (2267574), enrichment had cached the conjugate as
+  "trastuzumab deruxtecan" (2267582), and the importer's fallback to the ingredient landed on
+  the antibody alone. A one-entry equivalence fixes it; one product moved, nothing else.
+- **No INN as a brand.** A Philippine registration whose brand column reads "Omeprazole (as
+  sodium)" is the generic name, and is no longer stored as a brand (one product).
+- **No noise keys.** A "/" between two numbers ("Hydroxyethyl Starch 130/0.4") or inside w/v
+  no longer splits an ingredient, so the keys "0 4", "0 5", "v" and "w" left the held-back list.
+- **Left for the owner:** route-aware matching (a cream reaching DDInter's "(topical)"
+  variant). It would move products between clinically different DDInter entries, so it waits
+  for a decision rather than landing in the week before the demo.
