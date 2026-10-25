@@ -4,6 +4,8 @@
 //
 // The workbook's own Code Architecture sheet defines the codes read here.
 
+import { presentationOf } from './dosage-form.js';
+
 export const PNDF_FILE = 'pndf-2026-09.xlsx';
 
 // Misspellings in the September 2026 release, each keyed by the exact string in its field
@@ -98,10 +100,12 @@ export function singleGenerics({ masterlist, generics, ingredients, salts }) {
         suffix: g.Suffix,
         otherNames: otherNamesOf(api.s_othname).map(correct),
         atc: [],
+        routes: [],
       });
     }
     const entry = out.get(id);
     if (entry && row.ATC && !entry.atc.includes(row.ATC)) entry.atc.push(row.ATC);
+    if (entry) addRoute(entry, row);
   }
   return [...out.values()].filter(Boolean);
 }
@@ -119,7 +123,10 @@ export function combinationGenerics({ masterlist, generics, ingredients, salts }
   const out = new Map(); // generic id -> entry, or null for a single ingredient
   for (const row of masterlist) {
     const id = row.hprodid_short.slice(0, 6);
-    if (out.has(id)) continue;
+    if (out.has(id)) {
+      if (out.get(id)) addRoute(out.get(id), row);
+      continue;
+    }
     const g = generic.get(id);
     if (!g) throw new Error(`${row.hprodid_short}: generic ${id} is not in genlvl2`);
     const components = componentsOf(g.RefGen_ID);
@@ -138,10 +145,31 @@ export function combinationGenerics({ masterlist, generics, ingredients, salts }
         otherNames: otherNamesOf(api.s_othname).map(correct),
       };
     });
-    out.set(id, { id, name: parts.map((p) => p.name).join(' + '), parts });
+    out.set(id, { id, name: parts.map((p) => p.name).join(' + '), parts, routes: [] });
+    addRoute(out.get(id), row);
   }
   return [...out.values()].filter(Boolean);
 }
+
+// The route a preparation's ATC group names, in the words DDInter's route variants use
+// ("Betamethasone (topical)"), or null: D is dermatological, S01 ophthalmic, S02 otic, R01
+// nasal. S03 (eye and ear) and every systemic group name no single route.
+const ATC_ROUTES = [[/^D/, 'topical'], [/^S01/, 'ophthalmic'], [/^S02/, 'otic'], [/^R01/, 'nasal']];
+export function routeOfAtc(code) {
+  return ATC_ROUTES.find(([re]) => re.test(code ?? ''))?.[1] ?? null;
+}
+
+// One Masterlist row's route: its ATC group's, else what its dosage form says, read as a
+// product's is (presentationOf). The release codes fluticasone's "Nasal Aqueous Solution"
+// R03BA05, the inhaled group, so the code alone would miss it.
+export function routeOfPreparation(row) {
+  return routeOfAtc(row.ATC) ?? presentationOf(row['Dosage Form']).route;
+}
+
+const addRoute = (entry, row) => {
+  const r = routeOfPreparation(row);
+  if (r && !entry.routes.includes(r)) entry.routes.push(r);
+};
 
 const squash = (s) => s.toLowerCase().replace(/[\s-]+/g, '');
 
