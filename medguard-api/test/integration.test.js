@@ -1392,15 +1392,32 @@ test("a pair the site lists at two levels keeps DDInter's worse level, never an 
   assert.strictEqual(n, 0);
 });
 
-test('Propess with oxytocin is still Major, and a salicylic acid product is still held back', async (t) => {
+test('Propess with oxytocin is still Major, and salicylic acid is matched by route or held back', async (t) => {
   if (!guard(t)) return;
   // A plain drug DDInter's website added must not take products from a variant the files
   // named (db/products.js preferFileNamed): Propess moved to it and read as an all-clear.
   const propess = await interactions.checkInteractions(pg, ['Propess', 'Oxytocin']);
   assert.deepStrictEqual(propess.interactions.map((i) => i.level), ['Major']);
-  const acne = await interactions.checkInteractions(pg, ['AcneWorx', 'Tretinoin (topical)']);
-  assert.deepStrictEqual(acne.interactions, []);
-  assert.deepStrictEqual(acne.unresolved, ['AcneWorx']);
+  // DDInter holds salicylic acid only as "(sodium)" and "(topical)". A topical gel names the
+  // variant (routeVariant); a "Medicated Liquid Soap" states no route, so it stays held back.
+  const acne = await interactions.checkInteractions(pg, ['AcneWorx', 'Acnevir']);
+  assert.deepStrictEqual(acne.entries.map((e) => e.ingredients.map((i) => i.drugName)), [['Salicylic acid (topical)']]);
+  assert.deepStrictEqual(acne.unresolved, ['Acnevir']);
+});
+
+test('route-aware matching: a cream is the topical variant, an oral gel the plain drug', async (t) => {
+  if (!guard(t)) return;
+  // A product whose every presentation states one route maps to DDInter's variant for that
+  // route (db/products.js routeVariant), and keeps that variant's own warnings.
+  // Philippine Daktarin is two products: the oral gel is miconazole, the cream the topical form.
+  const { rows } = await pool.query(
+    `SELECT DISTINCT pp.route || ': ' || d.drug_name AS r FROM medguard.products p
+       JOIN medguard.product_ingredients USING (product_id) JOIN medguard.drugs d USING (drug_id)
+       JOIN medguard.product_presentations pp USING (product_id)
+      WHERE p.brand = 'Daktarin' AND p.country_code = 'PH' AND p.retired_at IS NULL ORDER BY 1`);
+  assert.deepStrictEqual(rows.map((x) => x.r), ['oral: Miconazole', 'topical: Miconazole (topical)']);
+  const warfarin = await interactions.checkInteractions(pg, ['Miconazole (topical)', 'Warfarin']);
+  assert.deepStrictEqual(warfarin.interactions.map((i) => i.level), ['Major']);
 });
 
 test("the US importer reaches the drugs DDInter's website added", async (t) => {

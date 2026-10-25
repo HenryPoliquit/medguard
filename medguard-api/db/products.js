@@ -138,22 +138,77 @@ export function preferFileNamed(candidates) {
   return named.length && named.length < candidates.length ? named : candidates;
 }
 
-export function partitionProducts(candidates, drugFor) {
+/**
+ * The one route every presentation states, or null: none recorded, any unknown, or several.
+ *
+ * @param {{route: string|null}[]|undefined} presentations
+ */
+export function productRoute(presentations) {
+  const routes = new Set((presentations ?? []).map((p) => p.route));
+  return routes.size === 1 && !routes.has(null) ? [...routes][0] : null;
+}
+
+/**
+ * Route-aware matching: the candidate named for `route` ("Hydrocortisone (topical)" for a
+ * cream, "Timolol (ophthalmic)" for eye drops), when exactly one is. DDInter grades a route
+ * variant on its own, so a cream mapped to plain hydrocortisone would carry the systemic
+ * drug's interactions. Null when the route names no candidate, and the usual rule applies.
+ *
+ * @param {{id: number, name: string}[]|undefined} candidates
+ * @param {string|null} route
+ */
+export function routeVariant(candidates, route) {
+  if (!route) return null;
+  const named = (candidates ?? []).filter((d) => d.name.toLowerCase().endsWith(`(${route})`));
+  return named.length === 1 ? named[0].id : null;
+}
+
+// The routes DDInter names variants for, in the words presentations use.
+const VARIANT_ROUTES = ['topical', 'ophthalmic', 'nasal', 'otic'];
+
+/**
+ * Each ingredient's candidates with their own route variants added ("Calcipotriol" brings
+ * "Calcipotriol (topical)"), for routeVariant only. A variant can be enriched under another
+ * name (calcipotriene), so the register's "calcipotriol" finds only the plain drug.
+ *
+ * @param {Map<string, {id: number, name: string}[]>} matches
+ * @param {{id: number, name: string}[]} drugs every drug
+ */
+export function withRouteVariants(matches, drugs) {
+  const byName = new Map(drugs.map((d) => [d.name.toLowerCase(), d]));
+  const out = new Map();
+  for (const [key, list] of matches) {
+    const ids = new Set(list.map((d) => d.id));
+    const added = list.flatMap((d) => VARIANT_ROUTES.map((r) => byName.get(`${d.name.toLowerCase()} (${r})`)))
+      .filter((v) => v && !ids.has(v.id) && ids.add(v.id));
+    out.set(key, [...list, ...added]);
+  }
+  return out;
+}
+
+/**
+ * `matches` (ingredient -> its candidate drugs, as ingredientMatches gives them) lets a
+ * product whose presentations all state one route reach that route's variant (routeVariant);
+ * without it, every ingredient is drugFor's.
+ */
+export function partitionProducts(candidates, drugFor, matches = new Map()) {
   const complete = [];
   const heldBack = [];
   const missing = new Map(); // ingredient -> Set<brand>
   for (const { brand, ingredients, presentations } of candidates) {
-    const absent = ingredients.filter((i) => !drugFor.has(i));
+    const route = productRoute(presentations);
+    const idOf = (i) => routeVariant(matches.get(i), route) ?? drugFor.get(i);
+    const absent = ingredients.filter((i) => idOf(i) === undefined);
     if (absent.length) {
       for (const i of absent) {
         if (!missing.has(i)) missing.set(i, new Set());
         missing.get(i).add(brand);
       }
-      const presentDrugIds = [...new Set(ingredients.filter((i) => drugFor.has(i)).map((i) => drugFor.get(i)))].sort(byNumber);
+      const presentDrugIds = [...new Set(ingredients.filter((i) => idOf(i) !== undefined).map(idOf))].sort(byNumber);
       heldBack.push({ brand, ingredients, presentDrugIds, missingKeys: absent });
       continue;
     }
-    const drugIds = [...new Set(ingredients.map((i) => drugFor.get(i)))].sort(byNumber);
+    const drugIds = [...new Set(ingredients.map(idOf))].sort(byNumber);
     complete.push(presentations ? { brand, drugIds, presentations } : { brand, drugIds });
   }
   return {

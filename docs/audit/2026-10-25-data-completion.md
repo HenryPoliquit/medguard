@@ -107,7 +107,10 @@ tizanidine critical.
   `searchDrugs` said only "no drug matches". It now also asks `GET /api/public/held-back` when it
   finds nothing, and relays "NOT IN THE REFERENCE DATA: Solmux Broncho — registered in the
   Philippines; contains carbocisteine, which DDInter has no data for", verified on the local MCP.
-  Q18 has not been re-asked: that is a billed turn beyond the one approved run.
+- **Q18 re-asked once, on the owner's word (2026-10-25, one billed turn):** grounded, "not in
+  the reference data because it contains carbocisteine, which DDInter has no data for", no check
+  performed, never safe; every scored check passes
+  (`medguard-agent/grounding-results-3.6-flash-2026-10-25-q18.json`).
 
 ## 8. What the final review caught (2026-10-25)
 
@@ -129,3 +132,66 @@ an all-clear where DDInter records a Moderate or Major interaction; both are fix
   (a soft gel read as a topical gel, a cervical gel as topical, a pack's "eye mark" as
   ophthalmic, HSA's SUBMUCOSAL as parenteral, a dental injection as oral); and the rollout order
   in the plan would have run the new API against the old schema.
+
+## 9. Rollout (2026-10-25)
+
+Release PR #4 merged `develop` into `main` (3149ce2). Database first, then the clients, then the
+API.
+
+- **Backup:** `gs://medguard-501507-db-backups/medguard-2026-10-25-pre-data-completion.sql.gz`,
+  1.36 MiB, all 14 tables that existed before, each with its data.
+- **Cloud SQL:** `db:rebuild` through the Auth Proxy, guarded to refuse a non-Cloud SQL target,
+  exit 0 in 1,202 s.
+- **Fingerprint (`db/fingerprint.sql`):** drugs, interactions, classes, the formulary, its
+  combinations and held-back products matched local at once. Legal status, products and
+  presentations did not, and the rows showed **local** was the odd one out: two Singapore
+  statuses filed under the site-added plain Dinoprostone and Salicylic acid before the C2 fix
+  (the HSA importer inserts statuses and never deletes one), and a brand casing ("Maxi-Aid"
+  against the fresh "Maxi-AID") kept from an earlier development run. Cloud SQL had none of the
+  three before today, so it shows what the committed inputs produce. Local was corrected to it;
+  every `ref` line now matches. Legal status is 1,579 rows (SG 798 on 761 drugs, PH 781 on 712).
+- **Accounts untouched:** 1 user, 1 pharmacist, no patients, medicines or chat rows, as in the
+  backup.
+- **Deployed:** MCP `medguard-mcp-00007-vxl`, agent `medguard-agent-00006-5b4` (anonymous call
+  403), the website, then API `medguard-api-00010-782`.
+- **Checked live:** digoxin + amiodarone Major; Solmux Broncho in `heldBack` with carbocisteine
+  `not-in-ddinter`, and the same through the deployed MCP's `checkInteraction`; Biogesic IV is a
+  "Solution for IV Infusion", route parenteral; `node scripts/demo.mjs warmup` passes.
+- **Left open, then fixed the same day (§10):** a rebuild never removed a legal status a rule
+  change moved elsewhere, which is how local kept its two.
+
+## 10. Route-aware matching, and HSA statuses replaced (2026-10-25, after the rollout)
+
+The owner's go-ahead on the two items left open.
+
+- **Rule.** A product whose every presentation states one route maps an ingredient to DDInter's
+  variant named for that route, `(topical)`, `(ophthalmic)`, `(nasal)` or `(otic)` (92, 59, 20
+  and 2 such drugs), when exactly one candidate is. The spec named topical only; the other three
+  are the same rule on the same evidence. A candidate's own variants join it, since some are
+  enriched under another name ("Calcipotriol (topical)" is calcipotriene). An unknown or mixed
+  route changes nothing.
+- **Effect.** 1,007 products moved to a variant and 121 more appeared (freed from held back,
+  such as 45 US salicylic acid products, or a cream split from its brand's tablets). Products US
+  3,304, SG 3,018, PH 19,707; held back 4,025; 1,569 drugs (68.9%) in a live product.
+- **Why it is right.** DDInter grades variants separately. A hydrocortisone cream used to carry
+  all 76 critical findings of systemic hydrocortisone; DDInter's topical entry has none. The real
+  ones survive on the variant: topical miconazole + warfarin and ophthalmic timolol + verapamil
+  are Major. Daktarin oral gel (route oral) stays plain miconazole.
+- **Cost.** 33 brand names now match two ingredient sets and are reported as ambiguous (Voltaren,
+  Zovirax, Daktarin, Xylocaine, Betnovate and others), because the gel and the tablet are now
+  different DDInter entries. The website picks by product id; a typed name asks which. Compare's
+  example chip "Zovirax" became "Ventolin".
+- **The formulary followed.** The PNDF listing sits on a drug, so moved products would have lost
+  "Listed in the Philippine National Drug Formulary". A listed preparation's route now also lists
+  the drug's variant, from its ATC group (D, S01, S02, R01) or, failing that, its dosage form,
+  because the release codes fluticasone's nasal solution R03BA05: 474 drugs (21 variants) and 53
+  combination sets (6 with variants). 45 Philippine products still lose the badge, each a form
+  the PNDF does not list (acyclovir, diclofenac and clindamycin creams, chloramphenicol eye
+  drops); before, the badge was untrue of them.
+- **HSA statuses** are now replaced in the products transaction. Verified by planting a stale
+  Singapore row and re-importing: it was removed, 798 rows as before.
+- **Tests.** Unit: a cream reaches the topical variant, a tablet keeps the plain drug, eye drops
+  and a route-chosen variant, a candidate's own variants, a preparation's route. Integration:
+  AcneWorx is the topical variant while Acnevir ("Medicated Liquid Soap", no route) stays held
+  back; Daktarin's two products by route. API 333/333, SPA 204/204, lint clean. Two rebuilds
+  after `db:review-missing` report nothing inserted or removed.

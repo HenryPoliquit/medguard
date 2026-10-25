@@ -34,7 +34,7 @@ import { loadEnv } from '../src/config/env.js';
 import {
   PHFDA_FILE, productCandidates, supplyStatuses, saltStems, staleCorrections,
 } from './phfda-normalise.js';
-import { ingredientMatches, partitionProducts, pickDrug, syncProducts, syncPresentations } from './products.js';
+import { ingredientMatches, partitionProducts, pickDrug, syncProducts, syncPresentations, withRouteVariants } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
@@ -115,7 +115,8 @@ async function main() {
       else drugFor.set(key, id);
     }
 
-    const partition = partitionProducts(candidates, drugFor);
+    const partition = partitionProducts(candidates, drugFor,
+      withRouteVariants(matches, drugs.map((d) => ({ id: d.drug_id, name: d.drug_name }))));
     const { complete } = partition;
     // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();

@@ -571,15 +571,15 @@ MCP, website and agent read the new fields only when present, so they are safe a
 old API. So: export, guarded schema + rebuild through the proxy (Step 4), fingerprint, then
 Step 2, then Step 3.
 
-- [ ] **Step 1:** Back up: `gcloud sql export sql medguard-db
+- [x] **Step 1:** Back up: `gcloud sql export sql medguard-db
   gs://medguard-501507-db-backups/medguard-<date>-pre-data-completion.sql.gz --database=medguard
   --project=medguard-501507`. Check the dump holds all 16 tables.
-- [ ] **Step 2:** Deploy the MCP, the website (built from `main`, naming the deployed API) and
+- [x] **Step 2:** Deploy the MCP, the website (built from `main`, naming the deployed API) and
   the agent. The agent must stay private: an unauthenticated call gets 403.
-- [ ] **Step 3:** Deploy the API.
-- [ ] **Step 4:** Run `rollout-db.ps1`, the guarded rebuild through the proxy. Compare with
+- [x] **Step 3:** Deploy the API.
+- [x] **Step 4:** Run `rollout-db.ps1`, the guarded rebuild through the proxy. Compare with
   local using `COLLATE "C"`: every `ref` line equal, every `acct` line unchanged.
-- [ ] **Step 5:** Check live: digoxin + amiodarone is Major; Solmux is served as held back;
+- [x] **Step 5:** Check live: digoxin + amiodarone is Major; Solmux is served as held back;
   Biogesic IV is an infusion; `node scripts/demo.mjs warmup` passes.
-- [ ] **Step 6:** Record the revisions, backup and fingerprints in the record, CLAUDE.md, the
+- [x] **Step 6:** Record the revisions, backup and fingerprints in the record, CLAUDE.md, the
   report notes and memory.

@@ -1,0 +1,44 @@
+{
+  "question": "Is Solmux Broncho safe with salbutamol?",
+  "grounded": true,
+  "tool_used": "load_skill,load_skill,checkInteractions,load_skill,searchDrugs",
+  "efficient": true,
+  "severity_faithful": true,
+  "negatives_distinct": true,
+  "tool_calls": [
+    {
+      "tool": "load_skill",
+      "args": {
+        "skill_name": "name-resolution"
+      }
+    },
+    {
+      "tool": "load_skill",
+      "args": {
+        "skill_name": "regimen-review"
+      }
+    },
+    {
+      "tool": "checkInteractions",
+      "args": {
+        "drugs": [
+          "Solmux Broncho",
+          "salbutamol"
+        ]
+      }
+    },
+    {
+      "tool": "load_skill",
+      "args": {
+        "skill_name": "severity-and-negatives"
+      }
+    },
+    {
+      "tool": "searchDrugs",
+      "args": {
+        "q": "Solmux Broncho"
+      }
+    }
+  ],
+  "answer": "Solmux Broncho (registered in the Philippines) is not in the reference data because it contains carbocisteine, which DDInter has no data for.\n\nBecause Solmux Broncho is not in the reference data, no interaction check was performed between it and salbutamol. This is not a finding of safety, compatibility, or absence of risk.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+}

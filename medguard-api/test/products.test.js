@@ -206,6 +206,58 @@ test('a held-back product keeps the ingredients DDInter does hold', () => {
   }]);
 });
 
+// Route-aware matching: DDInter lists route variants ("Hydrocortisone (topical)") with their
+// own interactions, and a product whose every presentation states that route is that variant.
+const hydrocortisone = [{ id: 1, name: 'Hydrocortisone' }, { id: 2, name: 'Hydrocortisone (topical)' }];
+const as = (route, dosageForm) => ({ label: dosageForm, dosageForm, route });
+
+test('a cream reaches the topical variant', () => {
+  const { complete } = partitionProducts(
+    [{ brand: 'Cortizone', ingredients: ['hydrocortisone'], presentations: [as('topical', 'cream'), as('topical', 'ointment')] }],
+    new Map([['hydrocortisone', 1]]), new Map([['hydrocortisone', hydrocortisone]])
+  );
+  assert.deepStrictEqual(complete.map((p) => p.drugIds), [[2]]);
+});
+
+test('a tablet keeps the plain drug', () => {
+  const { complete } = partitionProducts([
+    { brand: 'Cortef', ingredients: ['hydrocortisone'], presentations: [as('oral', 'tablet')] },
+    // Two routes, or one unknown: no single route, so nothing moves.
+    { brand: 'Both', ingredients: ['hydrocortisone'], presentations: [as('topical', 'cream'), as('oral', 'tablet')] },
+    { brand: 'Unknown', ingredients: ['hydrocortisone'], presentations: [as('topical', 'cream'), as(null, 'solution')] },
+    { brand: 'None', ingredients: ['hydrocortisone'] },
+  ], new Map([['hydrocortisone', 1]]), new Map([['hydrocortisone', hydrocortisone]]));
+  assert.deepStrictEqual(complete.map((p) => p.drugIds), [[1], [1], [1], [1]]);
+});
+
+test('eye drops reach the ophthalmic variant, and a route picks between variants', () => {
+  const timolol = [{ id: 3, name: 'Timolol' }, { id: 4, name: 'Timolol (ophthalmic)' }];
+  const salicylic = [{ id: 5, name: 'Salicylic acid (sodium)' }, { id: 6, name: 'Salicylic acid (topical)' }];
+  const { complete, heldBack } = partitionProducts([
+    { brand: 'Timoptol', ingredients: ['timolol'], presentations: [as('ophthalmic', 'solution')] },
+    // Only variants: no single drug for the ingredient, but the route names one of them.
+    { brand: 'Wart Off', ingredients: ['salicylic acid'], presentations: [as('topical', 'paint')] },
+    { brand: 'Salitab', ingredients: ['salicylic acid'], presentations: [as('oral', 'tablet')] },
+  ], new Map([['timolol', 3]]), new Map([['timolol', timolol], ['salicylic acid', salicylic]]));
+  assert.deepStrictEqual(complete.map((p) => [p.brand, p.drugIds]), [['Timoptol', [4]], ['Wart Off', [6]]]);
+  assert.deepStrictEqual(heldBack.map((h) => h.brand), ['Salitab']);
+});
+
+test("a candidate's own route variants join it, though they share none of its names", async () => {
+  // "Calcipotriol (topical)" is enriched as calcipotriene, so the register's "calcipotriol"
+  // finds only the plain drug, and a calcipotriol ointment stayed on it.
+  const { withRouteVariants } = await import('../db/products.js');
+  const drugs = [{ id: 260, name: 'Calcipotriol' }, { id: 261, name: 'Calcipotriol (topical)' }, { id: 7, name: 'Paracetamol' }];
+  const matches = withRouteVariants(new Map([['calcipotriol', [drugs[0]]], ['paracetamol', [drugs[2]]]]), drugs);
+  assert.deepStrictEqual(matches.get('calcipotriol').map((d) => d.id), [260, 261]);
+  assert.deepStrictEqual(matches.get('paracetamol').map((d) => d.id), [7]);
+  const { complete } = partitionProducts([
+    { brand: 'Daivonex', ingredients: ['calcipotriol'], presentations: [as('topical', 'ointment')] },
+    { brand: 'Plain', ingredients: ['calcipotriol'], presentations: [as(null, 'solution')] },
+  ], new Map([['calcipotriol', 260]]), matches);
+  assert.deepStrictEqual(complete.map((p) => p.drugIds), [[261], [260]]);
+});
+
 test('a drug only the website added never displaces one the files named', async () => {
   // DDInter's site added a plain "Dinoprostone" with 2 rows beside the files' "Dinoprostone
   // (topical)", which holds the Major rows with oxytocin. Plain-before-variant would move
