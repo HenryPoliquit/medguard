@@ -1019,24 +1019,21 @@ test('two different drugs never share a generic name', async (t) => {
 // ---------------------------------------------------------------------------
 // The third negative: absence that carries no information.
 //
-// DDInter publishes no bulk file for ATC C, J, M or N, so a pair whose drugs
-// BOTH sit wholly inside those categories is not "no known interaction" — no
-// lookup of that pair was ever possible. Reporting it as an all-clear is the
-// same class of error as reporting an unresolved name as compatible, and in the
-// four categories a community pharmacy dispenses most.
+// DDInter publishes no bulk file for ATC C, G, J, M, N or S. Its website answers for every
+// drug, and since 2026-10-24 MedGuard holds what it says (drugs.interactions_complete), so
+// a pair is "not checkable" only when both drugs sit wholly inside those six categories AND
+// the website could not answer for either. Reporting that absence as an all-clear is the
+// same class of error as reporting an unresolved name as compatible.
 // ---------------------------------------------------------------------------
 
-test('a pair DDInter cannot publish is flagged, not reported as an all-clear', async (t) => {
+test('digoxin and amiodarone are a finding now, not a gap', async (t) => {
   if (!guard(t)) return;
-  // Both cardiovascular (C01). Amiodarone raises plasma digoxin; the Amiodarone SmPC
-  // says to halve the digoxin dose. MedGuard holds no row for it and cannot: neither
-  // drug appears in a published category.
+  // Both cardiovascular (C01): once the worked example of the gap. The website holds the
+  // pair, at Major.
   const check = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
-  assert.deepEqual(check.unresolved, [], 'both drugs are in the reference data');
-  assert.deepEqual(check.interactions, [], 'and DDInter holds no row for the pair');
-  assert.equal(check.unpublished.length, 1, 'so the absence must be reported as uninformative');
-  const names = [check.unpublished[0].drug_1, check.unpublished[0].drug_2].sort();
-  assert.deepEqual(names, ['Amiodarone', 'Digoxin']);
+  assert.deepEqual(check.unresolved, []);
+  assert.equal(check.interactions.length, 1);
+  assert.deepEqual(check.unpublished, []);
 });
 
 test('an absence the source COULD have published is left alone', async (t) => {
@@ -1054,31 +1051,74 @@ test('an absence the source COULD have published is left alone', async (t) => {
     'B01 + R03 are both published: an empty result here is a genuine finding');
 });
 
+// Two drugs whose every class is unpublished and with no row between them, made uncovered
+// inside a transaction that is rolled back: the website answered for every drug, so the
+// rule can only be exercised by pretending it had not.
+async function withUncoveredPair(fn) {
+  const admin = new Pool(adminPoolConfig());
+  const client = await admin.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: [pair] } = await client.query(
+      `WITH gap AS (
+         SELECT d.drug_id, d.drug_name FROM medguard.drugs d
+           JOIN medguard.drug_classes dc ON dc.drug_id = d.drug_id
+          WHERE dc.atc_code IS NOT NULL
+          GROUP BY d.drug_id, d.drug_name
+         HAVING bool_and(left(dc.atc_code, 1) = ANY($1)))
+       SELECT a.drug_name AS a, b.drug_name AS b, a.drug_id AS ia, b.drug_id AS ib
+         FROM gap a JOIN gap b ON a.drug_id < b.drug_id
+        WHERE NOT EXISTS (SELECT 1 FROM medguard.interactions i
+                           WHERE (i.drug_id_1, i.drug_id_2) IN ((a.drug_id, b.drug_id), (b.drug_id, a.drug_id)))
+        ORDER BY a.drug_name, b.drug_name LIMIT 1`, [classes.UNPUBLISHED_ATC]);
+    assert.ok(pair, 'expected two unpublished-category drugs with no row between them');
+    await client.query('UPDATE medguard.drugs SET interactions_complete = false WHERE drug_id = ANY($1)', [[pair.ia, pair.ib]]);
+    await fn({ query: (t2, p2) => client.query(t2, p2) }, pair);
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+    await admin.end();
+  }
+}
+
+test('a drug the site could not answer still flags its pairs', async (t) => {
+  if (!guard(t)) return;
+  let names;
+  await withUncoveredPair(async (db, pair) => {
+    names = [pair.a, pair.b];
+    const check = await interactions.checkInteractions(db, names);
+    assert.deepEqual(check.interactions, []);
+    assert.equal(check.unpublished.length, 1, 'no source could have held this pair');
+  });
+  // The same pair, covered: the website answered for both, so the empty result is a finding.
+  assert.deepEqual((await interactions.checkInteractions(pg, names)).unpublished, []);
+  const none = (await pool.query('SELECT count(*)::int AS n FROM medguard.drugs WHERE NOT interactions_complete')).rows[0].n;
+  assert.equal(none, 0, 'the website answered for every drug (2026-10-24)');
+});
+
 test('the third negative carries no severity, like a duplication', async (t) => {
   if (!guard(t)) return;
   // It is a statement about the SOURCE, not about the drugs. The moment it carries a
   // grade it becomes a severity this project did not look up.
-  const { unpublished } = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
-  for (const row of unpublished) {
-    assert.equal(row.severity, undefined);
-    assert.equal(row.level, undefined);
+  await withUncoveredPair(async (db, pair) => {
+    const { unpublished } = await interactions.checkInteractions(db, [pair.a, pair.b]);
+    assert.equal(unpublished.length, 1);
     // `between` and `inside` say which entered medicines brought the pair together; they
     // are attribution, not a grade (src/services/attribution.js).
-    assert.deepEqual(Object.keys(row).sort(), ['between', 'drug_1', 'drug_2', 'inside']);
-  }
+    for (const row of unpublished) assert.deepEqual(Object.keys(row).sort(), ['between', 'drug_1', 'drug_2', 'inside']);
+  });
 });
 
 test('the unpublished set is the complement of the eight files, not a remembered list', async (t) => {
   if (!guard(t)) return;
-  // The bug this guards, and it shipped: the list was written as C, J, M, N by naming the
-  // categories that came to mind instead of subtracting the eight published file names
-  // from the fourteen ATC letters. Ciprofloxacin carries J01MA plus three S codes, so it
-  // looked published, and its pair with tizanidine went unflagged. The SmPC calls that
-  // combination contraindicated.
+  // The list was once written as C, J, M, N, naming the categories that came to mind
+  // instead of subtracting the eight file names from the fourteen ATC letters, and
+  // ciprofloxacin + tizanidine (contraindicated) went unflagged. DDInter's website holds
+  // that pair, at Major (db/data/ddinter/site-pairs.csv), so it is a finding now.
   const check = await interactions.checkInteractions(pg, ['Ciprofloxacin', 'Tizanidine']);
   assert.deepEqual(check.unresolved, []);
-  assert.deepEqual(check.interactions, []);
-  assert.equal(check.unpublished.length, 1, 'S is unpublished too, so this pair is not checkable');
+  assert.deepEqual(check.interactions.map((r) => r.level), ['Major']);
+  assert.deepEqual(check.unpublished, []);
 
   // And the set itself, stated once so a future edit cannot quietly shrink it.
   assert.deepEqual([...classes.UNPUBLISHED_ATC].sort(), ['C', 'G', 'J', 'M', 'N', 'S']);

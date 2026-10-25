@@ -385,9 +385,9 @@ test('a shared class never suppresses the compatible finding it sits beside', as
 
 // ---------- the third negative: absence that carries no information ----------
 //
-// DDInter publishes no bulk file for ATC C, J, M or N, so a pair with both drugs
-// inside those categories is absent whatever the clinical evidence says. The API
-// reports those pairs in `unpublished`; the tools must never let a model turn one
+// DDInter publishes no bulk file for ATC C, G, J, M, N or S. Its website covers them, so
+// the API reports a pair in `unpublished` only when DDInter holds nothing for either drug,
+// in its files or on its website; the tools must never let a model turn one
 // into an all-clear, because a model relays whichever word it is handed.
 
 const DIGOXIN_AMIODARONE = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }];
@@ -402,7 +402,7 @@ test('checkInteraction does not call an unpublishable pair compatible', async ()
   const text = res.content[0].text;
   assert.doesNotMatch(text, /compatible/i, 'the word that must never appear for a non-finding');
   assert.doesNotMatch(text, /no known interaction/i, 'that phrasing is a finding; this is not one');
-  assert.match(text, /publishes no|does not publish/i, 'it must say the SOURCE has no file');
+  assert.match(text, /neither in its files nor on its website/i, 'it must say the SOURCE holds nothing');
   await client.close();
 });
 
@@ -433,7 +433,7 @@ test('the server instructions name all four negatives', async () => {
   const client = await connect(stubClient({}));
   const instructions = client.getInstructions();
   assert.match(instructions, /Four negative results/i);
-  assert.match(instructions, /publishes no/i);
+  assert.match(instructions, /neither in its files nor on its website/i);
   await client.close();
 });
 

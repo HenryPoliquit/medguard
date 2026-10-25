@@ -91,11 +91,12 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
 // Two are already kept apart everywhere: "no known interaction" (the data was consulted
 // and holds nothing) and "not in the reference data" (no lookup happened). There is a
 // third that looks exactly like the first and means the second. DDInter ships eight of the
-// fourteen ATC top-level files, so when both drugs of a pair sit wholly inside the six it
-// omits (C, G, J, M, N, S — see UNPUBLISHED_ATC), the absence of a row is not evidence of
-// anything: no file that could have carried that pair was ever downloaded. Digoxin with
-// amiodarone is the worked example, and the SmPC for amiodarone says to halve the digoxin
-// dose.
+// fourteen ATC top-level files, omitting C, G, J, M, N and S (UNPUBLISHED_ATC); its website
+// answers for those drugs, and MedGuard imports what it says. So when both drugs of a pair
+// sit wholly inside the six categories AND the website could not answer for them
+// (drugs.interactions_complete), the absence of a row is not evidence of anything: DDInter
+// holds nothing that could have carried the pair. Digoxin with amiodarone was the worked
+// example until the website's data came in; it is a Major finding now.
 //
 // Reporting that as an all-clear is the same error as reporting a typo as compatible,
 // committed in the categories a community pharmacy dispenses most. So it is reported

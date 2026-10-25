@@ -59,16 +59,16 @@ function notFoundText(names) {
 
 // The THIRD negative, phrased once for the same reason as the second: a model relays
 // whichever word it is handed, and this one looks exactly like a clean result. DDInter
-// publishes no bulk file for ATC C, J, M or N, so when BOTH drugs of a pair sit inside
-// those categories no file that could have carried the pair was ever downloaded. The
-// absence is evidence of nothing. Neither "compatible" nor "no known interaction" may
+// publishes no bulk file for ATC C, G, J, M, N or S; its website covers those drugs, and the
+// API reports a pair only when DDInter holds nothing for either drug, in its files or on its
+// website. The absence is evidence of nothing. Neither "compatible" nor "no known interaction" may
 // appear here: both are findings, and this is the absence of one.
 function unpublishedText(pairs) {
   const listed = pairs.map((p) => `${p.drug_1} + ${p.drug_2}${insideOnly(p) ? ` (only inside ${joinAnd(p.inside)})` : ''}`).join('; ');
-  return `NOT CHECKABLE (${listed}): DDInter publishes no data file for the ATC categories `
-    + 'both of these drugs belong to (it ships eight of the fourteen, omitting '
-    + 'cardiovascular, genito-urinary, systemic anti-infective, musculoskeletal, nervous '
-    + 'system and sensory organs), so no interaction lookup of this pair was possible. The absence of a '
+  return `NOT CHECKABLE (${listed}): DDInter holds no interaction data for these drugs, neither in its files `
+    + 'nor on its website (its files omit the cardiovascular, genito-urinary, systemic '
+    + 'anti-infective, musculoskeletal, nervous system and sensory organ categories, and its '
+    + 'website did not cover these drugs), so no interaction lookup of this pair was possible. The absence of a '
     + 'result here is NOT a finding of compatibility, safety, or absence of risk. Consult '
     + 'another reference for this pair.';
 }
@@ -239,8 +239,8 @@ function buildMcpServer(client) {
         '1. "no known interaction" — a finding from the data; the pair is compatible.\n' +
         '2. "not in the reference data" — NO lookup happened. Never report it as safe, ' +
         'compatible, or free of risk. Use searchDrugs to resolve the spelling, then retry.\n' +
-        '3. "not checkable" — both drugs sit in the six ATC categories DDInter publishes no ' +
-        'file for, ' +
+        '3. "not checkable" — DDInter holds no data for these drugs, neither in its files nor on ' +
+        'its website, ' +
         'so the pair could not be looked up at all. It resembles result 1 and means result 2: ' +
         'report the gap, never an all-clear.\n' +
         '4. an error — the API failed. Nothing was checked; say so rather than answering.\n' +
@@ -327,7 +327,7 @@ function buildMcpServer(client) {
         'Cross-check a LIST of drugs (2-25) against each other in one call — use this for a ' +
         'patient regimen rather than calling checkInteraction per pair. Returns every known pair ' +
         'with its severity; pairs not returned have no known interaction UNLESS listed as not ' +
-        'checkable, which means DDInter publishes nothing for them. Also reports drugs in ' +
+        'checkable, which means DDInter holds nothing for them, in its files or on its website. Also reports drugs in ' +
         'the set that share an ATC class, which is a shared classification and NOT an ' +
         'interaction: it carries no severity, so never give it one. ' +
         'Any name reported unresolved was never looked up, so the regimen is NOT fully checked. ' +

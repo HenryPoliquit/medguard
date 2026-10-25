@@ -144,3 +144,19 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   already did.
 - **Neozep Cold Tablet** cannot resolve: its only registration is "For Export Only", which
   the importer skips by design.
+
+### "Not checkable" now means DDInter holds nothing at all (2026-10-24)
+
+- **What.** A pair is reported as not checkable only when both drugs sit wholly inside the six
+  categories DDInter's files omit *and* its website did not answer for them
+  (`drugs.interactions_complete`). Every place that explains it now says DDInter holds no data
+  for the drugs, "neither in its files nor on its website": the MCP's NOT CHECKABLE text, its
+  instructions and tool descriptions, the API schema, the website's checker, and the agent's
+  `severity-and-negatives` skill (which now names four negatives, as the MCP always did) and
+  its coverage reference.
+- **Figures.** The website answered for all 2,276 drugs, so no pair is currently not
+  checkable. The rule is kept and tested: a test marks two such drugs uncovered inside a
+  rolled-back transaction and checks the pair is flagged again.
+- **The worked examples are findings now.** Digoxin + amiodarone, ciprofloxacin + tizanidine,
+  sertraline + tramadol and verapamil + atenolol, each once reported as not checkable, are
+  each Major in DDInter's website data.

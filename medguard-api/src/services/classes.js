@@ -77,7 +77,11 @@ async function findDuplications(pg, drugIds) {
 // tizanidine, which is contraindicated, went unflagged.
 const UNPUBLISHED_ATC = ['C', 'G', 'J', 'M', 'N', 'S'];
 
-// Drugs whose EVERY recorded ATC class falls in an unpublished category.
+// Drugs whose EVERY recorded ATC class falls in an unpublished category, AND for which
+// DDInter's website did not answer (drugs.interactions_complete). Since 2026-10-24 MedGuard
+// holds the website's interactions beside the files, so a drug it answered for is published
+// whatever its categories, and the six-letter rule applies only to the drugs it could not
+// cover.
 //
 // `bool_and` is the whole point: one class outside those six means the drug does appear
 // in a published file, so an absent pair involving it is a real finding. Only a drug with
@@ -90,7 +94,7 @@ async function findUnpublishedCategoryDrugs(pg, drugIds) {
     `SELECT d.drug_id, d.drug_name
        FROM medguard.drugs d
        JOIN medguard.drug_classes dc ON dc.drug_id = d.drug_id
-      WHERE d.drug_id = ANY($1) AND dc.atc_code IS NOT NULL
+      WHERE d.drug_id = ANY($1) AND dc.atc_code IS NOT NULL AND NOT d.interactions_complete
       GROUP BY d.drug_id, d.drug_name
      HAVING bool_and(left(dc.atc_code, 1) = ANY($2))
       ORDER BY d.drug_name`,

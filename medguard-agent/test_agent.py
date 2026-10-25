@@ -178,6 +178,20 @@ def test_name_resolution_skill_gives_the_three_held_back_reasons_truthfully():
     assert "never say ddinter lacks" in text
 
 
+def test_not_checkable_means_ddinter_holds_nothing_files_or_website():
+    """Since DDInter's website data came in (2026-10-24), "not checkable" means DDInter holds
+    nothing for the drugs at all; the six missing file categories are only the reason the
+    files lack them. The skill and its reference must say so, and name all six letters."""
+    from medguard_agent.local_skills import load_skill, load_skill_resource
+
+    skill = " ".join(load_skill("severity-and-negatives").lower().split())
+    ref = " ".join(load_skill_resource("severity-and-negatives", "ddinter-coverage.md").lower().split())
+    for text in (skill, ref):
+        assert "neither in its files nor on its website" in text
+    assert "not checkable" in skill
+    assert "c, g, j, m, n and s" in ref
+
+
 def test_instruction_prefers_the_regimen_tool(agent_module):
     """A model that fans out pairwise instead of calling checkInteractions is the
     predictable and expensive failure, so the instruction has to name the preference."""

@@ -165,9 +165,9 @@ async function main() {
     const drugFor = new Map();
     for (const [ingredient, list] of await ingredientMatches(pool, allNames)) drugFor.set(ingredient, list[0].id);
 
-    // Unresolved ingredients are REPORTED, never dropped silently. Most are genuine
-    // coverage gaps rather than normalisation failures — DDInter publishes no bulk file
-    // for ATC C, G, J, M, N or S, so etoricoxib and gliclazide are simply absent.
+    // Unresolved ingredients are REPORTED, never dropped silently: a substance DDInter does
+    // not hold, or a register text the normaliser could not read (db/review-missing.js
+    // tells the two apart).
     const unresolved = names
       .filter((n) => !drugFor.has(n))
       .map((n) => [n, (candidates.get(n) || []).length])
