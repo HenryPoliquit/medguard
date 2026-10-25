@@ -1,7 +1,8 @@
 import { searchDrugs, getPublicProfile } from '../services/drugs.js';
+import { searchHeldBack } from '../services/heldBack.js';
 import {
   nameParams, searchSchema, nullableString, ambiguousResponse,
-  errorResponse, notFound, listResponse, objectResponse,
+  errorResponse, notFound, listResponse, objectResponse, presentations, heldBackRow,
 } from './schemas.js';
 
 // Public, UNAUTHENTICATED endpoints for the general-public "Compare medicines" view.
@@ -28,6 +29,7 @@ const publicSearchRow = {
     brand: { type: 'string' },
     country_codes: { type: 'array', items: { type: 'string' } },
     ingredients: { type: 'array', items: { type: 'string' } },
+    presentations,
   },
 };
 
@@ -81,9 +83,23 @@ const publicProfile = {
               + "choosing one would be false about the others. Each country's codes are its "
               + 'own: Singapore (HSA) rx, pharmacy, general; the Philippines (FDA) rx, otc, hr.',
           },
+          products: {
+            type: 'array',
+            description: "That country's products of this ingredient set, with the forms and routes they come in",
+            items: {
+              type: 'object',
+              properties: {
+                product_id: { type: 'integer' },
+                brand: { type: 'string' },
+                dosage_forms: { type: 'array', items: { type: 'string' } },
+                routes: { type: 'array', items: { type: 'string' } },
+              },
+            },
+          },
         },
       },
     },
+    presentations: { ...presentations, description: 'A product looked up as itself: what it comes as' },
     formularies: {
       type: 'array',
       items: { type: 'string' },
@@ -128,10 +144,32 @@ async function routes(fastify) {
     const data = rows.map((r) => (r.kind === 'product'
       ? {
         kind: 'product', product_id: r.product_id, brand: r.brand, country_codes: r.country_codes, ingredients: r.ingredients,
+        presentations: r.presentations,
       }
       : {
         kind: 'drug', drug_name: r.drug_name, generic_name: r.generic_name, matched_alias: r.matched_alias || null,
       }));
+    return { success: true, data, count: data.length };
+  });
+
+  // GET /api/public/held-back?q=&limit= — registered products MedGuard cannot check, with
+  // what DDInter holds of them and why the rest holds them back. Kept out of search and the
+  // profiles on purpose (spec §6.3): no page shows a row it was not designed for, and none
+  // of these is ever an entry a check can take.
+  fastify.get('/api/public/held-back', {
+    schema: {
+      tags: ['Public'],
+      summary: 'Search registered products MedGuard cannot check (no auth)',
+      description:
+        'Brands a register lists whose ingredients MedGuard cannot all match to DDInter, each with '
+        + 'the ingredients that are held and the ones that are not, and why. Identity only. '
+        + 'Rate limited to 30/min.',
+      ...searchSchema({ maxLimit: 50, defaultLimit: 20, qMaxLength: 200 }),
+      response: { 200: listResponse(heldBackRow), ...publicErrors },
+    },
+    config: publicRateLimit,
+  }, async (request) => {
+    const data = await searchHeldBack(fastify.pg, request.query.q, request.query.limit);
     return { success: true, data, count: data.length };
   });
 

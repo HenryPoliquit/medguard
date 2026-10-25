@@ -1,4 +1,5 @@
 import { findDuplications, findUnpublishedCategoryDrugs } from './classes.js';
+import { heldBackFor } from './heldBack.js';
 import { resolveEntries } from './resolve.js';
 import { attributePairs, sameIngredient } from './attribution.js';
 
@@ -45,7 +46,7 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
   const names = Array.isArray(drugNames) ? drugNames : [];
   const none = {
     interactions: [], unresolved: [], ambiguous: [], duplications: [], unpublished: [],
-    sameIngredient: [], entries: [],
+    sameIngredient: [], entries: [], heldBack: [],
   };
   if (!names.length && !productIds.length) return none;
   const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names, productIds, includeRetired });
@@ -57,7 +58,12 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
     err.statusCode = 400;
     throw err;
   }
-  const found = { ...none, unresolved, ambiguous, entries, sameIngredient: sameIngredient(entries) };
+  // A name a register lists but MedGuard holds back stays unresolved: nothing was checked
+  // for it. It also says why, so the reader is not left thinking it was misspelt.
+  const held = unresolved.length ? await heldBackFor(pg, unresolved) : new Map();
+  const heldBack = unresolved.filter((n) => held.has(n.trim().toLowerCase()))
+    .map((name) => ({ name, products: held.get(name.trim().toLowerCase()) }));
+  const found = { ...none, unresolved, ambiguous, entries, sameIngredient: sameIngredient(entries), heldBack };
   if (ids.length < 2) return found;
   // Shared-class duplication is a second, independent finding over the same resolved
   // set. It reuses these ids rather than resolving again, so the two answers can never
@@ -85,11 +91,12 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
 // Two are already kept apart everywhere: "no known interaction" (the data was consulted
 // and holds nothing) and "not in the reference data" (no lookup happened). There is a
 // third that looks exactly like the first and means the second. DDInter ships eight of the
-// fourteen ATC top-level files, so when both drugs of a pair sit wholly inside the six it
-// omits (C, G, J, M, N, S — see UNPUBLISHED_ATC), the absence of a row is not evidence of
-// anything: no file that could have carried that pair was ever downloaded. Digoxin with
-// amiodarone is the worked example, and the SmPC for amiodarone says to halve the digoxin
-// dose.
+// fourteen ATC top-level files, omitting C, G, J, M, N and S (UNPUBLISHED_ATC); its website
+// answers for those drugs, and MedGuard imports what it says. So when both drugs of a pair
+// sit wholly inside the six categories AND the website could not answer for them
+// (drugs.interactions_complete), the absence of a row is not evidence of anything: DDInter
+// holds nothing that could have carried the pair. Digoxin with amiodarone was the worked
+// example until the website's data came in; it is a Major finding now.
 //
 // Reporting that as an all-clear is the same error as reporting a typo as compatible,
 // committed in the categories a community pharmacy dispenses most. So it is reported

@@ -34,8 +34,9 @@ import { loadEnv } from '../src/config/env.js';
 import {
   PHFDA_FILE, productCandidates, supplyStatuses, saltStems, staleCorrections,
 } from './phfda-normalise.js';
-import { ingredientMatches, partitionProducts, pickDrug, syncProducts } from './products.js';
+import { ingredientMatches, partitionProducts, pickDrug, syncProducts, syncPresentations } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
+import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
 const { Pool } = pg;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -116,6 +117,13 @@ async function main() {
 
     const partition = partitionProducts(candidates, drugFor);
     const { complete } = partition;
+    // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
+    const reviewedAbsent = readReviewedAbsent();
+    const heldBack = partition.heldBack.map((h) => ({
+      brand: h.brand,
+      presentDrugIds: h.presentDrugIds,
+      missing: h.missingKeys.map((k) => classifyMissing(k, { reviewedAbsent, variants: variants })),
+    }));
     // Listed with the reason, so an ingredient DDInter does hold is not read as one it lacks.
     const missing = partition.missing.map((m) => (variants.has(m.ingredient)
       ? { ...m, ingredient: `${m.ingredient}, held back: DDInter holds it only as route or form variants (${variants.get(m.ingredient).join('; ')}), and the ingredient does not say which` }
@@ -161,6 +169,8 @@ async function main() {
     try {
       await client.query('BEGIN');
       r = await syncProducts(client, { countryCode: 'PH', source: 'phfda', products: complete });
+      r.presentations = (await syncPresentations(client, { countryCode: 'PH', source: 'phfda', products: complete })).stored;
+      r.heldBack = (await syncHeldBack(client, { countryCode: 'PH', source: 'phfda', heldBack })).stored;
       await client.query(`DELETE FROM medguard.drug_legal_status WHERE country_code = 'PH' AND source = 'phfda'`);
       const values = [...statusRows.values()];
       await client.query(
@@ -179,7 +189,7 @@ async function main() {
     }
     writeMissingIngredients('phfda', missing);
     console.log(`PH products: inserted ${r.inserted}, unchanged ${r.unchanged}, `
-      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}.`);
+      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}; held back ${r.heldBack}.`);
 
     const { rows: [tally] } = await pool.query(
       `SELECT count(DISTINCT p.product_id) AS products, count(DISTINCT lower(p.brand)) AS brands,

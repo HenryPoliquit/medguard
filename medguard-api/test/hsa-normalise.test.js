@@ -159,3 +159,25 @@ test('a dangling preposition left by form-stripping is removed', () => {
     Strength: '10 mg/ml',
   }), 'PARACETAMOL B. BRAUN');
 });
+
+test('a leading strength, a pharmacopoeia mark and an equivalence never become the drug', () => {
+  // Register texts that held whole products back (docs/audit/2026-10-24-data-completion-spec.md §6.2).
+  assert.equal(normaliseIngredient('45 8mg losartan equivalent to losartan potassium 50mg'), 'losartan');
+  assert.equal(normaliseIngredient('amiodarone hydrochloride bp'), 'amiodarone');
+  assert.equal(normaliseIngredient('Paracetamol USP'), 'paracetamol');
+  assert.equal(normaliseIngredient('Ibuprofen Ph. Eur.'), 'ibuprofen');
+  assert.equal(normaliseIngredient('amlodipine as besilate'), 'amlodipine');
+  assert.equal(normaliseIngredient('0.9% Sodium Chloride'), 'sodium chloride');
+  // Unchanged: a salt-named medicine, and a bracketed salt.
+  assert.equal(normaliseIngredient('sodium chloride'), 'sodium chloride');
+  assert.equal(normaliseIngredient('Warfarin Sodium (as Clathrate)'), 'warfarin');
+  // An "as" followed by a medicine, not a salt, is not dropped.
+  assert.equal(normaliseIngredient('iodine as iohexol'), 'iodine as iohexol');
+  // A trailing strength goes too; a number with no unit, or a unit with no number, stays.
+  assert.equal(normaliseIngredient('Amlodipine besilate 13.88 mg equivalent to amlodipine'), 'amlodipine');
+  assert.equal(normaliseIngredient('Zoledronic acid monohydrate 4.26mg/5ml'), 'zoledronic acid');
+  assert.equal(normaliseIngredient('2,4-Dichlorobenzyl alcohol'), '2 4-dichlorobenzyl alcohol');
+  assert.equal(normaliseIngredient('2 4 dichlorobenzyl alcohol'), '2 4 dichlorobenzyl alcohol');
+  assert.equal(normaliseIngredient('Immunoglobulin G'), 'immunoglobulin g');
+  assert.equal(normaliseIngredient('Lactic acid 16.7'), 'lactic acid 16 7');
+});

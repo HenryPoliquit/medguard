@@ -59,6 +59,54 @@ const commonErrors = {
 
 const notFound = { ...errorResponse, description: 'Not found' };
 
+// A registered product MedGuard cannot check, because an ingredient is not a DDInter drug.
+// Never a finding: nothing was checked for it (spec §6.3).
+const heldBackRow = {
+  type: 'object',
+  properties: {
+    brand: { type: 'string' },
+    country_code: { type: 'string' },
+    source: { type: 'string' },
+    ingredients_known: { type: 'array', items: { type: 'string' }, description: 'The ingredients DDInter does hold' },
+    ingredients_missing: {
+      type: 'array',
+      description: 'The ingredients that hold it back, each with why: not-in-ddinter (reviewed: DDInter has no data for it), '
+        + "variants-only (DDInter holds it only as route or form variants, and the register does not say which), or "
+        + "unmatched-text (MedGuard could not match the register's ingredient text)",
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          reason: { type: 'string', enum: ['not-in-ddinter', 'variants-only', 'unmatched-text'] },
+        },
+      },
+    },
+  },
+};
+
+// 404 for a name not in the reference data, with the registered products of that name
+// MedGuard holds back, if any: still not found, but now saying why.
+const heldBackNotFound = {
+  ...errorResponse,
+  description: 'Not in the reference data. held_back lists registered products of this name that cannot be checked, and why.',
+  properties: { ...errorResponse.properties, held_back: { type: 'array', items: heldBackRow } },
+};
+
+// What a product comes as, per registration: the register's own strength and form text, and
+// the dosage form and route read from it. Null is unknown, never a guess. Identity only.
+const presentations = {
+  type: 'array',
+  description: "A product's presentations: the register's strength and form, and the form and route read from it",
+  items: {
+    type: 'object',
+    properties: {
+      label: { type: 'string' },
+      dosage_form: { ...nullableString, description: 'tablet, capsule, syrup, solution, cream, …; null when unrecognised' },
+      route: { ...nullableString, description: 'oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated' },
+    },
+  },
+};
+
 // A row from GET /api/drugs. `matched_brand` appears only when the query matched a brand
 // rather than the drug/generic name, so it is present-but-null or absent.
 // A drug row is found by the drug's own names; a product row by its brand
@@ -75,6 +123,7 @@ const drugSearchRow = {
     brand: { type: 'string', description: 'A product row: the brand the query hit' },
     country_codes: { type: 'array', items: { type: 'string' }, description: 'A product row: the countries listing this brand with these ingredients' },
     ingredients: { type: 'array', items: { type: 'string' }, description: 'A product row: the drugs it contains' },
+    presentations,
   },
 };
 
@@ -205,13 +254,23 @@ const checkExtras = {
       },
     },
   },
+  heldBack: {
+    type: 'array',
+    description:
+      'Unresolved names that are registered products MedGuard holds back, each with its products and why. '
+      + 'Nothing was checked for them: not a finding of compatibility.',
+    items: {
+      type: 'object',
+      properties: { name: { type: 'string' }, products: { type: 'array', items: heldBackRow } },
+    },
+  },
   unpublished: {
     type: 'array',
     description:
-      'Pairs whose absence carries no information: BOTH drugs sit wholly inside the '
-      + 'six ATC categories DDInter publishes no bulk file for (C, G, J, M, N, S), so '
+      'Pairs whose absence carries no information: DDInter holds nothing for either drug, '
+      + 'neither in its files (which omit ATC C, G, J, M, N and S) nor on its website, so '
       + 'no lookup of that pair was possible. This is not a finding of compatibility '
-      + 'and not a severity. Digoxin with amiodarone is the worked example.',
+      + 'and not a severity.',
     items: {
       type: 'object',
       properties: {
@@ -279,8 +338,11 @@ export {
   errorResponse,
   commonErrors,
   notFound,
+  heldBackRow,
+  heldBackNotFound,
   forbidden,
   drugSearchRow,
+  presentations,
   interactionPairRow,
   interactionListRow,
   severityCounts,

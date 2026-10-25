@@ -124,9 +124,9 @@ describe('the printed sheet', () => {
 })
 
 describe('the third negative: absence that carries no information', () => {
-  // DDInter publishes no bulk file for ATC C, G, J, M, N or S, so a pair with both drugs
-  // inside them is absent whatever the evidence says. On screen that looks exactly
-  // like an all-clear, which is the one thing it must never be read as.
+  // DDInter holds nothing for these drugs, in its files or on its website, so the pair is
+  // absent whatever the evidence says. On screen that looks exactly like an all-clear,
+  // which is the one thing it must never be read as.
   const gap = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }]
 
   it('suppresses the all-clear panel, as an unresolved name does', () => {
@@ -140,6 +140,11 @@ describe('the third negative: absence that carries no information', () => {
     // Otherwise the caveat leaks onto every empty result and stops meaning anything.
     const w = readout({ interactions: [], unpublished: [] })
     expect(w.find('.cleared-panel').exists()).toBe(true)
+  })
+
+  it('says DDInter holds nothing for the drugs, in its files or on its website', () => {
+    const text = readout({ interactions: [], unpublished: gap }).find('.gap-panel').text()
+    expect(text).toMatch(/neither in its files nor on its website/)
   })
 
   it('never calls the gap compatible, safe, or a severity', () => {

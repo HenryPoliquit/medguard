@@ -107,6 +107,27 @@ SELECT source, count(*) AS class_rows, count(DISTINCT drug_id) AS drugs
  GROUP BY source
  ORDER BY source;
 
+\\echo '--- interactions by source (the files, or DDInter''s website for pairs they lack) ---'
+SELECT source, level, count(*) AS pairs
+  FROM medguard.interactions
+ GROUP BY ROLLUP (source, level)
+ ORDER BY source NULLS LAST, level NULLS LAST;
+
+\\echo '--- drugs by coverage: answered by DDInter''s website, or not ---'
+SELECT interactions_complete, count(*) AS drugs
+  FROM medguard.drugs
+ GROUP BY 1
+ ORDER BY 1;
+
+\\echo '--- products and held-back products by country, and presentations ---'
+SELECT 'products' AS kind, country_code::text, count(*) FROM medguard.products WHERE retired_at IS NULL GROUP BY 2
+UNION ALL
+SELECT 'held back', country_code::text, count(*) FROM medguard.held_back_products GROUP BY 2
+UNION ALL
+SELECT 'presentations', p.country_code::text, count(*)
+  FROM medguard.product_presentations pp JOIN medguard.products p ON p.product_id = pp.product_id GROUP BY 2
+ ORDER BY 1, 2;
+
 COMMIT;
 `;
 

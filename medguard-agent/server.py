@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from google.adk.runners import InMemoryRunner
 from google.genai import types
+from google.genai.errors import ClientError
 from pydantic import BaseModel
 
 from agent import CURATED_TOOLS, root_agent
@@ -61,19 +62,30 @@ async def ask(body: Ask):
     # claim in the answer traces to a lookup, and an answer with no tool calls behind
     # it is exactly the failure this whole architecture exists to prevent.
     tool_calls: list[dict] = []
+    # Whether any model call has answered: a turn refused after one has been billed.
+    billed = False
 
-    async for event in run.run_async(
-        user_id=body.user_id,
-        session_id=session.id,
-        new_message=types.Content(role="user", parts=[types.Part(text=question)]),
-    ):
-        content = getattr(event, "content", None)
-        for part in getattr(content, "parts", None) or []:
-            if getattr(part, "function_call", None):
-                call = part.function_call
-                tool_calls.append({"tool": call.name, "args": dict(call.args or {})})
-            elif getattr(part, "text", None):
-                answer_parts.append(part.text)
+    try:
+        async for event in run.run_async(
+            user_id=body.user_id,
+            session_id=session.id,
+            new_message=types.Content(role="user", parts=[types.Part(text=question)]),
+        ):
+            billed = True
+            content = getattr(event, "content", None)
+            for part in getattr(content, "parts", None) or []:
+                if getattr(part, "function_call", None):
+                    call = part.function_call
+                    tool_calls.append({"tool": call.name, "args": dict(call.args or {})})
+                elif getattr(part, "text", None):
+                    answer_parts.append(part.text)
+    except ClientError as err:
+        # Vertex refusing for quota (429 RESOURCE_EXHAUSTED; ADK re-raises it as its own
+        # subclass) is a failure, wherever in the turn it lands. What was gathered before it
+        # is dropped: a half-finished answer flagged grounded would read as reference data.
+        if err.code != 429:
+            raise
+        return JSONResponse(status_code=503, content={"error": "model_busy", "billed": billed})
 
     return {
         "answer": "".join(answer_parts).strip(),

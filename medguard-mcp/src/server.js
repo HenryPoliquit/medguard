@@ -21,7 +21,35 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: f
 // One place that phrases the "we never looked this up" answer, so all four
 // interaction-aware tools refuse identically. The word "compatible" must not appear:
 // the caller is a model, and it relays whichever word it is handed.
-function unresolvedText(names) {
+function unresolvedText(allNames, heldBack = []) {
+  const held = heldBack.filter((h) => allNames.includes(h.name) && (h.products || []).length);
+  const names = allNames.filter((n) => !held.some((h) => h.name === n));
+  const parts = held.map(heldBackText);
+  if (names.length) parts.push(notFoundText(names));
+  return parts.join(' ');
+}
+
+// A registered product MedGuard holds back: still not in the reference data, but saying why,
+// each reason in words that are true of it. Only a reviewed key may say DDInter has no data;
+// an unreviewed one says MedGuard could not match the register's text (spec §6.3).
+const IN_COUNTRY = { PH: 'registered in the Philippines', SG: 'registered in Singapore', US: 'sold in the United States' };
+function heldBackText({ name, products }) {
+  const why = [...new Set(products.map((p) => {
+    const by = (reason) => (p.ingredients_missing || []).filter((m) => m.reason === reason).map((m) => m.name);
+    const reasons = [];
+    const absent = by('not-in-ddinter');
+    const variants = by('variants-only');
+    const unmatched = by('unmatched-text');
+    if (absent.length) reasons.push(`contains ${joinAnd(absent)}, which DDInter has no data for`);
+    if (variants.length) reasons.push(`contains ${joinAnd(variants)}, which DDInter holds only as several route or form variants, and the register does not say which`);
+    if (unmatched.length) reasons.push(`MedGuard could not match the register's ingredient text (${unmatched.join('; ')})`);
+    return [IN_COUNTRY[p.country_code] || `registered in ${p.country_code}`, ...reasons].join('; ');
+  }))];
+  return `NOT IN THE REFERENCE DATA: ${name} — ${why.join(' / ')}. Nothing was checked for it — this is NOT a `
+    + 'finding of compatibility, safety, or absence of risk.';
+}
+
+function notFoundText(names) {
   return `Not in the reference data: ${names.join(', ')}. No interaction lookup was performed for `
     + `${names.length === 1 ? 'it' : 'them'}, so nothing can be said about `
     + `${names.length === 1 ? 'that drug' : 'those drugs'} — this is NOT a finding of compatibility, `
@@ -31,16 +59,16 @@ function unresolvedText(names) {
 
 // The THIRD negative, phrased once for the same reason as the second: a model relays
 // whichever word it is handed, and this one looks exactly like a clean result. DDInter
-// publishes no bulk file for ATC C, J, M or N, so when BOTH drugs of a pair sit inside
-// those categories no file that could have carried the pair was ever downloaded. The
-// absence is evidence of nothing. Neither "compatible" nor "no known interaction" may
+// publishes no bulk file for ATC C, G, J, M, N or S; its website covers those drugs, and the
+// API reports a pair only when DDInter holds nothing for either drug, in its files or on its
+// website. The absence is evidence of nothing. Neither "compatible" nor "no known interaction" may
 // appear here: both are findings, and this is the absence of one.
 function unpublishedText(pairs) {
   const listed = pairs.map((p) => `${p.drug_1} + ${p.drug_2}${insideOnly(p) ? ` (only inside ${joinAnd(p.inside)})` : ''}`).join('; ');
-  return `NOT CHECKABLE (${listed}): DDInter publishes no data file for the ATC categories `
-    + 'both of these drugs belong to (it ships eight of the fourteen, omitting '
-    + 'cardiovascular, genito-urinary, systemic anti-infective, musculoskeletal, nervous '
-    + 'system and sensory organs), so no interaction lookup of this pair was possible. The absence of a '
+  return `NOT CHECKABLE (${listed}): DDInter holds no interaction data for these drugs, neither in its files `
+    + 'nor on its website (its files omit the cardiovascular, genito-urinary, systemic '
+    + 'anti-infective, musculoskeletal, nervous system and sensory organ categories, and its '
+    + 'website did not cover these drugs), so no interaction lookup of this pair was possible. The absence of a '
     + 'result here is NOT a finding of compatibility, safety, or absence of risk. Consult '
     + 'another reference for this pair.';
 }
@@ -161,7 +189,7 @@ function regimenAnswer(res, asked) {
   }
   if (ambiguous.length) lines.push(ambiguousText(ambiguous));
   // Always last, so it is the note the model ends on.
-  if (unresolved.length) lines.push(unresolvedText(unresolved));
+  if (unresolved.length) lines.push(unresolvedText(unresolved, res.heldBack || []));
 
   return {
     content: [{ type: 'text', text: lines.join(' ') }],
@@ -211,8 +239,8 @@ function buildMcpServer(client) {
         '1. "no known interaction" — a finding from the data; the pair is compatible.\n' +
         '2. "not in the reference data" — NO lookup happened. Never report it as safe, ' +
         'compatible, or free of risk. Use searchDrugs to resolve the spelling, then retry.\n' +
-        '3. "not checkable" — both drugs sit in the six ATC categories DDInter publishes no ' +
-        'file for, ' +
+        '3. "not checkable" — DDInter holds no data for these drugs, neither in its files nor on ' +
+        'its website, ' +
         'so the pair could not be looked up at all. It resembles result 1 and means result 2: ' +
         'report the gap, never an all-clear.\n' +
         '4. an error — the API failed. Nothing was checked; say so rather than answering.\n' +
@@ -252,7 +280,7 @@ function buildMcpServer(client) {
       const ambiguous = res.ambiguous || [];
       const retry = 'call checkInteractions with its product id';
       if (unresolved.length) {
-        const text = unresolvedText(unresolved) + (ambiguous.length ? ` ${ambiguousText(ambiguous, retry)}` : '');
+        const text = unresolvedText(unresolved, res.heldBack || []) + (ambiguous.length ? ` ${ambiguousText(ambiguous, retry)}` : '');
         return { content: [{ type: 'text', text }], structuredContent: { unresolved, ambiguous } };
       }
       if (ambiguous.length) {
@@ -299,7 +327,7 @@ function buildMcpServer(client) {
         'Cross-check a LIST of drugs (2-25) against each other in one call — use this for a ' +
         'patient regimen rather than calling checkInteraction per pair. Returns every known pair ' +
         'with its severity; pairs not returned have no known interaction UNLESS listed as not ' +
-        'checkable, which means DDInter publishes nothing for them. Also reports drugs in ' +
+        'checkable, which means DDInter holds nothing for them, in its files or on its website. Also reports drugs in ' +
         'the set that share an ATC class, which is a shared classification and NOT an ' +
         'interaction: it carries no severity, so never give it one. ' +
         'Any name reported unresolved was never looked up, so the regimen is NOT fully checked. ' +
@@ -356,9 +384,16 @@ function buildMcpServer(client) {
       }
       const rows = res.data || [];
       if (!rows.length) {
+        // A registered product MedGuard holds back finds nothing here too; say so, with why,
+        // or the recovery path ends at "no match" and the reason is lost. Best effort: if
+        // that lookup fails, the answer is still that nothing matched.
+        const held = await client.searchHeldBack(q).then((r) => r.data || [], () => []);
+        const byBrand = new Map();
+        for (const p of held) byBrand.set(p.brand, [...(byBrand.get(p.brand) ?? []), p]);
+        const why = [...byBrand].map(([name, products]) => heldBackText({ name, products }));
         return {
-          content: [{ type: 'text', text: `No drug in the reference data matches "${q}".` }],
-          structuredContent: { count: 0, drugs: [] },
+          content: [{ type: 'text', text: [`No drug in the reference data matches "${q}".`, ...why].join(' ') }],
+          structuredContent: { count: 0, drugs: [], heldBack: held },
         };
       }
       const text = rows
@@ -396,7 +431,10 @@ function buildMcpServer(client) {
         // A 404 here is an answer, not a failure: the drug simply isn't on file. So is a
         // 409: the name matches several products, and the caller must say which.
         if (err instanceof NotFoundError) {
-          return { content: [{ type: 'text', text: `No drug found matching "${name}".` }] };
+          const text = err.heldBack.length
+            ? heldBackText({ name, products: err.heldBack })
+            : `No drug found matching "${name}".`;
+          return { content: [{ type: 'text', text }] };
         }
         if (err instanceof AmbiguousError) {
           const ambiguous = [{ name, candidates: err.candidates }];
@@ -462,7 +500,7 @@ function buildMcpServer(client) {
         // error would invite the model to retry or to hedge, rather than report it.
         if (err instanceof NotFoundError) {
           return {
-            content: [{ type: 'text', text: unresolvedText([drug]) }],
+            content: [{ type: 'text', text: unresolvedText([drug], [{ name: drug, products: err.heldBack }]) }],
             structuredContent: { unresolved: [drug] },
           };
         }

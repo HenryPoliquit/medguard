@@ -10,6 +10,7 @@
 // (cdrr) results, harvested by db/phfda-harvest.js into db/data/phfda-products.json.
 import { normaliseIngredient } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
+import { presentationOf } from './dosage-form.js';
 
 const PHFDA_FILE = 'phfda-products.json';
 
@@ -150,6 +151,8 @@ const CORRECTIONS = {
   hydorxychloroquine: 'hydroxychloroquine', // misspelling
   hydrochlorthiazide: 'hydrochlorothiazide', // misspelling
   'hydrocortisone acetate': 'hydrocortisone', // ester the salt guard keeps; DDInter has no acetate
+  'iron ferric carboxymaltose': 'ferric carboxymaltose', // "Iron (as Ferric Carboxymaltose)": RxNorm IN 1433693
+  'iron ferric hydroxide sucrose complex': 'iron sucrose', // synonym: RxNorm's exact match is iron sucrose (24909)
   'isosorbide mononitrte': 'isosorbide mononitrate', // misspelling
   'isosorbide-5-mononitrate': 'isosorbide mononitrate', // synonym (WHO C01DA14)
   'ketorolac tromethamine': 'ketorolac', // salt DDInter also lists as a drug (WHO M01AB15)
@@ -171,6 +174,7 @@ const CORRECTIONS = {
   methylcobalamin: 'mecobalamin', // synonym (WHO B03BA05)
   methylprednisoone: 'methylprednisolone', // misspelling
   metronodazole: 'metronidazole', // misspelling
+  'n-acetyl-p-aminophenol': 'acetaminophen', // synonym: RxNorm's exact match is acetaminophen (IN 161; WHO N02BE01)
   'nicardipine hydochloride': 'nicardipine', // misspelling
   nitroglycerine: 'nitroglycerin', // misspelling
   'olmesartan medoxomil': 'olmesartan', // ester the normaliser keeps (WHO C09CA08)
@@ -189,30 +193,58 @@ const CORRECTIONS = {
   tocopherol: 'vitamin e', // synonym (WHO A11HA03)
   'tramadol hyrochloride': 'tramadol', // misspelling
   'valproate semisodium': 'valproic acid', // synonym: divalproex sodium (WHO N03AG01)
+  // Found by --suggest once DDInter's website added the drugs (2026-10-24); each target is
+  // RxNorm's exact match landing on the DDInter drug of that name.
+  'apagliflozin': 'dapagliflozin', // misspelling
+  'beclometasone diproprionate': 'beclometasone', // misspelling, and its salt (DDInter's alias)
+  'chlorphenamine malaeate': 'chlorphenamine', // misspelling, and its salt
+  'coenzyme q10': 'ubidecarenone', // synonym: RxNorm's exact match (WHO C01EB09)
+  'dapagliflozin metformin': 'dapagliflozin + metformin', // missing "+": a combination
+  'garlic extract': 'garlic', // synonym: RxNorm's exact match is garlic preparation
+  'methoxy polyethylene glycol - epoetin beta': 'methoxy polyethylene glycol-epoetin beta', // spacing
+  'povidone - iodine': 'povidone-iodine', // spacing
+  'povidone iodine': 'povidone-iodine', // spelling: RxNorm's exact match (WHO D08AG02)
+  'senna leaves': 'senna leaf', // synonym: RxNorm's exact match is senna leaf extract
 };
+
+const HYDRATE = /(\s+(anhydrous|(mono|di|tri|tetra|penta|hexa|hepta|hemi|sesqui)hydrate))+$/;
 
 // The keys a row gives before corrections apply. `drugsNamed(name)` is the set of DDInter
 // drug ids a name reaches (empty by default); corrections only inform the "(as …)" check.
 function rawKeys(row, { isSaltStem, drugsNamed, corrections }) {
-  return clean(row.generic).split(/\s*[+/]\s*/).filter(Boolean).map((part) => {
+  // "+" always separates ingredients; "/" does unless it stands between two numbers, where it
+  // is a strength or a grade ("Hydroxyethyl Starch 130/0.4"), or is the "/" of w/v, w/w or v/v.
+  return clean(row.generic)
+    .split(/\s*\+\s*|(?<!\d\s*|\b[wv]\s*)\s*\/\s*(?!\s*[wv]\b)|(?<!\b[wv]\s*)\s*\/\s*(?!\s*\d|\s*[wv]\b)/i)
+    .filter(Boolean).map((part) => {
     // The register types HCl as "HCI" or "HC1", and abbreviates hydrobromide.
     const p = part.replace(/\bhc[i1]\b/gi, 'HCl').replace(/\bhbr\b/gi, 'hydrobromide');
     const bare = normaliseIngredient(p);
     const salted = p.toLowerCase()
       .replace(/\(\s*as\s+([^)]*)\)/g, ' $1')
+      // "Iron [equivalent to 250 mg Ferrous Sulfate]" names its salt too.
+      .replace(/\[\s*equivalent to\s+([^\]]*)\]/g, ' $1')
       .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
       .replace(/[^a-z0-9 -]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+    const as = /\(\s*as\s+([^)]*)\)/i.exec(p);
+    // "Iron (as Iron Sucrose)": the register counts the element, and the "(as …)" names the
+    // compound that is the medicine, beginning with that element. A DDInter drug of that
+    // name is the ingredient.
+    if (as) {
+      const compound = normaliseIngredient(as[1]);
+      if (compound.startsWith(`${bare} `) && drugsNamed(compound).size) return compound;
+    }
     // A salt DDInter holds as its own drug keeps its salt: "Isosorbide (as Mononitrate)" is
-    // isosorbide mononitrate, never Isosorbide.
-    if (bare !== salted && isSaltStem(bare)) return salted;
+    // isosorbide mononitrate, never Isosorbide. Its water of crystallisation is not part of
+    // the salt: "Mometasone furoate (as monohydrate)" is mometasone furoate.
+    if (bare !== salted && isSaltStem(bare)) return salted.replace(HYDRATE, '');
     // "(as Y)" naming a substance rather than salt words, where Y is a DDInter drug the part's
     // own name does not reach, is never reduced to the bare name: "Iodine (as Iohexol)" is a
     // contrast agent counted as iodine, and as Iodine, Iohexol + Metformin (Major) read as an
     // all-clear. It is held back instead. "Valproic Acid (as Sodium Valproate)" names one drug
     // twice and still matches.
-    const as = /\(\s*as\s+([^)]*)\)/i.exec(p);
     if (as && normaliseIngredient(`x ${as[1]}`) !== 'x') {
       const named = drugsNamed(normaliseIngredient(as[1]));
       const own = drugsNamed(Object.hasOwn(corrections, bare) ? corrections[bare] : bare);
@@ -263,8 +295,10 @@ function productCandidates(rows, harvested, opts) {
     if (!brand) { counts['no brand']++; continue; }
     const ingredients = ingredientsOf(row, opts);
     if (!ingredients.length || ingredients.some((k) => !k)) { counts['no usable ingredient']++; continue; }
+    // "Omeprazole (as sodium)" in the brand column is the generic name: an INN is not a brand.
+    if (ingredients.includes(normaliseIngredient(brand))) { counts['no brand']++; continue; }
     counts[ingredients.length > 1 ? 'combination' : 'single']++;
-    candidates.push({ brand, ingredients });
+    candidates.push({ brand, ingredients, presentations: [presentationOf(row.form)] });
   }
   return { candidates, counts };
 }

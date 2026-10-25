@@ -16,6 +16,7 @@
 // "chloride" — 24 products in one run. That direction of error produces WRONG matches,
 // not missing ones, which is far worse in a drug-interaction tool.
 import { titleCaseBrand } from './brand-case.js';
+import { presentationOf } from './dosage-form.js';
 
 const TRAILING_QUALIFIERS = new Set([
   'hydrochloride', 'hcl', 'sodium', 'potassium', 'calcium', 'magnesium', 'zinc',
@@ -24,8 +25,20 @@ const TRAILING_QUALIFIERS = new Set([
   'hydrobromide', 'embonate', 'pamoate', 'lactate', 'stearate', 'palmitate',
   'xinafoate', 'tosylate', 'oxalate', 'propionate', 'furoate', 'valerate',
   'dipropionate', 'acetonide', 'base', 'anhydrous', 'monohydrate', 'dihydrate',
-  'trihydrate',
+  'trihydrate', 'besilate', 'mesilate', 'tosilate',
 ]);
+
+// Pharmacopoeia marks ("amiodarone hydrochloride bp"): the standard a substance meets, never
+// part of its name. Dropped as whole words wherever they stand.
+const PHARMACOPOEIA = /\b(bp|usp|jp|ep|ph eur)\b/g;
+
+// A strength written before or after the name ("0.9% sodium chloride", "amiodarone 47.3mg"),
+// as tokens once punctuation is gone: a number, a number with its unit, or a unit alone. A
+// run is a strength only when it holds a number and a unit, so a locant ("2,4-dichlorobenzyl
+// alcohol") and a letter that is part of a name ("immunoglobulin g") stay. '%' becomes the
+// unit word "pct" so it survives the punctuation pass.
+const STRENGTH_TOKEN = /^(\d+(mg|mcg|g|ml|iu|units?|meq|mmol)?|mg|mcg|g|ml|iu|units?|meq|mmol|pct)$/;
+const isStrength = (run) => run.some((w) => /\d/.test(w)) && run.some((w) => /\D/.test(w));
 
 // Dosage form and route words that appear inside Productname. Stripped from the end
 // while recovering a brand: "FUCON CAPSULE 10 mg" -> "FUCON".
@@ -92,11 +105,29 @@ function normaliseIngredient(raw) {
     .replace(/\beqv\b.*$/, ' ')
     // "(as trihydrate)", "(vet.)", "(equivalent to ...)"
     .replace(/\([^)]*\)/g, ' ')
+    // "losartan equivalent to losartan potassium 50mg": the same notation, spelt out.
+    .replace(/\bequivalent to\b.*$/, ' ')
+    .replace(/%/g, ' pct ')
     .replace(/[^a-z0-9 -]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(PHARMACOPOEIA, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-  const tokens = s.split(' ').filter(Boolean);
+  let tokens = s.split(' ').filter(Boolean);
+  let lead = 0;
+  while (lead < tokens.length - 1 && STRENGTH_TOKEN.test(tokens[lead])) lead++;
+  if (isStrength(tokens.slice(0, lead))) tokens.splice(0, lead);
+  let tail = tokens.length;
+  while (tail > 1 && STRENGTH_TOKEN.test(tokens[tail - 1])) tail--;
+  if (isStrength(tokens.slice(tail))) tokens.splice(tail);
+  tokens = tokens.filter((w) => w !== 'pct');
+  // "amlodipine as besilate": an unbracketed "(as ...)", dropped only when all it names is
+  // salt words. "iodine as iohexol" names a medicine, and stays.
+  const as = tokens.indexOf('as');
+  if (as > 0 && as < tokens.length - 1 && tokens.slice(as + 1).every((w) => TRAILING_QUALIFIERS.has(w))) {
+    tokens.splice(as);
+  }
   // Strip a trailing qualifier ONLY when a real drug name is left behind.
   //
   // "chloride" is both a salt suffix ("benzalkonium chloride") and half of a medicine in
@@ -223,7 +254,9 @@ function productCandidates(rows) {
     if (!brand) { counts.noBrand++; continue; }
     const unique = [...new Set(ingredients)];
     counts[unique.length > 1 ? 'combination' : 'single']++;
-    candidates.push({ brand, ingredients: unique });
+    // The register states the route, so it is read rather than inferred from the form.
+    const label = [row.Strength, String(row.Dosageform || '').toLowerCase()].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
+    candidates.push({ brand, ingredients: unique, presentations: [presentationOf(label, { route: row.RouteofAdministration ?? '' })] });
   }
   return { candidates, counts };
 }
