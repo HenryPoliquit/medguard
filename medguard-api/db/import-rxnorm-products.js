@@ -64,7 +64,9 @@ async function main() {
       if (!id || !e.rxcui) continue;
       const drug = { id, name, rxcui: e.rxcui, fileNamed: fileNamed.has(id) };
       add(byConcept, e.rxcui, drug);
-      const ingredient = e.ingredient_rxcui ?? ingredientOf[e.rxcui];
+      // An ingredient-type concept is its own ingredient. rxnorm-ingredient-of.json predates
+      // the drugs DDInter's website added, so without this Tazobactam was unreachable.
+      const ingredient = e.ingredient_rxcui ?? ingredientOf[e.rxcui] ?? (e.tty === 'IN' ? e.rxcui : undefined);
       if (ingredient) add(byIngredient, ingredient, drug);
     }
     // A precise ingredient found but undecided is not retried as its parent: a liposomal

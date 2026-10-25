@@ -10947,12 +10947,6 @@
         "Rena-Vite"
       ]
     },
-    "Haemophilus influenzae b (Ross strain) capsular polysaccharide meningococcal protein conjugate vaccine": {
-      "products": 1,
-      "brands": [
-        "Vaxelis"
-      ]
-    },
     "Haemophilus influenzae type b, capsular polysaccharide inactivated tetanus toxoid conjugate vaccine": {
       "products": 1,
       "brands": [
@@ -11101,12 +11095,6 @@
         "Domeboro"
       ]
     },
-    "amivantamab (precise form 2729288)": {
-      "products": 1,
-      "brands": [
-        "Rybrevant Faspro"
-      ]
-    },
     "amylase": {
       "products": 7,
       "brands": [
@@ -11117,21 +11105,6 @@
         "Pertzye",
         "Viokace",
         "Zenpep"
-      ]
-    },
-    "arginine": {
-      "products": 33,
-      "brands": [
-        "Aminosyn 10%, Sulfite-Free",
-        "Aminosyn 3.5 % M, Sulfite Free",
-        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
-        "Aminosyn 8.5%, Sulfite-Free",
-        "Aminosyn II 10 %",
-        "Aminosyn II 15%",
-        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
-        "Aminosyn II 8.5 %, Sulfite-Free",
-        "Aminosyn-HBC 7 %, Sulfite-Free",
-        "Aminosyn-PF 10 %, Sulfite-Free"
       ]
     },
     "aspartate": {
@@ -11147,13 +11120,6 @@
         "Plenamine",
         "PremaSol",
         "Prosol"
-      ]
-    },
-    "avibactam": {
-      "products": 2,
-      "brands": [
-        "Avycaz",
-        "Emblaveo"
       ]
     },
     "benzenesulfonic acid": {
@@ -11239,49 +11205,6 @@
         "Inflammation OTC Deep Pain Care Hot",
         "Katinko",
         "Wong To Yick"
-      ]
-    },
-    "candesartan (precise form 135481)": {
-      "products": 1,
-      "brands": [
-        "Atacand HCT"
-      ]
-    },
-    "capsaicin": {
-      "products": 9,
-      "brands": [
-        "Atomic Balm",
-        "Dendracin Neurodendraxcin",
-        "Doloracin with Lidocaine",
-        "LidoPro",
-        "Medi-Derm",
-        "Medi-Derm with Lidocaine",
-        "Medrox",
-        "Xoten-C",
-        "ZIKS Pain Relief"
-      ]
-    },
-    "carbachol": {
-      "products": 1,
-      "brands": [
-        "Yuvezzi"
-      ]
-    },
-    "carbidopa": {
-      "products": 6,
-      "brands": [
-        "Crexont",
-        "Dhivy",
-        "Duopa",
-        "Rytary",
-        "Sinemet",
-        "Stalevo"
-      ]
-    },
-    "carbidopa (precise form 2695774)": {
-      "products": 1,
-      "brands": [
-        "Vyalev"
       ]
     },
     "chloroxylenol": {
@@ -11402,28 +11325,6 @@
         "Rash Relief Antifungal"
       ]
     },
-    "dimethyl sulfoxide": {
-      "products": 2,
-      "brands": [
-        "Fungizyl",
-        "Synotic"
-      ]
-    },
-    "diphtheria toxoid vaccine, inactivated": {
-      "products": 11,
-      "brands": [
-        "Adacel",
-        "Boostrix",
-        "Daptacel",
-        "Infanrix",
-        "Kinrix",
-        "PEDIARIX",
-        "Pentacel",
-        "Quadracel",
-        "Tdvax",
-        "Tenivac"
-      ]
-    },
     "docosahexaenoate (precise form 144450)": {
       "products": 1,
       "brands": [
@@ -11446,12 +11347,6 @@
       "products": 1,
       "brands": [
         "Valcor"
-      ]
-    },
-    "efgartigimod alfa (precise form 2639944)": {
-      "products": 1,
-      "brands": [
-        "Vyvgart Hytrulo"
       ]
     },
     "emodepside": {
@@ -11530,12 +11425,6 @@
         "Klentz",
         "Osurnia",
         "Simplera"
-      ]
-    },
-    "fluorescein (precise form 57789)": {
-      "products": 1,
-      "brands": [
-        "Altafluor"
       ]
     },
     "formic acid": {
@@ -11847,20 +11736,6 @@
         "ProcalAmine 3"
       ]
     },
-    "magnesium salicylate": {
-      "products": 3,
-      "brands": [
-        "Backprin",
-        "Doans PM",
-        "Pamprin Cramp Formula"
-      ]
-    },
-    "magnesium trisilicate": {
-      "products": 1,
-      "brands": [
-        "Gaviscon Chewable"
-      ]
-    },
     "manganese sulfate": {
       "products": 9,
       "brands": [
@@ -11919,14 +11794,6 @@
       "products": 1,
       "brands": [
         "Soothe Mineral Oil"
-      ]
-    },
-    "mometasone": {
-      "products": 3,
-      "brands": [
-        "Mometamax",
-        "Mometavet",
-        "Motazol"
       ]
     },
     "monofluorophosphate (precise form 56501)": {
@@ -12043,12 +11910,6 @@
         "Vusion"
       ]
     },
-    "pheniramine (precise form 266959)": {
-      "products": 1,
-      "brands": [
-        "Alahist D"
-      ]
-    },
     "phenol": {
       "products": 1,
       "brands": [
@@ -12084,12 +11945,6 @@
       "products": 1,
       "brands": [
         "Animi-3 with Vitamin D"
-      ]
-    },
-    "pibrentasvir": {
-      "products": 1,
-      "brands": [
-        "Mavyret"
       ]
     },
     "poliovirus vaccine inactivated, type 2 (MEF-1)": {
@@ -12228,18 +12083,6 @@
         "Balfaxar"
       ]
     },
-    "prothrombin (precise form 1441689)": {
-      "products": 1,
-      "brands": [
-        "Kcentra"
-      ]
-    },
-    "prothrombin (precise form 2643202)": {
-      "products": 1,
-      "brands": [
-        "Balfaxar"
-      ]
-    },
     "relatlimab (precise form 2596772)": {
       "products": 1,
       "brands": [
@@ -12300,22 +12143,10 @@
         "Clearskin Professional Daily Correcting"
       ]
     },
-    "samidorphan": {
-      "products": 1,
-      "brands": [
-        "Lybalvi"
-      ]
-    },
     "sarolaner": {
       "products": 1,
       "brands": [
         "Simparica TRIO"
-      ]
-    },
-    "segesterone (precise form 2055977)": {
-      "products": 1,
-      "brands": [
-        "Annovera"
       ]
     },
     "selenious acid": {
@@ -12340,12 +12171,6 @@
         "SENOKOT-S",
         "Senexon S",
         "SenoSol-SS"
-      ]
-    },
-    "serdexmethylphenidate": {
-      "products": 1,
-      "brands": [
-        "Azstarys"
       ]
     },
     "serine": {
@@ -12448,12 +12273,6 @@
         "Multigen Plus"
       ]
     },
-    "sulbactam": {
-      "products": 1,
-      "brands": [
-        "Unasyn"
-      ]
-    },
     "sulfur": {
       "products": 14,
       "brands": [
@@ -12489,42 +12308,6 @@
       "products": 1,
       "brands": [
         "Defencath"
-      ]
-    },
-    "taurursodiol": {
-      "products": 1,
-      "brands": [
-        "Relyvrio"
-      ]
-    },
-    "tazobactam": {
-      "products": 2,
-      "brands": [
-        "Zerbaxa",
-        "Zosyn"
-      ]
-    },
-    "tenofovir alafenamide": {
-      "products": 5,
-      "brands": [
-        "Biktarvy",
-        "Descovy",
-        "Genvoya",
-        "Odefsey",
-        "Symtuza"
-      ]
-    },
-    "tenofovir disoproxil (precise form 322248)": {
-      "products": 8,
-      "brands": [
-        "Atripla",
-        "Cimduo",
-        "Complera",
-        "Delstrigo",
-        "Stribild",
-        "Symfi",
-        "Temixys",
-        "Truvada"
       ]
     },
     "tetrahydrozoline (precise form 57983), held back: DDInter holds it only as route or form variants (Tetryzoline (nasal); Tetryzoline (ophthalmic)), and the ingredient does not say which": {
@@ -12651,32 +12434,6 @@
         "Draxxin KP"
       ]
     },
-    "tyrosine": {
-      "products": 29,
-      "brands": [
-        "Aminosyn 10%, Sulfite-Free",
-        "Aminosyn 3.5 % M, Sulfite Free",
-        "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
-        "Aminosyn 8.5%, Sulfite-Free",
-        "Aminosyn II 10 %",
-        "Aminosyn II 15%",
-        "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
-        "Aminosyn II 8.5 %, Sulfite-Free",
-        "Aminosyn-HBC 7 %, Sulfite-Free",
-        "Aminosyn-PF 10 %, Sulfite-Free"
-      ]
-    },
-    "ubidecarenone": {
-      "products": 6,
-      "brands": [
-        "Carni Q-Gel Forte",
-        "Liq-10",
-        "NeoQ10",
-        "Q-Gel",
-        "Q-Gel with Lipoic Acid",
-        "Q-Up"
-      ]
-    },
     "vaborbactam": {
       "products": 1,
       "brands": [
@@ -12696,12 +12453,6 @@
         "Aminosyn II 8.5 %, Sulfite-Free",
         "Aminosyn-HBC 7 %, Sulfite-Free",
         "Aminosyn-PF 10 %, Sulfite-Free"
-      ]
-    },
-    "varicella-zoster virus vaccine live (Oka-Merck) strain": {
-      "products": 1,
-      "brands": [
-        "ProQuad"
       ]
     },
     "vitamin B6": {

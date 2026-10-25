@@ -1402,3 +1402,13 @@ test('Propess with oxytocin is still Major, and a salicylic acid product is stil
   assert.deepStrictEqual(acne.interactions, []);
   assert.deepStrictEqual(acne.unresolved, ['AcneWorx']);
 });
+
+test("the US importer reaches the drugs DDInter's website added", async (t) => {
+  if (!guard(t)) return;
+  // rxnorm-ingredient-of.json predates the website's drugs, so an ingredient-type drug such
+  // as Tazobactam was unreachable and US Zerbaxa stayed held back while SG and PH were live.
+  const { rows } = await pool.query(
+    `SELECT DISTINCT p.country_code::text AS c FROM medguard.products p
+      WHERE p.brand ILIKE 'zerbaxa%' AND p.retired_at IS NULL ORDER BY 1`);
+  assert.ok(rows.some((r) => r.c === 'US'), JSON.stringify(rows));
+});
