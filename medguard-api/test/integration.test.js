@@ -1360,3 +1360,16 @@ test('a site drug never takes over another drug of the same name', async (t) => 
   const { rows } = await pool.query('SELECT ddinter_id FROM medguard.drugs WHERE ddinter_id = ANY($1)', [ids]);
   assert.strictEqual(rows.length, ids.length);
 });
+
+test('Enhertu is trastuzumab deruxtecan in every country', async (t) => {
+  if (!guard(t)) return;
+  // RxNorm names the US product's precise ingredient fam-trastuzumab deruxtecan-nxki
+  // (2267574), the cache holds the conjugate as trastuzumab deruxtecan (2267582), and falling
+  // back to the ingredient landed on plain Trastuzumab, a different medicine.
+  const { rows } = await pool.query(
+    `SELECT DISTINCT p.country_code::text AS country, d.drug_name
+       FROM medguard.products p JOIN medguard.product_ingredients pi USING (product_id) JOIN medguard.drugs d USING (drug_id)
+      WHERE p.brand ILIKE 'enhertu%' AND p.retired_at IS NULL ORDER BY 1`);
+  assert.deepStrictEqual(rows.map((r) => r.drug_name), rows.map(() => 'Trastuzumab deruxtecan'));
+  assert.ok(rows.some((r) => r.country === 'US'));
+});

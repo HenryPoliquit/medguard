@@ -33,6 +33,13 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(here, 'data', file),
 // RxNorm records one, so two forms of one ingredient never share a key.
 const keyOf = (i) => (i.pin ? `${i.name} (precise form ${i.pin})` : i.name);
 
+// Two RxNorm precise forms of one substance, where products name one and enrichment cached the
+// other. Without this, the product's form misses the cache and falls back to the ingredient,
+// which lands on the plain drug: US Enhertu became Trastuzumab, a different medicine.
+const SAME_PRECISE_FORM = {
+  2267574: '2267582', // fam-trastuzumab deruxtecan-nxki (FDA's suffixed name) -> trastuzumab deruxtecan
+};
+
 async function main() {
   const brands = read('rxnorm-products.json');
   const cache = read('rxnorm-cache.json');
@@ -63,7 +70,8 @@ async function main() {
     // product must never become the plain drug.
     const variants = new Map(); // ingredient key -> the variants it could not choose between
     const drugOf = (i, k) => {
-      const found = i.pin && byConcept.has(i.pin) ? [byConcept.get(i.pin), i.pin] : [byIngredient.get(i.in), i.in];
+      const pin = SAME_PRECISE_FORM[i.pin] ?? i.pin;
+      const found = pin && byConcept.has(pin) ? [byConcept.get(pin), pin] : [byIngredient.get(i.in), i.in];
       if (!found[0]) return null;
       const id = chooseDrug(...found);
       if (id === null) variants.set(k, found[0].map((d) => d.name).sort());
