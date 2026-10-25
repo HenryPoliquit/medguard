@@ -1291,6 +1291,18 @@ test("Alaxan's tablet pairs ibuprofen 200 mg with acetaminophen 325 mg", async (
   assert.deepStrictEqual(rows.map((r) => [r.drug_name, r.strength]), [['Acetaminophen', '325 mg'], ['Ibuprofen', '200 mg']]);
 });
 
+test("Saphdecon's tablet is left unpaired, because the register lists its strengths in the reverse order", async (t) => {
+  if (!guard(t)) return;
+  // DRP-13874: "Phenylpropanolamine + Paracetamol", "500mg/25 mg". Paired by position it would
+  // say paracetamol 25 mg and phenylpropanolamine 500 mg, a dose the register never states.
+  const { rows } = await pool.query(
+    `SELECT pp.label, pp.strengths
+       FROM medguard.products p JOIN medguard.product_presentations pp USING (product_id)
+      WHERE p.country_code = 'PH' AND p.brand = 'Saphdecon'`);
+  assert.ok(rows.length > 0, 'Saphdecon should be a Philippine product');
+  assert.deepStrictEqual(rows.map((r) => r.strengths), rows.map(() => null), JSON.stringify(rows));
+});
+
 // ---------- held-back products (data-completion spec §6.3) ----------
 
 import { readReviewedAbsent } from '../db/held-back.js';

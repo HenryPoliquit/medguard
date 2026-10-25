@@ -198,8 +198,9 @@ CREATE TABLE IF NOT EXISTS medguard.product_presentations (
     'otic', 'nasal', 'inhalation', 'parenteral', 'rectal', 'vaginal', 'transdermal'))
 );
 -- Each ingredient's strength in this presentation, [{ "drugId": 7, "strength": "200 mg" }] in
--- the product's ingredient order (db/strength.js), paired only when the register's strengths
--- number its ingredients and each reads cleanly. NULL is "not paired", never a guess.
+-- the register's own order (product_ingredients has none; db/strength.js), paired only when
+-- the register's strengths number its ingredients and each reads cleanly. NULL is "not
+-- paired", never a guess.
 ALTER TABLE medguard.product_presentations ADD COLUMN IF NOT EXISTS strengths JSONB;
 ALTER TABLE medguard.product_presentations DROP CONSTRAINT IF EXISTS product_presentations_strengths_chk;
 ALTER TABLE medguard.product_presentations ADD CONSTRAINT product_presentations_strengths_chk

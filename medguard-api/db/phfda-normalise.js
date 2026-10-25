@@ -208,6 +208,14 @@ const CORRECTIONS = {
   'senna leaves': 'senna leaf', // synonym: RxNorm's exact match is senna leaf extract
 };
 
+// Registrations whose own text contradicts the position rule that pairs a `form`'s strengths
+// with the `generic`'s ingredients. The register lists them in reverse here, which counting
+// cannot detect: Saphdecon is "Phenylpropanolamine + Paracetamol" at "500mg/25 mg", and by
+// position it would say paracetamol 25 mg and phenylpropanolamine 500 mg, a dose the register
+// never states. These rows get no strengths, so the label shows as written. Found by checking
+// every paired combination presentation for an implausible dose (2026-10-26); the only one.
+const STRENGTH_ORDER_CONTRADICTED = new Set(['DRP-13874']);
+
 const HYDRATE = /(\s+(anhydrous|(mono|di|tri|tetra|penta|hexa|hepta|hemi|sesqui)hydrate))+$/;
 
 // The keys a row gives before corrections apply. `drugsNamed(name)` is the set of DDInter
@@ -309,7 +317,7 @@ function productCandidates(rows, harvested, opts) {
     // "Omeprazole (as sodium)" in the brand column is the generic name: an INN is not a brand.
     if (ingredients.includes(normaliseIngredient(brand))) { counts['no brand']++; continue; }
     counts[ingredients.length > 1 ? 'combination' : 'single']++;
-    const strengths = partCount && phStrengths(row.form, partCount);
+    const strengths = partCount && !STRENGTH_ORDER_CONTRADICTED.has(row.reg) && phStrengths(row.form, partCount);
     candidates.push({ brand, ingredients, presentations: [{ ...presentationOf(row.form), strengths: strengths || null }] });
   }
   return { candidates, counts };

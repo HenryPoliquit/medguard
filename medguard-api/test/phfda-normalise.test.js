@@ -223,6 +223,18 @@ test('a Philippine part that a correction expands or a repeat merges leaves stre
   assert.deepStrictEqual(strengths('Amoxicillin + Clavulanic Acid', '875 mg/125 mg Tablet'), ['875 mg', '125 mg']);
 });
 
+test('a registration whose strength order contradicts its ingredients is left unpaired', () => {
+  // Saphdecon is "Phenylpropanolamine + Paracetamol" at "500mg/25 mg": the register lists the
+  // strengths in the reverse of its ingredient order, and pairing by position would give
+  // paracetamol 25 mg and phenylpropanolamine 500 mg.
+  const saphdecon = { brand: 'Saphdecon', generic: 'Phenylpropanolamine + Paracetamol', form: '500mg/25 mg Tablet' };
+  const strengths = (over) => productCandidates([row({ ...saphdecon, ...over })], HARVESTED)
+    .candidates[0].presentations[0].strengths;
+  assert.strictEqual(strengths({ reg: 'DRP-13874' }), null);
+  // The same text under any other registration is paired as written.
+  assert.deepStrictEqual(strengths({ reg: 'DRP-1' }), ['500 mg', '25 mg']);
+});
+
 test('supply classes come from single-ingredient registrations only, branded or not', () => {
   const { statuses, unknown } = supplyStatuses([
     row({ reg: 'DR-1' }),
