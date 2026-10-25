@@ -6472,21 +6472,6 @@
     }
   },
   "phfda": {
-    "0 4": {
-      "products": 3,
-      "brands": [
-        "HES-130",
-        "Sanbe Hest 130",
-        "Voluven"
-      ]
-    },
-    "0 5": {
-      "products": 2,
-      "brands": [
-        "HES-200",
-        "Sanbe Hest 200"
-      ]
-    },
     "1-menthol": {
       "products": 1,
       "brands": [
@@ -7025,7 +7010,7 @@
         "Ultracaine Heavy"
       ]
     },
-    "bupivacaine w": {
+    "bupivacaine w dextrose": {
       "products": 2,
       "brands": [
         "Bupivaxine-D",
@@ -7620,7 +7605,7 @@
         "Metadem"
       ]
     },
-    "dexmedetomidine in 0 9 w": {
+    "dexmedetomidine in 0 9 w v": {
       "products": 1,
       "brands": [
         "Precedex Premix"
@@ -8246,7 +8231,7 @@
         "Trizeric"
       ]
     },
-    "glucose 15 w": {
+    "glucose 15 solution for iv infusion amino acids 10 with electrolytes solution for intravenous injection intravenous fat emulsion with medium and long chain triglycerides 20 emulsion for intravenous infusion": {
       "products": 1,
       "brands": [
         "TNA-Peri™"
@@ -8465,28 +8450,28 @@
       ]
     },
     "hydroxyethyl starch": {
-      "products": 5,
+      "products": 7,
       "brands": [
         "Genstarch",
         "Hydroxal",
         "Hydroxysave",
+        "Sanbe Hest 130",
+        "Sanbe Hest 200",
         "Volugen",
         "Voluhes"
       ]
     },
-    "hydroxyethyl starch 130": {
-      "products": 3,
+    "hydroxyethyl starch 130 0 4": {
+      "products": 2,
       "brands": [
         "HES-130",
-        "Sanbe Hest 130",
         "Voluven"
       ]
     },
-    "hydroxyethyl starch 200": {
-      "products": 2,
+    "hydroxyethyl starch 200 0 5": {
+      "products": 1,
       "brands": [
-        "HES-200",
-        "Sanbe Hest 200"
+        "HES-200"
       ]
     },
     "hydroxypropyl methylcellulose": {
@@ -9606,12 +9591,11 @@
       ]
     },
     "peritoneal dialysis solution with 2 3 dextrose": {
-      "products": 4,
+      "products": 3,
       "brands": [
         "Capd/dpca 19",
         "Capd/dpca 19 Stay Safe Link",
-        "Capd/dpca 4",
-        "Peritoneal Dialysis Solution with 2.3 % Dextrose"
+        "Capd/dpca 4"
       ]
     },
     "peritoneal dialysis solution with 2 5 dextrose": {
@@ -10406,24 +10390,6 @@
       "products": 1,
       "brands": [
         "Elevit Pre-conception"
-      ]
-    },
-    "v": {
-      "products": 1,
-      "brands": [
-        "Precedex Premix"
-      ]
-    },
-    "v solution for iv infusion amino acids 10 w": {
-      "products": 1,
-      "brands": [
-        "TNA-Peri™"
-      ]
-    },
-    "v with electrolytes solution for intravenous injection intravenous fat emulsion with medium and long chain triglycerides 20 emulsion for intravenous infusion": {
-      "products": 1,
-      "brands": [
-        "TNA-Peri™"
       ]
     },
     "vaborbactam": {

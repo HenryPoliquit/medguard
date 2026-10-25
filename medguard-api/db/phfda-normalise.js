@@ -212,7 +212,11 @@ const HYDRATE = /(\s+(anhydrous|(mono|di|tri|tetra|penta|hexa|hepta|hemi|sesqui)
 // The keys a row gives before corrections apply. `drugsNamed(name)` is the set of DDInter
 // drug ids a name reaches (empty by default); corrections only inform the "(as …)" check.
 function rawKeys(row, { isSaltStem, drugsNamed, corrections }) {
-  return clean(row.generic).split(/\s*[+/]\s*/).filter(Boolean).map((part) => {
+  // "+" always separates ingredients; "/" does unless it stands between two numbers, where it
+  // is a strength or a grade ("Hydroxyethyl Starch 130/0.4"), or is the "/" of w/v, w/w or v/v.
+  return clean(row.generic)
+    .split(/\s*\+\s*|(?<!\d\s*|\b[wv]\s*)\s*\/\s*(?!\s*[wv]\b)|(?<!\b[wv]\s*)\s*\/\s*(?!\s*\d|\s*[wv]\b)/i)
+    .filter(Boolean).map((part) => {
     // The register types HCl as "HCI" or "HC1", and abbreviates hydrobromide.
     const p = part.replace(/\bhc[i1]\b/gi, 'HCl').replace(/\bhbr\b/gi, 'hydrobromide');
     const bare = normaliseIngredient(p);
@@ -291,6 +295,8 @@ function productCandidates(rows, harvested, opts) {
     if (!brand) { counts['no brand']++; continue; }
     const ingredients = ingredientsOf(row, opts);
     if (!ingredients.length || ingredients.some((k) => !k)) { counts['no usable ingredient']++; continue; }
+    // "Omeprazole (as sodium)" in the brand column is the generic name: an INN is not a brand.
+    if (ingredients.includes(normaliseIngredient(brand))) { counts['no brand']++; continue; }
     counts[ingredients.length > 1 ? 'combination' : 'single']++;
     candidates.push({ brand, ingredients, presentations: [presentationOf(row.form)] });
   }

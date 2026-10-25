@@ -264,6 +264,29 @@ test("the website's new drugs are reached by the register's own spellings", () =
   assert.deepStrictEqual(key('Dapagliflozin Metformin'), ['dapagliflozin', 'metformin']);
 });
 
+test('Omeprazole (as sodium) is not a brand', () => {
+  // A brand that reads as the row's own ingredient is the generic name, not a trade name.
+  const { candidates, counts } = productCandidates([
+    row({ reg: 'DR-1', brand: 'Omeprazole (as sodium)', generic: 'Omeprazole (as sodium)' }),
+    row({ reg: 'DR-2', brand: 'Losec', generic: 'Omeprazole (as sodium)' }),
+  ], HARVESTED);
+  assert.deepStrictEqual(candidates.map((c) => c.brand), ['Losec']);
+  assert.strictEqual(counts['no brand'], 1);
+});
+
+test('130/0.4 stays inside one ingredient', () => {
+  // A "/" between two numbers is a strength or a grade, never a second ingredient: splitting
+  // "Hydroxyethyl Starch 130/0.4" left a key "0 4" on the held-back list.
+  const keys = ingredientsOf(row({ generic: 'Hydroxyethyl Starch 130/0.4 + Sodium Chloride' }));
+  assert.strictEqual(keys.length, 2);
+  assert.ok(!keys.includes('0 4'), keys.join(', '));
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Hydroxyethyl Starch (200 / 0.5) + Sodium Chloride' })).length, 2);
+  // Nor is the "/" of w/v: it left a key "v" for Precedex Premix.
+  assert.ok(!ingredientsOf(row({ generic: 'Dexmedetomidine (as hydrochloride) in 0.9% w/v Sodium Chloride' })).includes('v'));
+  // A "/" between names still splits.
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Paracetamol/Phenylephrine' })), ['paracetamol', 'phenylephrine']);
+});
+
 test('a hydrate is not a different salt', () => {
   // DDInter holds Mometasone furoate as its own drug, so the salt is kept; the water of
   // crystallisation is not part of it.
