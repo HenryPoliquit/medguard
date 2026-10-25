@@ -283,3 +283,5 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   now ask which product a typed name means. The formulary badge was carried to the variants by
   each preparation's own ATC code, and 45 products lost a badge that had never been true of them.
 - **Record.** `docs/audit/2026-10-25-data-completion.md` §10.
+- **Live** the same day: Cloud SQL rebuilt and fingerprinted equal to local, website deployed;
+  no service changed, because the change is entirely in the data.
