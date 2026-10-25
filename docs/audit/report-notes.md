@@ -268,3 +268,18 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   in-place rebuild removes. Two identical in-place rebuilds prove repeatability, not that a
   database equals a clean build; comparing against a server that never held the old state does.
 - **Record.** `docs/audit/2026-10-25-data-completion.md` §9.
+
+### Route-aware matching (2026-10-25)
+
+- **What.** A product whose every presentation states one route now maps to DDInter's variant
+  for it: a hydrocortisone cream is "Hydrocortisone (topical)", timolol eye drops "Timolol
+  (ophthalmic)". 1,007 products moved, 121 more became live; coverage 68.9%.
+- **Why it matters for the report.** It is a precision gain that looks like a loss: the cream
+  used to inherit all 76 critical findings of systemic hydrocortisone, which DDInter itself does
+  not assign to the topical form, while DDInter's real topical warnings survive (topical
+  miconazole + warfarin stays Major). Over-warning is a failure too: alert fatigue is a
+  known cause of overridden interaction alerts (needs a citation in the report).
+- **The trade-off, stated.** 33 brands that are both a tablet and a cream (Voltaren, Zovirax)
+  now ask which product a typed name means. The formulary badge was carried to the variants by
+  each preparation's own ATC code, and 45 products lost a badge that had never been true of them.
+- **Record.** `docs/audit/2026-10-25-data-completion.md` §10.

@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
-import { chooseDrug, partitionProducts, preferFileNamed, syncProducts, syncPresentations, FILE_NAMED_SQL } from './products.js';
+import { chooseDrug, partitionProducts, preferFileNamed, syncProducts, syncPresentations, withRouteVariants, FILE_NAMED_SQL } from './products.js';
 import { presentationOf } from './dosage-form.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
@@ -72,11 +72,13 @@ async function main() {
     // A precise ingredient found but undecided is not retried as its parent: a liposomal
     // product must never become the plain drug.
     const variants = new Map(); // ingredient key -> the variants it could not choose between
+    const matches = new Map(); // ingredient key -> its candidate drugs, for route-aware matching
     const drugOf = (i, k) => {
       const pin = SAME_PRECISE_FORM[i.pin] ?? i.pin;
       const found = pin && byConcept.has(pin) ? [byConcept.get(pin), pin] : [byIngredient.get(i.in), i.in];
       if (!found[0]) return null;
       const candidates = preferFileNamed(found[0]);
+      matches.set(k, candidates);
       const id = chooseDrug(candidates, found[1]);
       if (id === null) variants.set(k, candidates.map((d) => d.name).sort());
       return id;
@@ -96,7 +98,7 @@ async function main() {
         candidates.push({ brand, ingredients: set.ingredients.map(keyOf), presentations: presentationsOf(set.sbds) });
       }
     }
-    const partition = partitionProducts(candidates, drugFor);
+    const partition = partitionProducts(candidates, drugFor, withRouteVariants(matches, rows));
     const { complete } = partition;
     // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();

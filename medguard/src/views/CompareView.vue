@@ -238,7 +238,9 @@ const optionsB = computed(() => itemsB.value.filter((i) => i.value !== nameOf(na
 
 // Recognisable brand names (confirmed to resolve) so a first-time visitor can see
 // the tool work with one click instead of guessing what to type.
-const examples = ['Panadol', 'Advil', 'Zovirax', 'Lipitor', 'Glucophage']
+// Each must be one product everywhere: Zovirax stopped being one when its cream became the
+// topical form of acyclovir (route-aware matching, 2026-10-25).
+const examples = ['Panadol', 'Advil', 'Ventolin', 'Lipitor', 'Glucophage']
 
 // Fill the first box from an example chip; the watcher does the lookup.
 function tryExample(name) {

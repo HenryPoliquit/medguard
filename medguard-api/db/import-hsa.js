@@ -31,7 +31,7 @@ import {
   productCandidates,
 } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
-import { ingredientMatches, partitionProducts, syncProducts, syncPresentations } from './products.js';
+import { ingredientMatches, partitionProducts, syncProducts, syncPresentations, withRouteVariants } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
@@ -163,7 +163,8 @@ async function main() {
     // why). Singapore takes each list's first drug: the drug of exactly that name, then an
     // alias match, then the lowest id.
     const drugFor = new Map();
-    for (const [ingredient, list] of await ingredientMatches(pool, allNames)) drugFor.set(ingredient, list[0].id);
+    const matches = await ingredientMatches(pool, allNames);
+    for (const [ingredient, list] of matches) drugFor.set(ingredient, list[0].id);
 
     // Unresolved ingredients are REPORTED, never dropped silently: a substance DDInter does
     // not hold, or a register text the normaliser could not read (db/review-missing.js
@@ -189,7 +190,8 @@ async function main() {
     const brandHits = await ingredientMatches(pool, [...new Set(products.candidates.map((c) => c.brand.toLowerCase()))]);
     const branded = products.candidates.filter((c) => !brandHits.has(c.brand.toLowerCase()));
     console.log(`  brand is a drug name: ${products.candidates.length - branded.length} skipped`);
-    const partition = partitionProducts(branded, drugFor);
+    const { rows: drugs } = await pool.query('SELECT drug_id AS id, drug_name AS name FROM medguard.drugs');
+    const partition = partitionProducts(branded, drugFor, withRouteVariants(matches, drugs));
     const { complete, missing } = partition;
     // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();
@@ -217,21 +219,23 @@ async function main() {
       if (!drugId) continue;
       for (const s of set) statusRows.push([drugId, s]);
     }
-    const statusRes = await pool.query(
-      `INSERT INTO medguard.drug_legal_status (drug_id, country_code, status, source)
-       SELECT v.drug_id, 'SG', v.status, 'hsa'
-         FROM unnest($1::int[], $2::text[]) AS v(drug_id, status)
-       ON CONFLICT DO NOTHING`,
-      [statusRows.map((r) => r[0]), statusRows.map((r) => r[1])]
-    );
-    console.log(`Stored ${statusRes.rowCount} new SG legal-status rows `
-      + `(${statusRows.length} total, on ${new Set(statusRows.map((r) => r[0])).size} drugs).`);
-
-    // The brands, as products, combinations included. Written in one transaction through
-    // the shared writer, which touches no other source's rows.
+    // The brands, as products, combinations included, and the statuses, written in one
+    // transaction through the shared writer, which touches no other source's rows.
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      // Replaced, never added to: a status a rule change moved to another drug must leave the
+      // old one (local kept two that way, found by fingerprinting against Cloud SQL, 2026-10-25).
+      await client.query(`DELETE FROM medguard.drug_legal_status WHERE country_code = 'SG' AND source = 'hsa'`);
+      const statusRes = await client.query(
+        `INSERT INTO medguard.drug_legal_status (drug_id, country_code, status, source)
+         SELECT v.drug_id, 'SG', v.status, 'hsa'
+           FROM unnest($1::int[], $2::text[]) AS v(drug_id, status)
+         ON CONFLICT DO NOTHING`,
+        [statusRows.map((r) => r[0]), statusRows.map((r) => r[1])]
+      );
+      console.log(`Stored ${statusRes.rowCount} SG legal-status rows on `
+        + `${new Set(statusRows.map((r) => r[0])).size} drugs.`);
       const r = await syncProducts(client, { countryCode: 'SG', source: 'hsa', products: complete });
       r.presentations = (await syncPresentations(client, { countryCode: 'SG', source: 'hsa', products: complete })).stored;
       r.heldBack = (await syncHeldBack(client, { countryCode: 'SG', source: 'hsa', heldBack })).stored;

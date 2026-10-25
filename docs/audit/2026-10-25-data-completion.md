@@ -157,6 +157,41 @@ API.
 - **Checked live:** digoxin + amiodarone Major; Solmux Broncho in `heldBack` with carbocisteine
   `not-in-ddinter`, and the same through the deployed MCP's `checkInteraction`; Biogesic IV is a
   "Solution for IV Infusion", route parenteral; `node scripts/demo.mjs warmup` passes.
-- **Left open:** a rebuild never removes a legal status a rule change moved elsewhere, which is
-  how local kept its two. Harmless on a database that never held the old assignment; the fix is
-  to replace a country's `(country, source)` statuses as the Philippine importer does.
+- **Left open, then fixed the same day (§10):** a rebuild never removed a legal status a rule
+  change moved elsewhere, which is how local kept its two.
+
+## 10. Route-aware matching, and HSA statuses replaced (2026-10-25, after the rollout)
+
+The owner's go-ahead on the two items left open.
+
+- **Rule.** A product whose every presentation states one route maps an ingredient to DDInter's
+  variant named for that route, `(topical)`, `(ophthalmic)`, `(nasal)` or `(otic)` (92, 59, 20
+  and 2 such drugs), when exactly one candidate is. The spec named topical only; the other three
+  are the same rule on the same evidence. A candidate's own variants join it, since some are
+  enriched under another name ("Calcipotriol (topical)" is calcipotriene). An unknown or mixed
+  route changes nothing.
+- **Effect.** 1,007 products moved to a variant and 121 more appeared (freed from held back,
+  such as 45 US salicylic acid products, or a cream split from its brand's tablets). Products US
+  3,304, SG 3,018, PH 19,707; held back 4,025; 1,569 drugs (68.9%) in a live product.
+- **Why it is right.** DDInter grades variants separately. A hydrocortisone cream used to carry
+  all 76 critical findings of systemic hydrocortisone; DDInter's topical entry has none. The real
+  ones survive on the variant: topical miconazole + warfarin and ophthalmic timolol + verapamil
+  are Major. Daktarin oral gel (route oral) stays plain miconazole.
+- **Cost.** 33 brand names now match two ingredient sets and are reported as ambiguous (Voltaren,
+  Zovirax, Daktarin, Xylocaine, Betnovate and others), because the gel and the tablet are now
+  different DDInter entries. The website picks by product id; a typed name asks which. Compare's
+  example chip "Zovirax" became "Ventolin".
+- **The formulary followed.** The PNDF listing sits on a drug, so moved products would have lost
+  "Listed in the Philippine National Drug Formulary". A listed preparation's route now also lists
+  the drug's variant, from its ATC group (D, S01, S02, R01) or, failing that, its dosage form,
+  because the release codes fluticasone's nasal solution R03BA05: 474 drugs (21 variants) and 53
+  combination sets (6 with variants). 45 Philippine products still lose the badge, each a form
+  the PNDF does not list (acyclovir, diclofenac and clindamycin creams, chloramphenicol eye
+  drops); before, the badge was untrue of them.
+- **HSA statuses** are now replaced in the products transaction. Verified by planting a stale
+  Singapore row and re-importing: it was removed, 798 rows as before.
+- **Tests.** Unit: a cream reaches the topical variant, a tablet keeps the plain drug, eye drops
+  and a route-chosen variant, a candidate's own variants, a preparation's route. Integration:
+  AcneWorx is the topical variant while Acnevir ("Medicated Liquid Soap", no route) stays held
+  back; Daktarin's two products by route. API 333/333, SPA 204/204, lint clean. Two rebuilds
+  after `db:review-missing` report nothing inserted or removed.

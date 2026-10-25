@@ -1,8 +1,29 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
-  tableOf, componentsOf, singleGenerics, matcher, classesToAdd, CORRECTIONS, staleCorrections,
+  tableOf, componentsOf, singleGenerics, matcher, classesToAdd, CORRECTIONS, staleCorrections, routeOfAtc, routeOfPreparation,
 } from '../db/pndf-normalise.js';
+
+test("a preparation's ATC group names the route DDInter's variants are named for", () => {
+  // Betamethasone cream D07AC01, Latanoprost + Timolol eye drops S01ED51, codes from the release.
+  assert.strictEqual(routeOfAtc('D07AC01'), 'topical');
+  assert.strictEqual(routeOfAtc('S01ED51'), 'ophthalmic');
+  assert.strictEqual(routeOfAtc('S02AA01'), 'otic');
+  assert.strictEqual(routeOfAtc('R01AD08'), 'nasal');
+  // Systemic groups, and S03 (eye and ear together), name no single route.
+  assert.strictEqual(routeOfAtc('H02AB01'), null);
+  assert.strictEqual(routeOfAtc('S03CA01'), null);
+  assert.strictEqual(routeOfAtc('R03BA05'), null);
+  assert.strictEqual(routeOfAtc(null), null);
+});
+
+test("a preparation's route is its ATC group's, else its dosage form's", () => {
+  // The release codes fluticasone's "Nasal Aqueous Solution" R03BA05, the inhaled group.
+  assert.strictEqual(routeOfPreparation({ ATC: 'R03BA05', 'Dosage Form': 'Nasal Aqueous Solution' }), 'nasal');
+  assert.strictEqual(routeOfPreparation({ ATC: 'D07AC01', 'Dosage Form': 'Cream' }), 'topical');
+  assert.strictEqual(routeOfPreparation({ ATC: 'R03BA02', 'Dosage Form': 'Respiratory Solution' }), null);
+  assert.strictEqual(routeOfPreparation({ ATC: 'J01FF01', 'Dosage Form': 'Capsule' }), 'oral');
+});
 
 // Rows copied from the September 2026 release.
 const amoxicillin = { s_genID: '031', s_genname: 'Amoxicillin', s_othname: null, so_genname: 'Amoxicillin' };
@@ -61,7 +82,7 @@ test('only a generic listed on its own is returned, never the ingredients of a c
     salts,
   });
   assert.deepEqual(singles, [{
-    id: 'SM0056', name: 'Amoxicillin', salt: 'Trihydrate', suffix: null, otherNames: [], atc: ['J01CA04'],
+    id: 'SM0056', name: 'Amoxicillin', salt: 'Trihydrate', suffix: null, otherNames: [], atc: ['J01CA04'], routes: [],
   }]);
 });
 

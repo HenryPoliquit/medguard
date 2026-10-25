@@ -79,6 +79,21 @@ async function main() {
     }
     const listed = [...new Set(matched.map((m) => m.drugId))];
     console.log(`  matched ${matched.length}/${singles.length} single-ingredient generics, to ${listed.length} drugs`);
+
+    // A listed preparation's route (routeOfPreparation: betamethasone cream is D07AC01, so
+    // topical) also lists DDInter's variant for that route, the drug a product of that route
+    // is matched to (db/products.js routeVariant). Otherwise the cream would lose its listing.
+    const idByName = new Map(drugs.map((d) => [d.drug_name.toLowerCase(), d.drug_id]));
+    const variantOf = (id, route) => idByName.get(`${nameOf.get(id).toLowerCase()} (${route})`);
+    const variants = new Set();
+    for (const m of matched) {
+      for (const r of m.routes) {
+        const v = variantOf(m.drugId, r);
+        if (v && !listed.includes(v)) variants.add(v);
+      }
+    }
+    listed.push(...variants);
+    console.log(`  route variants listed by their preparations' ATC group: ${variants.size}`);
     const names = [...new Set(unresolved.map((e) => (e.salt ? `${e.name} (as ${e.salt})` : e.name)))].sort();
     console.log(`  unmatched (${names.length}): ${names.join('; ')}`);
 
@@ -102,8 +117,21 @@ async function main() {
       const key = ingredientKey(s.drugIds);
       if (s.drugIds.length > 1 && !sets.has(key)) sets.set(key, s.brand);
     }
+    // The same for a combination: eye drops of latanoprost + timolol (S01ED51) also list the
+    // set with "Timolol (ophthalmic)", which is what those products contain.
+    const plainSets = sets.size;
+    for (const c of combos) {
+      const ids = c.parts.map((p) => partDrug.get(label(p)));
+      if (ids.includes(undefined)) continue;
+      for (const r of c.routes) {
+        const swapped = ids.map((id) => variantOf(id, r) ?? id);
+        const key = ingredientKey(swapped);
+        if (swapped.some((id, i) => id !== ids[i]) && new Set(swapped).size > 1 && !sets.has(key)) sets.set(key, c.name);
+      }
+    }
     console.log(`  combinations: ${comboSets.length}/${combos.length} matched in full, `
-      + `to ${sets.size} ingredient set(s); ${comboMissing.length} ingredient(s) to the list`);
+      + `to ${plainSets} ingredient set(s), and ${sets.size - plainSets} more with route variants; `
+      + `${comboMissing.length} ingredient(s) to the list`);
 
     const classed = new Set(classes.map((c) => c.drug_id));
     const classNames = new Map(classes.map((c) => [c.atc_code, c.class_name]));
