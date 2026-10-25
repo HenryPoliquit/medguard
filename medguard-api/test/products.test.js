@@ -220,3 +220,15 @@ test('a drug only the website added never displaces one the files named', async 
   const b = { id: 2, name: 'Mometasone (nasal)', fileNamed: false };
   assert.deepStrictEqual(preferFileNamed([a, b]), [a, b]);
 });
+
+test('a key whose salts DDInter holds is never reviewed absent', async () => {
+  // DDInter has zinc sulfate, gluconate and chloride, so "contains zinc, which DDInter has no
+  // data for" would be false; it says the register's text could not be matched instead.
+  const { mayBeAbsent } = await import('../db/held-back.js');
+  const names = ['zinc sulfate', 'zinc gluconate', 'mycophenolate mofetil', 'dexamethasone (nasal)'];
+  assert.strictEqual(mayBeAbsent('zinc', names), false);
+  assert.strictEqual(mayBeAbsent('mycophenolate', names), false);
+  assert.strictEqual(mayBeAbsent('carbocisteine', names), true);
+  // A route variant is not a salt: it does not make its bare name a stem.
+  assert.strictEqual(mayBeAbsent('dexamethasone', names), true);
+});

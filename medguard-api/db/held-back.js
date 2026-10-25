@@ -19,6 +19,16 @@ export function readReviewedAbsent(file = REVIEWED_FILE) {
 }
 
 /**
+ * Whether a key may be reviewed as absent from DDInter at all. Not when DDInter holds salts
+ * of it as drugs ("zinc" beside Zinc sulfate and Zinc gluconate): "DDInter has no data for
+ * zinc" would be false. `drugNames` are lowercased DDInter drug names; a route variant
+ * ("dexamethasone (nasal)") is not a salt. The rule saltStems in phfda-normalise.js uses.
+ */
+export function mayBeAbsent(key, drugNames) {
+  return !drugNames.some((n) => n.startsWith(`${key} `) && !n.startsWith(`${key} (`));
+}
+
+/**
  * Why one ingredient key holds a product back:
  * - 'variants-only': DDInter holds it only as several route or form variants, and the
  *   register does not say which;

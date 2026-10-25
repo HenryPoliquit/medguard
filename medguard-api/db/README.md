@@ -65,27 +65,28 @@ products is deployed, and refuses until US and SG products exist.
 
 ## What gets loaded
 
-- **2,276 drugs / 295,131 interactions**: 160,235 from all eight DDInter 2.0 files
-  (`db/data/ddinter/*.csv`), via `\copy` into a staging table, and 134,896 from DDInter's
-  website for the pairs the files lack (`db/data/ddinter/site-*.csv`). Each row records its
+- **2,276 drugs / 295,164 interactions**: 160,235 from all eight DDInter 2.0 files
+  (`db/data/ddinter/*.csv`), via `\copy` into a staging table, and 134,929 from DDInter's
+  website for the pairs the files lack (`db/data/ddinter/site-*.csv`; a pair it lists at two
+  levels is kept at the worse). Each row records its
   `source`; a pair in both keeps the file's row. `drugs.interactions_complete` marks the
   drugs the website answered for (all of them).
 - Generic names and ATC classes from RxNorm/RxClass (`db/data/rxnorm-cache.json`).
-- Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,246
-  from RxNorm's product records (`db/data/rxnorm-products.json`), 476 of them combinations.
-  Singapore: 3,010 from HSA, 320 combinations. The Philippines: 19,673 from the FDA register
-  (`db/data/phfda-products.json`), 2,728 combinations, on 763 drugs. Each product carries
+- Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,233
+  from RxNorm's product records (`db/data/rxnorm-products.json`), 529 of them combinations.
+  Singapore: 3,010 from HSA, 320 combinations. The Philippines: 19,665 from the FDA register
+  (`db/data/phfda-products.json`), 2,724 combinations, on 760 drugs. Each product carries
   its presentations (`product_presentations`: the register's strength and form, a dosage
-  form and a route; 34,948 rows). A product with an ingredient MedGuard cannot match to
+  form and a route; 34,943 rows). A product with an ingredient MedGuard cannot match to
   DDInter, or that DDInter holds only as several route or form variants, is held back: stored
-  in `held_back_products` with a truthful reason (4,097), and listed with the ingredient in
+  in `held_back_products` with a truthful reason (4,116), and listed with the ingredient in
   `db/data/ingredients-not-in-ddinter.json`.
 - Aliases. There are 53 drugs with hand-seeded INN/BAN names (`db/data/inn-aliases.json`). The
   PNDF's own names, with their misspellings corrected and each confirmed by RxNorm, are in the
   generated `db/data/pndf-aliases.json`. Together that is 270 names on 223 drugs.
 - Singapore products and legal status from HSA (`db/data/hsa-products.csv`).
 - Philippine supply classes from the FDA register: prescription drug, over-the-counter or
-  household remedy, from single-ingredient registrations only (784 rows on 713 drugs).
+  household remedy, from single-ingredient registrations only (781 rows on 712 drugs).
 - Philippine National Drug Formulary listings (453 drugs, and 47 combinations matched by their
   whole ingredient set), and an ATC class for the few drugs RxClass left unclassified, from
   DOH's September 2026 release (`db/data/pndf-2026-09.xlsx`).

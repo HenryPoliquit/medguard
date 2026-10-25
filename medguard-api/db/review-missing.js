@@ -24,7 +24,7 @@ import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import { get, each } from './rxnav.js';
 import { MISSING_FILE } from './missing-ingredients.js';
-import { REVIEWED_FILE } from './held-back.js';
+import { REVIEWED_FILE, mayBeAbsent } from './held-back.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(here, '..', '.env'));
@@ -37,6 +37,7 @@ const keys = [...new Set(['hsa', 'phfda', 'rxnorm'].flatMap((s) => Object.keys(l
 const pool = new pg.Pool(adminPoolConfig());
 const { rows: drugs } = await pool.query('SELECT drug_name, generic_name, alt_names FROM medguard.drugs');
 await pool.end();
+const drugNames = drugs.map((d) => d.drug_name.toLowerCase());
 const names = new Set(drugs.flatMap((d) => [d.drug_name, d.generic_name, ...(d.alt_names ?? [])])
   .filter(Boolean).map((n) => n.toLowerCase()));
 // Every concept a drug was enriched as, and the ingredient each belongs to: Megestrol acetate
@@ -61,7 +62,7 @@ await each(keys, async (key) => {
     const props = (await get(`/rxcui/${ids[0]}/properties.json`))?.properties;
     const concepts = [{ rxcui: ids[0], name: props?.name }, ...ingredients];
     const inDdinter = concepts.some((c) => enriched.has(c.rxcui) || names.has(String(c.name ?? '').toLowerCase()));
-    if (!inDdinter) absent.push(key);
+    if (!inDdinter && mayBeAbsent(name, drugNames)) absent.push(key);
   }
   if (++done % 200 === 0) console.log(`${done}/${keys.length}`);
 });

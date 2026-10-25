@@ -39,7 +39,7 @@
 
         <h2>Where the data comes from</h2>
         <p>
-          Interactions come from <strong>DDInter 2.0</strong> (2,276 drugs and 295,131
+          Interactions come from <strong>DDInter 2.0</strong> (2,276 drugs and 295,164
           interactions): its published files, and its
           <a href="https://ddinter2.scbdd.com" target="_blank" rel="noopener">website</a> for the
           drug categories the files leave out. Every level is DDInter's own. The data is enriched

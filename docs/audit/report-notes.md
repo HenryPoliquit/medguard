@@ -238,3 +238,21 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Left for the owner:** route-aware matching (a cream reaching DDInter's "(topical)"
   variant). It would move products between clinically different DDInter entries, so it waits
   for a decision rather than landing in the week before the demo.
+
+### What the final review caught (2026-10-25)
+
+- **Two all-clears that should have been findings, both fixed test first.** 33 pairs DDInter's
+  website lists at two levels (Moderate from one side, Major from the other) had been dropped,
+  so Bromocriptine + Netupitant read as "no known interaction"; they are now kept at the worse
+  level, the files' own tie-break. And a plain "Dinoprostone" the site added took Propess from
+  the files' "Dinoprostone (topical)", which holds the Major rows with oxytocin; a drug only the
+  website added now never displaces one the files named.
+- **Truthfulness.** "DDInter has no data for zinc" was false, since DDInter holds zinc salts;
+  such a key now says MedGuard could not match the register's text. Five route readings were
+  guesses and are now stated or unknown.
+- **Final figures.** 295,164 interactions; products US 3,233, Singapore 3,010, the Philippines
+  19,665; held back 4,116; brand coverage 66.1%. Two rebuilds fingerprint identical.
+- **For the report:** this is the third time a fresh reviewer found an all-clear the author's
+  own tests passed over (after the contrast-agent and Hemady findings in October). The review is
+  worth reporting as a method, not just as a step.
+- **Record.** `docs/audit/2026-10-25-data-completion.md` §8.

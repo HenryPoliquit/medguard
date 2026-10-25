@@ -563,8 +563,13 @@ before the trailing-qualifier loop:
 
 ### Task 12: Roll out (only on the owner's word)
 
-**Order:** clients before the API, then the database. The new MCP, website and agent read the
-new fields only when present, so they are safe against the old API.
+**Order (corrected by the final review, 2026-10-25):** the database first, then the clients,
+then the API. The new API reads `drugs.interactions_complete`, `held_back_products` and
+`product_presentations` on every check and search, so against the old schema it would answer
+500; the old API is safe against the new schema, which only adds columns and tables. The new
+MCP, website and agent read the new fields only when present, so they are safe against the
+old API. So: export, guarded schema + rebuild through the proxy (Step 4), fingerprint, then
+Step 2, then Step 3.
 
 - [ ] **Step 1:** Back up: `gcloud sql export sql medguard-db
   gs://medguard-501507-db-backups/medguard-<date>-pre-data-completion.sql.gz --database=medguard

@@ -22,6 +22,6 @@ describe('About', () => {
     // DDInter's website is a source in its own right, under the same licence (2026-10-24).
     expect(w.findAll('a').some((a) => a.attributes('href') === 'https://ddinter2.scbdd.com')).toBe(true)
     expect(text).toContain('2,276 drugs')
-    expect(text).toContain('295,131 interactions')
+    expect(text).toContain('295,164 interactions')
   })
 })
