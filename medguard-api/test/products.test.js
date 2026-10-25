@@ -205,3 +205,18 @@ test('a held-back product keeps the ingredients DDInter does hold', () => {
     brand: 'Neozep Z+ Forte', ingredients: ['phenylephrine', 'paracetamol', 'zinc'], presentDrugIds: [7, 9], missingKeys: ['zinc'],
   }]);
 });
+
+test('a drug only the website added never displaces one the files named', async () => {
+  // DDInter's site added a plain "Dinoprostone" with 2 rows beside the files' "Dinoprostone
+  // (topical)", which holds the Major rows with oxytocin. Plain-before-variant would move
+  // Propess onto the plain one and lose them.
+  const { preferFileNamed } = await import('../db/products.js');
+  const site = { id: 9, name: 'Dinoprostone', fileNamed: false };
+  const topical = { id: 4, name: 'Dinoprostone (topical)', fileNamed: true };
+  assert.deepStrictEqual(preferFileNamed([site, topical]), [topical]);
+  assert.strictEqual(pickDrug(preferFileNamed([site, topical])), 4);
+  // Only site drugs, or only file drugs: unchanged.
+  const a = { id: 1, name: 'Mometasone', fileNamed: false };
+  const b = { id: 2, name: 'Mometasone (nasal)', fileNamed: false };
+  assert.deepStrictEqual(preferFileNamed([a, b]), [a, b]);
+});

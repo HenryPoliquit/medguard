@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
-import { chooseDrug, partitionProducts, syncProducts, syncPresentations } from './products.js';
+import { chooseDrug, partitionProducts, preferFileNamed, syncProducts, syncPresentations, FILE_NAMED_SQL } from './products.js';
 import { presentationOf } from './dosage-form.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
@@ -53,15 +53,16 @@ async function main() {
   const pool = new Pool(adminPoolConfig());
   const client = await pool.connect();
   try {
-    const { rows } = await client.query('SELECT drug_id AS id, drug_name AS name FROM medguard.drugs');
+    const { rows } = await client.query(`SELECT d.drug_id AS id, d.drug_name AS name, ${FILE_NAMED_SQL} AS file_named FROM medguard.drugs d`);
     const idOf = new Map(rows.map((d) => [d.name, d.id]));
+    const fileNamed = new Set(rows.filter((d) => d.file_named).map((d) => d.id));
     const byConcept = new Map(); // cached rxcui -> drugs enriched as exactly that concept
     const byIngredient = new Map(); // ingredient rxcui -> drugs enriched as it or a form of it
     const add = (map, k, v) => (map.has(k) ? map.get(k).push(v) : map.set(k, [v]));
     for (const [name, e] of Object.entries(cache)) {
       const id = idOf.get(name);
       if (!id || !e.rxcui) continue;
-      const drug = { id, name, rxcui: e.rxcui };
+      const drug = { id, name, rxcui: e.rxcui, fileNamed: fileNamed.has(id) };
       add(byConcept, e.rxcui, drug);
       const ingredient = e.ingredient_rxcui ?? ingredientOf[e.rxcui];
       if (ingredient) add(byIngredient, ingredient, drug);
@@ -73,8 +74,9 @@ async function main() {
       const pin = SAME_PRECISE_FORM[i.pin] ?? i.pin;
       const found = pin && byConcept.has(pin) ? [byConcept.get(pin), pin] : [byIngredient.get(i.in), i.in];
       if (!found[0]) return null;
-      const id = chooseDrug(...found);
-      if (id === null) variants.set(k, found[0].map((d) => d.name).sort());
+      const candidates = preferFileNamed(found[0]);
+      const id = chooseDrug(candidates, found[1]);
+      if (id === null) variants.set(k, candidates.map((d) => d.name).sort());
       return id;
     };
 

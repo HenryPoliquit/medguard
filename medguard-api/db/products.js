@@ -99,7 +99,7 @@ export function pickDrug(candidates) {
  */
 export async function ingredientMatches(db, names) {
   const { rows } = await db.query(
-    `SELECT q.name AS ingredient, d.drug_id, d.drug_name
+    `SELECT q.name AS ingredient, d.drug_id, d.drug_name, ${FILE_NAMED_SQL} AS file_named
        FROM unnest($1::text[]) AS q(name)
        JOIN medguard.drugs d
          ON lower(d.drug_name)    = q.name
@@ -114,9 +114,28 @@ export async function ingredientMatches(db, names) {
   const matches = new Map();
   for (const r of rows) {
     if (!matches.has(r.ingredient)) matches.set(r.ingredient, []);
-    matches.get(r.ingredient).push({ id: r.drug_id, name: r.drug_name });
+    matches.get(r.ingredient).push({ id: r.drug_id, name: r.drug_name, fileNamed: r.file_named });
   }
+  for (const [k, list] of matches) matches.set(k, preferFileNamed(list));
   return matches;
+}
+
+// Whether DDInter's bulk files name the drug `d`: every drug they list is in one of their rows.
+export const FILE_NAMED_SQL = `(EXISTS (SELECT 1 FROM medguard.interactions i WHERE i.drug_id_1 = d.drug_id AND i.source = 'file')
+  OR EXISTS (SELECT 1 FROM medguard.interactions i WHERE i.drug_id_2 = d.drug_id AND i.source = 'file'))`;
+
+/**
+ * Candidates for one ingredient, without the drugs only DDInter's website added when the
+ * files name another candidate. The site added a plain "Dinoprostone" with 2 rows beside
+ * the files' "Dinoprostone (topical)", which holds the Major rows with oxytocin; a plain
+ * drug before any variant would have moved Propess onto it and lost them. Candidates that
+ * are all one kind are returned unchanged.
+ *
+ * @param {{fileNamed: boolean}[]} candidates
+ */
+export function preferFileNamed(candidates) {
+  const named = candidates.filter((d) => d.fileNamed);
+  return named.length && named.length < candidates.length ? named : candidates;
 }
 
 export function partitionProducts(candidates, drugFor) {

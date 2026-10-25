@@ -1391,3 +1391,14 @@ test("a pair the site lists at two levels keeps DDInter's worse level, never an 
     [ids.map((p) => p[0]), ids.map((p) => p[1])]);
   assert.strictEqual(n, 0);
 });
+
+test('Propess with oxytocin is still Major, and a salicylic acid product is still held back', async (t) => {
+  if (!guard(t)) return;
+  // A plain drug DDInter's website added must not take products from a variant the files
+  // named (db/products.js preferFileNamed): Propess moved to it and read as an all-clear.
+  const propess = await interactions.checkInteractions(pg, ['Propess', 'Oxytocin']);
+  assert.deepStrictEqual(propess.interactions.map((i) => i.level), ['Major']);
+  const acne = await interactions.checkInteractions(pg, ['AcneWorx', 'Tretinoin (topical)']);
+  assert.deepStrictEqual(acne.interactions, []);
+  assert.deepStrictEqual(acne.unresolved, ['AcneWorx']);
+});
