@@ -648,6 +648,16 @@ test('a held-back name says why it was not checked', async () => {
   await client.close();
 });
 
+test('a search that finds nothing says when the name is a held-back product, and why', async () => {
+  // searchDrugs is the recovery path the agent is told to take, so it must reach the reason.
+  const client = await connect(stubClient({ searchRows: [], heldBack: [{ ...SOLMUX, name: 'Solmux Broncho', products: SOLMUX.products.map((p) => ({ ...p, brand: 'Solmux Broncho' })) }] }));
+  const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'Solmux Broncho' } });
+  const text = res.content[0].text;
+  assert.match(text, /No drug in the reference data matches "Solmux Broncho"/);
+  assert.match(text, /NOT IN THE REFERENCE DATA: Solmux Broncho — registered in the Philippines; contains carbocisteine, which DDInter has no data for/);
+  await client.close();
+});
+
 test('an unmatched register text never claims the drug is missing from DDInter', async () => {
   const held = { name: 'Odd', products: [{ brand: 'Odd', country_code: 'SG', source: 'hsa', ingredients_known: ['Losartan'],
     ingredients_missing: [{ name: 'losartan 45 8mg x', reason: 'unmatched-text' }, { name: 'insulin aspart', reason: 'variants-only' }] }] };

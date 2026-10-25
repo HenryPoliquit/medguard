@@ -211,3 +211,16 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **The worked examples are findings now.** Digoxin + amiodarone, ciprofloxacin + tizanidine,
   sertraline + tramadol and verapamil + atenolol, each once reported as not checkable, are
   each Major in DDInter's website data.
+
+### The agent re-checked on the completed data (2026-10-25)
+
+- **What.** One grounding evaluation, 19 questions, after the website import: 18 of 19
+  grounded (the 19th is the dosing question, correctly declined with no lookup), every graded
+  severity faithful, digoxin + amiodarone and ciprofloxacin + tizanidine answered critical.
+- **The one finding.** Asked about Solmux Broncho, the agent answered safely (not in the
+  reference data, never safe) but without the reason, because its recovery tool, `searchDrugs`,
+  did not know held-back products. It does now. Also worth reporting: the scorer's string match
+  flagged "cannot be reported as safe or compatible" as a failure, which is why criterion 4 is
+  read by hand.
+- **Record.** `docs/audit/2026-10-25-data-completion.md` §7;
+  `medguard-agent/grounding-results-3.6-flash-2026-10-25.json`.

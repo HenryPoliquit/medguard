@@ -77,6 +77,8 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
   return {
     // GET /api/drugs — search by name / generic / brand.
     searchDrugs: (q, limit) => request(`/api/drugs${qs({ q, limit })}`),
+    // Registered products MedGuard holds back, by brand: why a name found nothing.
+    searchHeldBack: (q) => request(`/api/public/held-back${qs({ q, limit: 5 })}`),
 
     // GET /api/drugs/:name — full profile incl. class tags. Throws NotFoundError.
     getDrug: (name) => request(`/api/drugs/${encodeURIComponent(name)}`),

@@ -51,6 +51,11 @@ function stubClient({
       const data = searchRows || [];
       return { success: true, data, count: data.length };
     },
+    async searchHeldBack(q) {
+      calls.push(['searchHeldBack', q]);
+      const data = heldBack.filter((h) => h.name.toLowerCase().includes(String(q).toLowerCase())).flatMap((h) => h.products);
+      return { success: true, data, count: data.length };
+    },
     async getDrug(name) {
       calls.push(['getDrug', name]);
       if (ambiguousDrug) throw new AmbiguousError('ambiguous', ambiguousDrug);

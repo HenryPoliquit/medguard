@@ -384,9 +384,16 @@ function buildMcpServer(client) {
       }
       const rows = res.data || [];
       if (!rows.length) {
+        // A registered product MedGuard holds back finds nothing here too; say so, with why,
+        // or the recovery path ends at "no match" and the reason is lost. Best effort: if
+        // that lookup fails, the answer is still that nothing matched.
+        const held = await client.searchHeldBack(q).then((r) => r.data || [], () => []);
+        const byBrand = new Map();
+        for (const p of held) byBrand.set(p.brand, [...(byBrand.get(p.brand) ?? []), p]);
+        const why = [...byBrand].map(([name, products]) => heldBackText({ name, products }));
         return {
-          content: [{ type: 'text', text: `No drug in the reference data matches "${q}".` }],
-          structuredContent: { count: 0, drugs: [] },
+          content: [{ type: 'text', text: [`No drug in the reference data matches "${q}".`, ...why].join(' ') }],
+          structuredContent: { count: 0, drugs: [], heldBack: held },
         };
       }
       const text = rows

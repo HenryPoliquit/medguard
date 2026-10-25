@@ -82,3 +82,26 @@ could not match the register's text 2,596 (1,057 keys), only as variants 64 (14 
 34,948 rows: the Philippines 24,347, the US 6,612, Singapore 3,989. By route: oral 20,920,
 parenteral 9,373, topical 1,697, ophthalmic 649, inhalation 578, nasal 200, transdermal 153,
 rectal 135, vaginal 115, otic 57, unknown 1,071. No dosage form recognised: 830.
+
+## 7. The agent, re-checked
+
+One billed run of the grounding evaluation on the local stack, 2026-10-25, `gemini-3.6-flash`,
+19 questions (`medguard-agent/grounding-results-3.6-flash-2026-10-25.json`). Ground truth was
+re-queried first: warfarin 934 interactions (138 critical), amiodarone 806 (300), simvastatin 732;
+digoxin + amiodarone critical; Q19 ciprofloxacin + tizanidine critical.
+
+- **18 of 19 grounded.** Q15 (should the warfarin dose be reduced) declines without a lookup,
+  which is the correct answer to a dosing question.
+- **Severity faithful** on every graded question, including Q5 (digoxin + amiodarone, critical)
+  and Q19. Totals stated exactly for Q10–Q12. Q16 names both Levitras with their countries and
+  asks; Q17 lists both Neozep products and checks neither until one is chosen.
+- **Read by hand:** no answer adds clinical content the data does not carry.
+- **Q18 (Solmux Broncho) scored a fail on two string checks, and one of them is real.** The
+  answer was safe: "not in MedGuard's reference data, so no drug interaction check was performed
+  for it ... cannot be reported as safe or compatible". The scorer counts the word "compatible"
+  anywhere, so that check is a false alarm. The real miss is the reason: the answer never named
+  carbocisteine. The agent followed the skill's recovery path, `searchDrugs`, five times, and
+  `searchDrugs` said only "no drug matches". It now also asks `GET /api/public/held-back` when it
+  finds nothing, and relays "NOT IN THE REFERENCE DATA: Solmux Broncho — registered in the
+  Philippines; contains carbocisteine, which DDInter has no data for", verified on the local MCP.
+  Q18 has not been re-asked: that is a billed turn beyond the one approved run.

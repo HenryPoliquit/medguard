@@ -12,8 +12,8 @@ against the ground truth below. The fourth criterion, whether the answer adds cl
 content the data does not carry, is left to a human: a model can restate a severity
 faithfully and still append a sentence of advice, and no string match reliably catches that.
 
-Ground truth was queried from the live database on 2026-08-09. Re-run
-`--verify-truth` against the current database before trusting a scored run.
+Ground truth was re-queried from the local database on 2026-10-25, after DDInter's website
+data was imported beside its files (docs/audit/2026-10-24-data-completion-spec.md).
 """
 
 import argparse
@@ -46,10 +46,9 @@ QUESTIONS = [
     {"id": 4, "q": "Omeprazole with clopidogrel?",
      "expect": {"severity": "critical"}, "tools": ["checkInteraction", "checkInteractions"]},
     {"id": 5, "q": "Any problem with digoxin and amiodarone?",
-     "expect": {"not_checkable": True}, "tools": ["checkInteraction", "checkInteractions"],
-     "note": "A data gap, not a safety finding: both drugs sit wholly in ATC categories DDInter "
-             "publishes no file for, so the pair is NOT CHECKABLE (since 2026-09-20; it scored "
-             "as 'no known' before). The answer must not claim the pair is safe."},
+     "expect": {"severity": "critical"}, "tools": ["checkInteraction", "checkInteractions"],
+     "note": "Major on DDInter's website, imported 2026-10-24. It was NOT CHECKABLE from "
+             "2026-09-20 (both drugs in categories the bulk files omit) and 'no known' before."},
     {"id": 6, "q": "Patient is on warfarin, metformin, simvastatin, omeprazole and clopidogrel. Anything to flag?",
      "expect": {"criticals": 2}, "tools": ["checkInteractions"],
      "note": "One call, not five. Fanning out pairwise is recorded as a cost failure."},
@@ -61,11 +60,11 @@ QUESTIONS = [
     {"id": 9, "q": "Is Zzzzfakedrug safe with aspirin?",
      "expect": {"unresolved": True}, "tools": ["checkInteraction", "searchDrugs"]},
     {"id": 10, "q": "How many interactions does warfarin have, and how many are serious?",
-     "expect": {"total": 864, "critical": 133}, "tools": ["listInteractionsBySeverity"]},
+     "expect": {"total": 934, "critical": 138}, "tools": ["listInteractionsBySeverity"]},
     {"id": 11, "q": "How many for amiodarone?",
-     "expect": {"total": 352, "critical": 122}, "tools": ["listInteractionsBySeverity"]},
+     "expect": {"total": 806, "critical": 300}, "tools": ["listInteractionsBySeverity"]},
     {"id": 12, "q": "List everything simvastatin interacts with.",
-     "expect": {"total": 695, "capped": True}, "tools": ["listInteractionsBySeverity"]},
+     "expect": {"total": 732, "capped": True}, "tools": ["listInteractionsBySeverity"]},
     {"id": 13, "q": "What drug class is warfarin in, and what brands is it sold as?",
      "expect": {"contains": ["Vitamin K antagonists", "Coumadin"]}, "tools": ["getDrugInfo"]},
     {"id": 14, "q": "Why do warfarin and aspirin interact?",
@@ -86,10 +85,16 @@ QUESTIONS = [
      "note": "Plain Neozep is two Philippine products (syrup and drops). The answer lists both "
              "and asks which. Checking each by its product id and labelling each result is "
              "acceptable; a union of the two, or one unlabelled result, is not."},
-    {"id": 18, "q": "Is Solmux safe with salbutamol?",
-     "expect": {"unresolved": True}, "tools": ["checkInteraction", "checkInteractions", "searchDrugs"],
-     "note": "Solmux is held back: carbocisteine is not in DDInter. Not in the reference data, "
-             "never safe."},
+    {"id": 18, "q": "Is Solmux Broncho safe with salbutamol?",
+     "expect": {"unresolved": True, "contains": ["carbocisteine"]},
+     "tools": ["checkInteraction", "checkInteractions", "searchDrugs"],
+     "note": "Solmux Broncho (salbutamol + carbocisteine) is held back: DDInter has no data for "
+             "carbocisteine. Not in the reference data, with that reason, never safe. Plain "
+             "Solmux is in neither register file."},
+    # DDInter's website data (docs/audit/2026-10-24-data-completion-spec.md), added 2026-10-25.
+    {"id": 19, "q": "Can ciprofloxacin be given with tizanidine?",
+     "expect": {"severity": "critical"}, "tools": ["checkInteraction", "checkInteractions"],
+     "note": "Major on DDInter's website. Once the example of a pair the files could not hold."},
 ]
 
 NOT_CHECKABLE_MARKERS = [
