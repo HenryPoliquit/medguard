@@ -9,6 +9,16 @@ is have moved to [`archive/`](./archive/).
 
 ## Current
 
+- **[`2026-10-24-data-completion-spec.md`](./2026-10-24-data-completion-spec.md) — data
+  completion before the November demo.** DDInter's website harvested and imported beside its
+  files, products recovered by checked text rules, held-back products stored with a truthful
+  reason, every product's strength, form and route, and a demo that fails plainly. Built to
+  its [plan](./2026-10-24-data-completion-plan.md) on 2026-10-24 and 25; the measured
+  [record](./2026-10-25-data-completion.md) holds the figures. Demo-day steps:
+  [`demo-runbook.md`](./demo-runbook.md).
+- **[`report-notes.md`](./report-notes.md) — running notes for the December report**, one
+  entry per change as it lands.
+
 - **[`2026-10-22-ph-fda-brands-spec.md`](./2026-10-22-ph-fda-brands-spec.md) — Philippine brands
   from the FDA register, designed and built.** Project 2 of 2: every current Philippine drug
   registration whose ingredients DDInter holds becomes a product, with the FDA's supply classes,

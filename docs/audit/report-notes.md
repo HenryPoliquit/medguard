@@ -3,6 +3,57 @@
 Running notes for the December report, one entry per change as it lands: what, why, the
 figures, and the record that holds them. Plain facts only; the chapters are written from these.
 
+## Before data completion (seeded 2026-10-25)
+
+### The Philippine FDA register imported (live 2026-10-23)
+
+- **What.** Philippine brands come from the FDA Verification Portal's search feed, harvested
+  once per name MedGuard knows (2,213 searches, one at a time, about 11 hours, 2026-10-22) into
+  the committed `phfda-products.json` (32,627 registrations). The importer keeps current,
+  domestic, human registrations, reads the free-text generic names with 66 corrections each
+  checked against RxNorm and WHO's ATC index, and judges expiry against the harvest date so a
+  rebuild reproduces it.
+- **Figures.** 19,039 products, 2,260 of them combinations, on 740 drugs; supply classes
+  (prescription, over-the-counter, household remedy) on 706 drugs.
+- **Record.** `docs/audit/2026-10-23-ph-fda-import.md`.
+
+### What the final reviews of the product work caught (2026-10-22 and 23)
+
+- A contrast agent written "Iodine (as Iohexol)" was being stored as Iodine, which turned
+  Iohexol + Metformin, graded Major, into an all-clear. An "(as Y)" naming a medicine now holds
+  the part back.
+- An RxNorm ingredient now goes to the plain DDInter drug before any bracketed variant: trusting
+  the cached concept sent Decadron to "Dexamethasone (nasal)", and Hemady + thalidomide, Major
+  in DDInter, came back as an all-clear.
+- Hyoscine butylbromide is a different moiety from DDInter's scopolamine and stays held back.
+- Lesson for the report: each was an all-clear that should have been a finding, and each was
+  found by a fresh reviewer, not by the tests the author wrote.
+
+### The agent learned that brands are national (2026-10-23)
+
+- **What.** The agent's instruction names every brand's country, never assumes one for an
+  ambiguous name, says "registered in" the Philippines and Singapore, and reports a supply
+  class only as `getDrugInfo` states it.
+- **Figures.** Grounding evaluation with three Philippine questions: 17 of 18 answers grounded
+  (`medguard-agent/grounding-results-3.6-flash-2026-10-23.json`). Deployed as API
+  `medguard-api-00009-d7p`, MCP `medguard-mcp-00006-7r6`, agent `medguard-agent-00005-bcv`.
+
+### Compare opens on the reader's own country
+
+- **What.** The public Compare page opens on the Philippines, Singapore or the US when the
+  browser's time zone is one of theirs (Asia/Manila, Asia/Singapore, the US zones), and on all
+  countries otherwise; a country the reader picked before wins.
+- **Why the time zone.** It needs no permission prompt and no network call, and nothing leaves
+  the browser. Not the language, because many Philippine browsers report `en-US`.
+
+### The repository migration (2026-10-24)
+
+- **What.** A fresh private repository, `HenryPoliquit/medguard`, holds a rewritten history
+  with no `docs/report/` in any commit; the old history is kept in the private
+  `medguard-archive`. `main` is what production runs, `develop` takes changes through pull
+  requests, and a release goes `develop` to `main` before a deploy.
+- **Record.** `docs/audit/2026-09-20-audit.md` §3; going public is still blocked by §4.
+
 ## Data completion (October 2026)
 
 Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan.md`.
@@ -28,8 +79,8 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Figures.** Singapore +394 products (2,500 → 2,894), the Philippines +74 (19,039 →
   19,113), the US +0. Distinct unmatched ingredient keys: Singapore 1,671 → 1,017, the
   Philippines 627 → 589.
-- **Not recovered yet.** Neozep Cold Tablet still holds salicylamide, which DDInter's files
-  lack; it is re-checked after the website import.
+- **Not recovered.** Neozep Cold Tablet's only registration is "For Export Only", which the
+  importer skips by design, so it cannot resolve whatever its ingredients.
 
 ### Strength, dosage form and route for every product (2026-10-24)
 
