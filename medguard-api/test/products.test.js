@@ -111,8 +111,9 @@ test('a register row joined with && is one candidate holding every ingredient', 
   // House casing (db/brand-case.js) keeps all-caps words of three letters or fewer as
   // acronyms, hence "FLU DAY"; casing is not what this test is about.
   assert.deepStrictEqual(candidates, [
-    { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'] },
-    { brand: 'Biogesic', ingredients: ['paracetamol'] },
+    // No route column in these rows, so no route: Singapore's is read, never inferred.
+    { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'], presentations: [{ label: 'tablet', dosageForm: 'tablet', route: null }] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg tablet', dosageForm: 'tablet', route: null }] },
   ]);
   assert.strictEqual(counts.combination, 1);
   assert.strictEqual(counts.single, 1);
@@ -177,4 +178,57 @@ test('an ingredient DDInter holds only as several route forms is not guessed', (
   // NovoLog's insulin aspart: both forms carry the same concept, and the ingredient does
   // not say which; the wrong one missed six Major rows.
   assert.strictEqual(chooseDrug([drug(3, 'Insulin aspart (aspart protamine)', '51428'), drug(4, 'Insulin aspart (aspart)', '51428')], '51428'), null);
+});
+
+// ---------- held-back products (data-completion spec §6.3) ----------
+
+test('a missing key reads as variants, reviewed absent, or unmatched text, in that order', async () => {
+  const { classifyMissing } = await import('../db/held-back.js');
+  const reviewedAbsent = new Set(['carbocisteine', 'insulin aspart']);
+  const variants = new Map([['insulin aspart', ['Insulin (aspart)', 'Insulin (aspart protamine)']]]);
+  const opts = { reviewedAbsent, variants };
+  assert.deepStrictEqual(classifyMissing('insulin aspart', opts),
+    { key: 'insulin aspart', reason: 'variants-only', variants: ['Insulin (aspart)', 'Insulin (aspart protamine)'] });
+  assert.deepStrictEqual(classifyMissing('carbocisteine', opts), { key: 'carbocisteine', reason: 'not-in-ddinter' });
+  // Never reviewed: a parse failure is never called a gap in DDInter.
+  assert.deepStrictEqual(classifyMissing('losartan 45 8mg x', opts), { key: 'losartan 45 8mg x', reason: 'unmatched-text' });
+});
+
+test('a held-back product keeps the ingredients DDInter does hold', () => {
+  const drugFor = new Map([['paracetamol', 7], ['phenylephrine', 9]]);
+  const { complete, heldBack } = partitionProducts([
+    { brand: 'Neozep Z+ Forte', ingredients: ['phenylephrine', 'paracetamol', 'zinc'] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'] },
+  ], drugFor);
+  assert.deepStrictEqual(complete, [{ brand: 'Biogesic', drugIds: [7] }]);
+  assert.deepStrictEqual(heldBack, [{
+    brand: 'Neozep Z+ Forte', ingredients: ['phenylephrine', 'paracetamol', 'zinc'], presentDrugIds: [7, 9], missingKeys: ['zinc'],
+  }]);
+});
+
+test('a drug only the website added never displaces one the files named', async () => {
+  // DDInter's site added a plain "Dinoprostone" with 2 rows beside the files' "Dinoprostone
+  // (topical)", which holds the Major rows with oxytocin. Plain-before-variant would move
+  // Propess onto the plain one and lose them.
+  const { preferFileNamed } = await import('../db/products.js');
+  const site = { id: 9, name: 'Dinoprostone', fileNamed: false };
+  const topical = { id: 4, name: 'Dinoprostone (topical)', fileNamed: true };
+  assert.deepStrictEqual(preferFileNamed([site, topical]), [topical]);
+  assert.strictEqual(pickDrug(preferFileNamed([site, topical])), 4);
+  // Only site drugs, or only file drugs: unchanged.
+  const a = { id: 1, name: 'Mometasone', fileNamed: false };
+  const b = { id: 2, name: 'Mometasone (nasal)', fileNamed: false };
+  assert.deepStrictEqual(preferFileNamed([a, b]), [a, b]);
+});
+
+test('a key whose salts DDInter holds is never reviewed absent', async () => {
+  // DDInter has zinc sulfate, gluconate and chloride, so "contains zinc, which DDInter has no
+  // data for" would be false; it says the register's text could not be matched instead.
+  const { mayBeAbsent } = await import('../db/held-back.js');
+  const names = ['zinc sulfate', 'zinc gluconate', 'mycophenolate mofetil', 'dexamethasone (nasal)'];
+  assert.strictEqual(mayBeAbsent('zinc', names), false);
+  assert.strictEqual(mayBeAbsent('mycophenolate', names), false);
+  assert.strictEqual(mayBeAbsent('carbocisteine', names), true);
+  // A route variant is not a salt: it does not make its bare name a stem.
+  assert.strictEqual(mayBeAbsent('dexamethasone', names), true);
 });

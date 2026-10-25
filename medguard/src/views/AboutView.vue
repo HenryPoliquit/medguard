@@ -39,14 +39,17 @@
 
         <h2>Where the data comes from</h2>
         <p>
-          Interactions come from the <strong>DDInter 2.0</strong> dataset (1,939 drugs and
-          160,235 interactions), enriched through <strong>RxNorm and RxClass</strong>
+          Interactions come from <strong>DDInter 2.0</strong> (2,276 drugs and 295,164
+          interactions): its published files, and its
+          <a href="https://ddinter2.scbdd.com" target="_blank" rel="noopener">website</a> for the
+          drug categories the files leave out. Every level is DDInter's own. The data is enriched
+          through <strong>RxNorm and RxClass</strong>
           so brand names resolve to their generics and each drug carries its ATC class. Brand,
           generic, and casing all resolve to the same canonical record.
         </p>
         <p class="prose-note">
-          DDInter 2.0 is used under the Creative Commons Attribution-NonCommercial-ShareAlike
-          4.0 licence that covers its published dataset.
+          DDInter 2.0, its files and its website alike, is used under the Creative Commons
+          Attribution-NonCommercial-ShareAlike 4.0 licence that covers its published data.
         </p>
         <p class="prose-note">
           This product uses publicly available data courtesy of the U.S. National Library of

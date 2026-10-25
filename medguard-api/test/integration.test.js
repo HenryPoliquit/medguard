@@ -821,13 +821,16 @@ test('brand coverage across the dataset stays above the level it was fixed to', 
   // so the floor sits five points under it; 70.2% once variant-only ingredients were held
   // back the same day. It read 77.9% as per-ingredient brand lists,
   // which counted every ingredient of a combination, partial combinations too (spec §5.1).
+  // DDInter's website added 337 drugs on 2026-10-24, mostly vaccines, contrast agents and
+  // newer medicines with few registered products, so the denominator grew faster than the
+  // products: 65.3% measured then (1,487 of 2,276), and the floor sits two points under it.
   const { rows } = await pool.query(
     `SELECT (SELECT count(DISTINCT pi.drug_id) FROM medguard.product_ingredients pi
                JOIN medguard.products p ON p.product_id = pi.product_id AND p.retired_at IS NULL)::int AS covered,
             (SELECT count(*) FROM medguard.drugs)::int AS total`
   );
   const share = rows[0].covered / rows[0].total;
-  assert.ok(share > 0.655, `brand coverage ${(share * 100).toFixed(1)}% is below the 65.5% floor`);
+  assert.ok(share > 0.633, `brand coverage ${(share * 100).toFixed(1)}% is below the 63.3% floor`);
 });
 
 // ---------------------------------------------------------------------------
@@ -998,7 +1001,12 @@ test('two different drugs never share a generic name', async (t) => {
   // its parent's on purpose: "Acyclovir (topical)" is acyclovir. One known exception:
   // RxNorm has no concept for estrone sulfate, so it resolves to estrone, what the body
   // converts it to; typing "estrone" matching both is the cautious direction.
-  const allowed = new Set(['estrone']);
+  // DDInter's website lists some substances under several ids of its own, and MedGuard keeps
+  // each id as a drug (2026-10-24): two Ga-68 gozetotide entries, two Phuket influenza B
+  // antigens, and tozinameran by age band beside Pfizer-BioNTech's. A name reaching each of
+  // them checks every row DDInter holds for that substance.
+  const allowed = new Set(['estrone', 'gallium ga-68 gozetotide', 'influenza b virus b/phuket/3073/2013 antigen',
+    'sars-cov-2 (covid-19) vaccine, mrna-bnt162b2']);
   const { rows } = await pool.query(String.raw`
     SELECT lower(generic_name) AS generic, array_agg(drug_name ORDER BY drug_name) AS drugs
       FROM medguard.drugs
@@ -1011,24 +1019,21 @@ test('two different drugs never share a generic name', async (t) => {
 // ---------------------------------------------------------------------------
 // The third negative: absence that carries no information.
 //
-// DDInter publishes no bulk file for ATC C, J, M or N, so a pair whose drugs
-// BOTH sit wholly inside those categories is not "no known interaction" — no
-// lookup of that pair was ever possible. Reporting it as an all-clear is the
-// same class of error as reporting an unresolved name as compatible, and in the
-// four categories a community pharmacy dispenses most.
+// DDInter publishes no bulk file for ATC C, G, J, M, N or S. Its website answers for every
+// drug, and since 2026-10-24 MedGuard holds what it says (drugs.interactions_complete), so
+// a pair is "not checkable" only when both drugs sit wholly inside those six categories AND
+// the website could not answer for either. Reporting that absence as an all-clear is the
+// same class of error as reporting an unresolved name as compatible.
 // ---------------------------------------------------------------------------
 
-test('a pair DDInter cannot publish is flagged, not reported as an all-clear', async (t) => {
+test('digoxin and amiodarone are a finding now, not a gap', async (t) => {
   if (!guard(t)) return;
-  // Both cardiovascular (C01). Amiodarone raises plasma digoxin; the Amiodarone SmPC
-  // says to halve the digoxin dose. MedGuard holds no row for it and cannot: neither
-  // drug appears in a published category.
+  // Both cardiovascular (C01): once the worked example of the gap. The website holds the
+  // pair, at Major.
   const check = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
-  assert.deepEqual(check.unresolved, [], 'both drugs are in the reference data');
-  assert.deepEqual(check.interactions, [], 'and DDInter holds no row for the pair');
-  assert.equal(check.unpublished.length, 1, 'so the absence must be reported as uninformative');
-  const names = [check.unpublished[0].drug_1, check.unpublished[0].drug_2].sort();
-  assert.deepEqual(names, ['Amiodarone', 'Digoxin']);
+  assert.deepEqual(check.unresolved, []);
+  assert.equal(check.interactions.length, 1);
+  assert.deepEqual(check.unpublished, []);
 });
 
 test('an absence the source COULD have published is left alone', async (t) => {
@@ -1046,31 +1051,74 @@ test('an absence the source COULD have published is left alone', async (t) => {
     'B01 + R03 are both published: an empty result here is a genuine finding');
 });
 
+// Two drugs whose every class is unpublished and with no row between them, made uncovered
+// inside a transaction that is rolled back: the website answered for every drug, so the
+// rule can only be exercised by pretending it had not.
+async function withUncoveredPair(fn) {
+  const admin = new Pool(adminPoolConfig());
+  const client = await admin.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: [pair] } = await client.query(
+      `WITH gap AS (
+         SELECT d.drug_id, d.drug_name FROM medguard.drugs d
+           JOIN medguard.drug_classes dc ON dc.drug_id = d.drug_id
+          WHERE dc.atc_code IS NOT NULL
+          GROUP BY d.drug_id, d.drug_name
+         HAVING bool_and(left(dc.atc_code, 1) = ANY($1)))
+       SELECT a.drug_name AS a, b.drug_name AS b, a.drug_id AS ia, b.drug_id AS ib
+         FROM gap a JOIN gap b ON a.drug_id < b.drug_id
+        WHERE NOT EXISTS (SELECT 1 FROM medguard.interactions i
+                           WHERE (i.drug_id_1, i.drug_id_2) IN ((a.drug_id, b.drug_id), (b.drug_id, a.drug_id)))
+        ORDER BY a.drug_name, b.drug_name LIMIT 1`, [classes.UNPUBLISHED_ATC]);
+    assert.ok(pair, 'expected two unpublished-category drugs with no row between them');
+    await client.query('UPDATE medguard.drugs SET interactions_complete = false WHERE drug_id = ANY($1)', [[pair.ia, pair.ib]]);
+    await fn({ query: (t2, p2) => client.query(t2, p2) }, pair);
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+    await admin.end();
+  }
+}
+
+test('a drug the site could not answer still flags its pairs', async (t) => {
+  if (!guard(t)) return;
+  let names;
+  await withUncoveredPair(async (db, pair) => {
+    names = [pair.a, pair.b];
+    const check = await interactions.checkInteractions(db, names);
+    assert.deepEqual(check.interactions, []);
+    assert.equal(check.unpublished.length, 1, 'no source could have held this pair');
+  });
+  // The same pair, covered: the website answered for both, so the empty result is a finding.
+  assert.deepEqual((await interactions.checkInteractions(pg, names)).unpublished, []);
+  const none = (await pool.query('SELECT count(*)::int AS n FROM medguard.drugs WHERE NOT interactions_complete')).rows[0].n;
+  assert.equal(none, 0, 'the website answered for every drug (2026-10-24)');
+});
+
 test('the third negative carries no severity, like a duplication', async (t) => {
   if (!guard(t)) return;
   // It is a statement about the SOURCE, not about the drugs. The moment it carries a
   // grade it becomes a severity this project did not look up.
-  const { unpublished } = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
-  for (const row of unpublished) {
-    assert.equal(row.severity, undefined);
-    assert.equal(row.level, undefined);
+  await withUncoveredPair(async (db, pair) => {
+    const { unpublished } = await interactions.checkInteractions(db, [pair.a, pair.b]);
+    assert.equal(unpublished.length, 1);
     // `between` and `inside` say which entered medicines brought the pair together; they
     // are attribution, not a grade (src/services/attribution.js).
-    assert.deepEqual(Object.keys(row).sort(), ['between', 'drug_1', 'drug_2', 'inside']);
-  }
+    for (const row of unpublished) assert.deepEqual(Object.keys(row).sort(), ['between', 'drug_1', 'drug_2', 'inside']);
+  });
 });
 
 test('the unpublished set is the complement of the eight files, not a remembered list', async (t) => {
   if (!guard(t)) return;
-  // The bug this guards, and it shipped: the list was written as C, J, M, N by naming the
-  // categories that came to mind instead of subtracting the eight published file names
-  // from the fourteen ATC letters. Ciprofloxacin carries J01MA plus three S codes, so it
-  // looked published, and its pair with tizanidine went unflagged. The SmPC calls that
-  // combination contraindicated.
+  // The list was once written as C, J, M, N, naming the categories that came to mind
+  // instead of subtracting the eight file names from the fourteen ATC letters, and
+  // ciprofloxacin + tizanidine (contraindicated) went unflagged. DDInter's website holds
+  // that pair, at Major (db/data/ddinter/site-pairs.csv), so it is a finding now.
   const check = await interactions.checkInteractions(pg, ['Ciprofloxacin', 'Tizanidine']);
   assert.deepEqual(check.unresolved, []);
-  assert.deepEqual(check.interactions, []);
-  assert.equal(check.unpublished.length, 1, 'S is unpublished too, so this pair is not checkable');
+  assert.deepEqual(check.interactions.map((r) => r.level), ['Major']);
+  assert.deepEqual(check.unpublished, []);
 
   // And the set itself, stated once so a future edit cannot quietly shrink it.
   assert.deepEqual([...classes.UNPUBLISHED_ATC].sort(), ['C', 'G', 'J', 'M', 'N', 'S']);
@@ -1169,4 +1217,198 @@ test('the PNDF classes a drug that had no class, and never adds to one that had'
       WHERE p.source = 'PNDF'
         AND EXISTS (SELECT 1 FROM medguard.drug_classes r
                      WHERE r.drug_id = p.drug_id AND r.source <> 'PNDF')`), 0);
+});
+
+// ---------- presentations: strength, form and route (data-completion spec §6.4) ----------
+
+test('Biogesic IV is an infusion, and Biogesic a tablet', async (t) => {
+  if (!guard(t)) return;
+  // Through the real public route and its schema, which would drop an undeclared field.
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs?q=Biogesic&limit=20' });
+  await app.close();
+  assert.strictEqual(res.statusCode, 200);
+  const rows = JSON.parse(res.payload).data;
+  const iv = rows.find((r) => r.brand === 'Biogesic IV');
+  assert.ok(iv?.presentations.some((p) => p.dosage_form === 'solution' && p.route === 'parenteral' && /infusion/i.test(p.label)), JSON.stringify(iv));
+  const plain = rows.find((r) => r.brand === 'Biogesic');
+  assert.ok(plain?.presentations.some((p) => p.dosage_form === 'tablet' && p.route === 'oral'), JSON.stringify(plain));
+  const b325 = rows.find((r) => r.brand === 'Biogesic 325');
+  assert.ok(b325?.presentations.some((p) => p.label === '325 mg Tablet'), JSON.stringify(b325));
+});
+
+test("the public drug profile lists each country's products with their forms", async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs/Acetaminophen' });
+  await app.close();
+  const ph = JSON.parse(res.payload).data.markets.find((m) => m.country === 'PH');
+  const iv = ph.products.find((p) => p.brand === 'Biogesic IV');
+  assert.deepStrictEqual([iv.dosage_forms, iv.routes], [['solution'], ['parenteral']]);
+});
+
+test('every presentation belongs to a live or retired product', async (t) => {
+  if (!guard(t)) return;
+  const count = async (sql) => (await pool.query(sql)).rows[0].n;
+  // The foreign key holds by construction; what matters is that no source with
+  // presentations left a live product without any.
+  assert.strictEqual(await count(
+    `SELECT count(*)::int AS n FROM medguard.products p
+      WHERE p.retired_at IS NULL AND p.source IN ('hsa', 'phfda', 'rxnorm')
+        AND NOT EXISTS (SELECT 1 FROM medguard.product_presentations pp WHERE pp.product_id = p.product_id)`), 0);
+  assert.strictEqual(await count(
+    `SELECT count(*)::int AS n FROM medguard.product_presentations pp
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.products p WHERE p.product_id = pp.product_id)`), 0);
+});
+
+// ---------- held-back products (data-completion spec §6.3) ----------
+
+import { readReviewedAbsent } from '../db/held-back.js';
+import { searchHeldBack } from '../src/services/heldBack.js';
+
+test('Solmux is served as held back, with its reason', async (t) => {
+  if (!guard(t)) return;
+  // Plain Solmux (carbocisteine alone) is in neither register file: the PH harvest finds a
+  // product only through a name MedGuard knows. Solmux Broncho is salbutamol + carbocisteine.
+  const [row] = (await searchHeldBack(pg, 'Solmux', 20)).filter((r) => r.brand === 'Solmux Broncho' && r.country_code === 'PH');
+  assert.ok(row, 'Solmux Broncho should be held back in the Philippines');
+  assert.deepStrictEqual(row.ingredients_known, ['Salbutamol']);
+  const carbo = row.ingredients_missing.find((m) => m.name === 'carbocisteine');
+  assert.ok(carbo, JSON.stringify(row));
+  // Its reason is "not in DDInter" only if db:review-missing found it absent.
+  assert.strictEqual(carbo.reason, readReviewedAbsent().has('carbocisteine') ? 'not-in-ddinter' : 'unmatched-text');
+});
+
+test('a held-back name in a check stays unresolved and never compatible', async (t) => {
+  if (!guard(t)) return;
+  const r = await interactions.checkInteractions(pg, ['Solmux Broncho', 'Salbutamol']);
+  assert.deepStrictEqual(r.unresolved, ['Solmux Broncho']);
+  assert.deepStrictEqual(r.heldBack.map((h) => h.name), ['Solmux Broncho']);
+  assert.ok(r.heldBack[0].products.length > 0);
+  assert.deepStrictEqual(r.interactions, []);
+  assert.deepStrictEqual(r.unpublished, []);
+});
+
+test('an unreviewed key never claims the drug is missing from DDInter', async (t) => {
+  if (!guard(t)) return;
+  const reviewed = readReviewedAbsent();
+  const { rows } = await pool.query(
+    `SELECT m->>'key' AS key, m->>'reason' AS reason FROM medguard.held_back_products h, jsonb_array_elements(h.missing) m`);
+  assert.ok(rows.some((r) => r.reason === 'unmatched-text'));
+  const false_ = rows.filter((r) => r.reason === 'not-in-ddinter' && !reviewed.has(r.key));
+  assert.deepStrictEqual(false_, []);
+});
+
+test('a live brand is never answered as held back', async (t) => {
+  if (!guard(t)) return;
+  // Neozep Z+ Forte is held back (zinc); Neozep itself is live, as two products.
+  const r = await interactions.checkInteractions(pg, ['Neozep']);
+  assert.deepStrictEqual(r.ambiguous.map((a) => a.name), ['Neozep']);
+  assert.deepStrictEqual(r.heldBack, []);
+  assert.deepStrictEqual(r.unresolved, []);
+});
+
+test('GET /api/public/held-back serves its fields, and a 404 names the held-back products', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: '/api/public/held-back?q=Solmux' });
+  const notFound = await app.inject({ method: 'GET', url: '/api/drugs/Solmux%20Broncho', headers: AUTH });
+  await app.close();
+  assert.strictEqual(res.statusCode, 200);
+  const row = JSON.parse(res.payload).data.find((r) => r.brand === 'Solmux Broncho');
+  assert.deepStrictEqual(Object.keys(row).sort(), ['brand', 'country_code', 'ingredients_known', 'ingredients_missing', 'source']);
+  assert.strictEqual(notFound.statusCode, 404);
+  assert.ok(JSON.parse(notFound.payload).held_back.some((h) => h.brand === 'Solmux Broncho'));
+});
+
+// ---------- DDInter's website, imported beside its files (data-completion spec §6.1) ----------
+
+test("digoxin and amiodarone carry DDInter's own level, from its website", async (t) => {
+  if (!guard(t)) return;
+  const r = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
+  assert.strictEqual(r.interactions.length, 1);
+  assert.strictEqual(r.interactions[0].level, 'Major');
+  assert.strictEqual(r.interactions[0].severity, 'critical');
+  const { rows } = await pool.query(
+    `SELECT i.source FROM medguard.interactions i
+       JOIN medguard.drugs a ON a.drug_id = i.drug_id_1 JOIN medguard.drugs b ON b.drug_id = i.drug_id_2
+      WHERE ARRAY[a.drug_name, b.drug_name] <@ ARRAY['Digoxin', 'Amiodarone']::varchar[]`);
+  assert.deepStrictEqual(rows, [{ source: 'site' }]);
+});
+
+test("the files' rows are kept whole", async (t) => {
+  if (!guard(t)) return;
+  assert.strictEqual(await count(`SELECT count(*) AS n FROM medguard.interactions WHERE source = 'file'`), 160235);
+});
+
+test('every site row is a DDInter level', async (t) => {
+  if (!guard(t)) return;
+  assert.ok(await count(`SELECT count(*) AS n FROM medguard.interactions WHERE source = 'site'`) > 100000);
+  assert.strictEqual(await count(
+    `SELECT count(*) AS n FROM medguard.interactions
+      WHERE source = 'site' AND level NOT IN ('Major', 'Moderate', 'Minor', 'Unknown')`), 0);
+});
+
+test('a site drug never takes over another drug of the same name', async (t) => {
+  if (!guard(t)) return;
+  assert.strictEqual(await count(
+    `SELECT count(*) AS n FROM (SELECT ddinter_id FROM medguard.drugs WHERE ddinter_id IS NOT NULL
+                                 GROUP BY 1 HAVING count(*) > 1) d`), 0);
+  // Every id the site answered for is one drug: none was dropped as a name collision.
+  const ids = fs.readFileSync(new URL('../db/data/ddinter/site-drugs.csv', import.meta.url), 'utf8')
+    .split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(',')[0]);
+  const { rows } = await pool.query('SELECT ddinter_id FROM medguard.drugs WHERE ddinter_id = ANY($1)', [ids]);
+  assert.strictEqual(rows.length, ids.length);
+});
+
+test('Enhertu is trastuzumab deruxtecan in every country', async (t) => {
+  if (!guard(t)) return;
+  // RxNorm names the US product's precise ingredient fam-trastuzumab deruxtecan-nxki
+  // (2267574), the cache holds the conjugate as trastuzumab deruxtecan (2267582), and falling
+  // back to the ingredient landed on plain Trastuzumab, a different medicine.
+  const { rows } = await pool.query(
+    `SELECT DISTINCT p.country_code::text AS country, d.drug_name
+       FROM medguard.products p JOIN medguard.product_ingredients pi USING (product_id) JOIN medguard.drugs d USING (drug_id)
+      WHERE p.brand ILIKE 'enhertu%' AND p.retired_at IS NULL ORDER BY 1`);
+  assert.deepStrictEqual(rows.map((r) => r.drug_name), rows.map(() => 'Trastuzumab deruxtecan'));
+  assert.ok(rows.some((r) => r.country === 'US'));
+});
+
+test("a pair the site lists at two levels keeps DDInter's worse level, never an all-clear", async (t) => {
+  if (!guard(t)) return;
+  // Bromocriptine + netupitant is Moderate from one side of DDInter's site and Major from the
+  // other, and the files hold no row. Dropped, it read as "no known interaction".
+  const r = await interactions.checkInteractions(pg, ['Bromocriptine', 'Netupitant']);
+  assert.deepStrictEqual(r.interactions.map((i) => [i.level, i.severity]), [['Major', 'critical']]);
+  // Every listed conflict is now a row, from the files or kept from the site.
+  const ids = fs.readFileSync(new URL('../db/data/ddinter/site-conflicts.csv', import.meta.url), 'utf8')
+    .split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(',').slice(0, 2));
+  const { rows: [{ n }] } = await pool.query(
+    `SELECT count(*)::int AS n FROM unnest($1::text[], $2::text[]) AS c(a, b)
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.interactions i
+                          JOIN medguard.drugs x ON x.drug_id = i.drug_id_1 JOIN medguard.drugs y ON y.drug_id = i.drug_id_2
+                         WHERE (x.ddinter_id, y.ddinter_id) IN ((c.a, c.b), (c.b, c.a)))`,
+    [ids.map((p) => p[0]), ids.map((p) => p[1])]);
+  assert.strictEqual(n, 0);
+});
+
+test('Propess with oxytocin is still Major, and a salicylic acid product is still held back', async (t) => {
+  if (!guard(t)) return;
+  // A plain drug DDInter's website added must not take products from a variant the files
+  // named (db/products.js preferFileNamed): Propess moved to it and read as an all-clear.
+  const propess = await interactions.checkInteractions(pg, ['Propess', 'Oxytocin']);
+  assert.deepStrictEqual(propess.interactions.map((i) => i.level), ['Major']);
+  const acne = await interactions.checkInteractions(pg, ['AcneWorx', 'Tretinoin (topical)']);
+  assert.deepStrictEqual(acne.interactions, []);
+  assert.deepStrictEqual(acne.unresolved, ['AcneWorx']);
+});
+
+test("the US importer reaches the drugs DDInter's website added", async (t) => {
+  if (!guard(t)) return;
+  // rxnorm-ingredient-of.json predates the website's drugs, so an ingredient-type drug such
+  // as Tazobactam was unreachable and US Zerbaxa stayed held back while SG and PH were live.
+  const { rows } = await pool.query(
+    `SELECT DISTINCT p.country_code::text AS c FROM medguard.products p
+      WHERE p.brand ILIKE 'zerbaxa%' AND p.retired_at IS NULL ORDER BY 1`);
+  assert.ok(rows.some((r) => r.c === 'US'), JSON.stringify(rows));
 });

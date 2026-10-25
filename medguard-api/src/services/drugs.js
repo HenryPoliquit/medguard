@@ -70,9 +70,11 @@ async function searchDrugs(pg, q, limit = 50) {
             (SELECT array_agg(d.drug_name ORDER BY d.drug_name)
                FROM medguard.product_ingredients pi
                JOIN medguard.drugs d ON d.drug_id = pi.drug_id
-              WHERE pi.product_id = g.product_id) AS ingredients
+              WHERE pi.product_id = g.product_id) AS ingredients,
+            ${PRESENTATIONS_SQL('g.product_ids')} AS presentations
        FROM (SELECT min(p.product_id) AS product_id, min(p.brand) AS brand,
                     array_agg(DISTINCT p.country_code::text ORDER BY p.country_code::text) AS country_codes,
+                    array_agg(p.product_id) AS product_ids,
                     lower(p.brand) AS lowered
                FROM medguard.products p
               WHERE p.brand ILIKE $1 AND p.retired_at IS NULL ${exactDrug ? 'AND lower(p.brand) = $3' : ''}
@@ -82,6 +84,36 @@ async function searchDrugs(pg, q, limit = 50) {
     [like, `${low}%`, low, room]
   );
   return [...drugRows, ...productRes.rows.map((r) => ({ kind: 'product', ...r }))];
+}
+
+// The presentations of the products in an int[] expression, as [{ label, dosage_form,
+// route }] by label: the register's own strength and form, and the form and route read
+// from it where a word list could (db/dosage-form.js). NULL is unknown, never a guess.
+const PRESENTATIONS_SQL = (ids) => `COALESCE((
+  SELECT json_agg(json_build_object('label', s.label, 'dosage_form', s.dosage_form, 'route', s.route) ORDER BY s.label)
+    FROM (SELECT DISTINCT pp.label, pp.dosage_form, pp.route
+            FROM medguard.product_presentations pp WHERE pp.product_id = ANY(${ids})) s), '[]'::json)`;
+
+// Each country's products of one ingredient set, with the forms and routes they come in:
+// { country -> [{ product_id, brand, dosage_forms, routes }] }, by brand.
+async function marketProducts(pg, key) {
+  const { rows } = await pg.query(
+    `SELECT p.country_code::text AS country, p.product_id, p.brand,
+            ARRAY(SELECT DISTINCT pp.dosage_form FROM medguard.product_presentations pp
+                   WHERE pp.product_id = p.product_id AND pp.dosage_form IS NOT NULL ORDER BY 1) AS dosage_forms,
+            ARRAY(SELECT DISTINCT pp.route FROM medguard.product_presentations pp
+                   WHERE pp.product_id = p.product_id AND pp.route IS NOT NULL ORDER BY 1) AS routes
+       FROM medguard.products p
+      WHERE p.ingredient_key = $1 AND p.retired_at IS NULL
+      ORDER BY p.country_code, lower(p.brand), p.product_id`,
+    [key]
+  );
+  const byCountry = new Map();
+  for (const { country, ...product } of rows) {
+    if (!byCountry.has(country)) byCountry.set(country, []);
+    byCountry.get(country).push(product);
+  }
+  return byCountry;
 }
 
 const BRAND_LIMIT = 20;
@@ -202,13 +234,15 @@ async function drugMarkets(pg, drugId) {
 async function publicDrugProfile(pg, drugId) {
   const drug = await drugProfile(pg, drugId);
   if (!drug) return null;
-  const [markets, formularies] = await Promise.all([
+  const [markets, formularies, products] = await Promise.all([
     drugMarkets(pg, drug.drug_id),
     pg.query(
       'SELECT source FROM medguard.drug_formulary WHERE drug_id = $1 ORDER BY source',
       [drug.drug_id]
     ),
+    marketProducts(pg, String(drug.drug_id)),
   ]);
+  for (const m of markets) m.products = products.get(m.country) ?? [];
 
   return {
     kind: 'drug',
@@ -230,7 +264,7 @@ async function publicDrugProfile(pg, drugId) {
 async function combinationProfile(pg, entry) {
   const ids = entry.ingredients.map((i) => i.drugId);
   const key = keyOf(ids);
-  const [ingredients, markets, formularies] = await Promise.all([
+  const [ingredients, markets, formularies, products] = await Promise.all([
     pg.query(
       `SELECT COALESCE(generic_name, lower(drug_name)) AS generic_name, class_name, class_atc
          FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY 1`,
@@ -246,6 +280,7 @@ async function combinationProfile(pg, entry) {
       'SELECT source FROM medguard.formulary_combinations WHERE ingredient_key = $1 ORDER BY source',
       [key]
     ),
+    marketProducts(pg, key),
   ]);
   return {
     kind: 'product',
@@ -253,7 +288,9 @@ async function combinationProfile(pg, entry) {
     ingredients: ingredients.rows.map((r) => ({
       genericName: r.generic_name, className: r.class_name, classAtc: r.class_atc,
     })),
-    markets: markets.rows.map((r) => ({ country: r.country_code, brands: r.brands, legalStatuses: [] })),
+    markets: markets.rows.map((r) => ({
+      country: r.country_code, brands: r.brands, legalStatuses: [], products: products.get(r.country_code) ?? [],
+    })),
     formularies: formularies.rows.map((r) => r.source),
   };
 }
@@ -267,8 +304,15 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
   if (ambiguous.length) return { kind: 'ambiguous', candidates: ambiguous[0].candidates };
   const [entry] = entries;
   if (!entry) return null;
-  if (entry.kind === 'product' && entry.ingredients.length > 1) return combinationProfile(pg, entry);
-  return publicDrugProfile(pg, entry.ingredients[0].drugId);
+  const profile = entry.kind === 'product' && entry.ingredients.length > 1
+    ? await combinationProfile(pg, entry)
+    : await publicDrugProfile(pg, entry.ingredients[0].drugId);
+  // A product looked up as itself also says what it comes as.
+  if (profile && entry.kind === 'product') {
+    const { rows } = await pg.query(`SELECT ${PRESENTATIONS_SQL('$1::int[]')} AS p`, [[entry.productId]]);
+    profile.presentations = rows[0].p;
+  }
+  return profile;
 }
 
 // Pull medicine names out of free-typed prescription text.

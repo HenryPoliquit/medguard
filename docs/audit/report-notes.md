@@ -1,0 +1,258 @@
+# Notes for the report
+
+Running notes for the December report, one entry per change as it lands: what, why, the
+figures, and the record that holds them. Plain facts only; the chapters are written from these.
+
+## Before data completion (seeded 2026-10-25)
+
+### The Philippine FDA register imported (live 2026-10-23)
+
+- **What.** Philippine brands come from the FDA Verification Portal's search feed, harvested
+  once per name MedGuard knows (2,213 searches, one at a time, about 11 hours, 2026-10-22) into
+  the committed `phfda-products.json` (32,627 registrations). The importer keeps current,
+  domestic, human registrations, reads the free-text generic names with 66 corrections each
+  checked against RxNorm and WHO's ATC index, and judges expiry against the harvest date so a
+  rebuild reproduces it.
+- **Figures.** 19,039 products, 2,260 of them combinations, on 740 drugs; supply classes
+  (prescription, over-the-counter, household remedy) on 706 drugs.
+- **Record.** `docs/audit/2026-10-23-ph-fda-import.md`.
+
+### What the final reviews of the product work caught (2026-10-22 and 23)
+
+- A contrast agent written "Iodine (as Iohexol)" was being stored as Iodine, which turned
+  Iohexol + Metformin, graded Major, into an all-clear. An "(as Y)" naming a medicine now holds
+  the part back.
+- An RxNorm ingredient now goes to the plain DDInter drug before any bracketed variant: trusting
+  the cached concept sent Decadron to "Dexamethasone (nasal)", and Hemady + thalidomide, Major
+  in DDInter, came back as an all-clear.
+- Hyoscine butylbromide is a different moiety from DDInter's scopolamine and stays held back.
+- Lesson for the report: each was an all-clear that should have been a finding, and each was
+  found by a fresh reviewer, not by the tests the author wrote.
+
+### The agent learned that brands are national (2026-10-23)
+
+- **What.** The agent's instruction names every brand's country, never assumes one for an
+  ambiguous name, says "registered in" the Philippines and Singapore, and reports a supply
+  class only as `getDrugInfo` states it.
+- **Figures.** Grounding evaluation with three Philippine questions: 17 of 18 answers grounded
+  (`medguard-agent/grounding-results-3.6-flash-2026-10-23.json`). Deployed as API
+  `medguard-api-00009-d7p`, MCP `medguard-mcp-00006-7r6`, agent `medguard-agent-00005-bcv`.
+
+### Compare opens on the reader's own country
+
+- **What.** The public Compare page opens on the Philippines, Singapore or the US when the
+  browser's time zone is one of theirs (Asia/Manila, Asia/Singapore, the US zones), and on all
+  countries otherwise; a country the reader picked before wins.
+- **Why the time zone.** It needs no permission prompt and no network call, and nothing leaves
+  the browser. Not the language, because many Philippine browsers report `en-US`.
+
+### The repository migration (2026-10-24)
+
+- **What.** A fresh private repository, `HenryPoliquit/medguard`, holds a rewritten history
+  with no `docs/report/` in any commit; the old history is kept in the private
+  `medguard-archive`. `main` is what production runs, `develop` takes changes through pull
+  requests, and a release goes `develop` to `main` before a deploy.
+- **Record.** `docs/audit/2026-09-20-audit.md` §3; going public is still blocked by §4.
+
+## Data completion (October 2026)
+
+Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan.md`.
+
+### Products recovered by checked text rules (2026-10-24)
+
+- **What.** The ingredient normaliser shared by the Singapore and Philippine importers now
+  drops a strength written before or after the name ("0.9% Sodium Chloride", "Amiodarone
+  47.3mg"), a pharmacopoeia mark (BP, USP, Ph. Eur., JP, EP), an "equivalent to …" clause, and
+  an unbracketed "as <salt>". A strength is dropped only when it holds both a number and a
+  unit, so a chemical locant ("2,4-dichlorobenzyl alcohol") and a letter that belongs to a name
+  ("immunoglobulin G") stay. The Philippine reader also takes "Iron (as Iron Sucrose)" as iron
+  sucrose, and three corrections, each RxNorm's own exact match: N-acetyl-p-aminophenol is
+  acetaminophen (IN 161), "ferric hydroxide sucrose complex" is iron sucrose (24909), and
+  "Iron (as Ferric Carboxymaltose)" is ferric carboxymaltose (IN 1433693).
+- **Why.** Many held-back products were parse failures, not gaps in DDInter: "losartan
+  equivalent to losartan potassium 50mg" was being looked up as one name.
+- **Guard.** No rule may move an existing product to a different drug. Each importer was run
+  on the committed state and then with the rules: every one reported `removed 0`. An iron salt
+  DDInter does not hold ("Iron [equivalent to 250 mg Ferrous Sulfate]") is still held back
+  rather than stored as Iron, as the salt guard requires; a first draft got this wrong and the
+  key comparison caught it.
+- **Figures.** Singapore +394 products (2,500 → 2,894), the Philippines +74 (19,039 →
+  19,113), the US +0. Distinct unmatched ingredient keys: Singapore 1,671 → 1,017, the
+  Philippines 627 → 589.
+- **Not recovered.** Neozep Cold Tablet's only registration is "For Export Only", which the
+  importer skips by design, so it cannot resolve whatever its ingredients.
+
+### Strength, dosage form and route for every product (2026-10-24)
+
+- **What.** A new table, `product_presentations`, holds one row per registration-level
+  presentation of a product: the register's own strength-and-form text, a dosage form read
+  from it by a word list, and a route. Biogesic has a 500 mg tablet and several syrups and
+  suspensions; Biogesic 325 a 325 mg tablet; Biogesic IV a "10 mg/mL Solution for IV
+  Infusion". Search rows and the public product profile carry them, and the public drug
+  profile lists each country's products with their forms and routes.
+- **Sources.** The Philippines: the FDA register's form field. Singapore: HSA's Strength,
+  Dosageform and RouteofAdministration columns, so the route is the register's own statement.
+  The US: RxNorm's names for each branded drug and pack ("Acetaminophen 500 MG Oral Tablet"),
+  fetched once by `db:rxnorm-presentations` (7,282 names) into a committed file, outside the
+  rebuild.
+- **Rule.** A route comes from the text's own route words, then from a form with one usual
+  route (a tablet is oral, a cream topical). A form with several (drops, a solution, a spray)
+  and no route word, or text naming two routes ("Eye/Ear Drops"), leaves the route unknown.
+  Never guessed. A strength is identity information only; nothing computes with it.
+- **Figures.** 33,964 presentations: the Philippines 23,632, the US 6,510, Singapore 3,822.
+  By route: oral 20,813, parenteral 8,768, topical 1,559, ophthalmic 648, inhalation 562,
+  nasal 169, transdermal 150, rectal 135, vaginal 113, otic 56, unknown 991. No form
+  recognised: 812. Every live product of the three sources has at least one presentation
+  (integration test).
+
+### A demo that fails plainly (2026-10-24)
+
+- **What.** When Vertex refuses a chat turn for quota (429 RESOURCE_EXHAUSTED), wherever in
+  the turn it lands, the agent answers 503 `model_busy` with no answer and no tool calls. The
+  API relays it as "The model is busy (Google's usage limit). Try again in a minute. No answer
+  was given." It gives the turn back only when no model call had answered (a turn Vertex
+  already billed stays counted, so the daily cap still protects the bill). The website shows it
+  in the error strip, as a failure.
+- **Why.** The owner's first fear for the demo was something going wrong live that they could
+  not explain. A quota error used to surface as a generic 502, and a quota error after a
+  lookup had run could have produced a half-finished answer flagged as grounded.
+- **Demo day.** `scripts/demo.mjs` warms and checks the three services (`warmup`, free) and
+  keeps one instance of each up for the morning (`warm`, then `cold`), with the reasoning in
+  `docs/audit/demo-runbook.md`. Measured on 2026-10-24 from cold: MCP 2.0 s, API 4.1 s, agent
+  15.2 s; warm, the public search answered in 0.25 s.
+
+### Held-back products, stored and served with a truthful reason (2026-10-24)
+
+- **What.** Registered products MedGuard cannot check, because an ingredient is not a DDInter
+  drug, are now stored (`held_back_products`) with the ingredients DDInter does hold and,
+  for each one it does not, a reason. They are served by `GET /api/public/held-back`, beside
+  an unresolved name in an interaction check (`heldBack`), and in the 404 of a drug lookup
+  (`held_back`). They never resolve as a checkable entry, never reach search or a profile,
+  and cannot be saved to a shelf. The MCP phrases them once: "NOT IN THE REFERENCE DATA:
+  Solmux Broncho — registered in the Philippines; contains carbocisteine, which DDInter has
+  no data for. Nothing was checked for it".
+- **Three reasons, all true.** "DDInter has no data for X" only for a key that was reviewed:
+  `db:review-missing` asks RxNorm's exact match for every held-back key, and a key is absent
+  only when RxNorm knows it and neither the concept nor its ingredient is a DDInter drug, by
+  enriched rxcui or by name. "DDInter holds X only as several route or form variants" when
+  the importer could not choose. Everything else says "MedGuard could not match the register's
+  ingredient text": most held-back keys are parse failures, and calling losartan "not in
+  DDInter" would be false. A first review run marked megestrol and alendronate absent; they
+  are DDInter drugs enriched as precise forms, and following each cached concept to its
+  ingredient fixed it.
+- **Figures.** 4,867 held-back products: the Philippines 3,035, Singapore 1,309, the US 523.
+  Of 1,663 distinct keys reviewed, 637 are absent from DDInter (carbocisteine, guaifenesin,
+  zinc, salicylamide); by reason over all held-back ingredients: not in DDInter 4,522 (637
+  keys), unmatched text 2,438 (1,026 keys), variants only 168 (16 keys).
+- **Note.** Plain Solmux (carbocisteine alone) is in neither register file, because the
+  Philippine harvest searches only names MedGuard knows; the held-back Solmux products are
+  Solmux Broncho (the Philippines) and Solmux Paediatric (Singapore).
+
+### DDInter's website harvested (2026-10-24)
+
+- **What.** `db:ddinter-site-harvest` asked DDInter's website for every drug's interactions
+  (`POST /server/interact-with/<id>/`), one request at a time, about two seconds apart,
+  starting from MedGuard's 1,939 DDInter ids and following every partner it named. It took
+  83 minutes and wrote four committed files under `db/data/ddinter/`, under the site's
+  CC BY-NC-SA 4.0 licence, the same as the bulk files.
+- **Why.** The eight bulk files omit ATC categories C, G, J, M, N and S, so MedGuard called
+  pairs such as digoxin + amiodarone "not checkable". The website answers for every drug.
+- **The level mapping is proven, not assumed.** The site gives each pair a number. Over the
+  159,975 pairs both sources hold, 3 was Major in all 26,668, 2 Moderate in all 96,666, 1
+  Minor in all 6,828 and 0 Unknown in all 29,813: a one-to-one mapping with no
+  disagreement. The harvester would have written nothing had any level's word covered under
+  98% of its pairs.
+- **Figures.** 2,276 drugs, every one answered (337 more than the files name); 294,871
+  pairs; 293 pairs the site lists at two different levels from its two sides, set aside and
+  never stored (most involve one drug, DDInter1920). Digoxin has 733 interactions on the
+  site; amiodarone + digoxin is Major.
+
+### DDInter's website pairs imported beside its files (2026-10-24)
+
+- **What.** `db/import-ddinter.js` now adds, after the eight files, every pair the website
+  holds that the files lack, and every drug only the website names. Each interaction row
+  records its `source` ('file' or 'site'); a pair in both keeps the file's row. Severity is
+  derived by the same generated SQL from `severityFromLevel()`, so no level is MedGuard's
+  own. A site drug whose name another drug already holds (ignoring case) would be reported,
+  never merged: there were none.
+- **Figures.** Interactions 160,235 → 295,131: the files' 160,235 kept whole, 134,896 added
+  from the site (Major 24,050, Moderate 92,733, Minor 5,511, Unknown 12,602). Drugs 1,939 →
+  2,276; every one answered by the site, so `interactions_complete` is true for all. RxNorm
+  enrichment of the new drugs resolved 297 of 364 attempted (the rest are vaccines,
+  mixtures and parenteral solutions with no exact RxNorm concept, reported). Brand coverage
+  fell from 72.7% to 65.3% because the new drugs are mostly vaccines, contrast agents and
+  newer medicines with few registered products; the test floor moved to 63.3%.
+- **Products recovered by the new drugs.** US 3,172 → 3,246, Singapore 2,894 → 3,010, the
+  Philippines 19,113 → 19,673; held-back products 4,867 → 4,097, and keys reviewed as absent
+  from DDInter 637 → 529 (candesartan and tazobactam, for example, are DDInter drugs now).
+  Ten more Philippine corrections, each RxNorm's exact match landing on the drug, came from
+  the `--suggest` pass (povidone iodine alone covers 27 products), and a hydrate is no
+  longer treated as a different salt ("Mometasone furoate (as monohydrate)").
+- **Moves, by the existing rules.** Salicylic acid and dinoprostone products moved from a
+  route variant to the plain drug the site added (a plain drug before any variant). A
+  Singapore "Cortisone" cream, which is hydrocortisone, is no longer stored as a brand: Cortisone
+  is now a drug, and a brand that is a drug's own name is dropped, as the Philippine importer
+  already did.
+- **Neozep Cold Tablet** cannot resolve: its only registration is "For Export Only", which
+  the importer skips by design.
+
+### "Not checkable" now means DDInter holds nothing at all (2026-10-24)
+
+- **What.** A pair is reported as not checkable only when both drugs sit wholly inside the six
+  categories DDInter's files omit *and* its website did not answer for them
+  (`drugs.interactions_complete`). Every place that explains it now says DDInter holds no data
+  for the drugs, "neither in its files nor on its website": the MCP's NOT CHECKABLE text, its
+  instructions and tool descriptions, the API schema, the website's checker, and the agent's
+  `severity-and-negatives` skill (which now names four negatives, as the MCP always did) and
+  its coverage reference.
+- **Figures.** The website answered for all 2,276 drugs, so no pair is currently not
+  checkable. The rule is kept and tested: a test marks two such drugs uncovered inside a
+  rolled-back transaction and checks the pair is flagged again.
+- **The worked examples are findings now.** Digoxin + amiodarone, ciprofloxacin + tizanidine,
+  sertraline + tramadol and verapamil + atenolol, each once reported as not checkable, are
+  each Major in DDInter's website data.
+
+### The agent re-checked on the completed data (2026-10-25)
+
+- **What.** One grounding evaluation, 19 questions, after the website import: 18 of 19
+  grounded (the 19th is the dosing question, correctly declined with no lookup), every graded
+  severity faithful, digoxin + amiodarone and ciprofloxacin + tizanidine answered critical.
+- **The one finding.** Asked about Solmux Broncho, the agent answered safely (not in the
+  reference data, never safe) but without the reason, because its recovery tool, `searchDrugs`,
+  did not know held-back products. It does now. Also worth reporting: the scorer's string match
+  flagged "cannot be reported as safe or compatible" as a failure, which is why criterion 4 is
+  read by hand.
+- **Record.** `docs/audit/2026-10-25-data-completion.md` §7;
+  `medguard-agent/grounding-results-3.6-flash-2026-10-25.json`.
+
+### Smaller fixes from the should-list (2026-10-25)
+
+- **US Enhertu** was stored as plain trastuzumab: RxNorm names its precise ingredient
+  "fam-trastuzumab deruxtecan-nxki" (2267574), enrichment had cached the conjugate as
+  "trastuzumab deruxtecan" (2267582), and the importer's fallback to the ingredient landed on
+  the antibody alone. A one-entry equivalence fixes it; one product moved, nothing else.
+- **No INN as a brand.** A Philippine registration whose brand column reads "Omeprazole (as
+  sodium)" is the generic name, and is no longer stored as a brand (one product).
+- **No noise keys.** A "/" between two numbers ("Hydroxyethyl Starch 130/0.4") or inside w/v
+  no longer splits an ingredient, so the keys "0 4", "0 5", "v" and "w" left the held-back list.
+- **Left for the owner:** route-aware matching (a cream reaching DDInter's "(topical)"
+  variant). It would move products between clinically different DDInter entries, so it waits
+  for a decision rather than landing in the week before the demo.
+
+### What the final review caught (2026-10-25)
+
+- **Two all-clears that should have been findings, both fixed test first.** 33 pairs DDInter's
+  website lists at two levels (Moderate from one side, Major from the other) had been dropped,
+  so Bromocriptine + Netupitant read as "no known interaction"; they are now kept at the worse
+  level, the files' own tie-break. And a plain "Dinoprostone" the site added took Propess from
+  the files' "Dinoprostone (topical)", which holds the Major rows with oxytocin; a drug only the
+  website added now never displaces one the files named.
+- **Truthfulness.** "DDInter has no data for zinc" was false, since DDInter holds zinc salts;
+  such a key now says MedGuard could not match the register's text. Five route readings were
+  guesses and are now stated or unknown.
+- **Final figures.** 295,164 interactions; products US 3,233, Singapore 3,010, the Philippines
+  19,665; held back 4,116; brand coverage 66.1%. Two rebuilds fingerprint identical.
+- **For the report:** this is the third time a fresh reviewer found an all-clear the author's
+  own tests passed over (after the contrast-agent and Hemady findings in October). The review is
+  worth reporting as a method, not just as a step.
+- **Record.** `docs/audit/2026-10-25-data-completion.md` §8.

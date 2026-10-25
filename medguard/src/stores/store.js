@@ -144,8 +144,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // Drugs in the set that share an ATC class. A separate kind of finding from an
   // interaction: no severity attaches to it, so it is never mixed into `interactions`.
   const duplications = ref([])
-  // Pairs the source could not have carried at all — both drugs sit in ATC categories
-  // DDInter publishes no file for. Held apart from `interactions` like `unresolved`,
+  // Pairs the source could not have carried at all — DDInter holds nothing for the drugs,
+  // in its files or on its website. Held apart from `interactions` like `unresolved`,
   // because it is the absence of a lookup rather than the result of one.
   const unpublished = ref([])
   // One drug reached through two of the entered medicines: a classification, never a

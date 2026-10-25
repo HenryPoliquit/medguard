@@ -20,9 +20,12 @@
     "db:hsa": "node db/import-hsa.js",
     "db:phfda": "node db/import-phfda.js",
     "db:phfda-harvest": "node db/phfda-harvest.js",
+    "db:ddinter-site-harvest": "node db/ddinter-site-harvest.js",
     "db:pndf": "node db/import-pndf.js",
     "db:pndf-aliases": "node db/pndf-aliases.js",
     "db:rxnorm-products": "node db/rxnorm-products.js",
+    "db:rxnorm-presentations": "node db/rxnorm-presentations.js",
+    "db:review-missing": "node db/review-missing.js",
     "db:aliases": "node db/seed-aliases.js",
     "db:rebuild": "node db/rebuild.js"
   },

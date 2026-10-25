@@ -385,9 +385,9 @@ test('a shared class never suppresses the compatible finding it sits beside', as
 
 // ---------- the third negative: absence that carries no information ----------
 //
-// DDInter publishes no bulk file for ATC C, J, M or N, so a pair with both drugs
-// inside those categories is absent whatever the clinical evidence says. The API
-// reports those pairs in `unpublished`; the tools must never let a model turn one
+// DDInter publishes no bulk file for ATC C, G, J, M, N or S. Its website covers them, so
+// the API reports a pair in `unpublished` only when DDInter holds nothing for either drug,
+// in its files or on its website; the tools must never let a model turn one
 // into an all-clear, because a model relays whichever word it is handed.
 
 const DIGOXIN_AMIODARONE = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }];
@@ -402,7 +402,7 @@ test('checkInteraction does not call an unpublishable pair compatible', async ()
   const text = res.content[0].text;
   assert.doesNotMatch(text, /compatible/i, 'the word that must never appear for a non-finding');
   assert.doesNotMatch(text, /no known interaction/i, 'that phrasing is a finding; this is not one');
-  assert.match(text, /publishes no|does not publish/i, 'it must say the SOURCE has no file');
+  assert.match(text, /neither in its files nor on its website/i, 'it must say the SOURCE holds nothing');
   await client.close();
 });
 
@@ -433,7 +433,7 @@ test('the server instructions name all four negatives', async () => {
   const client = await connect(stubClient({}));
   const instructions = client.getInstructions();
   assert.match(instructions, /Four negative results/i);
-  assert.match(instructions, /publishes no/i);
+  assert.match(instructions, /neither in its files nor on its website/i);
   await client.close();
 });
 
@@ -622,5 +622,51 @@ test('listInteractionsBySeverity answers a combination with its ingredients', as
   assert.equal(res.content[0].text,
     'Neozep is a combination of Acetaminophen, Chlorpheniramine and Phenylephrine. '
     + 'Ask about each ingredient by name, or check them together with checkInteractions.');
+  await client.close();
+});
+
+// ---------- held-back products (data-completion spec §6.3) ----------
+
+const SOLMUX = {
+  name: 'Solmux',
+  products: [{
+    brand: 'Solmux', country_code: 'PH', source: 'phfda', ingredients_known: [],
+    ingredients_missing: [{ name: 'carbocisteine', reason: 'not-in-ddinter' }],
+  }],
+};
+
+test('a held-back name says why it was not checked', async () => {
+  const client = await connect(stubClient({ known: ['salbutamol'], heldBack: [SOLMUX] }));
+  const res = await client.callTool({ name: 'checkInteraction', arguments: { drugA: 'Solmux', drugB: 'Salbutamol' } });
+  const text = res.content[0].text;
+  assert.match(text, /NOT IN THE REFERENCE DATA: Solmux — registered in the Philippines; contains carbocisteine, which DDInter has no data for/);
+  assert.doesNotMatch(text, /compatible/i);
+  const info = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'Solmux' } });
+  assert.match(info.content[0].text, /NOT IN THE REFERENCE DATA: Solmux — registered in the Philippines/);
+  const list = await client.callTool({ name: 'listInteractionsBySeverity', arguments: { drug: 'Solmux' } });
+  assert.match(list.content[0].text, /which DDInter has no data for/);
+  await client.close();
+});
+
+test('a search that finds nothing says when the name is a held-back product, and why', async () => {
+  // searchDrugs is the recovery path the agent is told to take, so it must reach the reason.
+  const client = await connect(stubClient({ searchRows: [], heldBack: [{ ...SOLMUX, name: 'Solmux Broncho', products: SOLMUX.products.map((p) => ({ ...p, brand: 'Solmux Broncho' })) }] }));
+  const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'Solmux Broncho' } });
+  const text = res.content[0].text;
+  assert.match(text, /No drug in the reference data matches "Solmux Broncho"/);
+  assert.match(text, /NOT IN THE REFERENCE DATA: Solmux Broncho — registered in the Philippines; contains carbocisteine, which DDInter has no data for/);
+  await client.close();
+});
+
+test('an unmatched register text never claims the drug is missing from DDInter', async () => {
+  const held = { name: 'Odd', products: [{ brand: 'Odd', country_code: 'SG', source: 'hsa', ingredients_known: ['Losartan'],
+    ingredients_missing: [{ name: 'losartan 45 8mg x', reason: 'unmatched-text' }, { name: 'insulin aspart', reason: 'variants-only' }] }] };
+  const client = await connect(stubClient({ known: ['salbutamol'], heldBack: [held] }));
+  const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Odd', 'Salbutamol'] } });
+  const text = res.content[0].text;
+  assert.match(text, /NOT IN THE REFERENCE DATA: Odd — registered in Singapore;/);
+  assert.match(text, /MedGuard could not match the register's ingredient text \(losartan 45 8mg x\)/);
+  assert.match(text, /insulin aspart, which DDInter holds only as several route or form variants/);
+  assert.doesNotMatch(text, /no data for/);
   await client.close();
 });

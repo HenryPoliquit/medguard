@@ -50,6 +50,14 @@ the rebuild only reads the committed files, so it needs no network for them.
 - `db:phfda-harvest` regenerates `db/data/phfda-products.json` from the FDA Verification
   Portal: 2,213 searches, one at a time, about 11 hours. It resumes after a stop, and writes
   the file only when every search has answered.
+- `db:ddinter-site-harvest` regenerates `db/data/ddinter/site-*` from DDInter's website: one
+  request per drug, two seconds apart, about 80 minutes. It resumes after a stop, proves the
+  site's level numbers against the files before writing, and writes only when every drug has
+  answered.
+- `db:rxnorm-presentations` regenerates `db/data/rxnorm-presentations.json` (7,282 RxNav
+  requests) when `rxnorm-products.json` changes.
+- `db:review-missing` regenerates `db/data/ingredients-reviewed-absent.json` after the
+  held-back list changes; run `db:rebuild` again afterwards so the reasons follow it.
 
 `db:contract-brands` retires the old brand pair, `drug_brands` and `drugs.brand_names`
 (`db/contract-brand-columns.sql`). It runs once per environment, after the API that reads
@@ -57,29 +65,37 @@ products is deployed, and refuses until US and SG products exist.
 
 ## What gets loaded
 
-- **1,939 drugs / 160,235 interactions** from all eight DDInter 2.0 files
-  (`db/data/ddinter/*.csv`), via `\copy` into a staging table.
+- **2,276 drugs / 295,164 interactions**: 160,235 from all eight DDInter 2.0 files
+  (`db/data/ddinter/*.csv`), via `\copy` into a staging table, and 134,929 from DDInter's
+  website for the pairs the files lack (`db/data/ddinter/site-*.csv`; a pair it lists at two
+  levels is kept at the worse). Each row records its
+  `source`; a pair in both keeps the file's row. `drugs.interactions_complete` marks the
+  drugs the website answered for (all of them).
 - Generic names and ATC classes from RxNorm/RxClass (`db/data/rxnorm-cache.json`).
-- Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,172
-  from RxNorm's product records (`db/data/rxnorm-products.json`), 468 of them combinations.
-  Singapore: 2,500 from HSA, 240 combinations. The Philippines: 19,039 from the FDA register
-  (`db/data/phfda-products.json`), 2,260 combinations, on 740 drugs. A product with an ingredient DDInter lacks, or
-  holds only as several route or form variants with nothing to choose between them, is held
-  back and listed, with the ingredient, in `db/data/ingredients-not-in-ddinter.json`.
+- Brands, as products: a brand, a country, a source and one or more DDInter drugs. US: 3,233
+  from RxNorm's product records (`db/data/rxnorm-products.json`), 529 of them combinations.
+  Singapore: 3,010 from HSA, 320 combinations. The Philippines: 19,665 from the FDA register
+  (`db/data/phfda-products.json`), 2,724 combinations, on 760 drugs. Each product carries
+  its presentations (`product_presentations`: the register's strength and form, a dosage
+  form and a route; 34,943 rows). A product with an ingredient MedGuard cannot match to
+  DDInter, or that DDInter holds only as several route or form variants, is held back: stored
+  in `held_back_products` with a truthful reason (4,116), and listed with the ingredient in
+  `db/data/ingredients-not-in-ddinter.json`.
 - Aliases. There are 53 drugs with hand-seeded INN/BAN names (`db/data/inn-aliases.json`). The
   PNDF's own names, with their misspellings corrected and each confirmed by RxNorm, are in the
   generated `db/data/pndf-aliases.json`. Together that is 270 names on 223 drugs.
 - Singapore products and legal status from HSA (`db/data/hsa-products.csv`).
 - Philippine supply classes from the FDA register: prescription drug, over-the-counter or
-  household remedy, from single-ingredient registrations only (773 rows on 706 drugs).
-- Philippine National Drug Formulary listings (443 drugs, and 44 combinations matched by their
+  household remedy, from single-ingredient registrations only (781 rows on 712 drugs).
+- Philippine National Drug Formulary listings (453 drugs, and 47 combinations matched by their
   whole ingredient set), and an ATC class for the few drugs RxClass left unclassified, from
   DOH's September 2026 release (`db/data/pndf-2026-09.xlsx`).
 
 Sources and their terms: [`data/README.md`](./data/README.md).
 
 Tables: `drugs`, `interactions`, `drug_classes`, `drug_legal_status`, `drug_formulary`,
-`products`, `product_ingredients`, `formulary_combinations` (reference data), and `app_users`,
+`products`, `product_ingredients`, `product_presentations`, `held_back_products`,
+`formulary_combinations` (reference data), and `app_users`,
 `patients`, `pharmacists`, `pharmacist_domains`, `patient_medications`, `chat_usage`
 (accounts). No credential is ever stored: Firebase Auth holds those.
 

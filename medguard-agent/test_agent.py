@@ -166,6 +166,32 @@ def test_name_resolution_skill_covers_countries_and_the_capped_list():
     assert "registered but not in medguard" in text
 
 
+def test_name_resolution_skill_gives_the_three_held_back_reasons_truthfully():
+    """A held-back product says why, and only a reviewed reason may say DDInter lacks a drug:
+    an unmatched register text is MedGuard's failure to read it, not a gap in DDInter."""
+    from medguard_agent.local_skills import load_skill
+
+    text = " ".join(load_skill("name-resolution").lower().split())
+    assert "which ddinter has no data for" in text
+    assert "only as several route or form variants" in text
+    assert "could not match the register's ingredient text" in text
+    assert "never say ddinter lacks" in text
+
+
+def test_not_checkable_means_ddinter_holds_nothing_files_or_website():
+    """Since DDInter's website data came in (2026-10-24), "not checkable" means DDInter holds
+    nothing for the drugs at all; the six missing file categories are only the reason the
+    files lack them. The skill and its reference must say so, and name all six letters."""
+    from medguard_agent.local_skills import load_skill, load_skill_resource
+
+    skill = " ".join(load_skill("severity-and-negatives").lower().split())
+    ref = " ".join(load_skill_resource("severity-and-negatives", "ddinter-coverage.md").lower().split())
+    for text in (skill, ref):
+        assert "neither in its files nor on its website" in text
+    assert "not checkable" in skill
+    assert "c, g, j, m, n and s" in ref
+
+
 def test_instruction_prefers_the_regimen_tool(agent_module):
     """A model that fans out pairwise instead of calling checkInteractions is the
     predictable and expensive failure, so the instruction has to name the preference."""
@@ -277,3 +303,51 @@ def test_a_lookup_plus_a_skill_load_is_grounded(agent_module, monkeypatch):
 
 def test_ask_rejects_an_empty_question(client):
     assert client.post("/ask", json={"message": "   "}).status_code == 400
+
+
+class _QuotaRunner(_StubRunner):
+    """Replays its events, then fails the way Vertex does when the quota is spent."""
+
+    async def run_async(self, **_kwargs):
+        for event in self._events:
+            yield event
+        from google.genai.errors import ClientError
+
+        raise ClientError(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "quota"}})
+
+
+def test_a_quota_error_mid_answer_is_a_failure_not_a_grounded_answer(agent_module, monkeypatch):
+    # A lookup has already run when the model is refused. Answering with what was gathered
+    # would flag a half-finished answer as grounded; it must be a plain failure instead.
+    import server
+
+    events = [_StubEvent(_Content([_Part(function_call=_Call("checkInteraction", {"drugA": "Digoxin", "drugB": "Amiodarone"}))]))]
+    monkeypatch.setattr(server, "runner", lambda: _QuotaRunner(events))
+    res = TestClient(server.app).post("/ask", json={"message": "digoxin and amiodarone?"})
+    assert res.status_code == 503
+    # A model call had already answered, so the turn was billed and must stay counted.
+    assert res.json() == {"error": "model_busy", "billed": True}
+
+
+def test_a_quota_error_before_any_answer_is_unbilled(agent_module, monkeypatch):
+    import server
+
+    monkeypatch.setattr(server, "runner", lambda: _QuotaRunner([]))
+    res = TestClient(server.app).post("/ask", json={"message": "digoxin and amiodarone?"})
+    assert res.status_code == 503
+    assert res.json() == {"error": "model_busy", "billed": False}
+
+
+def test_another_model_error_is_not_dressed_as_busy(agent_module, monkeypatch):
+    import server
+
+    class _Broken(_StubRunner):
+        async def run_async(self, **_kwargs):
+            from google.genai.errors import ClientError
+
+            raise ClientError(400, {"error": {"code": 400, "message": "bad request"}})
+            yield  # pragma: no cover
+
+    monkeypatch.setattr(server, "runner", lambda: _Broken([]))
+    with pytest.raises(Exception):
+        TestClient(server.app, raise_server_exceptions=True).post("/ask", json={"message": "x"})

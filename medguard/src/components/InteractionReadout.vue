@@ -115,9 +115,9 @@
         </div>
       </div>
 
-      <!-- Not checkable. DDInter publishes no bulk file for six ATC categories (C G J M N S),
-           so when both drugs of a pair sit inside them the absence of a row is evidence of
-           nothing. It sits outside the chain above for the same reason the duplication
+      <!-- Not checkable. DDInter holds nothing for these drugs, neither in its files (which
+           omit six ATC categories, C G J M N S) nor on its website, so the absence of a row
+           is evidence of nothing. It sits outside the chain above for the same reason the duplication
            panel does: it is not an interaction and carries NO severity. Hatched, never a
            severity colour, and never worded as an all-clear — this is the one finding a
            reader is most likely to mistake for one. -->
@@ -203,9 +203,9 @@ const TONE = {
       + 'graded. Several are entirely normal in practice; it is shown so the overlap is visible.',
     gapTitle: 'Not checkable in this dataset',
     gap:
-      'DDInter publishes no data file for the ATC categories both drugs in these pairs belong '
-      + 'to, so no lookup of them was possible. This is not a finding that they can be given '
-      + 'together — consult another reference for these.',
+      'DDInter holds no interaction data for the drugs in these pairs, neither in its files nor '
+      + 'on its website, so no lookup of them was possible. This is not a finding that they can '
+      + 'be given together — consult another reference for these.',
     ambiguous: (n) =>
       `Matches several products: ${n.join(', ')}. ${n.length === 1 ? 'It was' : 'They were'} not `
       + 'cross-checked. Pick the product you mean from the list.',
@@ -239,9 +239,9 @@ const props = defineProps({
   interactions: { type: Array, default: () => [] },
   unresolved: { type: Array, default: () => [] },
   duplications: { type: Array, default: () => [] },
-  // Pairs whose absence carries no information, because the source publishes no file that
-  // could have held them. Held apart from `interactions` for the same reason `unresolved`
-  // is: it is the absence of a lookup, not the result of one.
+  // Pairs whose absence carries no information, because the source holds nothing that
+  // could have held them, in its files or on its website. Held apart from `interactions`
+  // for the same reason `unresolved` is: it is the absence of a lookup, not the result of one.
   unpublished: { type: Array, default: () => [] },
   // Wording only. Never let this switch a RULE — that is the whole point of the split.
   tone: { type: String, default: 'pharmacist' },

@@ -45,6 +45,7 @@ function interactionsMock(rows, resolvable, { tally = null } = {}) {
       return { rows: hits, rowCount: hits.length };
     }
     if (text.includes('JOIN medguard.products p')) return { rows: [], rowCount: 0 };
+    if (text.includes('medguard.held_back_products')) return { rows: [], rowCount: 0 };
     // listForDrug runs a severity tally before fetching the page; branch on it so a
     // test can make `total` differ from the rows returned.
     if (text.includes('count(*)::int')) {
@@ -296,6 +297,29 @@ test('an unreachable agent is an error, never an answer', async () => {
   });
 });
 
+for (const billed of [false, true]) {
+test(`a busy model is a failure, and only an unbilled turn is given back (billed: ${billed})`, async () => {
+  const sql = [];
+  const app = buildApp(async (text) => { sql.push(text); return { rows: [{ turns: 3, day: '2026-10-24' }], rowCount: 1 }; });
+  await withAgent('http://agent.test', async () => ({
+    ok: false, status: 503, json: async () => ({ error: 'model_busy', billed }),
+  }), async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'digoxin and amiodarone?' },
+    });
+    assert.equal(res.statusCode, 503);
+    assert.deepStrictEqual(JSON.parse(res.payload), {
+      success: false,
+      error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
+    });
+    // Given back only when no model call answered: a turn Vertex billed stays counted, or
+    // the daily cap that protects the bill could be walked past.
+    const released = sql.some((t) => /UPDATE medguard\.chat_usage/.test(t) && /turns - 1/.test(t));
+    assert.strictEqual(released, !billed, sql.join('\n'));
+  });
+});
+}
+
 // The quota is the limit that protects the bill, so a spent one must stop the request
 // BEFORE the model is called. A 429 that still cost a Vertex turn would be decoration.
 test('a spent daily quota refuses without reaching the agent', async () => {
@@ -411,6 +435,9 @@ test('public product profile exposes identity only — no interaction/severity f
     if (text.includes('FROM medguard.formulary_combinations')) return { rows: [{ source: 'pndf' }], rowCount: 1 };
     if (text.includes('FROM medguard.products WHERE ingredient_key')) {
       return { rows: [{ country_code: 'US', brands: ['Augmentin'] }], rowCount: 1 };
+    }
+    if (text.trimEnd().endsWith('AS p')) {
+      return { rows: [{ p: [{ label: '875 MG / 125 MG Oral Tablet', dosage_form: 'tablet', route: 'oral' }] }], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
   });

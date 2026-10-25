@@ -99,7 +99,7 @@ export function pickDrug(candidates) {
  */
 export async function ingredientMatches(db, names) {
   const { rows } = await db.query(
-    `SELECT q.name AS ingredient, d.drug_id, d.drug_name
+    `SELECT q.name AS ingredient, d.drug_id, d.drug_name, ${FILE_NAMED_SQL} AS file_named
        FROM unnest($1::text[]) AS q(name)
        JOIN medguard.drugs d
          ON lower(d.drug_name)    = q.name
@@ -114,27 +114,51 @@ export async function ingredientMatches(db, names) {
   const matches = new Map();
   for (const r of rows) {
     if (!matches.has(r.ingredient)) matches.set(r.ingredient, []);
-    matches.get(r.ingredient).push({ id: r.drug_id, name: r.drug_name });
+    matches.get(r.ingredient).push({ id: r.drug_id, name: r.drug_name, fileNamed: r.file_named });
   }
+  for (const [k, list] of matches) matches.set(k, preferFileNamed(list));
   return matches;
+}
+
+// Whether DDInter's bulk files name the drug `d`: every drug they list is in one of their rows.
+export const FILE_NAMED_SQL = `(EXISTS (SELECT 1 FROM medguard.interactions i WHERE i.drug_id_1 = d.drug_id AND i.source = 'file')
+  OR EXISTS (SELECT 1 FROM medguard.interactions i WHERE i.drug_id_2 = d.drug_id AND i.source = 'file'))`;
+
+/**
+ * Candidates for one ingredient, without the drugs only DDInter's website added when the
+ * files name another candidate. The site added a plain "Dinoprostone" with 2 rows beside
+ * the files' "Dinoprostone (topical)", which holds the Major rows with oxytocin; a plain
+ * drug before any variant would have moved Propess onto it and lost them. Candidates that
+ * are all one kind are returned unchanged.
+ *
+ * @param {{fileNamed: boolean}[]} candidates
+ */
+export function preferFileNamed(candidates) {
+  const named = candidates.filter((d) => d.fileNamed);
+  return named.length && named.length < candidates.length ? named : candidates;
 }
 
 export function partitionProducts(candidates, drugFor) {
   const complete = [];
+  const heldBack = [];
   const missing = new Map(); // ingredient -> Set<brand>
-  for (const { brand, ingredients } of candidates) {
+  for (const { brand, ingredients, presentations } of candidates) {
     const absent = ingredients.filter((i) => !drugFor.has(i));
     if (absent.length) {
       for (const i of absent) {
         if (!missing.has(i)) missing.set(i, new Set());
         missing.get(i).add(brand);
       }
+      const presentDrugIds = [...new Set(ingredients.filter((i) => drugFor.has(i)).map((i) => drugFor.get(i)))].sort(byNumber);
+      heldBack.push({ brand, ingredients, presentDrugIds, missingKeys: absent });
       continue;
     }
-    complete.push({ brand, drugIds: [...new Set(ingredients.map((i) => drugFor.get(i)))].sort(byNumber) });
+    const drugIds = [...new Set(ingredients.map((i) => drugFor.get(i)))].sort(byNumber);
+    complete.push(presentations ? { brand, drugIds, presentations } : { brand, drugIds });
   }
   return {
     complete,
+    heldBack,
     missing: [...missing]
       .sort(([a], [b]) => byCodePoint(a, b))
       .map(([ingredient, brands]) => ({ ingredient, brands: [...brands].sort(byCodePoint) })),
@@ -219,4 +243,44 @@ export async function syncProducts(client, { countryCode, source, products }) {
     removed: removed.rowCount,
     keptForShelves: staleCount - removed.rowCount,
   };
+}
+
+/**
+ * Makes the presentations of one source's live products in one country exactly those its
+ * `products` carry ({ brand, drugIds, presentations: { label, dosageForm, route }[] }),
+ * inside the caller's transaction, after syncProducts. Several candidates of one product
+ * pool their presentations; one label is kept once, the first in label order. A retired
+ * product keeps the rows it had.
+ */
+export async function syncPresentations(client, { countryCode, source, products }) {
+  const rows = new Map(); // lower(brand) + key + label -> row
+  for (const p of products) {
+    const key = ingredientKey(p.drugIds);
+    for (const pr of p.presentations ?? []) {
+      if (!pr.label) continue;
+      const id = `${p.brand.toLowerCase()}\u0000${key}\u0000${pr.label}`;
+      if (!rows.has(id)) rows.set(id, { brand: p.brand, key, ...pr });
+    }
+  }
+  const list = [...rows.values()].sort((a, b) => byCodePoint(a.label, b.label));
+  await client.query(
+    `DELETE FROM medguard.product_presentations pp USING medguard.products p
+      WHERE pp.product_id = p.product_id AND p.country_code = $1 AND p.source = $2
+        AND p.retired_at IS NULL`,
+    [countryCode, source]
+  );
+  const inserted = await client.query(
+    `INSERT INTO medguard.product_presentations (product_id, label, dosage_form, route)
+     SELECT p.product_id, v.label, v.form, v.route
+       FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
+              WITH ORDINALITY AS v(brand, key, label, form, route, n)
+       JOIN medguard.products p
+         ON p.country_code = $1 AND p.source = $2 AND p.retired_at IS NULL
+        AND lower(p.brand) = lower(v.brand) AND p.ingredient_key = v.key
+      ORDER BY v.n
+     ON CONFLICT DO NOTHING`,
+    [countryCode, source, list.map((r) => r.brand), list.map((r) => r.key), list.map((r) => r.label),
+      list.map((r) => r.dosageForm), list.map((r) => r.route)]
+  );
+  return { stored: inserted.rowCount };
 }

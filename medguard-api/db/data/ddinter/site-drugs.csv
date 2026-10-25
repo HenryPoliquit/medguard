@@ -1,0 +1,2277 @@
+ddinter_id,drug_name,answered
+DDInter1,Abacavir,t
+DDInter2,Abaloparatide,t
+DDInter3,Abametapir (topical),t
+DDInter4,Abarelix,t
+DDInter5,Abatacept,t
+DDInter6,Abciximab,t
+DDInter7,Abemaciclib,t
+DDInter8,Abiraterone,t
+DDInter9,Acalabrutinib,t
+DDInter10,Acamprosate,t
+DDInter11,Acarbose,t
+DDInter12,Acebutolol,t
+DDInter13,Acenocoumarol,t
+DDInter14,Acetaminophen,t
+DDInter15,Acetazolamide,t
+DDInter16,Acetohexamide,t
+DDInter17,Acetohydroxamic acid,t
+DDInter18,Acetylcholine,t
+DDInter19,Acetylcysteine,t
+DDInter20,Acetylsalicylic acid,t
+DDInter21,Acitretin,t
+DDInter22,Aclidinium,t
+DDInter23,Acrivastine,t
+DDInter24,Activated charcoal,t
+DDInter25,Acyclovir,t
+DDInter26,Acyclovir (topical),t
+DDInter27,Adalimumab,t
+DDInter28,Adapalene,t
+DDInter29,Adapalene (topical),t
+DDInter30,Adefovir dipivoxil,t
+DDInter31,Adenosine,t
+DDInter32,Afatinib,t
+DDInter33,Aflibercept,t
+DDInter34,Agalsidase beta,t
+DDInter35,Albendazole,t
+DDInter36,Albiglutide,t
+DDInter37,Alclometasone (topical),t
+DDInter38,Aldesleukin,t
+DDInter39,Alectinib,t
+DDInter40,Alefacept,t
+DDInter41,Alemtuzumab,t
+DDInter42,Alendronic acid,t
+DDInter43,Alfentanil,t
+DDInter44,Alfuzosin,t
+DDInter45,Alimemazine,t
+DDInter46,Aliskiren,t
+DDInter47,Alitretinoin (topical),t
+DDInter48,Allopurinol,t
+DDInter49,Almotriptan,t
+DDInter50,Aloe Vera Leaf,t
+DDInter51,Alogliptin,t
+DDInter52,Alosetron,t
+DDInter53,Alpelisib,t
+DDInter54,Alprazolam,t
+DDInter55,Alprostadil,t
+DDInter56,Alteplase,t
+DDInter57,Altretamine,t
+DDInter58,Aluminum hydroxide,t
+DDInter59,Alvimopan,t
+DDInter60,Amantadine,t
+DDInter61,Ambenonium,t
+DDInter62,Ambrisentan,t
+DDInter63,Amcinonide,t
+DDInter64,Amifampridine,t
+DDInter65,Amifostine,t
+DDInter66,Amikacin,t
+DDInter67,Amikacin (liposome),t
+DDInter68,Amiloride,t
+DDInter69,Aminobenzoic acid,t
+DDInter70,Aminocaproic acid,t
+DDInter71,Aminoglutethimide,t
+DDInter72,Aminolevulinic acid,t
+DDInter73,Aminolevulinic acid (topical),t
+DDInter74,Aminophylline,t
+DDInter75,Aminosalicylic acid,t
+DDInter76,Amiodarone,t
+DDInter77,Amisulpride,t
+DDInter78,Amitriptyline,t
+DDInter79,Amlodipine,t
+DDInter80,Ammonium chloride,t
+DDInter81,Amobarbital,t
+DDInter82,Amoxapine,t
+DDInter83,Amoxicillin,t
+DDInter84,Amphetamine,t
+DDInter85,Amphotericin B,t
+DDInter86,Amphotericin B (cholesteryl sulfate),t
+DDInter87,Amphotericin B (lipid complex),t
+DDInter88,Amphotericin B (liposomal),t
+DDInter89,Ampicillin,t
+DDInter90,Amprenavir,t
+DDInter91,Amrinone,t
+DDInter92,Amyl Nitrite,t
+DDInter93,Anagrelide,t
+DDInter94,Anakinra,t
+DDInter95,Anastrozole,t
+DDInter96,Angiotensin II,t
+DDInter97,Anidulafungin,t
+DDInter98,Anisindione,t
+DDInter99,Anistreplase,t
+DDInter100,Anthrax vaccine,t
+DDInter101,Anti-inhibitor coagulant complex,t
+DDInter102,"Antihemophilic factor, human recombinant",t
+DDInter103,Antilymphocyte immunoglobulin (horse),t
+DDInter104,Antithrombin Alfa,t
+DDInter105,Antithrombin III human,t
+DDInter106,Antithymocyte immunoglobulin (rabbit),t
+DDInter107,Apalutamide,t
+DDInter108,Apixaban,t
+DDInter109,Apomorphine,t
+DDInter110,Apraclonidine,t
+DDInter111,Apremilast,t
+DDInter112,Aprepitant,t
+DDInter113,Aprotinin,t
+DDInter114,Arbutamine,t
+DDInter115,Ardeparin,t
+DDInter116,Arformoterol,t
+DDInter117,Argatroban,t
+DDInter118,Aripiprazole,t
+DDInter119,Armodafinil,t
+DDInter120,Arsenic trioxide,t
+DDInter121,Artemether,t
+DDInter122,Artesunate,t
+DDInter123,Articaine,t
+DDInter124,Ascorbic acid,t
+DDInter125,Asenapine,t
+DDInter126,Asparaginase Erwinia chrysanthemi,t
+DDInter127,Asparaginase Escherichia coli,t
+DDInter128,Astemizole,t
+DDInter129,Atazanavir,t
+DDInter130,Atenolol,t
+DDInter131,Atezolizumab,t
+DDInter132,Atomoxetine,t
+DDInter133,Atorvastatin,t
+DDInter134,Atovaquone,t
+DDInter135,Atracurium,t
+DDInter136,Atropine,t
+DDInter137,Atropine (ophthalmic),t
+DDInter138,Attapulgite,t
+DDInter139,Auranofin,t
+DDInter140,Aurothioglucose,t
+DDInter141,Avanafil,t
+DDInter142,Avapritinib,t
+DDInter143,Avatrombopag,t
+DDInter144,Avelumab,t
+DDInter145,Avibactam,t
+DDInter146,Axicabtagene ciloleucel,t
+DDInter147,Axitinib,t
+DDInter148,Azacitidine,t
+DDInter149,Azatadine,t
+DDInter150,Azathioprine,t
+DDInter151,Azelaic acid,t
+DDInter152,Azelaic acid (topical),t
+DDInter153,Azelastine,t
+DDInter154,Azelastine (nasal),t
+DDInter155,Azelastine (ophthalmic),t
+DDInter156,Azilsartan medoxomil,t
+DDInter157,Azithromycin,t
+DDInter158,Aztreonam,t
+DDInter159,Bacampicillin,t
+DDInter160,Bacillus calmette-guerin substrain tice live antigen,t
+DDInter161,Bacitracin,t
+DDInter162,Baclofen,t
+DDInter163,Baloxavir marboxil,t
+DDInter164,Balsalazide,t
+DDInter165,Baricitinib,t
+DDInter166,Basiliximab,t
+DDInter167,Bazedoxifene,t
+DDInter168,Beclomethasone dipropionate,t
+DDInter169,Beclomethasone dipropionate (nasal),t
+DDInter170,Bedaquiline,t
+DDInter171,Belantamab mafodotin,t
+DDInter172,Belatacept,t
+DDInter173,Belimumab,t
+DDInter174,Belinostat,t
+DDInter175,Belladonna,t
+DDInter176,Bempedoic acid,t
+DDInter177,Benazepril,t
+DDInter178,Bendamustine,t
+DDInter179,Bendroflumethiazide,t
+DDInter180,Benzalkonium (topical),t
+DDInter181,Benzatropine,t
+DDInter182,Benzhydrocodone,t
+DDInter183,Benznidazole,t
+DDInter184,Benzocaine (topical),t
+DDInter185,Benzonatate,t
+DDInter186,Benzoyl peroxide (topical),t
+DDInter187,Benzphetamine,t
+DDInter188,Benzthiazide,t
+DDInter189,Benzylpenicillin,t
+DDInter190,Benzylpenicillin (potassium),t
+DDInter191,Benzylpenicillin (sodium),t
+DDInter192,Bepridil,t
+DDInter193,Berotralstat,t
+DDInter194,Beta carotene,t
+DDInter195,Betamethasone,t
+DDInter196,Betamethasone (topical),t
+DDInter197,Betaxolol,t
+DDInter198,Betaxolol (ophthalmic),t
+DDInter199,Bethanechol,t
+DDInter200,Betrixaban,t
+DDInter201,Bevacizumab,t
+DDInter202,Bexarotene,t
+DDInter203,Bexarotene (topical),t
+DDInter204,Bicalutamide,t
+DDInter205,Bictegravir,t
+DDInter206,Bifidobacterium longum infantis,t
+DDInter207,Bimatoprost,t
+DDInter210,Binimetinib,t
+DDInter211,Biperiden,t
+DDInter212,Bisacodyl,t
+DDInter213,Bismuth subcitrate potassium,t
+DDInter214,Bismuth subgallate,t
+DDInter215,Bismuth subsalicylate,t
+DDInter216,Bisoprolol,t
+DDInter217,Bivalirudin,t
+DDInter218,Black widow spider antivenin (equine),t
+DDInter219,Bleomycin,t
+DDInter220,Blinatumomab,t
+DDInter221,Boceprevir,t
+DDInter222,Bortezomib,t
+DDInter223,Bosentan,t
+DDInter224,Bosutinib,t
+DDInter225,Botulinum toxin type A,t
+DDInter226,Botulinum Toxin Type B,t
+DDInter227,Bremelanotide,t
+DDInter228,Brentuximab vedotin,t
+DDInter229,Bretylium,t
+DDInter230,Brexanolone,t
+DDInter231,Brexpiprazole,t
+DDInter232,Brexucabtagene autoleucel,t
+DDInter233,Brigatinib,t
+DDInter234,Brimonidine,t
+DDInter235,Brimonidine (ophthalmic),t
+DDInter236,Brimonidine (topical),t
+DDInter237,Brinzolamide,t
+DDInter238,Brinzolamide (ophthalmic),t
+DDInter239,Brivaracetam,t
+DDInter240,Brodalumab,t
+DDInter241,Bromfenac,t
+DDInter242,Bromfenac (ophthalmic),t
+DDInter243,Bromocriptine,t
+DDInter244,Bromotheophylline,t
+DDInter245,Brompheniramine,t
+DDInter246,Budesonide,t
+DDInter247,Budesonide (nasal),t
+DDInter248,Bumetanide,t
+DDInter249,Bupivacaine,t
+DDInter250,Bupivacaine (liposome),t
+DDInter251,Buprenorphine,t
+DDInter252,Bupropion,t
+DDInter253,Burosumab,t
+DDInter254,Buspirone,t
+DDInter255,Busulfan,t
+DDInter256,Butabarbital,t
+DDInter257,Butalbital,t
+DDInter258,Butorphanol,t
+DDInter259,Cabazitaxel,t
+DDInter260,Cabergoline,t
+DDInter261,Cabotegravir,t
+DDInter262,Cabozantinib,t
+DDInter263,Caffeine,t
+DDInter264,Calaspargase pegol,t
+DDInter265,Calcifediol,t
+DDInter266,Calcipotriol,t
+DDInter267,Calcipotriol (topical),t
+DDInter268,Calcitriol,t
+DDInter269,Calcitriol (topical),t
+DDInter270,Calcium acetate,t
+DDInter271,Calcium carbonate,t
+DDInter272,Calcium chloride,t
+DDInter273,Calcium citrate,t
+DDInter274,Calcium glubionate anhydrous,t
+DDInter275,Calcium glucoheptonate,t
+DDInter276,Calcium gluconate,t
+DDInter277,Calcium glycerophosphate,t
+DDInter278,Calcium lactate,t
+DDInter279,Calcium Phosphate,t
+DDInter280,Canagliflozin,t
+DDInter281,Canakinumab,t
+DDInter282,Candida albicans,t
+DDInter283,Cangrelor,t
+DDInter284,Cannabidiol,t
+DDInter285,Capecitabine,t
+DDInter286,Caplacizumab,t
+DDInter287,Capmatinib,t
+DDInter288,Capreomycin,t
+DDInter289,Capromab pendetide,t
+DDInter290,Capsaicin (topical),t
+DDInter291,Capsicum,t
+DDInter292,Captopril,t
+DDInter293,Carbamazepine,t
+DDInter294,Carbamoylcholine (ophthalmic),t
+DDInter295,Carbenicillin,t
+DDInter296,Carbidopa,t
+DDInter297,Carbinoxamine,t
+DDInter298,Carboplatin,t
+DDInter299,Carfilzomib,t
+DDInter300,Cariprazine,t
+DDInter301,Carisoprodol,t
+DDInter302,Carmustine,t
+DDInter303,Carteolol,t
+DDInter304,Carteolol (ophthalmic),t
+DDInter305,Carvedilol,t
+DDInter306,Caspofungin,t
+DDInter307,Castor oil,t
+DDInter308,Cedazuridine,t
+DDInter309,Cefaclor,t
+DDInter310,Cefadroxil,t
+DDInter311,Cefalotin,t
+DDInter312,Cefamandole,t
+DDInter313,Cefapirin,t
+DDInter314,Cefazolin,t
+DDInter315,Cefdinir,t
+DDInter316,Cefditoren,t
+DDInter317,Cefepime,t
+DDInter318,Cefiderocol,t
+DDInter319,Cefixime,t
+DDInter320,Cefmetazole,t
+DDInter321,Cefonicid,t
+DDInter322,Cefoperazone,t
+DDInter323,Cefotaxime,t
+DDInter324,Cefotetan,t
+DDInter325,Cefoxitin,t
+DDInter326,Cefpodoxime,t
+DDInter327,Cefprozil,t
+DDInter328,Cefradine,t
+DDInter329,Ceftaroline fosamil,t
+DDInter330,Ceftazidime,t
+DDInter331,Ceftibuten,t
+DDInter332,Ceftizoxime,t
+DDInter333,Ceftolozane,t
+DDInter334,Ceftriaxone,t
+DDInter335,Cefuroxime,t
+DDInter336,Celecoxib,t
+DDInter337,Cemiplimab,t
+DDInter338,Cenobamate,t
+DDInter339,Cephalexin,t
+DDInter340,Ceritinib,t
+DDInter341,Cerivastatin,t
+DDInter342,Certolizumab pegol,t
+DDInter343,Cetirizine,t
+DDInter344,Cetuximab,t
+DDInter345,Cetylpyridinium (topical),t
+DDInter346,Cevimeline,t
+DDInter347,Chamomile,t
+DDInter348,Chenodeoxycholic acid,t
+DDInter349,Chloral hydrate,t
+DDInter350,Chlorambucil,t
+DDInter351,Chloramphenicol,t
+DDInter352,Chloramphenicol (ophthalmic),t
+DDInter353,Chloramphenicol (otic),t
+DDInter354,Chlorcyclizine,t
+DDInter355,Chlordiazepoxide,t
+DDInter356,Chlorhexidine,t
+DDInter357,Chlormezanone,t
+DDInter358,Chloroprocaine,t
+DDInter359,Chloroquine,t
+DDInter360,Chlorothiazide,t
+DDInter361,Chlorphenesin,t
+DDInter362,Chlorpheniramine,t
+DDInter363,Chlorpromazine,t
+DDInter364,Chlorpropamide,t
+DDInter365,Chlorthalidone,t
+DDInter366,Chlorzoxazone,t
+DDInter367,Cholecalciferol,t
+DDInter368,Cholestyramine,t
+DDInter369,Cholic Acid,t
+DDInter370,Choline salicylate,t
+DDInter371,Chondroitin sulfate,t
+DDInter372,Chorionic Gonadotropin (Human),t
+DDInter373,Chromic chloride,t
+DDInter374,Chromium picolinate,t
+DDInter375,Ciclesonide,t
+DDInter376,Ciclesonide (nasal),t
+DDInter377,Ciclopirox,t
+DDInter378,Cidofovir,t
+DDInter379,Cilostazol,t
+DDInter380,Cimetidine,t
+DDInter381,Cinacalcet,t
+DDInter382,Cinchocaine (topical),t
+DDInter383,Cinoxacin,t
+DDInter384,Ciprofloxacin,t
+DDInter385,Cisapride,t
+DDInter386,Cisatracurium,t
+DDInter387,Cisplatin,t
+DDInter388,Citalopram,t
+DDInter389,Citicoline,t
+DDInter390,Citric acid,t
+DDInter391,Citrus bioflavonoids,t
+DDInter392,Cladribine,t
+DDInter393,Clarithromycin,t
+DDInter394,Clavulanic acid,t
+DDInter395,Clemastine,t
+DDInter396,Clevidipine,t
+DDInter397,Clidinium,t
+DDInter398,Clindamycin,t
+DDInter399,Clindamycin (topical),t
+DDInter400,Clioquinol (topical),t
+DDInter401,Clobazam,t
+DDInter402,Clobetasol,t
+DDInter403,Clobetasol (topical),t
+DDInter404,Clocortolone (topical),t
+DDInter405,Clofarabine,t
+DDInter406,Clofazimine,t
+DDInter407,Clofedanol,t
+DDInter408,Clofibrate,t
+DDInter409,Clomifene,t
+DDInter410,Clomipramine,t
+DDInter411,Clonazepam,t
+DDInter412,Clonidine,t
+DDInter413,Clopidogrel,t
+DDInter414,Clorazepic acid,t
+DDInter415,Clostridium tetani toxoid antigen (formaldehyde inactivated),t
+DDInter416,Clotrimazole,t
+DDInter417,Clove,t
+DDInter418,Cloxacillin,t
+DDInter419,Clozapine,t
+DDInter420,Coagulation Factor IX Human,t
+DDInter421,Coagulation factor VIIa Recombinant Human,t
+DDInter422,Coagulation factor X human,t
+DDInter423,Coal tar (topical),t
+DDInter424,Cobicistat,t
+DDInter425,Cobimetinib,t
+DDInter426,Cocaine (nasal),t
+DDInter427,Cocaine (topical),t
+DDInter428,Coccidioides immitis spherule,t
+DDInter429,Codeine,t
+DDInter430,Coenzyme M,t
+DDInter431,Colchicine,t
+DDInter432,Colesevelam,t
+DDInter433,Colestipol,t
+DDInter434,Colistimethate,t
+DDInter435,Collagenase clostridium histolyticum,t
+DDInter436,Collagenase clostridium histolyticum (topical),t
+DDInter437,Conestat alfa,t
+DDInter438,Conivaptan,t
+DDInter439,Conjugated estrogens,t
+DDInter440,Conjugated estrogens (topical),t
+DDInter441,Copanlisib,t
+DDInter442,Copper gluconate,t
+DDInter443,Copper oxodotreotide Cu-64,t
+DDInter444,Coral snake (micrurus fulvius) immune globulin antivenin (equine),t
+DDInter445,Corticotropin,t
+DDInter446,Cranberry,t
+DDInter447,Creatine,t
+DDInter448,Crizotinib,t
+DDInter449,Cromoglicic acid,t
+DDInter450,Crotalus scutulatus antivenin,t
+DDInter451,Cyanocobalamin,t
+DDInter452,Cyclandelate,t
+DDInter453,Cyclizine,t
+DDInter454,Cyclobenzaprine,t
+DDInter455,Cyclopentolate (ophthalmic),t
+DDInter456,Cyclophosphamide,t
+DDInter457,Cycloserine,t
+DDInter458,Cyclosporine,t
+DDInter459,Cyproheptadine,t
+DDInter460,Cytarabine,t
+DDInter461,Cytarabine (liposomal),t
+DDInter462,Dabrafenib,t
+DDInter463,Dacarbazine,t
+DDInter464,Daclatasvir,t
+DDInter465,Dacomitinib,t
+DDInter466,Dactinomycin,t
+DDInter467,Dalbavancin,t
+DDInter468,Dalfampridine,t
+DDInter469,Dalfopristin,t
+DDInter470,Dalteparin,t
+DDInter471,Danaparoid,t
+DDInter472,Danazol,t
+DDInter473,Dantrolene,t
+DDInter474,Dapagliflozin,t
+DDInter475,Dapsone,t
+DDInter476,Dapsone (topical),t
+DDInter477,Daptomycin,t
+DDInter478,Daratumumab,t
+DDInter479,Darbepoetin alfa,t
+DDInter480,Darifenacin,t
+DDInter481,Darolutamide,t
+DDInter482,Darunavir,t
+DDInter483,Dasabuvir,t
+DDInter484,Dasatinib,t
+DDInter485,Daunorubicin,t
+DDInter486,Daunorubicin (liposomal),t
+DDInter487,Decitabine,t
+DDInter488,Deferasirox,t
+DDInter489,Deferiprone,t
+DDInter490,Deferoxamine,t
+DDInter491,Defibrotide,t
+DDInter492,Deflazacort,t
+DDInter493,Degarelix,t
+DDInter494,Dehydrocholic acid,t
+DDInter495,Delafloxacin,t
+DDInter496,Delavirdine,t
+DDInter497,Demecarium (ophthalmic),t
+DDInter498,Demeclocycline,t
+DDInter499,Denileukin diftitox,t
+DDInter500,Denosumab,t
+DDInter501,Deoxycholic acid,t
+DDInter502,Deserpidine,t
+DDInter503,Desflurane,t
+DDInter504,Desipramine,t
+DDInter505,Desirudin,t
+DDInter506,Desloratadine,t
+DDInter507,Desmopressin,t
+DDInter508,Desogestrel,t
+DDInter509,Desonide (topical),t
+DDInter510,Desoximetasone (topical),t
+DDInter511,Desvenlafaxine,t
+DDInter512,Deutetrabenazine,t
+DDInter513,Dexamethasone,t
+DDInter514,Dexamethasone (nasal),t
+DDInter515,Dexamethasone (ophthalmic),t
+DDInter516,Dexamethasone (topical),t
+DDInter517,Dexbrompheniramine,t
+DDInter518,Dexfenfluramine,t
+DDInter519,Dexlansoprazole,t
+DDInter520,Dexmedetomidine,t
+DDInter521,Dexmethylphenidate,t
+DDInter522,Dexrazoxane,t
+DDInter523,Dextran (-1),t
+DDInter524,Dextran (high molecular weight),t
+DDInter525,Dextran (low molecular weight),t
+DDInter526,Dextroamphetamine,t
+DDInter527,Dextromethorphan,t
+DDInter528,Dextropropoxyphene,t
+DDInter529,"Dextrose, unspecified form",t
+DDInter530,Dextrothyroxine,t
+DDInter531,Dezocine,t
+DDInter532,Diamorphine,t
+DDInter533,Diatrizoate,t
+DDInter534,Diazepam,t
+DDInter535,Diazoxide,t
+DDInter536,Dichloralphenazone,t
+DDInter537,Diclofenac,t
+DDInter538,Diclofenac (ophthalmic),t
+DDInter539,Diclofenac (topical),t
+DDInter540,Diclofenamide,t
+DDInter541,Dicloxacillin,t
+DDInter542,Dicoumarol,t
+DDInter543,Dicyclomine,t
+DDInter544,Didanosine,t
+DDInter545,Dienestrol (topical),t
+DDInter546,Dienogest,t
+DDInter547,Diethylpropion,t
+DDInter548,Diethylstilbestrol,t
+DDInter549,Difenoxin,t
+DDInter550,Diflorasone (topical),t
+DDInter551,Diflunisal,t
+DDInter552,Difluprednate (ophthalmic),t
+DDInter553,Digitoxin,t
+DDInter554,Digoxin,t
+DDInter555,Digoxin Immune Fab (Ovine),t
+DDInter556,Dihydrocodeine,t
+DDInter557,Dihydroergotamine,t
+DDInter558,Dihydrotachysterol,t
+DDInter559,Diiodohydroxyquinoline,t
+DDInter560,Diiodohydroxyquinoline (topical),t
+DDInter561,Diltiazem,t
+DDInter562,Dimenhydrinate,t
+DDInter563,Dimercaprol,t
+DDInter564,Dimethyl fumarate,t
+DDInter565,Dimethyl sulfoxide,t
+DDInter566,Dinoprostone,t
+DDInter567,Dinoprostone (topical),t
+DDInter568,Dinutuximab,t
+DDInter569,Diphenhydramine,t
+DDInter570,Diphenhydramine (topical),t
+DDInter571,Diphenoxylate,t
+DDInter572,Dipivefrin (ophthalmic),t
+DDInter573,Dipyridamole,t
+DDInter574,Diroximel fumarate,t
+DDInter575,Disopyramide,t
+DDInter576,Disulfiram,t
+DDInter577,Dobutamine,t
+DDInter578,Docetaxel,t
+DDInter579,Docusate,t
+DDInter580,Dofetilide,t
+DDInter581,Dolasetron,t
+DDInter582,Dolutegravir,t
+DDInter583,Donepezil,t
+DDInter584,Dopamine,t
+DDInter585,Doravirine,t
+DDInter586,Doripenem,t
+DDInter587,Dornase alfa,t
+DDInter588,Dorzolamide (ophthalmic),t
+DDInter589,Dotatate,t
+DDInter590,Doxacurium,t
+DDInter591,Doxapram,t
+DDInter592,Doxazosin,t
+DDInter593,Doxepin,t
+DDInter594,Doxepin (topical),t
+DDInter595,Doxercalciferol,t
+DDInter596,Doxorubicin,t
+DDInter597,Doxorubicin (liposomal),t
+DDInter598,Doxycycline,t
+DDInter599,Doxycycline (topical),t
+DDInter600,Doxylamine,t
+DDInter601,Dronabinol,t
+DDInter602,Dronedarone,t
+DDInter603,Droperidol,t
+DDInter604,Drospirenone,t
+DDInter605,Drotrecogin alfa,t
+DDInter606,Droxidopa,t
+DDInter607,Dulaglutide,t
+DDInter608,Duloxetine,t
+DDInter609,Dupilumab,t
+DDInter610,Durvalumab,t
+DDInter611,Dutasteride,t
+DDInter612,Duvelisib,t
+DDInter613,Dyphylline,t
+DDInter614,Echinacea,t
+DDInter615,Echothiophate (ophthalmic),t
+DDInter616,Econazole,t
+DDInter617,Econazole (topical),t
+DDInter618,Eculizumab,t
+DDInter619,Edetate calcium disodium anhydrous,t
+DDInter620,Edetate disodium anhydrous,t
+DDInter621,Edoxaban,t
+DDInter622,Edrophonium,t
+DDInter623,Efalizumab,t
+DDInter624,Efavirenz,t
+DDInter625,Elagolix,t
+DDInter626,Elbasvir,t
+DDInter627,Eletriptan,t
+DDInter628,Elexacaftor,t
+DDInter629,Eliglustat,t
+DDInter630,Elotuzumab,t
+DDInter631,Eltrombopag,t
+DDInter632,Eluxadoline,t
+DDInter633,Elvitegravir,t
+DDInter634,Emapalumab,t
+DDInter635,Emicizumab,t
+DDInter636,Empagliflozin,t
+DDInter637,Emtricitabine,t
+DDInter638,Enalapril,t
+DDInter639,Enasidenib,t
+DDInter640,Encorafenib,t
+DDInter641,Enflurane,t
+DDInter642,Enfortumab vedotin,t
+DDInter643,Enfuvirtide,t
+DDInter644,Enoxacin,t
+DDInter645,Enoxaparin,t
+DDInter646,Entacapone,t
+DDInter647,Entecavir,t
+DDInter648,Entrectinib,t
+DDInter649,Enzalutamide,t
+DDInter650,Ephedrine,t
+DDInter651,Ephedrine (nasal),t
+DDInter652,Epinephrine,t
+DDInter653,Epinephrine (ophthalmic),t
+DDInter654,Epinephrine (topical),t
+DDInter655,Epirubicin,t
+DDInter656,Eplerenone,t
+DDInter657,Epoprostenol,t
+DDInter658,Eprosartan,t
+DDInter659,Eptifibatide,t
+DDInter660,Eravacycline,t
+DDInter661,Erdafitinib,t
+DDInter662,Ergocalciferol,t
+DDInter663,Ergoloid mesylate,t
+DDInter664,Ergometrine,t
+DDInter665,Ergotamine,t
+DDInter666,Eribulin,t
+DDInter667,Erlotinib,t
+DDInter668,Ertapenem,t
+DDInter669,Ertugliflozin,t
+DDInter670,Erythromycin,t
+DDInter671,Erythropoietin,t
+DDInter672,Escitalopram,t
+DDInter673,Esketamine,t
+DDInter674,Eslicarbazepine,t
+DDInter675,Esmolol,t
+DDInter676,Esomeprazole,t
+DDInter677,Estazolam,t
+DDInter678,Esterified estrogens,t
+DDInter679,Estradiol,t
+DDInter680,Estradiol (topical),t
+DDInter681,Estramustine,t
+DDInter682,Estrone,t
+DDInter683,Estrone sulfate,t
+DDInter684,Estrone sulfate (topical),t
+DDInter685,Eszopiclone,t
+DDInter686,Etacrynic acid,t
+DDInter687,Etanercept,t
+DDInter688,Etelcalcetide,t
+DDInter689,Ethambutol,t
+DDInter690,Ethanol,t
+DDInter691,Ethchlorvynol,t
+DDInter692,Ethinylestradiol,t
+DDInter693,Ethiodized oil,t
+DDInter694,Ethionamide,t
+DDInter695,Ethosuximide,t
+DDInter696,Ethotoin,t
+DDInter697,Etidocaine,t
+DDInter698,Etidronic acid,t
+DDInter699,Etodolac,t
+DDInter700,Etomidate,t
+DDInter701,Etonogestrel,t
+DDInter702,Etoposide,t
+DDInter703,Etravirine,t
+DDInter704,Everolimus,t
+DDInter705,Exemestane,t
+DDInter706,Exenatide,t
+DDInter707,Ezetimibe,t
+DDInter708,Ezogabine,t
+DDInter709,Factor IX Complex (Human),t
+DDInter710,Factor XIII (human),t
+DDInter711,Famciclovir,t
+DDInter712,Famotidine,t
+DDInter713,Febuxostat,t
+DDInter714,Fedratinib,t
+DDInter715,Felbamate,t
+DDInter716,Felodipine,t
+DDInter717,Fenfluramine,t
+DDInter718,Fenofibrate,t
+DDInter719,Fenofibric acid,t
+DDInter720,Fenoldopam,t
+DDInter721,Fenoprofen,t
+DDInter722,Fentanyl,t
+DDInter723,Ferric carboxymaltose,t
+DDInter724,Ferric derisomaltose,t
+DDInter725,Ferrous fumarate,t
+DDInter726,Ferrous gluconate,t
+DDInter727,Ferrous sulfate anhydrous,t
+DDInter728,Ferumoxides,t
+DDInter729,Ferumoxsil,t
+DDInter730,Ferumoxytol,t
+DDInter731,Fesoterodine,t
+DDInter732,Fexofenadine,t
+DDInter733,Fibrinogen human,t
+DDInter734,Fidaxomicin,t
+DDInter735,Filgrastim,t
+DDInter736,Finasteride,t
+DDInter737,Fingolimod,t
+DDInter738,Flavoxate,t
+DDInter739,Flax seed,t
+DDInter740,Flecainide,t
+DDInter741,Flibanserin,t
+DDInter742,Floxuridine,t
+DDInter743,Fluconazole,t
+DDInter744,Flucytosine,t
+DDInter745,Fludarabine,t
+DDInter746,Fludeoxyglucose (18F),t
+DDInter747,Fludrocortisone,t
+DDInter748,Flumazenil,t
+DDInter749,Flunisolide,t
+DDInter750,Flunisolide (nasal),t
+DDInter751,Fluocinolone acetonide,t
+DDInter752,Fluocinonide,t
+DDInter753,Fluocinonide (topical),t
+DDInter754,Fluorescein,t
+DDInter755,Fluorometholone,t
+DDInter756,Fluorometholone (ophthalmic),t
+DDInter757,Fluorouracil,t
+DDInter758,Fluoxetine,t
+DDInter759,Fluoxymesterone,t
+DDInter760,Fluphenazine,t
+DDInter761,Flurandrenolide (topical),t
+DDInter762,Flurazepam,t
+DDInter763,Flurbiprofen,t
+DDInter764,Flurbiprofen (ophthalmic),t
+DDInter765,Flutamide,t
+DDInter766,Fluticasone,t
+DDInter767,Fluticasone (nasal),t
+DDInter768,Fluticasone (topical),t
+DDInter769,Fluvastatin,t
+DDInter770,Fluvoxamine,t
+DDInter771,Folic acid,t
+DDInter772,Follitropin,t
+DDInter773,Fomepizole,t
+DDInter774,Fomivirsen (ophthalmic),t
+DDInter775,Fondaparinux,t
+DDInter776,Formoterol,t
+DDInter777,Fosamprenavir,t
+DDInter778,Fosaprepitant,t
+DDInter779,Foscarnet,t
+DDInter780,Fosfomycin,t
+DDInter781,Fosinopril,t
+DDInter782,Fosnetupitant,t
+DDInter783,Fosphenytoin,t
+DDInter784,Fospropofol,t
+DDInter785,Fostamatinib,t
+DDInter786,Fostemsavir,t
+DDInter787,Frangula purshiana bark,t
+DDInter788,Frovatriptan,t
+DDInter789,Fulvestrant,t
+DDInter790,Furosemide,t
+DDInter791,Gabapentin,t
+DDInter792,Gadobenic acid,t
+DDInter793,Gadobutrol,t
+DDInter794,Gadodiamide,t
+DDInter795,Gadofosveset trisodium,t
+DDInter796,Gadopentetic acid,t
+DDInter797,Gadoteric acid,t
+DDInter798,Gadoteridol,t
+DDInter799,Gadoversetamide,t
+DDInter800,Gadoxetic acid,t
+DDInter801,Galactose,t
+DDInter802,Galantamine,t
+DDInter803,Gallium chloride Ga-67,t
+DDInter804,Gallium nitrate,t
+DDInter805,gamma-Aminobutyric acid,t
+DDInter806,Ganciclovir,t
+DDInter807,Ganirelix,t
+DDInter808,Garlic,t
+DDInter809,Gatifloxacin,t
+DDInter810,Gefitinib,t
+DDInter811,Gemcitabine,t
+DDInter812,Gemfibrozil,t
+DDInter813,Gemifloxacin,t
+DDInter814,Gemtuzumab ozogamicin,t
+DDInter815,Gentamicin,t
+DDInter816,Gentamicin (topical),t
+DDInter817,Gilteritinib,t
+DDInter818,Ginger,t
+DDInter819,Ginkgo biloba,t
+DDInter820,Ginseng,t
+DDInter821,Givosiran,t
+DDInter822,Glasdegib,t
+DDInter823,Glatiramer,t
+DDInter824,Glecaprevir,t
+DDInter825,Glimepiride,t
+DDInter826,Glipizide,t
+DDInter827,Glucagon,t
+DDInter828,Glucarpidase,t
+DDInter829,Glucosamine,t
+DDInter830,Glutamic acid,t
+DDInter831,Glyburide,t
+DDInter832,Glycerin,t
+DDInter833,Glycerol phenylbutyrate,t
+DDInter834,Glycopyrronium,t
+DDInter835,Glycopyrronium (topical),t
+DDInter836,Goldenseal,t
+DDInter837,Golimumab,t
+DDInter838,Gonadorelin,t
+DDInter839,Goserelin,t
+DDInter840,Granisetron,t
+DDInter841,Grazoprevir,t
+DDInter842,Grepafloxacin,t
+DDInter843,Griseofulvin,t
+DDInter844,Guanabenz,t
+DDInter845,Guanadrel,t
+DDInter846,Guanethidine,t
+DDInter847,Guanfacine,t
+DDInter848,Guanidine,t
+DDInter849,Guselkumab,t
+DDInter850,Halazepam,t
+DDInter851,Halcinonide (topical),t
+DDInter852,Halofantrine,t
+DDInter853,Haloperidol,t
+DDInter854,Halothane,t
+DDInter855,Hemin,t
+DDInter856,Heparin,t
+DDInter857,Heparin (flush),t
+DDInter858,Hepatitis A Vaccine,t
+DDInter859,Hepatitis B Immune Globulin,t
+DDInter860,Hepatitis B Vaccine (Recombinant),t
+DDInter861,Hexachlorophene (topical),t
+DDInter862,Hexaminolevulinate,t
+DDInter863,Histamine,t
+DDInter864,Histrelin,t
+DDInter865,Homatropine,t
+DDInter866,Homatropine (ophthalmic),t
+DDInter867,Human adenovirus e serotype 4 strain cl-68578 antigen,t
+DDInter868,Human botulinum neurotoxin A/B immune globulin,t
+DDInter869,Human C1-esterase inhibitor,t
+DDInter870,Human cytomegalovirus immune globulin,t
+DDInter871,Human immunoglobulin G (intramuscular),t
+DDInter872,Human immunoglobulin G (intravenous and subcutaneous),t
+DDInter873,Human immunoglobulin G (intravenous),t
+DDInter874,Human immunoglobulin G (subcutaneous),t
+DDInter875,Human papillomavirus type 11 L1 capsid protein antigen,t
+DDInter876,Human rabies virus immune globulin,t
+DDInter877,Human Rho(D) immune globulin,t
+DDInter878,Human vaccinia virus immune globulin,t
+DDInter879,Human Varicella-Zoster Immune Globulin,t
+DDInter880,Hyaluronic acid,t
+DDInter881,Hyaluronidase,t
+DDInter882,Hydralazine,t
+DDInter883,Hydrochlorothiazide,t
+DDInter884,Hydrocodone,t
+DDInter885,Hydrocortisone,t
+DDInter886,Hydrocortisone (ophthalmic),t
+DDInter887,Hydrocortisone (topical),t
+DDInter888,Hydrocortisone butyrate,t
+DDInter889,Hydroflumethiazide,t
+DDInter890,Hydromorphone,t
+DDInter891,Hydroxocobalamin,t
+DDInter892,Hydroxyamphetamine (ophthalmic),t
+DDInter893,Hydroxychloroquine,t
+DDInter894,Hydroxyurea,t
+DDInter895,Hydroxyzine,t
+DDInter896,Hyoscyamine,t
+DDInter897,Ibandronate,t
+DDInter898,Ibritumomab tiuxetan,t
+DDInter899,Ibrutinib,t
+DDInter900,Ibuprofen,t
+DDInter901,Ibutilide,t
+DDInter902,Icatibant,t
+DDInter903,Icosapent,t
+DDInter904,Idarubicin,t
+DDInter905,Idelalisib,t
+DDInter906,Ifosfamide,t
+DDInter907,Iloperidone,t
+DDInter908,Iloprost,t
+DDInter909,Imatinib,t
+DDInter910,Imiglucerase,t
+DDInter911,Imipenem,t
+DDInter912,Imipramine,t
+DDInter913,Imiquimod,t
+DDInter914,Imiquimod (topical),t
+DDInter915,Indacaterol,t
+DDInter916,Indapamide,t
+DDInter917,Indinavir,t
+DDInter918,Indium In-111 oxyquinoline,t
+DDInter919,Indium In-111 pentetate,t
+DDInter920,Indium In-111 pentetreotide,t
+DDInter921,Indomethacin,t
+DDInter922,Inebilizumab,t
+DDInter923,Infliximab,t
+DDInter924,Influenza A virus A/California/7/2009 (H1N1)-like antigen (propiolactone inactivated),t
+DDInter925,Influenza A virus A/Vietnam/1194/2004 (H5N1) antigen (formaldehyde inactivated),t
+DDInter926,Inotersen,t
+DDInter927,Inotuzumab ozogamicin,t
+DDInter928,Insulin aspart (aspart protamine),t
+DDInter929,Insulin aspart (aspart),t
+DDInter930,Insulin degludec,t
+DDInter931,Insulin detemir,t
+DDInter932,Insulin glargine,t
+DDInter933,Insulin glulisine,t
+DDInter934,Insulin human,t
+DDInter935,"Insulin human (inhalation, rapid acting)",t
+DDInter936,Insulin human (isophane),t
+DDInter937,Insulin human (regular),t
+DDInter938,Insulin human (zinc extended),t
+DDInter939,Insulin human (zinc),t
+DDInter940,Insulin lispro,t
+DDInter941,Insulin lispro (protamine),t
+DDInter942,"Interferon alfa-2a, Recombinant",t
+DDInter943,Interferon alfa-2b,t
+DDInter944,Interferon alfa-n1,t
+DDInter945,Interferon alfa-n3,t
+DDInter946,Interferon alfacon-1,t
+DDInter947,Interferon beta-1a,t
+DDInter948,Interferon beta-1b,t
+DDInter949,Interferon gamma-1b,t
+DDInter950,Inulin,t
+DDInter951,Iobenguane (I-123),t
+DDInter952,Iobenguane (I-131),t
+DDInter953,Iodide I-123,t
+DDInter954,Iodide I-131,t
+DDInter955,Iodine,t
+DDInter956,Iodine (topical),t
+DDInter957,Iodipamide,t
+DDInter958,Iodixanol,t
+DDInter959,Ioflupane I-123,t
+DDInter960,Iohexol,t
+DDInter961,Iopamidol,t
+DDInter962,Iopanoic acid,t
+DDInter963,Iopodic acid,t
+DDInter964,Iopromide,t
+DDInter965,Iothalamic acid,t
+DDInter966,Ioversol,t
+DDInter967,Ioxilan,t
+DDInter968,Ipecac,t
+DDInter969,Ipilimumab,t
+DDInter970,Ipratropium,t
+DDInter971,Ipratropium (nasal),t
+DDInter972,Irbesartan,t
+DDInter973,Irinotecan,t
+DDInter974,Irinotecan (liposomal),t
+DDInter975,Iron,t
+DDInter976,Iron Dextran,t
+DDInter977,Iron protein succinylate,t
+DDInter978,Iron sucrose,t
+DDInter979,Isatuximab,t
+DDInter980,Isavuconazonium,t
+DDInter981,Isocarboxazid,t
+DDInter982,Isoetharine,t
+DDInter983,Isoflurane,t
+DDInter984,Isoflurophate (ophthalmic),t
+DDInter985,Isometheptene,t
+DDInter986,Isoniazid,t
+DDInter987,Isoprenaline,t
+DDInter988,Isosorbide,t
+DDInter989,Isosorbide dinitrate,t
+DDInter990,Isosorbide mononitrate,t
+DDInter991,Isotretinoin,t
+DDInter992,Isoxsuprine,t
+DDInter993,Isradipine,t
+DDInter994,Istradefylline,t
+DDInter995,Itraconazole,t
+DDInter996,Ivabradine,t
+DDInter997,Ivacaftor,t
+DDInter998,Ivermectin,t
+DDInter999,Ivermectin (topical),t
+DDInter1000,Ivosidenib,t
+DDInter1001,Ixabepilone,t
+DDInter1002,Ixazomib,t
+DDInter1003,Ixekizumab,t
+DDInter1004,Kanamycin,t
+DDInter1005,Kaolin,t
+DDInter1006,Kava,t
+DDInter1007,Ketamine,t
+DDInter1008,Ketoconazole,t
+DDInter1009,Ketoprofen,t
+DDInter1010,Ketorolac,t
+DDInter1011,Ketorolac (ophthalmic),t
+DDInter1012,Ketotifen,t
+DDInter1013,Labetalol,t
+DDInter1014,Lacosamide,t
+DDInter1015,Lactic acid,t
+DDInter1016,Lactitol,t
+DDInter1017,Lactobacillus acidophilus,t
+DDInter1018,Lactulose,t
+DDInter1019,Lamivudine,t
+DDInter1020,Lamotrigine,t
+DDInter1021,Lanreotide,t
+DDInter1022,Lansoprazole,t
+DDInter1023,Lanthanum carbonate,t
+DDInter1024,Lapatinib,t
+DDInter1025,Laronidase,t
+DDInter1026,Larotrectinib,t
+DDInter1027,Lasmiditan,t
+DDInter1028,Latanoprost,t
+DDInter1031,Ledipasvir,t
+DDInter1032,Lefamulin,t
+DDInter1033,Leflunomide,t
+DDInter1034,Lemborexant,t
+DDInter1035,Lenalidomide,t
+DDInter1036,Lenvatinib,t
+DDInter1037,Lepirudin,t
+DDInter1038,Lesinurad,t
+DDInter1039,Letermovir,t
+DDInter1040,Letrozole,t
+DDInter1041,Leucovorin,t
+DDInter1042,Leuprolide,t
+DDInter1043,Levacetylmethadol,t
+DDInter1044,Levamisole,t
+DDInter1045,Levamlodipine,t
+DDInter1046,Levetiracetam,t
+DDInter1047,Levmetamfetamine (nasal),t
+DDInter1048,Levobetaxolol (ophthalmic),t
+DDInter1049,Levobunolol,t
+DDInter1050,Levobunolol (ophthalmic),t
+DDInter1051,Levobupivacaine,t
+DDInter1052,Levocarnitine,t
+DDInter1053,Levocetirizine,t
+DDInter1054,Levodopa,t
+DDInter1055,Levofloxacin,t
+DDInter1056,Levoleucovorin,t
+DDInter1057,Levomefolic acid,t
+DDInter1058,Levomefolic acid (calcium),t
+DDInter1059,Levomilnacipran,t
+DDInter1060,Levonordefrin,t
+DDInter1061,Levonorgestrel,t
+DDInter1062,Levorphanol,t
+DDInter1063,Levosalbutamol,t
+DDInter1064,Levothyroxine,t
+DDInter1065,Licorice,t
+DDInter1066,Lidocaine,t
+DDInter1067,Lidocaine (ophthalmic),t
+DDInter1068,Lidocaine (topical),t
+DDInter1069,Linaclotide,t
+DDInter1070,Linagliptin,t
+DDInter1071,Lincomycin,t
+DDInter1072,Lindane,t
+DDInter1073,Linezolid,t
+DDInter1074,Liothyronine,t
+DDInter1075,Liotrix,t
+DDInter1076,Lipoic acid,t
+DDInter1077,Liraglutide,t
+DDInter1078,Lisdexamfetamine,t
+DDInter1079,Lisinopril,t
+DDInter1080,Lisocabtagene maraleucel,t
+DDInter1081,Lithium carbonate,t
+DDInter1082,Lixisenatide,t
+DDInter1083,Lofexidine,t
+DDInter1084,Lomefloxacin,t
+DDInter1085,Lomitapide,t
+DDInter1086,Lomustine,t
+DDInter1087,Lonafarnib,t
+DDInter1088,Loperamide,t
+DDInter1089,Lopinavir,t
+DDInter1090,Loracarbef,t
+DDInter1091,Loratadine,t
+DDInter1092,Lorazepam,t
+DDInter1093,Lorcaserin,t
+DDInter1094,Lorlatinib,t
+DDInter1095,Losartan,t
+DDInter1096,Loteprednol (ophthalmic),t
+DDInter1097,Loteprednol etabonate,t
+DDInter1098,Lovastatin,t
+DDInter1099,Loxapine,t
+DDInter1100,Lubiprostone,t
+DDInter1101,Lumacaftor,t
+DDInter1102,Lumateperone,t
+DDInter1103,Lumefantrine,t
+DDInter1104,Lurasidone,t
+DDInter1105,Lurbinectedin,t
+DDInter1106,Lusutrombopag,t
+DDInter1107,Lutein,t
+DDInter1108,Lutetium Lu 177 dotatate,t
+DDInter1109,Lyme disease vaccine (recombinant OspA),t
+DDInter1110,Macimorelin,t
+DDInter1111,Macitentan,t
+DDInter1112,Magaldrate,t
+DDInter1113,Magnesium carbonate,t
+DDInter1114,Magnesium chloride,t
+DDInter1115,Magnesium citrate,t
+DDInter1116,Magnesium gluconate,t
+DDInter1117,Magnesium glycinate,t
+DDInter1118,Magnesium hydroxide,t
+DDInter1119,Magnesium oxide,t
+DDInter1120,Magnesium sulfate,t
+DDInter1121,Manganese (chloride),t
+DDInter1122,Manganese (sulfate),t
+DDInter1123,Mannitol,t
+DDInter1124,Maprotiline,t
+DDInter1125,Maraviroc,t
+DDInter1126,Mazindol,t
+DDInter1127,Measles virus vaccine live attenuated,t
+DDInter1128,Mebendazole,t
+DDInter1129,Mebrofenin,t
+DDInter1130,Mecamylamine,t
+DDInter1131,Mecasermin,t
+DDInter1132,Mecasermin rinfabate,t
+DDInter1133,Mechlorethamine,t
+DDInter1134,Meclizine,t
+DDInter1135,Meclofenamic acid,t
+DDInter1136,Mecobalamin,t
+DDInter1137,Medroxyprogesterone acetate,t
+DDInter1138,Medrysone (ophthalmic),t
+DDInter1139,Mefenamic acid,t
+DDInter1140,Mefloquine,t
+DDInter1141,Megestrol acetate,t
+DDInter1142,Melatonin,t
+DDInter1143,Meloxicam,t
+DDInter1144,Melphalan,t
+DDInter1145,Melphalan flufenamide,t
+DDInter1146,Memantine,t
+DDInter1147,Meningococcal polysaccharide vaccine group C,t
+DDInter1148,Menotropins,t
+DDInter1149,Mepenzolate,t
+DDInter1150,Meperidine,t
+DDInter1151,Mephentermine,t
+DDInter1152,Mephenytoin,t
+DDInter1153,Mepivacaine,t
+DDInter1154,Meprobamate,t
+DDInter1155,Mepyramine,t
+DDInter1156,Mercaptopurine,t
+DDInter1157,Meropenem,t
+DDInter1158,Mesalazine,t
+DDInter1159,Mesoridazine,t
+DDInter1160,Mestranol,t
+DDInter1161,Metamfetamine,t
+DDInter1162,Metaraminol,t
+DDInter1163,Metaxalone,t
+DDInter1164,Metformin,t
+DDInter1165,Methacholine,t
+DDInter1166,Methadone,t
+DDInter1167,Methazolamide,t
+DDInter1168,Methdilazine,t
+DDInter1169,Methenamine,t
+DDInter1170,Methimazole,t
+DDInter1171,Methionine,t
+DDInter1172,Methocarbamol,t
+DDInter1173,Methohexital,t
+DDInter1174,Methotrexate,t
+DDInter1175,Methotrimeprazine,t
+DDInter1176,Methoxamine,t
+DDInter1177,Methoxsalen,t
+DDInter1178,Methoxsalen (topical),t
+DDInter1179,Methoxyflurane,t
+DDInter1180,Methscopolamine,t
+DDInter1181,Methsuximide,t
+DDInter1182,Methyl aminolevulinate (topical),t
+DDInter1183,Methyl salicylate (topical),t
+DDInter1184,Methylcellulose,t
+DDInter1185,Methyldopa,t
+DDInter1186,Methylene blue,t
+DDInter1187,Methylergometrine,t
+DDInter1188,Methylnaltrexone,t
+DDInter1189,Methylphenidate,t
+DDInter1190,Methylphenobarbital,t
+DDInter1191,Methylprednisolone,t
+DDInter1192,Methylprednisolone (topical),t
+DDInter1193,Methyltestosterone,t
+DDInter1194,Methysergide,t
+DDInter1195,Meticillin,t
+DDInter1196,Metipranolol (ophthalmic),t
+DDInter1197,Metoclopramide,t
+DDInter1198,Metocurine,t
+DDInter1199,Metolazone,t
+DDInter1200,Metoprolol,t
+DDInter1201,Metreleptin,t
+DDInter1202,Metronidazole,t
+DDInter1203,Metronidazole (topical),t
+DDInter1204,Metyrapone,t
+DDInter1205,Metyrosine,t
+DDInter1206,Mexiletine,t
+DDInter1207,Mezlocillin,t
+DDInter1208,Micafungin,t
+DDInter1209,Miconazole,t
+DDInter1210,Miconazole (topical),t
+DDInter1211,Microcrystalline cellulose,t
+DDInter1212,Midazolam,t
+DDInter1213,Midodrine,t
+DDInter1214,Midostaurin,t
+DDInter1215,Mifepristone,t
+DDInter1216,Migalastat,t
+DDInter1217,Miglitol,t
+DDInter1218,Miglustat,t
+DDInter1219,Milk thistle,t
+DDInter1220,Milnacipran,t
+DDInter1221,Milrinone,t
+DDInter1222,Miltefosine,t
+DDInter1223,Mineral oil,t
+DDInter1224,Minocycline,t
+DDInter1225,Minocycline (topical),t
+DDInter1226,Minoxidil,t
+DDInter1227,Minoxidil (topical),t
+DDInter1228,Mipomersen,t
+DDInter1229,Mirabegron,t
+DDInter1230,Mirtazapine,t
+DDInter1231,Misoprostol,t
+DDInter1232,Mitomycin,t
+DDInter1233,Mitotane,t
+DDInter1234,Mitoxantrone,t
+DDInter1235,Mivacurium,t
+DDInter1236,Modafinil,t
+DDInter1237,Moexipril,t
+DDInter1238,Mogamulizumab,t
+DDInter1239,Molindone,t
+DDInter1240,Monomethyl fumarate,t
+DDInter1241,Monopotassium phosphate,t
+DDInter1242,Montelukast,t
+DDInter1243,Moricizine,t
+DDInter1244,Morphine,t
+DDInter1245,Morphine (liposomal),t
+DDInter1246,Moxetumomab Pasudotox,t
+DDInter1247,Moxifloxacin,t
+DDInter1248,Mumps virus strain B level jeryl lynn live antigen,t
+DDInter1249,Mupirocin,t
+DDInter1250,Muromonab,t
+DDInter1251,Mycophenolate mofetil,t
+DDInter1252,Mycophenolic acid,t
+DDInter1253,Nabilone,t
+DDInter1254,Nabumetone,t
+DDInter1255,Nadolol,t
+DDInter1256,Nafcillin,t
+DDInter1257,Nalbuphine,t
+DDInter1258,Naldemedine,t
+DDInter1259,Nalidixic acid,t
+DDInter1260,Nalmefene,t
+DDInter1261,Naloxegol,t
+DDInter1262,Naloxone,t
+DDInter1263,Naltrexone,t
+DDInter1264,Naphazoline (nasal),t
+DDInter1265,Naphazoline (ophthalmic),t
+DDInter1266,Naproxen,t
+DDInter1267,Naratriptan,t
+DDInter1268,Natalizumab,t
+DDInter1269,Nateglinide,t
+DDInter1270,Naxitamab,t
+DDInter1271,Nebivolol,t
+DDInter1272,Necitumumab,t
+DDInter1273,Nedocromil,t
+DDInter1274,Nefazodone,t
+DDInter1275,Nelarabine,t
+DDInter1276,Nelfinavir,t
+DDInter1277,Neomycin,t
+DDInter1278,Neomycin (topical),t
+DDInter1279,Neostigmine,t
+DDInter1280,Nepafenac (ophthalmic),t
+DDInter1281,Neratinib,t
+DDInter1282,Nesiritide,t
+DDInter1283,Netilmicin,t
+DDInter1284,Netupitant,t
+DDInter1285,Nevirapine,t
+DDInter1286,Niacin,t
+DDInter1287,Nicardipine,t
+DDInter1288,Niclosamide,t
+DDInter1289,Nicotinamide,t
+DDInter1290,Nicotine,t
+DDInter1291,Nifedipine,t
+DDInter1292,Nifurtimox,t
+DDInter1293,Nilotinib,t
+DDInter1294,Nilutamide,t
+DDInter1295,Nimodipine,t
+DDInter1296,Nintedanib,t
+DDInter1297,Niraparib,t
+DDInter1298,Nisoldipine,t
+DDInter1299,Nitazoxanide,t
+DDInter1300,Nitisinone,t
+DDInter1301,Nitrazepam,t
+DDInter1302,Nitric Oxide,t
+DDInter1303,Nitrofurantoin,t
+DDInter1304,Nitroglycerin,t
+DDInter1305,Nitroprusside,t
+DDInter1306,Nitrous acid,t
+DDInter1307,Nitrous oxide,t
+DDInter1308,Nivolumab,t
+DDInter1309,Nizatidine,t
+DDInter1310,Norelgestromin,t
+DDInter1311,Norepinephrine,t
+DDInter1312,Norethisterone,t
+DDInter1313,Norfloxacin,t
+DDInter1314,Norgestimate,t
+DDInter1315,Norgestrel,t
+DDInter1316,Nortriptyline,t
+DDInter1317,Novobiocin,t
+DDInter1318,Nystatin,t
+DDInter1319,Obeticholic acid,t
+DDInter1320,Obinutuzumab,t
+DDInter1321,Ocrelizumab,t
+DDInter1322,Octasulfur (topical),t
+DDInter1323,Octreotide,t
+DDInter1324,Ofatumumab,t
+DDInter1325,Ofloxacin,t
+DDInter1326,Olanzapine,t
+DDInter1327,Olaparib,t
+DDInter1328,Olaratumab,t
+DDInter1329,Oliceridine,t
+DDInter1330,Olmesartan,t
+DDInter1331,Olodaterol,t
+DDInter1332,Olopatadine,t
+DDInter1333,Olopatadine (nasal),t
+DDInter1334,Olsalazine,t
+DDInter1335,Omacetaxine mepesuccinate,t
+DDInter1336,Omadacycline,t
+DDInter1337,Omalizumab,t
+DDInter1338,Ombitasvir,t
+DDInter1339,Omega-3 fatty acids,t
+DDInter1340,Omeprazole,t
+DDInter1341,Onasemnogene abeparvovec,t
+DDInter1342,Ondansetron,t
+DDInter1343,Opicapone,t
+DDInter1344,Opium,t
+DDInter1345,Oprelvekin,t
+DDInter1346,Orciprenaline,t
+DDInter1347,Oritavancin,t
+DDInter1348,Orlistat,t
+DDInter1349,Orphenadrine,t
+DDInter1350,Oseltamivir,t
+DDInter1351,Osilodrostat,t
+DDInter1352,Osimertinib,t
+DDInter1353,Ospemifene,t
+DDInter1354,Oxacillin,t
+DDInter1355,Oxaliplatin,t
+DDInter1356,Oxamniquine,t
+DDInter1357,Oxandrolone,t
+DDInter1358,Oxaprozin,t
+DDInter1359,Oxazepam,t
+DDInter1360,Oxcarbazepine,t
+DDInter1361,Oxidronic acid,t
+DDInter1362,Oxitriptan,t
+DDInter1363,Oxtriphylline,t
+DDInter1364,Oxybuprocaine (ophthalmic),t
+DDInter1365,Oxybutynin,t
+DDInter1366,Oxycodone,t
+DDInter1367,Oxygen,t
+DDInter1368,Oxymetazoline (nasal),t
+DDInter1369,Oxymetazoline (ophthalmic),t
+DDInter1370,Oxymetazoline (topical),t
+DDInter1371,Oxymetholone,t
+DDInter1372,Oxymorphone,t
+DDInter1373,Oxyquinoline (topical),t
+DDInter1374,Oxytetracycline,t
+DDInter1375,Oxytocin,t
+DDInter1376,Ozanimod,t
+DDInter1377,Paclitaxel,t
+DDInter1378,Paclitaxel (protein-bound),t
+DDInter1379,Palbociclib,t
+DDInter1380,Palifermin,t
+DDInter1381,Paliperidone,t
+DDInter1382,Palonosetron,t
+DDInter1383,Pamidronic acid,t
+DDInter1384,Pancrelipase,t
+DDInter1385,Pancuronium,t
+DDInter1386,Panitumumab,t
+DDInter1387,Panobinostat,t
+DDInter1388,Pantoprazole,t
+DDInter1389,Papaverine,t
+DDInter1390,Papaya,t
+DDInter1391,Paraldehyde,t
+DDInter1392,Paramethadione,t
+DDInter1393,Parathyroid hormone,t
+DDInter1394,Paricalcitol,t
+DDInter1395,Paritaprevir,t
+DDInter1396,Paromomycin,t
+DDInter1397,Paroxetine,t
+DDInter1398,Pasireotide,t
+DDInter1399,Patiromer,t
+DDInter1400,Pazopanib,t
+DDInter1401,Pectin,t
+DDInter1402,Pegademase,t
+DDInter1403,Pegaptanib (ophthalmic),t
+DDInter1404,Pegaspargase,t
+DDInter1405,Pegfilgrastim,t
+DDInter1406,Peginesatide,t
+DDInter1407,Peginterferon alfa-2a,t
+DDInter1408,Peginterferon alfa-2b,t
+DDInter1409,Peginterferon beta-1a,t
+DDInter1410,Pegloticase,t
+DDInter1411,Pegvaliase,t
+DDInter1412,Pegvisomant,t
+DDInter1413,Pembrolizumab,t
+DDInter1414,Pemetrexed,t
+DDInter1415,Pemigatinib,t
+DDInter1416,Pemoline,t
+DDInter1417,Penbutolol,t
+DDInter1418,Penciclovir (topical),t
+DDInter1419,Penicillamine,t
+DDInter1420,Pentamidine,t
+DDInter1421,Pentazocine,t
+DDInter1422,Pentetic acid,t
+DDInter1423,Pentobarbital,t
+DDInter1424,Pentosan polysulfate,t
+DDInter1425,Pentostatin,t
+DDInter1426,Pentoxifylline,t
+DDInter1427,Pentoxyverine,t
+DDInter1428,Perampanel,t
+DDInter1429,Perflutren,t
+DDInter1430,Pergolide,t
+DDInter1431,Perindopril,t
+DDInter1432,Perphenazine,t
+DDInter1433,Pertussis vaccine,t
+DDInter1434,Pertuzumab,t
+DDInter1435,Pexidartinib,t
+DDInter1436,Pfizer-BioNTech Covid-19 Vaccine,t
+DDInter1437,Phenacemide,t
+DDInter1438,Phenazopyridine,t
+DDInter1439,Phendimetrazine,t
+DDInter1440,Phenelzine,t
+DDInter1441,Phenindamine,t
+DDInter1442,Phenobarbital,t
+DDInter1443,Phenolphthalein,t
+DDInter1444,Phenoxybenzamine,t
+DDInter1445,Phenoxymethylpenicillin,t
+DDInter1446,Phensuximide,t
+DDInter1447,Phentermine,t
+DDInter1448,Phentolamine,t
+DDInter1449,Phenyl salicylate,t
+DDInter1450,Phenylacetic acid,t
+DDInter1451,Phenylbutazone,t
+DDInter1452,Phenylbutyric acid,t
+DDInter1453,Phenylephrine,t
+DDInter1454,Phenylephrine (nasal),t
+DDInter1455,Phenylephrine (ophthalmic),t
+DDInter1456,Phenylephrine (otic),t
+DDInter1457,Phenylephrine (topical),t
+DDInter1458,Phenylpropanolamine,t
+DDInter1459,Phenyltoloxamine,t
+DDInter1460,Phenytoin,t
+DDInter1461,Phylloquinone,t
+DDInter1462,Physostigmine,t
+DDInter1463,Physostigmine (ophthalmic),t
+DDInter1464,Picosulfuric acid,t
+DDInter1465,Pilocarpine,t
+DDInter1466,Pilocarpine (ophthalmic),t
+DDInter1467,Pimavanserin,t
+DDInter1468,Pimecrolimus,t
+DDInter1469,Pimecrolimus (topical),t
+DDInter1470,Pimozide,t
+DDInter1471,Pindolol,t
+DDInter1472,Pioglitazone,t
+DDInter1473,Pipecuronium,t
+DDInter1474,Piperacillin,t
+DDInter1475,Piperazine,t
+DDInter1476,Pirbuterol,t
+DDInter1477,Pirfenidone,t
+DDInter1478,Piroxicam,t
+DDInter1479,Pitavastatin,t
+DDInter1480,Pitolisant,t
+DDInter1481,Plantago seed,t
+DDInter1482,Plazomicin,t
+DDInter1483,Plecanatide,t
+DDInter1484,Plicamycin,t
+DDInter1485,Polatuzumab vedotin,t
+DDInter1486,Poliovirus type 1 antigen (formaldehyde inactivated),t
+DDInter1487,Polyethylene glycol (3350 with electrolytes),t
+DDInter1488,Polyethylene glycol (3350),t
+DDInter1489,Polymyxin B,t
+DDInter1490,Polythiazide,t
+DDInter1491,Pomalidomide,t
+DDInter1492,Ponatinib,t
+DDInter1493,Porfimer sodium,t
+DDInter1494,Posaconazole,t
+DDInter1495,Potassium acetate,t
+DDInter1496,Potassium bicarbonate,t
+DDInter1497,Potassium chloride,t
+DDInter1498,Potassium citrate,t
+DDInter1499,Potassium gluconate,t
+DDInter1500,Potassium Iodide,t
+DDInter1501,Potassium perchlorate,t
+DDInter1502,Pralatrexate,t
+DDInter1503,Pralidoxime,t
+DDInter1504,Pralsetinib,t
+DDInter1505,Pramipexole,t
+DDInter1506,Pramlintide,t
+DDInter1507,Prasterone enantate,t
+DDInter1508,Prasugrel,t
+DDInter1509,Pravastatin,t
+DDInter1510,Praziquantel,t
+DDInter1511,Prazosin,t
+DDInter1512,Prednicarbate (topical),t
+DDInter1513,Prednisolone,t
+DDInter1514,Prednisolone (ophthalmic),t
+DDInter1515,Prednisone,t
+DDInter1516,Pregabalin,t
+DDInter1517,Pretomanid,t
+DDInter1518,Prilocaine,t
+DDInter1519,Prilocaine (topiclal),t
+DDInter1520,Primaquine,t
+DDInter1521,Primidone,t
+DDInter1522,Probenecid,t
+DDInter1523,Probucol,t
+DDInter1524,Procainamide,t
+DDInter1525,Procaine,t
+DDInter1526,Procarbazine,t
+DDInter1527,Prochlorperazine,t
+DDInter1528,Procyclidine,t
+DDInter1529,Progesterone,t
+DDInter1530,Progesterone (topical),t
+DDInter1531,Proguanil,t
+DDInter1532,Promazine,t
+DDInter1533,Promethazine,t
+DDInter1534,Propafenone,t
+DDInter1535,Propantheline,t
+DDInter1536,Proparacaine (ophthalmic),t
+DDInter1537,Propiomazine,t
+DDInter1538,Propofol,t
+DDInter1539,Propranolol,t
+DDInter1540,Propylhexedrine (nasal),t
+DDInter1541,Propylthiouracil,t
+DDInter1542,Protein C,t
+DDInter1543,Protriptyline,t
+DDInter1544,Prucalopride,t
+DDInter1545,Pseudoephedrine,t
+DDInter1546,Pyrantel,t
+DDInter1547,Pyrazinamide,t
+DDInter1548,Pyridostigmine,t
+DDInter1549,Pyridoxine,t
+DDInter1550,Pyrimethamine,t
+DDInter1551,Pyrophosphoric acid,t
+DDInter1552,Quazepam,t
+DDInter1553,Quetiapine,t
+DDInter1554,Quinapril,t
+DDInter1555,Quinestrol,t
+DDInter1556,Quinidine,t
+DDInter1557,Quinine,t
+DDInter1558,Quinupristin,t
+DDInter1559,Rabeprazole,t
+DDInter1560,Racepinephrine,t
+DDInter1561,Radium Ra 223 dichloride,t
+DDInter1562,Raloxifene,t
+DDInter1563,Raltegravir,t
+DDInter1564,Ramelteon,t
+DDInter1565,Ramipril,t
+DDInter1566,Ramucirumab,t
+DDInter1567,Ranibizumab (ophthalmic),t
+DDInter1568,Ranitidine,t
+DDInter1569,Ranitidine (bismuth citrate),t
+DDInter1570,Ranolazine,t
+DDInter1571,Rapacuronium,t
+DDInter1572,Rasagiline,t
+DDInter1573,Rasburicase,t
+DDInter1574,Ravulizumab,t
+DDInter1575,Regadenoson,t
+DDInter1576,Regorafenib,t
+DDInter1577,Relugolix,t
+DDInter1578,Remdesivir,t
+DDInter1579,Remifentanil,t
+DDInter1580,Remimazolam,t
+DDInter1581,Repaglinide,t
+DDInter1582,Reserpine,t
+DDInter1583,Resorcinol (topical),t
+DDInter1584,Retapamulin (topical),t
+DDInter1585,Reteplase,t
+DDInter1586,Revefenacin,t
+DDInter1587,Ribavirin,t
+DDInter1588,Ribociclib,t
+DDInter1589,Rifabutin,t
+DDInter1590,Rifampicin,t
+DDInter1591,Rifamycin,t
+DDInter1592,Rifapentine,t
+DDInter1593,Rifaximin,t
+DDInter1594,Rilonacept,t
+DDInter1595,Rilpivirine,t
+DDInter1596,Riluzole,t
+DDInter1597,Rimantadine,t
+DDInter1598,Rimegepant,t
+DDInter1599,Rimexolone (ophthalmic),t
+DDInter1600,Riociguat,t
+DDInter1601,Ripretinib,t
+DDInter1602,Risankizumab,t
+DDInter1603,Risdiplam,t
+DDInter1604,Risedronic acid,t
+DDInter1605,Risperidone,t
+DDInter1606,Ritodrine,t
+DDInter1607,Ritonavir,t
+DDInter1608,Rituximab,t
+DDInter1609,Rivaroxaban,t
+DDInter1610,Rivastigmine,t
+DDInter1611,Rizatriptan,t
+DDInter1612,Rocuronium,t
+DDInter1613,Rofecoxib,t
+DDInter1614,Roflumilast,t
+DDInter1615,Rolapitant,t
+DDInter1616,Romidepsin,t
+DDInter1617,Romiplostim,t
+DDInter1618,Romosozumab,t
+DDInter1619,Ropinirole,t
+DDInter1620,Ropivacaine,t
+DDInter1621,Rosiglitazone,t
+DDInter1622,Rosuvastatin,t
+DDInter1623,Rotavirus vaccine,t
+DDInter1624,Rotigotine,t
+DDInter1625,Rubella virus vaccine,t
+DDInter1626,Rucaparib,t
+DDInter1627,Rufinamide,t
+DDInter1628,Ruxolitinib,t
+DDInter1629,Sacituzumab govitecan,t
+DDInter1630,Sacubitril,t
+DDInter1631,Safinamide,t
+DDInter1632,Salbutamol,t
+DDInter1633,Salicylic acid (sodium),t
+DDInter1634,Salicylic acid (topical),t
+DDInter1635,Salmeterol,t
+DDInter1636,Salmon calcitonin,t
+DDInter1637,Salsalate,t
+DDInter1638,Samarium (153Sm) lexidronam,t
+DDInter1639,Sapropterin,t
+DDInter1640,Saquinavir,t
+DDInter1641,Sarecycline,t
+DDInter1642,Sargramostim,t
+DDInter1643,Sarilumab,t
+DDInter1644,Satralizumab,t
+DDInter1645,Saw palmetto,t
+DDInter1646,Saxagliptin,t
+DDInter1647,Scopolamine,t
+DDInter1648,Scopolamine (ophthalmic),t
+DDInter1649,Secnidazole,t
+DDInter1650,Secobarbital,t
+DDInter1651,Secretin human,t
+DDInter1652,Secukinumab,t
+DDInter1653,Selegiline,t
+DDInter1654,Selenium,t
+DDInter1655,Selenium Sulfide,t
+DDInter1656,Selexipag,t
+DDInter1657,Selinexor,t
+DDInter1658,Selpercatinib,t
+DDInter1659,Selumetinib,t
+DDInter1660,Semaglutide,t
+DDInter1661,Sermorelin,t
+DDInter1662,Sertraline,t
+DDInter1663,Sevelamer,t
+DDInter1664,Sevoflurane,t
+DDInter1665,Sibutramine,t
+DDInter1666,Sildenafil,t
+DDInter1667,Silodosin,t
+DDInter1668,Siltuximab,t
+DDInter1669,Silver (topical),t
+DDInter1670,Silver nitrate (ophthalmic),t
+DDInter1671,Silver nitrate (topical),t
+DDInter1672,Silver sulfadiazine (topical),t
+DDInter1673,Simeprevir,t
+DDInter1674,Simethicone,t
+DDInter1675,Simvastatin,t
+DDInter1676,Siponimod,t
+DDInter1677,Sipuleucel-T,t
+DDInter1678,Sirolimus,t
+DDInter1679,Sitagliptin,t
+DDInter1680,"Smallpox (Vaccinia) Vaccine, Live",t
+DDInter1681,Sodium acetate,t
+DDInter1682,Sodium aurothiomalate,t
+DDInter1683,Sodium bicarbonate,t
+DDInter1684,Sodium cellulose phosphate,t
+DDInter1685,Sodium chloride,t
+DDInter1686,Sodium citrate,t
+DDInter1687,Sodium ferric gluconate complex,t
+DDInter1688,Sodium glycerophosphate,t
+DDInter1689,Sodium iodide,t
+DDInter1690,Sodium oxybate,t
+DDInter1691,"Sodium phosphate, monobasic",t
+DDInter1692,"Sodium phosphate, monobasic (p32)",t
+DDInter1693,Sodium sulfate,t
+DDInter1694,Sodium zirconium cyclosilicate,t
+DDInter1695,Sofosbuvir,t
+DDInter1696,Solifenacin,t
+DDInter1697,Solriamfetol,t
+DDInter1698,Somapacitan,t
+DDInter1699,Somatotropin,t
+DDInter1700,Somatrem,t
+DDInter1701,Sonidegib,t
+DDInter1702,Sorafenib,t
+DDInter1703,Sorbitol,t
+DDInter1704,Sotalol,t
+DDInter1705,Sparfloxacin,t
+DDInter1706,Spectinomycin,t
+DDInter1707,Spironolactone,t
+DDInter1708,St. John's Wort,t
+DDInter1709,Stanozolol,t
+DDInter1710,Stavudine,t
+DDInter1711,Stiripentol,t
+DDInter1712,Streptokinase,t
+DDInter1713,Streptomycin,t
+DDInter1714,Streptozocin,t
+DDInter1715,Strontium chloride Sr-89,t
+DDInter1716,Succinylcholine,t
+DDInter1717,Sucralfate,t
+DDInter1718,Sufentanil,t
+DDInter1719,Sugammadex,t
+DDInter1720,Sulfacetamide (ophthalmic),t
+DDInter1721,Sulfadiazine,t
+DDInter1722,Sulfadoxine,t
+DDInter1723,Sulfamethizole,t
+DDInter1724,Sulfamethoxazole,t
+DDInter1725,Sulfasalazine,t
+DDInter1726,Sulfinpyrazone,t
+DDInter1727,Sulfisoxazole,t
+DDInter1728,Sulfur hexafluoride,t
+DDInter1729,Sulindac,t
+DDInter1730,Sumatriptan,t
+DDInter1731,Sunitinib,t
+DDInter1732,Suprofen (ophthalmic),t
+DDInter1733,Suvorexant,t
+DDInter1734,Tacrine,t
+DDInter1735,Tacrolimus,t
+DDInter1736,Tadalafil,t
+DDInter1737,Tafamidis,t
+DDInter1738,Tafasitamab,t
+DDInter1739,Tafenoquine,t
+DDInter1741,Tagraxofusp,t
+DDInter1742,Talazoparib,t
+DDInter1743,Talimogene laherparepvec,t
+DDInter1744,Tamoxifen,t
+DDInter1745,Tamsulosin,t
+DDInter1746,Tapentadol,t
+DDInter1747,Tasimelteon,t
+DDInter1748,Tazarotene,t
+DDInter1749,Tazarotene (topical),t
+DDInter1750,Tazemetostat,t
+DDInter1751,Tazobactam,t
+DDInter1752,Tedizolid,t
+DDInter1753,Teduglutide,t
+DDInter1754,Tegaserod,t
+DDInter1755,Telaprevir,t
+DDInter1756,Telavancin,t
+DDInter1757,Telbivudine,t
+DDInter1758,Telithromycin,t
+DDInter1759,Telmisartan,t
+DDInter1760,Telotristat ethyl,t
+DDInter1761,Temazepam,t
+DDInter1762,Temozolomide,t
+DDInter1763,Temsirolimus,t
+DDInter1764,Tenecteplase,t
+DDInter1765,Teniposide,t
+DDInter1766,Teprotumumab,t
+DDInter1767,Terazosin,t
+DDInter1768,Terbinafine,t
+DDInter1769,Terbutaline,t
+DDInter1770,Terfenadine,t
+DDInter1771,Teriflunomide,t
+DDInter1772,Teriparatide,t
+DDInter1773,Tesamorelin,t
+DDInter1774,Testolactone,t
+DDInter1775,Testosterone,t
+DDInter1776,Testosterone (topical),t
+DDInter1777,Tetanus Immune Globulin,t
+DDInter1778,Tetrabenazine,t
+DDInter1779,Tetracaine,t
+DDInter1780,Tetracaine (ophthalmic),t
+DDInter1781,Tetracaine (topical),t
+DDInter1782,Tetracosactide,t
+DDInter1783,Tetracycline,t
+DDInter1784,Tetracycline (topical),t
+DDInter1785,Tetraferric tricitrate decahydrate,t
+DDInter1786,Tetrofosmin,t
+DDInter1787,Tetryzoline (nasal),t
+DDInter1788,Tetryzoline (ophthalmic),t
+DDInter1789,Thalidomide,t
+DDInter1790,Thallous Chloride,t
+DDInter1791,Theophylline,t
+DDInter1792,Thiabendazole,t
+DDInter1793,Thiethylperazine,t
+DDInter1794,Thimerosal (topical),t
+DDInter1795,Thiopental,t
+DDInter1796,Thioridazine,t
+DDInter1797,Thiotepa,t
+DDInter1798,Thiothixene,t
+DDInter1799,"Thyroid, porcine",t
+DDInter1800,Thyrotropin alfa,t
+DDInter1801,Tiagabine,t
+DDInter1802,Ticagrelor,t
+DDInter1803,Ticarcillin,t
+DDInter1804,Ticlopidine,t
+DDInter1805,Tigecycline,t
+DDInter1806,Tildrakizumab,t
+DDInter1807,Tilmanocept,t
+DDInter1808,Tiludronic acid,t
+DDInter1809,Timolol,t
+DDInter1810,Timolol (ophthalmic),t
+DDInter1811,Tinidazole,t
+DDInter1812,Tinzaparin,t
+DDInter1813,Tioconazole,t
+DDInter1814,Tioguanine,t
+DDInter1815,Tiotropium,t
+DDInter1816,Tipiracil,t
+DDInter1817,Tipranavir,t
+DDInter1818,Tirofiban,t
+DDInter1819,Tisagenlecleucel,t
+DDInter1820,Tivozanib,t
+DDInter1821,Tizanidine,t
+DDInter1822,Tobramycin,t
+DDInter1823,Tocainide,t
+DDInter1824,Tocilizumab,t
+DDInter1825,Tofacitinib,t
+DDInter1826,Tolazamide,t
+DDInter1827,Tolazoline,t
+DDInter1828,Tolbutamide,t
+DDInter1829,Tolcapone,t
+DDInter1830,Tolevamer,t
+DDInter1831,Tolmetin,t
+DDInter1832,Tolterodine,t
+DDInter1833,Tolvaptan,t
+DDInter1834,Topiramate,t
+DDInter1835,Topotecan,t
+DDInter1836,Torasemide,t
+DDInter1837,Toremifene,t
+DDInter1838,Tositumomab,t
+DDInter1839,Tositumomab (I-131),t
+DDInter1840,Trabectedin,t
+DDInter1841,Tramadol,t
+DDInter1842,Trametinib,t
+DDInter1843,Trandolapril,t
+DDInter1844,Tranexamic acid,t
+DDInter1845,Tranylcypromine,t
+DDInter1846,Trastuzumab,t
+DDInter1847,Trastuzumab deruxtecan,t
+DDInter1848,Trastuzumab emtansine,t
+DDInter1849,Travoprost,t
+DDInter1851,Trazodone,t
+DDInter1852,Treprostinil,t
+DDInter1853,Tretinoin,t
+DDInter1854,Tretinoin (topical),t
+DDInter1855,Triamcinolone,t
+DDInter1856,Triamcinolone (nasal),t
+DDInter1857,Triamcinolone (ophthalmic),t
+DDInter1858,Triamcinolone (topical),t
+DDInter1859,Triamterene,t
+DDInter1860,Triazolam,t
+DDInter1861,Trichlormethiazide,t
+DDInter1862,Trichophyton mentagrophytes,t
+DDInter1863,Triclabendazole,t
+DDInter1864,Triethylenetetramine,t
+DDInter1865,Trifarotene (topical),t
+DDInter1866,Trifluoperazine,t
+DDInter1867,Triflupromazine,t
+DDInter1868,Trifluridine,t
+DDInter1869,Triheptanoin,t
+DDInter1870,Trihexyphenidyl,t
+DDInter1871,Trimethadione,t
+DDInter1872,Trimethaphan,t
+DDInter1873,Trimethobenzamide,t
+DDInter1874,Trimethoprim,t
+DDInter1875,Trimetrexate,t
+DDInter1876,Trimipramine,t
+DDInter1877,Trioxsalen,t
+DDInter1878,Tripelennamine,t
+DDInter1879,Triprolidine,t
+DDInter1880,Triptorelin,t
+DDInter1881,Troglitazone,t
+DDInter1882,Troleandomycin,t
+DDInter1883,Tromethamine,t
+DDInter1884,Tropicamide,t
+DDInter1885,Tropicamide (ophthalmic),t
+DDInter1886,Trospium,t
+DDInter1887,Trovafloxacin,t
+DDInter1888,Tryptophan,t
+DDInter1889,Tuberculin purified protein derivative,t
+DDInter1890,Tubocurarine,t
+DDInter1891,Tucatinib,t
+DDInter1892,Turmeric,t
+DDInter1893,Typhoid vaccine (inactivated),t
+DDInter1894,Typhoid vaccine (live),t
+DDInter1895,Tyropanoic acid,t
+DDInter1896,Ubrogepant,t
+DDInter1897,Ulipristal,t
+DDInter1898,Ulobetasol (topical),t
+DDInter1899,Umeclidinium,t
+DDInter1901,Upadacitinib,t
+DDInter1902,Uracil mustard,t
+DDInter1903,Urea,t
+DDInter1904,Urofollitropin,t
+DDInter1905,Urokinase,t
+DDInter1906,Ursodeoxycholic acid,t
+DDInter1907,Ustekinumab,t
+DDInter1908,Valaciclovir,t
+DDInter1909,Valbenazine,t
+DDInter1910,Valdecoxib,t
+DDInter1911,Valerian,t
+DDInter1912,Valganciclovir,t
+DDInter1913,Valproic acid,t
+DDInter1914,Valrubicin,t
+DDInter1915,Valsartan,t
+DDInter1916,Vancomycin,t
+DDInter1917,Vandetanib,t
+DDInter1918,Vardenafil,t
+DDInter1919,Varenicline,t
+DDInter1920,Varicella Zoster Vaccine (Recombinant),t
+DDInter1921,Vasopressin,t
+DDInter1922,Vecuronium,t
+DDInter1923,Vedolizumab,t
+DDInter1924,Velpatasvir,t
+DDInter1925,Vemurafenib,t
+DDInter1926,Venetoclax,t
+DDInter1927,Venlafaxine,t
+DDInter1928,Verapamil,t
+DDInter1929,Verteporfin,t
+DDInter1930,Vibegron,t
+DDInter1931,Vibrio cholerae CVD 103-HgR strain live antigen,t
+DDInter1932,Vibrio cholerae CVD 103-HgR strain live antigen (live),t
+DDInter1933,Vigabatrin,t
+DDInter1934,Vilanterol,t
+DDInter1935,Vilazodone,t
+DDInter1936,Vinblastine,t
+DDInter1937,Vincristine,t
+DDInter1938,Vincristine (liposome),t
+DDInter1939,Vinorelbine,t
+DDInter1940,Vismodegib,t
+DDInter1941,Vitamin A,t
+DDInter1942,Vitamin D,t
+DDInter1943,Vitamin E,t
+DDInter1944,Von Willebrand Factor Human,t
+DDInter1945,Vorapaxar,t
+DDInter1946,Voriconazole,t
+DDInter1947,Vorinostat,t
+DDInter1948,Vortioxetine,t
+DDInter1949,Voxelotor,t
+DDInter1950,Voxilaprevir,t
+DDInter1951,Warfarin,t
+DDInter1952,Xylometazoline (nasal),t
+DDInter1953,Yellow Fever Vaccine,t
+DDInter1954,Yohimbine,t
+DDInter1955,Zafirlukast,t
+DDInter1956,Zalcitabine,t
+DDInter1957,Zaleplon,t
+DDInter1958,Zanamivir,t
+DDInter1959,Zanubrutinib,t
+DDInter1960,Ziconotide,t
+DDInter1961,Zidovudine,t
+DDInter1962,Zileuton,t
+DDInter1963,Zinc acetate,t
+DDInter1964,Zinc chloride,t
+DDInter1965,Zinc gluconate,t
+DDInter1966,Zinc sulfate,t
+DDInter1967,Ziprasidone,t
+DDInter1968,Zoledronic acid,t
+DDInter1969,Zolmitriptan,t
+DDInter1970,Zolpidem,t
+DDInter1971,Zonisamide,t
+DDInter1972,Zopiclone,t
+DDInter1973,Allogeneic processed thymus tissue,t
+DDInter1974,Bcg vaccine,t
+DDInter1975,Idecabtagene vicleucel,t
+DDInter1976,Cat's claw,t
+DDInter1977,Cortisone,t
+DDInter1978,"Dengue tetravalent vaccine, live",t
+DDInter1979,Deucravacitinib,t
+DDInter1980,Eflapegrastim,t
+DDInter1981,Fexinidazole,t
+DDInter1982,Haemophilus influenzae type b strain 20752 capsular polysaccharide tetanus toxoid conjugate antigen (hboc),t
+DDInter1983,Haemophilus influenzae type b strain 20752 capsular polysaccharide tetanus toxoid conjugate antigen (prp-omp) ,t
+DDInter1984,Haemophilus influenzae type b strain 20752 capsular polysaccharide tetanus toxoid conjugate antigen (prp-t),t
+DDInter1985,Histoplasmin,t
+DDInter1986,Haemophilus influenzae type b strain 20752 capsular polysaccharide tetanus toxoid conjugate antigen,t
+DDInter1987,Astrazeneca covid-19 vaccine,t
+DDInter1988,Acetylcarbromal (ingredient),t
+DDInter1989,Acetylcholine (ophthalmic),t
+DDInter1990,Adagrasib,t
+DDInter1991,Apraclonidine (ophthalmic),t
+DDInter1992,Bexagliflozin,t
+DDInter1993,Black cohosh,t
+DDInter1994,Daclizumab,t
+DDInter1995,Daridorexant,t
+DDInter1996,Dexchlorpheniramine,t
+DDInter1997,Difelikefalin,t
+DDInter1998,Asciminib,t
+DDInter1999,Avacopan,t
+DDInter2000,Belzutifan,t
+DDInter2001,Influenza b virus b/austria/1359417/2021 live (attenuated) antigen,t
+DDInter2002,Influenza a virus a/california/7/2009 x-179a (h1n1) antigen (formaldehyde inactivated),t
+DDInter2003,Influenza b virus b/brisbane/60/2008 live (attenuated) antigen,t
+DDInter2004,Japanese encephalitis virus strain sa 14-14-2 antigen (formaldehyde inactivated),t
+DDInter2005,Lactobacillus reuteri,t
+DDInter2006,Lenacapavir,t
+DDInter2007,Levoketoconazole,t
+DDInter2008,Lonapegsomatropin,t
+DDInter2009,Mavacamten,t
+DDInter2010,Neisseria meningitidis group a capsular polysaccharide diphtheria toxoid conjugate antigen,t
+DDInter2011,Neisseria meningitidis serogroup b nhba fusion protein antigen,t
+DDInter2012,Mibefradil,t
+DDInter2013,Mirvetuximab soravtansine,t
+DDInter2014,Mitapivat,t
+DDInter2015,Mobocertinib,t
+DDInter2016,Mosunetuzumab,t
+DDInter2017,Olutasidenib,t
+DDInter2018,Janssen covid-19 vaccine,t
+DDInter2019,Moderna covid-19 vaccine,t
+DDInter2020,Nuvaxovid,t
+DDInter2021,Moderna covid-19 vaccine (6y+ bivalent booster),t
+DDInter2022,Modified vaccinia ankara,t
+DDInter2023,Abrocitinib,t
+DDInter2024,Etretinate,t
+DDInter2025,Candesartan,t
+DDInter2026,Enalaprilat,t
+DDInter2027,Evening primrose oil,t
+DDInter2028,Anifrolumab,t
+DDInter2029,Brincidofovir,t
+DDInter2030,Ciltacabtagene autoleucel,t
+DDInter2031,Corticorelin,t
+DDInter2032,Efgartigimod alfa,t
+DDInter2033,Elivaldogene autotemcel,t
+DDInter2034,Fluocinolone acetonide (ophthalmic),t
+DDInter2035,Loncastuximab tesirine,t
+DDInter2036,Lutetium lu-177 vipivotide tetraxetan,t
+DDInter2037,Pacritinib,t
+DDInter2038,Pirtobrutinib,t
+DDInter2039,Ponesimod,t
+DDInter2040,Respiratory syncytial virus immune globulin (human),t
+DDInter2041,Sirolimus (protein-bound),t
+DDInter2042,Sirolimus (topical),t
+DDInter2043,Atogepant,t
+DDInter2044,Finerenone,t
+DDInter2045,Ganaxolone,t
+DDInter2046,Infigratinib,t
+DDInter2047,Roflumilast (topical),t
+DDInter2048,Sparsentan,t
+DDInter2049,Teclistamab,t
+DDInter2050,Tepotinib,t
+DDInter2051,Tisotumab vedotin,t
+DDInter2052,Belumosudil,t
+DDInter2053,Chlorotrianisene,t
+DDInter2054,Elacestrant,t
+DDInter2055,Hydroxyprogesterone caproate,t
+DDInter2056,Ibrexafungerp,t
+DDInter2057,Maribavir,t
+DDInter2058,Mometasone,t
+DDInter2059,Ferric maltol,t
+DDInter2060,Dihydroxyaluminum sodium carbonate,t
+DDInter2061,Chloroprocaine (ophthalmic),t
+DDInter2062,Iomeprol,t
+DDInter2063,Bitolterol,t
+DDInter2064,Furazolidone,t
+DDInter2065,Ephedra,t
+DDInter2066,Methyclothiazide,t
+DDInter2067,Methoxy polyethylene glycol-epoetin beta,t
+DDInter2068,Ferric pyrophosphate,t
+DDInter2069,Dermatophagoides farinae,t
+DDInter2070,Magnesium salicylate,t
+DDInter2071,Anthoxanthum odoratum pollen,t
+DDInter2072,Peanut,t
+DDInter2073,Phleum pratense pollen,t
+DDInter2074,Calcium saccharate,t
+DDInter2075,Heme iron polypeptide,t
+DDInter2076,Magnesium aspartate,t
+DDInter2077,Magnesium lactate,t
+DDInter2078,Procaine benzylpenicillin,t
+DDInter2079,Dabigatran etexilate,t
+DDInter2080,Dirithromycin,t
+DDInter2081,Guar gum,t
+DDInter2082,Iodamide,t
+DDInter2083,Ioxaglic acid,t
+DDInter2084,Metrizamide,t
+DDInter2085,Salicylic acid,t
+DDInter2086,Thiosalicylic acid,t
+DDInter2087,Tenofovir disoproxil,t
+DDInter2088,Tenofovir alafenamide,t
+DDInter2089,Voclosporin,t
+DDInter2090,Gabapentin enacarbil,t
+DDInter2091,Carbachol (ophthalmic),t
+DDInter2092,Ethaverine (ingredient),t
+DDInter2093,Rauwolfia serpentina root,t
+DDInter2094,Saccharomyces cerevisiae,t
+DDInter2095,Streptococcus pneumoniae type 1 capsular polysaccharide diphtheria crm197 protein conjugate antigen,t
+DDInter2096,Streptococcus pneumoniae type 23f capsular polysaccharide antigen,t
+DDInter2097,"Rabies virus inactivated antigen, b",t
+DDInter2098,"Rabies virus inactivated antigen, a",t
+DDInter2099,Ropeginterferon alfa-2b,t
+DDInter2100,"Tick-borne encephalitis vaccine (whole virus, inactivated, pediatric)",t
+DDInter2101,"Tick-borne encephalitis vaccine (whole virus, inactivated)",t
+DDInter2102,Daprodustat,t
+DDInter2103,Horse chestnut,t
+DDInter2104,Ga 68 psma-11,t
+DDInter2105,Mometasone furoate,t
+DDInter2106,Clascoterone (topical),t
+DDInter2107,Bordetella pertussis toxoid antigen (glutaraldehyde inactivated),t
+DDInter2108,Futibatinib,t
+DDInter2109,Tralokinumab,t
+DDInter2110,Tozinameran (12y+),t
+DDInter2111,Tozinameran (5y-11y),t
+DDInter2112,Tozinameran (6m-4y),t
+DDInter2113,Arginine,t
+DDInter2114,Citrulline,t
+DDInter2115,Sotorasib,t
+DDInter2116,Oteseconazole,t
+DDInter2117,Influenza b virus b/phuket/3073/2013 bvr-1b antigen (propiolactone inactivated),t
+DDInter2118,Anacaulase (topical),t
+DDInter2119,Angelica sinensis root,t
+DDInter2120,Fenugreek,t
+DDInter2121,Lecanemab,t
+DDInter2122,Plasminogen,t
+DDInter2123,Potassium guaiacolsulfonate,t
+DDInter2124,Senna leaf,t
+DDInter2125,Gallium citrate ga-67,t
+DDInter2126,Menaquinone,t
+DDInter2127,Maralixibat,t
+DDInter2128,Odevixibat,t
+DDInter2129,Spesolimab,t
+DDInter2130,Teplizumab,t
+DDInter2131,Ublituximab,t
+DDInter2132,Ragweed pollen extract,t
+DDInter2133,Dasiglucagon,t
+DDInter2134,Gadopiclenol,t
+DDInter2135,Green tea leaf,t
+DDInter2136,Viloxazine,t
+DDInter2137,Etranacogene dezaparvovec,t
+DDInter2138,Typhoid vaccine live,t
+DDInter2139,Quinacrine,t
+DDInter2140,Tezepelumab,t
+DDInter2141,Trichophyton rubrum,t
+DDInter2142,Mometasone (nasal),t
+DDInter2143,Tebentafusp,t
+DDInter2144,Tirzepatide,t
+DDInter2145,Tecovirimat,t
+DDInter2146,Cyclosporine (ophthalmic),t
+DDInter2147,Nandrolone,t
+DDInter2148,Betibeglogene autotemcel,t
+DDInter2149,Umbralisib,t
+DDInter2150,Indocyanine green,t
+DDInter2151,Dotatate gallium ga-68,t
+DDInter2152,Fluoroestradiol f-18,t
+DDInter2153,Diosmin,t
+DDInter2154,Prasterone,t
+DDInter2155,Nfluenza a virus a/vietnam/1194/2004 (h5n1) antigen,t
+DDInter2156,Typhoid vi polysaccharide vaccine,t
+DDInter2157,Yersinia pestis 195/p antigen (formaldehyde inactivated),t
+DDInter2158,Yeast,t
+DDInter2159,Varicella zoster vaccine (live/attenuated),t
+DDInter2160,Dostarlimab,t
+DDInter2161,Polycarbophil,t
+DDInter2162,Piflufolastat f 18,t
+DDInter2163,Bamlanivimab,t
+DDInter2164,Tozinameran,t
+DDInter2165,Bebtelovimab,t
+DDInter2166,Sotrovimab,t
+DDInter2167,Devil's claw,t
+DDInter2168,Ubidecarenone,t
+DDInter2169,Daxibotulinumtoxina,t
+DDInter2170,Aducanumab,t
+DDInter2171,Alirocumab,t
+DDInter2172,Amivantamab,t
+DDInter2173,Asfotase alfa,t
+DDInter2174,Benralizumab,t
+DDInter2175,Bezlotoxumab,t
+DDInter2176,Crizanlizumab,t
+DDInter2177,Haemophilus influenzae type b capsular polysaccharide meningococcal outer membrane protein conjugate antigen,t
+DDInter2178,Fosdenopterin,t
+DDInter2179,Meclocycline sulfosalicylate (topical),t
+DDInter2180,Beractant,t
+DDInter2181,Calfactant,t
+DDInter2182,Medical Cannabis,t
+DDInter2183,Pheniramine,t
+DDInter2184,Cinnamon,t
+DDInter2185,Leniolisib,t
+DDInter2186,Aluminium (carbonate),t
+DDInter2187,Iron (bisglycinate),t
+DDInter2188,Iron (polysaccharide),t
+DDInter2189,Magnesium malate,t
+DDInter2190,Magnesium cation (threonate),t
+DDInter2191,Magnesium trisilicate,t
+DDInter2192,Magnesium cation (amino acids chelate),t
+DDInter2193,Multivitamin with iron,t
+DDInter2194,Multivitamin with iron and fluoride,t
+DDInter2195,Multivitamin (prenatal),t
+DDInter2196,Red yeast rice,t
+DDInter2197,Omaveloxolone,t
+DDInter2198,Segesterone,t
+DDInter2199,Trofinetide,t
+DDInter2200,Influenza B virus B/Phuket/3073/2013 live (attenuated) antigen,t
+DDInter2201,Vericiguat,t
+DDInter2202,Vosoritide,t
+DDInter2203,Serdexmethylphenidate,t
+DDInter2204,Bacillus coagulans,t
+DDInter2205,Streptococcus thermophilus,t
+DDInter2206,Barley malt,t
+DDInter2207,Zavegepant,t
+DDInter2208,Corynebacterium diphtheriae toxoid antigen (formaldehyde inactivated),t
+DDInter2209,Etynodiol,t
+DDInter2210,Estetrol,t
+DDInter2211,Lactobacillus delbrueckii bulgaricus,t
+DDInter2212,Lactobacillus rhamnosus,t
+DDInter2213,Lactobacillus rhamnosus GG,t
+DDInter2214,Mixed respiratory vaccine,t
+DDInter2215,Streptococcus pneumoniae type 4 capsular polysaccharide diphtheria CRM197 protein conjugate antigen,t
+DDInter2216,Streptococcus pneumoniae type 6B capsular polysaccharide diphtheria CRM197 protein conjugate antigen,t
+DDInter2217,Oral Polio Vaccine,t
+DDInter2218,Moderna COVID-19 Vaccine (6m-5y bivalent booster),t
+DDInter2219,Moderna COVID-19 Vaccine (bivalent booster),t
+DDInter2220,Tozinameran (tris-sucrose),t
+DDInter2221,Moderna COVID-19 Vaccine (6m-5y),t
+DDInter2222,Moderna COVID-19 Vaccine (6y-11y),t
+DDInter2223,Moderna COVID-19 Vaccine (booster only),t
+DDInter2224,SARS-CoV-2 vaccine,t
+DDInter2225,Skin test antigens (multiple),t
+DDInter2226,Staphage lysate (spl),t
+DDInter2227,Trilaciclib,t
+DDInter2228,Samidorphan,t
+DDInter2229,Tauroursodeoxycholic acid,t
+DDInter2230,Thallous chloride tl-201,t
+DDInter2231,Nirmatrelvir,t
+DDInter2232,Streptococcus pneumoniae type 15b capsular polysaccharide antigen,t
+DDInter2233,Streptococcus pneumoniae type 9v capsular polysaccharide antigen,t
+DDInter2234,Diphtheria antitoxin,t
+DDInter2235,Maltodextrin,t
+DDInter2236,Lvp solution with potassium,t
+DDInter2237,Parenteral nutrition solution w/electrolytes,t
+DDInter2238,Viper antivenom,t
+DDInter2239,Multivitamin with minerals,t
+DDInter2240,Terlipressin,t
+DDInter2241,Chaparral,t
+DDInter2242,Comfrey,t
+DDInter2243,Pennyroyal,t
+DDInter2244,Phencyclidine,t
+DDInter2245,Margetuximab,t
+DDInter2246,Multivitamin,t
+DDInter2247,Multivitamin with fluoride,t
+DDInter2248,Ruxolitinib (topical),t
+DDInter2249,Liver derivative complex,t
+DDInter2250,Tyrosine,t
+DDInter2251,Lvp solution with hypertonic saline,t
+DDInter2252,Pegcetacoplan,t
+DDInter2253,Sutimlimab,t
+DDInter2254,Prothrombin,t
+DDInter2255,Ibalizumab,t
+DDInter2256,Povidone-iodine,t
+DDInter2257,Succimer,t
+DDInter2258,Eptinezumab,t
+DDInter2259,Erenumab,t
+DDInter2260,Evinacumab,t
+DDInter2261,Evolocumab,t
+DDInter2262,Fremanezumab,t
+DDInter2263,Galcanezumab,t
+DDInter2264,Idarucizumab,t
+DDInter2265,Lanadelumab,t
+DDInter2266,Luspatercept,t
+DDInter2267,Mepolizumab,t
+DDInter2268,Palivizumab,t
+DDInter2269,Reslizumab,t
+DDInter2270,Soybean oil,t
+DDInter2271,Parenteral nutrition solution,t
+DDInter2272,Peanut oil,t
+DDInter2273,Gallium Ga-68 gozetotide,t
+DDInter2274,Vonoprazan,t
+DDInter2275,Sulbactam,t
+DDInter2276,Flortaucipir F-18,t
+DDInter2277,Vilobelimab,t
+DDInter2278,Pafolacianine,t
+DDInter2279,gamma-Hydroxybutyric acid (potassium oxybate),t
+DDInter2280,gamma-Hydroxybutyric acid (magnesium oxybate),t
+DDInter2281,gamma-Hydroxybutyric acid (calcium oxybate),t
+DDInter2282,Potassium sulfate,t
+DDInter2283,Pibrentasvir,t

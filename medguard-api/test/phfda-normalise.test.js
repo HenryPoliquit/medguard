@@ -192,8 +192,8 @@ test('a product candidate is every kept row with a brand, combinations included'
     row({ reg: 'DR-5', brand: 'Oldgesic', expires: '2026-01-01' }),
   ], HARVESTED);
   assert.deepStrictEqual(candidates, [
-    { brand: 'Biogesic', ingredients: ['paracetamol'] },
-    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
+    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
   ]);
   assert.strictEqual(counts.rows, 5);
   assert.strictEqual(counts.single, 1);
@@ -235,6 +235,65 @@ test('a substance named in "(as …)" is never reduced to the element it is coun
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iodine (as Iohexol)' }), { drugsNamed }), ['iodine iohexol']);
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Valproic Acid (as Sodium Valproate)' }), { drugsNamed }), ['valproic acid']);
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Salbutamol (as sulfate)' }), { drugsNamed }), ['salbutamol']);
+});
+
+test('a compound named in "(as …)" after its own element is that compound', () => {
+  // "Iron (as Iron Sucrose)": the register counts the iron, and the medicine is iron sucrose.
+  const ids = { 'iron sucrose': [1], iron: [2], iohexol: [7], iodine: [3] };
+  const drugsNamed = (n) => new Set(ids[n] ?? []);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iron (as Iron Sucrose)' }), { drugsNamed }), ['iron sucrose']);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iodine (as Iohexol)' }), { drugsNamed }), ['iodine iohexol']);
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Glucosamine Sulfate (as sodium chloride)' }), { drugsNamed }), ['glucosamine']);
+});
+
+test("the iron salts and Neozep's paracetamol are named as RxNorm names them", () => {
+  // Each checked on 2026-10-24: RxNorm's exact match for the register's text is the target.
+  const isSaltStem = (n) => n === 'iron';
+  const key = (generic) => ingredientsOf(row({ generic }), { isSaltStem });
+  assert.deepStrictEqual(key('Iron (as Ferric Hydroxide Sucrose Complex)'), ['iron sucrose']);
+  assert.deepStrictEqual(key('Iron (as Ferric Carboxymaltose)'), ['ferric carboxymaltose']);
+  assert.deepStrictEqual(key('N-Acetyl-P-Aminophenol + Salicylamide'), ['acetaminophen', 'salicylamide']);
+  // An iron salt DDInter does not hold is held back, never reduced to Iron.
+  assert.deepStrictEqual(key('Iron [equivalent to 250 mg Ferrous Sulfate (Dried)]'), ['iron 250 mg ferrous sulfate']);
+});
+
+test("the website's new drugs are reached by the register's own spellings", () => {
+  const key = (generic) => ingredientsOf(row({ generic }));
+  assert.deepStrictEqual(key('Povidone Iodine'), ['povidone-iodine']);
+  assert.deepStrictEqual(key('Coenzyme Q10'), ['ubidecarenone']);
+  assert.deepStrictEqual(key('Dapagliflozin Metformin'), ['dapagliflozin', 'metformin']);
+});
+
+test('Omeprazole (as sodium) is not a brand', () => {
+  // A brand that reads as the row's own ingredient is the generic name, not a trade name.
+  const { candidates, counts } = productCandidates([
+    row({ reg: 'DR-1', brand: 'Omeprazole (as sodium)', generic: 'Omeprazole (as sodium)' }),
+    row({ reg: 'DR-2', brand: 'Losec', generic: 'Omeprazole (as sodium)' }),
+  ], HARVESTED);
+  assert.deepStrictEqual(candidates.map((c) => c.brand), ['Losec']);
+  assert.strictEqual(counts['no brand'], 1);
+});
+
+test('130/0.4 stays inside one ingredient', () => {
+  // A "/" between two numbers is a strength or a grade, never a second ingredient: splitting
+  // "Hydroxyethyl Starch 130/0.4" left a key "0 4" on the held-back list.
+  const keys = ingredientsOf(row({ generic: 'Hydroxyethyl Starch 130/0.4 + Sodium Chloride' }));
+  assert.strictEqual(keys.length, 2);
+  assert.ok(!keys.includes('0 4'), keys.join(', '));
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Hydroxyethyl Starch (200 / 0.5) + Sodium Chloride' })).length, 2);
+  // Nor is the "/" of w/v: it left a key "v" for Precedex Premix.
+  assert.ok(!ingredientsOf(row({ generic: 'Dexmedetomidine (as hydrochloride) in 0.9% w/v Sodium Chloride' })).includes('v'));
+  // A "/" between names still splits.
+  assert.deepStrictEqual(ingredientsOf(row({ generic: 'Paracetamol/Phenylephrine' })), ['paracetamol', 'phenylephrine']);
+});
+
+test('a hydrate is not a different salt', () => {
+  // DDInter holds Mometasone furoate as its own drug, so the salt is kept; the water of
+  // crystallisation is not part of it.
+  const isSaltStem = (n) => n === 'mometasone';
+  for (const generic of ['Mometasone furoate (as monohydrate)', 'Mometasone Furoate(As Monohydrate)', 'Mometasone Furoate']) {
+    assert.deepStrictEqual(ingredientsOf(row({ generic }), { isSaltStem }), ['mometasone furoate'], generic);
+  }
 });
 
 test('"For Export Use Only" is export only too', () => {
