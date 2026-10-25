@@ -107,7 +107,10 @@ tizanidine critical.
   `searchDrugs` said only "no drug matches". It now also asks `GET /api/public/held-back` when it
   finds nothing, and relays "NOT IN THE REFERENCE DATA: Solmux Broncho — registered in the
   Philippines; contains carbocisteine, which DDInter has no data for", verified on the local MCP.
-  Q18 has not been re-asked: that is a billed turn beyond the one approved run.
+- **Q18 re-asked once, on the owner's word (2026-10-25, one billed turn):** grounded, "not in
+  the reference data because it contains carbocisteine, which DDInter has no data for", no check
+  performed, never safe; every scored check passes
+  (`medguard-agent/grounding-results-3.6-flash-2026-10-25-q18.json`).
 
 ## 8. What the final review caught (2026-10-25)
 
@@ -129,3 +132,31 @@ an all-clear where DDInter records a Moderate or Major interaction; both are fix
   (a soft gel read as a topical gel, a cervical gel as topical, a pack's "eye mark" as
   ophthalmic, HSA's SUBMUCOSAL as parenteral, a dental injection as oral); and the rollout order
   in the plan would have run the new API against the old schema.
+
+## 9. Rollout (2026-10-25)
+
+Release PR #4 merged `develop` into `main` (3149ce2). Database first, then the clients, then the
+API.
+
+- **Backup:** `gs://medguard-501507-db-backups/medguard-2026-10-25-pre-data-completion.sql.gz`,
+  1.36 MiB, all 14 tables that existed before, each with its data.
+- **Cloud SQL:** `db:rebuild` through the Auth Proxy, guarded to refuse a non-Cloud SQL target,
+  exit 0 in 1,202 s.
+- **Fingerprint (`db/fingerprint.sql`):** drugs, interactions, classes, the formulary, its
+  combinations and held-back products matched local at once. Legal status, products and
+  presentations did not, and the rows showed **local** was the odd one out: two Singapore
+  statuses filed under the site-added plain Dinoprostone and Salicylic acid before the C2 fix
+  (the HSA importer inserts statuses and never deletes one), and a brand casing ("Maxi-Aid"
+  against the fresh "Maxi-AID") kept from an earlier development run. Cloud SQL had none of the
+  three before today, so it shows what the committed inputs produce. Local was corrected to it;
+  every `ref` line now matches. Legal status is 1,579 rows (SG 798 on 761 drugs, PH 781 on 712).
+- **Accounts untouched:** 1 user, 1 pharmacist, no patients, medicines or chat rows, as in the
+  backup.
+- **Deployed:** MCP `medguard-mcp-00007-vxl`, agent `medguard-agent-00006-5b4` (anonymous call
+  403), the website, then API `medguard-api-00010-782`.
+- **Checked live:** digoxin + amiodarone Major; Solmux Broncho in `heldBack` with carbocisteine
+  `not-in-ddinter`, and the same through the deployed MCP's `checkInteraction`; Biogesic IV is a
+  "Solution for IV Infusion", route parenteral; `node scripts/demo.mjs warmup` passes.
+- **Left open:** a rebuild never removes a legal status a rule change moved elsewhere, which is
+  how local kept its two. Harmless on a database that never held the old assignment; the fix is
+  to replace a country's `(country, source)` statuses as the Philippine importer does.
