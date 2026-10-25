@@ -17,6 +17,7 @@
 // not missing ones, which is far worse in a drug-interaction tool.
 import { titleCaseBrand } from './brand-case.js';
 import { presentationOf } from './dosage-form.js';
+import { sgStrengths } from './strength.js';
 
 const TRAILING_QUALIFIERS = new Set([
   'hydrochloride', 'hcl', 'sodium', 'potassium', 'calcium', 'magnesium', 'zinc',
@@ -247,7 +248,8 @@ function productCandidates(rows) {
   const candidates = [];
   for (const row of rows) {
     if (isVeterinary(row)) { counts.veterinary++; continue; }
-    const ingredients = ingredientsOf(row).map(normaliseIngredient);
+    const parts = ingredientsOf(row);
+    const ingredients = parts.map(normaliseIngredient);
     if (!ingredients.length || ingredients.some((i) => !i)) { counts.noIngredient++; continue; }
     // House casing applied where the brand string is created, as for single rows.
     const brand = titleCaseBrand(brandFrom(row));
@@ -256,7 +258,9 @@ function productCandidates(rows) {
     counts[unique.length > 1 ? 'combination' : 'single']++;
     // The register states the route, so it is read rather than inferred from the form.
     const label = [row.Strength, String(row.Dosageform || '').toLowerCase()].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
-    candidates.push({ brand, ingredients: unique, presentations: [presentationOf(label, { route: row.RouteofAdministration ?? '' })] });
+    // The strengths follow the register's parts, so two parts that merge into one ingredient leave none.
+    const strengths = unique.length === parts.length ? sgStrengths(row.Strength, parts.length) : null;
+    candidates.push({ brand, ingredients: unique, presentations: [{ ...presentationOf(label, { route: row.RouteofAdministration ?? '' }), strengths }] });
   }
   return { candidates, counts };
 }

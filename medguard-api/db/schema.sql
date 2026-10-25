@@ -197,6 +197,13 @@ CREATE TABLE IF NOT EXISTS medguard.product_presentations (
   CONSTRAINT product_presentations_route_chk CHECK (route IN ('oral', 'topical', 'ophthalmic',
     'otic', 'nasal', 'inhalation', 'parenteral', 'rectal', 'vaginal', 'transdermal'))
 );
+-- Each ingredient's strength in this presentation, [{ "drugId": 7, "strength": "200 mg" }] in
+-- the product's ingredient order (db/strength.js), paired only when the register's strengths
+-- number its ingredients and each reads cleanly. NULL is "not paired", never a guess.
+ALTER TABLE medguard.product_presentations ADD COLUMN IF NOT EXISTS strengths JSONB;
+ALTER TABLE medguard.product_presentations DROP CONSTRAINT IF EXISTS product_presentations_strengths_chk;
+ALTER TABLE medguard.product_presentations ADD CONSTRAINT product_presentations_strengths_chk
+  CHECK (strengths IS NULL OR jsonb_typeof(strengths) = 'array');
 ALTER TABLE IF EXISTS medguard.product_presentations OWNER TO postgres;
 
 -- ---------- held_back_products ----------

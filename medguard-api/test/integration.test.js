@@ -1261,6 +1261,36 @@ test('every presentation belongs to a live or retired product', async (t) => {
       WHERE NOT EXISTS (SELECT 1 FROM medguard.products p WHERE p.product_id = pp.product_id)`), 0);
 });
 
+test("every presentation's strengths name its own product's ingredients", async (t) => {
+  if (!guard(t)) return;
+  const { rows: [{ n }] } = await pool.query(
+    `SELECT count(*)::int AS n
+       FROM medguard.product_presentations pp, jsonb_array_elements(pp.strengths) s
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.product_ingredients pi
+                         WHERE pi.product_id = pp.product_id AND pi.drug_id = (s->>'drugId')::int)`);
+  assert.strictEqual(n, 0);
+  // A pairing covers every ingredient of the product, once each.
+  const { rows: [{ short }] } = await pool.query(
+    `SELECT count(*)::int AS short
+       FROM medguard.product_presentations pp
+      WHERE pp.strengths IS NOT NULL
+        AND jsonb_array_length(pp.strengths) <> (SELECT count(*) FROM medguard.product_ingredients pi WHERE pi.product_id = pp.product_id)`);
+  assert.strictEqual(short, 0);
+});
+
+test("Alaxan's tablet pairs ibuprofen 200 mg with acetaminophen 325 mg", async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT d.drug_name, s->>'strength' AS strength
+       FROM medguard.products p
+       JOIN medguard.product_presentations pp USING (product_id),
+            jsonb_array_elements(pp.strengths) s
+       JOIN medguard.drugs d ON d.drug_id = (s->>'drugId')::int
+      WHERE p.country_code = 'PH' AND p.brand = 'Alaxan' AND pp.dosage_form = 'tablet'
+      ORDER BY d.drug_name`);
+  assert.deepStrictEqual(rows.map((r) => [r.drug_name, r.strength]), [['Acetaminophen', '325 mg'], ['Ibuprofen', '200 mg']]);
+});
+
 // ---------- held-back products (data-completion spec §6.3) ----------
 
 import { readReviewedAbsent } from '../db/held-back.js';

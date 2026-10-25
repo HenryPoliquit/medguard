@@ -11,6 +11,7 @@
 import { normaliseIngredient } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
 import { presentationOf } from './dosage-form.js';
+import { phStrengths } from './strength.js';
 
 const PHFDA_FILE = 'phfda-products.json';
 
@@ -256,11 +257,21 @@ function rawKeys(row, { isSaltStem, drugsNamed, corrections }) {
 
 const none = () => new Set();
 
+/**
+ * One key per ingredient, deduplicated, after corrections; and whether the keys are the
+ * register's parts one for one, which the strengths in its `form` need (they follow the parts).
+ * A correction that expands a part ("Co-amoxiclav") or a repeat that merges two breaks it.
+ */
+function keysOf(row, { corrections = CORRECTIONS, isSaltStem = () => false, drugsNamed = none } = {}) {
+  const raw = rawKeys(row, { isSaltStem, drugsNamed, corrections });
+  const expanded = raw.flatMap((k) => (k in corrections ? corrections[k].split(' + ') : [k]));
+  const keys = [...new Set(expanded)];
+  return { keys, partCount: keys.length === raw.length && expanded.length === raw.length ? raw.length : null };
+}
+
 /** One key per ingredient, deduplicated, after corrections. */
-function ingredientsOf(row, { corrections = CORRECTIONS, isSaltStem = () => false, drugsNamed = none } = {}) {
-  const keys = rawKeys(row, { isSaltStem, drugsNamed, corrections })
-    .flatMap((k) => (k in corrections ? corrections[k].split(' + ') : [k]));
-  return [...new Set(keys)];
+function ingredientsOf(row, opts) {
+  return keysOf(row, opts).keys;
 }
 
 /**
@@ -293,12 +304,13 @@ function productCandidates(rows, harvested, opts) {
     if (reason) { counts[reason]++; continue; }
     const brand = brandOf(row);
     if (!brand) { counts['no brand']++; continue; }
-    const ingredients = ingredientsOf(row, opts);
+    const { keys: ingredients, partCount } = keysOf(row, opts);
     if (!ingredients.length || ingredients.some((k) => !k)) { counts['no usable ingredient']++; continue; }
     // "Omeprazole (as sodium)" in the brand column is the generic name: an INN is not a brand.
     if (ingredients.includes(normaliseIngredient(brand))) { counts['no brand']++; continue; }
     counts[ingredients.length > 1 ? 'combination' : 'single']++;
-    candidates.push({ brand, ingredients, presentations: [presentationOf(row.form)] });
+    const strengths = partCount && phStrengths(row.form, partCount);
+    candidates.push({ brand, ingredients, presentations: [{ ...presentationOf(row.form), strengths: strengths || null }] });
   }
   return { candidates, counts };
 }

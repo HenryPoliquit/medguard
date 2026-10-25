@@ -192,8 +192,9 @@ test('a product candidate is every kept row with a brand, combinations included'
     row({ reg: 'DR-5', brand: 'Oldgesic', expires: '2026-01-01' }),
   ], HARVESTED);
   assert.deepStrictEqual(candidates, [
-    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
-    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: ['500 mg'] }] },
+    // One strength for three ingredients: not paired.
+    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: null }] },
   ]);
   assert.strictEqual(counts.rows, 5);
   assert.strictEqual(counts.single, 1);
@@ -201,6 +202,25 @@ test('a product candidate is every kept row with a brand, combinations included'
   assert.strictEqual(counts['no brand'], 1);
   assert.strictEqual(counts['export only'], 1);
   assert.strictEqual(counts.expired, 1);
+});
+
+test('a Philippine combination carries its strengths in register order', () => {
+  const { candidates } = productCandidates([
+    row({ brand: 'Neozep', generic: 'Phenylephrine Hydrochloride + Chlorphenamine Maleate + Paracetamol', form: '10 mg/ 2 mg/ 500 mg Tablet' }),
+  ], HARVESTED);
+  assert.deepStrictEqual(candidates[0].ingredients, ['phenylephrine', 'chlorphenamine', 'paracetamol']);
+  assert.deepStrictEqual(candidates[0].presentations[0].strengths, ['10 mg', '2 mg', '500 mg']);
+});
+
+test('a Philippine part that a correction expands or a repeat merges leaves strengths null', () => {
+  const strengths = (generic, form) => productCandidates([row({ brand: 'Xyz', generic, form })], HARVESTED)
+    .candidates[0].presentations[0].strengths;
+  // "Co-amoxiclav" is one register part and two ingredients: the strengths cannot be aligned.
+  assert.strictEqual(strengths('Co-amoxiclav', '875 mg/125 mg Tablet'), null);
+  // Two parts that name one ingredient merge into one key.
+  assert.strictEqual(strengths('Paracetamol + Paracetamol', '500 mg/500 mg Tablet'), null);
+  // The same shapes, aligned, are paired.
+  assert.deepStrictEqual(strengths('Amoxicillin + Clavulanic Acid', '875 mg/125 mg Tablet'), ['875 mg', '125 mg']);
 });
 
 test('supply classes come from single-ingredient registrations only, branded or not', () => {

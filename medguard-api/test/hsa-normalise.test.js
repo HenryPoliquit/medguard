@@ -9,6 +9,7 @@ import {
   normaliseIngredient,
   legalStatus,
   brandFrom,
+  productCandidates,
 } from '../db/hsa-normalise.js';
 
 // ---------- ingredient normalisation ----------
@@ -60,6 +61,27 @@ test('a single-ingredient product is not a combination', () => {
 test('veterinary products are detected', () => {
   assert.equal(isVeterinary({ Activeingredients: 'Amoxicillin trihydrate (vet.)' }), true);
   assert.equal(isVeterinary({ Activeingredients: 'Amoxicillin trihydrate' }), false);
+});
+
+test('a Singapore combination carries its strengths', () => {
+  const { candidates } = productCandidates([{
+    Productname: 'PANADOL EXTRA TABLET', Activeingredients: 'CAFFEINE&&PARACETAMOL',
+    Strength: '65.0 mg&&500 mg', Dosageform: 'TABLET',
+  }]);
+  assert.deepEqual(candidates[0].ingredients, ['caffeine', 'paracetamol']);
+  assert.deepEqual(candidates[0].presentations[0].strengths, ['65.0 mg', '500 mg']);
+});
+
+test('a Singapore strength that cannot be aligned is null, never guessed', () => {
+  const strengths = (Activeingredients, Strength) => productCandidates([{
+    Productname: 'XYZ TABLET', Activeingredients, Strength, Dosageform: 'TABLET',
+  }]).candidates[0].presentations[0].strengths;
+  // Two salts of one ingredient merge into one key.
+  assert.equal(strengths('PARACETAMOL&&PARACETAMOL (AS X)', '500 mg&&500 mg'), null);
+  // Fewer strengths than ingredients.
+  assert.equal(strengths('CAFFEINE&&PARACETAMOL', '500 mg'), null);
+  // A single ingredient is paired too.
+  assert.deepEqual(strengths('PARACETAMOL', '500 mg'), ['500 mg']);
 });
 
 // ---------- legal status ----------
