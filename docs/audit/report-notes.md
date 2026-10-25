@@ -256,3 +256,15 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   own tests passed over (after the contrast-agent and Hemady findings in October). The review is
   worth reporting as a method, not just as a step.
 - **Record.** `docs/audit/2026-10-25-data-completion.md` §8.
+
+### Data completion live (2026-10-25)
+
+- **What.** Cloud SQL rebuilt from the committed inputs and fingerprinted against local, then
+  the MCP, agent and website, then the API. Live: digoxin + amiodarone Major, Solmux Broncho
+  held back with its reason, Biogesic IV an infusion. Q18 re-asked once and now names
+  carbocisteine.
+- **For the report:** the cross-server fingerprint caught drift in the *development* database,
+  not production: two legal-status rows and a brand casing left by runs before a fix, which no
+  in-place rebuild removes. Two identical in-place rebuilds prove repeatability, not that a
+  database equals a clean build; comparing against a server that never held the old state does.
+- **Record.** `docs/audit/2026-10-25-data-completion.md` §9.
