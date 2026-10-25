@@ -36,6 +36,7 @@ The website words each failure as a failure, never as a finding:
 | The agent cannot be reached | "The enquiry agent could not be reached. No lookup was performed." |
 | A name MedGuard does not hold | It is listed as not in the reference data; no all-clear is shown. |
 | A brand that is several products (Neozep) | It is listed as ambiguous, with its candidates to pick from. |
+| A brand that is both a tablet and a cream, typed or asked (Voltaren, Zovirax, Daktarin, Xylocaine) | The same: ambiguous, with its candidates. Correct, not a fault: since route-aware matching (2026-10-25) the cream is DDInter's topical entry. Picking from the search list never asks. |
 
 Wait a minute and ask again after a quota error. The checker on `/check` calls no model, so it
 keeps working whatever the agent does.
