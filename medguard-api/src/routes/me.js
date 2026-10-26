@@ -259,9 +259,11 @@ async function routes(fastify) {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
     const meds = await listMedications(fastify.pg, patientId);
-    // One medicine is not a combination to check, as on /check, which asks for two.
-    // Answer directly, in the same envelope.
-    if (meds.length < 2) {
+    // One single medicine is nothing to check: answer directly, in the same envelope. One
+    // COMBINATION is checked, as on /check: its maker combined its ingredients, and an empty
+    // answer would show an all-clear for pairs nobody looked up (2026-10-27).
+    const loneCombination = meds.length === 1 && (meds[0].ingredients?.length ?? 0) > 1;
+    if (meds.length < 2 && !loneCombination) {
       return {
         success: true, data: [], count: 0, unresolved: [], ambiguous: [], duplications: [],
         unpublished: [], sameIngredient: [], entries: [],
