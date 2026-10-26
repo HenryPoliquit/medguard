@@ -1,0 +1,278 @@
+import { describe, expect, it } from 'vitest'
+import { formLabel, formsLine, groupForms, isModifiedRelease, strengthMatch } from './presentation'
+
+// A presentation as the public API serves it.
+const pres = (label, dosage_form, route, country, strengths) => ({ label, dosage_form, route, country, strengths })
+const one = (strength, ingredient = 'acetaminophen') => [{ ingredient, strength }]
+
+const BIOGESIC = [
+  pres('500 mg Tablet', 'tablet', 'oral', 'PH', one('500 mg')),
+  pres('120 mg/5 mL Syrup (Orange Flavor)', 'syrup', 'oral', 'PH', one('120 mg/5 mL')),
+]
+const PANADOL = [
+  pres('500 mg tablet', 'tablet', 'oral', 'SG', one('500 mg')),
+  pres('acetaminophen 32 MG/ML Oral Solution', 'solution', 'oral', 'US', one('32 mg/mL')),
+  pres('acetaminophen 500 MG Oral Tablet', 'tablet', 'oral', 'US', one('500 mg')),
+]
+const VOLTAREN = [
+  pres('25 mg Enteric Coated Tablet', 'tablet', 'oral', 'PH', one('25 mg', 'diclofenac')),
+  pres('25 mg/mL Solution for Injection (IM/IV)', 'solution', 'parenteral', 'PH', one('25 mg/mL', 'diclofenac')),
+]
+const ALAXAN = [
+  pres('200 mg/325 mg Tablet', 'tablet', 'oral', 'PH', [
+    { ingredient: 'ibuprofen', strength: '200 mg' },
+    { ingredient: 'acetaminophen', strength: '325 mg' },
+  ]),
+]
+const TYLENOL = [pres('650 mg Extended-Release Tablet', 'tablet', 'oral', 'US', one('650 mg'))]
+
+describe('isModifiedRelease', () => {
+  it('spots release modifiers', () => {
+    for (const label of [
+      '650 mg Extended-Release Tablet', '25 mg Enteric Coated Tablet',
+      '8 HR acetaminophen 650 MG Extended Release Oral Tablet',
+      'Tablet ER', '10 mg SR Tablet', '30 mg XR Capsule', '20 mg CR Tablet', 'Tablet MR',
+      '10 mg Sustained Release Tablet', '10 mg Sustained-Release Tablet', 'Prolonged-release tablet',
+      'Controlled Release Tablet', 'Modified-Release Capsule', 'Delayed Release Capsule',
+      '40 mg Enteric-Coated Tablet', '20 mg Gastro-Resistant Tablet', 'gastro resistant capsule',
+      'Long Acting Injection', 'long-acting tablet', 'Medroxyprogesterone Depot Injection', '500 mg Retard Tablet',
+    ]) expect(isModifiedRelease(label), label).toBe(true)
+  })
+
+  it('leaves coatings and forms that are not a release alone', () => {
+    for (const label of [
+      '500 mg Film-Coated Tablet', '160 MG Chewable Tablet', '1000 mg Effervescent Tablet',
+      '500 mg Tablet', '120 mg/5 mL Syrup (Orange Flavor)', '1 g Cream', null, undefined,
+    ]) expect(isModifiedRelease(label), String(label)).toBe(false)
+  })
+})
+
+describe('formLabel', () => {
+  it('names an injectable solution or suspension an injection', () => {
+    expect(formLabel('solution', 'parenteral')).toBe('injection')
+    expect(formLabel('suspension', 'parenteral')).toBe('injection')
+  })
+
+  it('says where drops go', () => {
+    expect(formLabel('drops', 'oral')).toBe('oral drops')
+    expect(formLabel('drops', 'ophthalmic')).toBe('eye drops')
+    expect(formLabel('drops', 'otic')).toBe('ear drops')
+    expect(formLabel('drops', 'nasal')).toBe('nose drops')
+  })
+
+  it('says other for an unknown form and otherwise the stored word', () => {
+    expect(formLabel(null, 'oral')).toBe('other')
+    expect(formLabel('tablet', 'oral')).toBe('tablet')
+    expect(formLabel('solution', 'oral')).toBe('solution')
+    expect(formLabel('drops', null)).toBe('drops')
+  })
+})
+
+describe('groupForms', () => {
+  it('groups Panadol by country in code order, then form and route', () => {
+    expect(groupForms(PANADOL)).toEqual([
+      { country: 'SG', forms: [{ dosageForm: 'tablet', route: 'oral', strengths: ['500 mg'] }] },
+      {
+        country: 'US',
+        forms: [
+          { dosageForm: 'solution', route: 'oral', strengths: ['32 mg/mL'] },
+          { dosageForm: 'tablet', route: 'oral', strengths: ['500 mg'] },
+        ],
+      },
+    ])
+  })
+
+  it('sorts the countries whatever order the presentations arrive in', () => {
+    expect(groupForms([...PANADOL].reverse()).map((g) => g.country)).toEqual(['SG', 'US'])
+  })
+
+  it('lists a form once with each distinct strength, in first-seen order', () => {
+    const tablets = [
+      pres('500 mg Tablet', 'tablet', 'oral', 'PH', one('500 mg')),
+      pres('250 mg Tablet', 'tablet', 'oral', 'PH', one('250 mg')),
+      pres('500 mg Tablet (Strawberry)', 'tablet', 'oral', 'PH', one('500 mg')),
+    ]
+    expect(groupForms(tablets)).toEqual([
+      { country: 'PH', forms: [{ dosageForm: 'tablet', route: 'oral', strengths: ['500 mg', '250 mg'] }] },
+    ])
+  })
+
+  it('keeps one form apart by route', () => {
+    expect(groupForms(VOLTAREN)[0].forms.map((f) => [f.dosageForm, f.route]))
+      .toEqual([['tablet', 'oral'], ['solution', 'parenteral']])
+  })
+
+  it('joins a combination its ingredients and strengths, in the stored order', () => {
+    expect(groupForms(ALAXAN)[0].forms[0].strengths).toEqual(['ibuprofen 200 mg + acetaminophen 325 mg'])
+  })
+
+  it('gives the label exactly as written when no strength was paired', () => {
+    const unpaired = [pres('1 g/2 mL Ampoule (Saphdecon)', 'solution', 'parenteral', 'SG', null)]
+    expect(groupForms(unpaired)[0].forms[0].strengths).toEqual(['1 g/2 mL Ampoule (Saphdecon)'])
+  })
+
+  it('groups an unknown form under one other, with no route', () => {
+    const odd = [
+      pres('Kit A', null, 'oral', 'PH', null),
+      pres('Kit B', null, null, 'PH', null),
+    ]
+    expect(groupForms(odd)).toEqual([
+      { country: 'PH', forms: [{ dosageForm: null, route: null, strengths: ['Kit A', 'Kit B'] }] },
+    ])
+  })
+
+  it('is empty for a drug looked up by name, which has no presentations', () => {
+    expect(groupForms(undefined)).toEqual([])
+    expect(groupForms([])).toEqual([])
+  })
+})
+
+describe('strengthMatch', () => {
+  const biogesic = { brand: 'Biogesic', presentations: BIOGESIC }
+  const panadol = { brand: 'Panadol', presentations: PANADOL }
+
+  it('finds the one form Biogesic and Panadol share, once', () => {
+    expect(strengthMatch(biogesic, panadol)).toEqual({
+      shared: [{ dosageForm: 'tablet', route: 'oral', strength: '500 mg' }],
+      line: 'Both come as a 500 mg tablet.',
+    })
+  })
+
+  it('lists several shared forms in the first side\'s order, each with its article', () => {
+    const a = { brand: 'A', presentations: BIOGESIC }
+    const b = { brand: 'B', presentations: [...PANADOL, pres('120 mg/5 mL Syrup', 'syrup', 'oral', 'SG', one('120 mg/5 mL'))] }
+    const { shared, line } = strengthMatch(a, b)
+    expect(shared.map((s) => s.strength)).toEqual(['500 mg', '120 mg/5 mL'])
+    expect(line).toBe('Both come as a 500 mg tablet and a 120 mg/5 mL syrup.')
+  })
+
+  it('joins three or more shared forms with commas and and, and gives plural drops no article', () => {
+    const forms = [
+      pres('500 mg Tablet', 'tablet', 'oral', 'PH', one('500 mg')),
+      pres('250 mg Capsule', 'capsule', 'oral', 'PH', one('250 mg')),
+      pres('100 mg/mL Drops', 'drops', 'oral', 'PH', one('100 mg/mL')),
+    ]
+    expect(strengthMatch({ presentations: forms }, { presentations: forms }).line)
+      .toBe('Both come as a 500 mg tablet, a 250 mg capsule and 100 mg/mL oral drops.')
+  })
+
+  it('names a combination by its ingredients and strengths, and an for a vowel', () => {
+    const { shared, line } = strengthMatch({ presentations: ALAXAN }, { presentations: ALAXAN })
+    expect(shared).toEqual([{ dosageForm: 'tablet', route: 'oral', strength: 'ibuprofen 200 mg + acetaminophen 325 mg' }])
+    expect(line).toBe('Both come as an ibuprofen 200 mg + acetaminophen 325 mg tablet.')
+  })
+
+  it('matches a combination whichever order the other register lists its ingredients', () => {
+    const reversed = [pres('325 mg/200 mg Tablet', 'tablet', 'oral', 'SG', [...ALAXAN[0].strengths].reverse())]
+    expect(strengthMatch({ presentations: ALAXAN }, { presentations: reversed }).shared).toHaveLength(1)
+  })
+
+  it('says an before a number that is spoken with a vowel', () => {
+    const eight = [pres('800 mg Tablet', 'tablet', 'oral', 'PH', one('800 mg', 'ibuprofen'))]
+    const odd = [pres('11 mg Tablet', 'tablet', 'oral', 'PH', one('11 mg', 'x'))]
+    expect(strengthMatch({ presentations: eight }, { presentations: eight }).line).toBe('Both come as an 800 mg tablet.')
+    expect(strengthMatch({ presentations: odd }, { presentations: odd }).line).toBe('Both come as an 11 mg tablet.')
+    const hundred = [pres('110 mg Tablet', 'tablet', 'oral', 'PH', one('110 mg', 'x'))]
+    expect(strengthMatch({ presentations: hundred }, { presentations: hundred }).line).toBe('Both come as a 110 mg tablet.')
+  })
+
+  it('does not match a modified release to a plain tablet of the same strength', () => {
+    const plain = [pres('650 mg Tablet', 'tablet', 'oral', 'PH', one('650 mg'))]
+    const { shared } = strengthMatch({ brand: 'Tylenol', presentations: TYLENOL }, { brand: 'Generic', presentations: plain })
+    expect(shared).toEqual([])
+  })
+
+  it('does not match two modified releases either', () => {
+    expect(strengthMatch({ presentations: TYLENOL }, { presentations: TYLENOL }).shared).toEqual([])
+  })
+
+  it('does not match an injection to an oral solution of the same strength', () => {
+    const injection = [pres('25 mg/mL Solution for Injection', 'solution', 'parenteral', 'PH', one('25 mg/mL'))]
+    const oral = [pres('25 mg/mL Oral Solution', 'solution', 'oral', 'US', one('25 mg/mL'))]
+    expect(strengthMatch({ presentations: injection }, { presentations: oral }).shared).toEqual([])
+  })
+
+  it('does not match the same form at another strength', () => {
+    const other = [pres('250 mg Tablet', 'tablet', 'oral', 'PH', one('250 mg'))]
+    expect(strengthMatch({ presentations: BIOGESIC }, { presentations: other }).shared).toEqual([])
+  })
+
+  it('never matches a presentation whose strengths were not paired, or whose form or route is unknown', () => {
+    const unpaired = [pres('500 mg Tablet', 'tablet', 'oral', 'PH', null)]
+    const noRoute = [pres('500 mg Tablet', 'tablet', null, 'PH', one('500 mg'))]
+    const noForm = [pres('500 mg', null, 'oral', 'PH', one('500 mg'))]
+    for (const odd of [unpaired, noRoute, noForm]) {
+      expect(strengthMatch({ presentations: odd }, { presentations: odd }).shared).toEqual([])
+      expect(strengthMatch({ presentations: odd }, { presentations: BIOGESIC }).shared).toEqual([])
+    }
+  })
+
+  it('has no line when either side has no presentations', () => {
+    expect(strengthMatch({ presentations: undefined }, panadol)).toEqual({ shared: [], line: null })
+    expect(strengthMatch(biogesic, { presentations: undefined })).toEqual({ shared: [], line: null })
+    expect(strengthMatch(biogesic, { presentations: [] }).line).toBeNull()
+    expect(strengthMatch({}, {}).line).toBeNull()
+  })
+
+  it('states each side in its own words when nothing is shared', () => {
+    const alaxan = { brand: 'Alaxan', presentations: ALAXAN }
+    expect(strengthMatch(alaxan, biogesic)).toEqual({
+      shared: [],
+      line: 'Alaxan is an ibuprofen 200 mg + acetaminophen 325 mg tablet; Biogesic is a 500 mg tablet or a 120 mg/5 mL syrup.',
+    })
+  })
+
+  it('gives each side its first two distinct forms and says how many more there are', () => {
+    const many = [
+      pres('500 mg Tablet', 'tablet', 'oral', 'PH', one('500 mg')),
+      pres('500 mg Tablet', 'tablet', 'oral', 'SG', one('500 mg')),
+      pres('250 mg Capsule', 'capsule', 'oral', 'PH', one('250 mg')),
+      pres('100 mg Suppository', 'suppository', 'rectal', 'PH', one('100 mg')),
+      pres('50 mg Suppository', 'suppository', 'rectal', 'PH', one('50 mg')),
+    ]
+    const { line } = strengthMatch({ brand: 'Many', presentations: many }, { brand: 'Few', presentations: ALAXAN })
+    expect(line).toBe(
+      'Many is a 500 mg tablet, a 250 mg capsule or 2 more; Few is an ibuprofen 200 mg + acetaminophen 325 mg tablet.',
+    )
+  })
+
+  it('still shows a modified release as one when nothing is shared, so the two sides do not read the same', () => {
+    const plain = [pres('650 mg Tablet', 'tablet', 'oral', 'PH', one('650 mg'))]
+    expect(strengthMatch({ brand: 'Tylenol', presentations: TYLENOL }, { brand: 'Generic', presentations: plain }).line)
+      .toBe('Tylenol is a 650 mg Extended-Release Tablet; Generic is a 650 mg tablet.')
+  })
+
+  it('names a side by its brand, else what it was looked up as, else its drug name', () => {
+    const odd = [pres('250 mg Tablet', 'tablet', 'oral', 'PH', one('250 mg'))]
+    const line = (a) => strengthMatch(a, { brand: 'B', presentations: odd }).line
+    expect(line({ brand: 'Biogesic', lookedUp: 'x', drugName: 'y', presentations: BIOGESIC })).toMatch(/^Biogesic is /)
+    expect(line({ lookedUp: 'Paracetamol', drugName: 'y', presentations: BIOGESIC })).toMatch(/^Paracetamol is /)
+    expect(line({ drugName: 'Acetaminophen', presentations: BIOGESIC })).toMatch(/^Acetaminophen is /)
+  })
+})
+
+describe('formsLine', () => {
+  it('reads Voltaren as a tablet and an injection', () => {
+    expect(formsLine(VOLTAREN)).toBe('tablet 25 mg · injection 25 mg/mL')
+  })
+
+  it('lists a form and strength once, whichever country lists it', () => {
+    expect(formsLine(PANADOL)).toBe('tablet 500 mg · solution 32 mg/mL')
+  })
+
+  it('stops at max and counts the rest', () => {
+    expect(formsLine(PANADOL, { max: 1 })).toBe('tablet 500 mg + 1 more')
+    expect(formsLine([...BIOGESIC, ...VOLTAREN, ...ALAXAN], { max: 3 }))
+      .toBe('tablet 500 mg · syrup 120 mg/5 mL · tablet 25 mg + 2 more')
+  })
+
+  it('shows a combination its ingredients and the label when a strength was not paired', () => {
+    expect(formsLine(ALAXAN)).toBe('tablet ibuprofen 200 mg + acetaminophen 325 mg')
+    expect(formsLine([pres('1 g/2 mL Ampoule', 'solution', 'parenteral', 'SG', null)])).toBe('1 g/2 mL Ampoule')
+  })
+
+  it('is empty when there are no presentations', () => {
+    expect(formsLine(undefined)).toBe('')
+    expect(formsLine([])).toBe('')
+  })
+})
