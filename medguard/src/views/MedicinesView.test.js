@@ -119,18 +119,68 @@ describe('Medicines browse page', () => {
     expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
   })
 
-  it('loads the next hundred on request, and offers it only while there are more', async () => {
-    total = 250
-    const w = await open()
-    expect(w.findAll('.med-row')).toHaveLength(100)
-    await w.find('.load-more').trigger('click')
-    await flushPromises()
-    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=100')
-    expect(w.findAll('.med-row')).toHaveLength(200)
-    await w.find('.load-more').trigger('click')
-    await flushPromises()
-    expect(w.findAll('.med-row')).toHaveLength(250)
-    expect(w.find('.load-more').exists()).toBe(false)
+  // Owner, 2026-10-27: pages, not a list that keeps growing.
+  describe('pages', () => {
+    const pager = (w) => w.find('nav[aria-label="Pages"]')
+    const go = async (w, label) => {
+      await pager(w).findAll('button').find((b) => b.text() === label).trigger('click')
+      await flushPromises()
+    }
+
+    it('shows a hundred a page, says which, and moves between pages', async () => {
+      total = 250
+      const w = await open()
+      expect(w.findAll('.med-row')).toHaveLength(100)
+      expect(w.text()).toContain('Showing 1–100 of 250')
+      expect(pager(w).find('[aria-current="page"]').text()).toBe('1')
+      await go(w, '2')
+      expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=100')
+      expect(w.findAll('.med-row')).toHaveLength(100) // the page, not the pages so far
+      expect(w.text()).toContain('Showing 101–200 of 250')
+      await go(w, 'Next')
+      expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=200')
+      expect(w.findAll('.med-row')).toHaveLength(50)
+      expect(w.text()).toContain('Showing 201–250 of 250')
+      expect(pager(w).findAll('button').find((b) => b.text() === 'Next').attributes('disabled')).toBeDefined()
+      await go(w, 'Previous')
+      expect(listCalls().at(-1)).toContain('offset=100')
+    })
+
+    it('cannot go back from the first page', async () => {
+      total = 250
+      const w = await open()
+      expect(pager(w).findAll('button').find((b) => b.text() === 'Previous').attributes('disabled')).toBeDefined()
+    })
+
+    it('shows the first, the last and the pages around the current one, with gaps marked', async () => {
+      total = 767
+      const w = await open()
+      const labels = () => pager(w).findAll('.page-item').map((b) => b.text())
+      expect(labels()).toEqual(['1', '2', '…', '8'])
+      await go(w, '8')
+      await go(w, '7')
+      await go(w, '6')
+      await go(w, '5')
+      // 2 and 3 are two pages, a gap; 7 is one page, shown rather than a gap standing for it.
+      expect(labels()).toEqual(['1', '…', '4', '5', '6', '7', '8'])
+    })
+
+    it('goes back to the first page when a filter changes', async () => {
+      total = 250
+      const w = await open()
+      await go(w, '3')
+      await w.findAll('.letter').find((l) => l.text() === 'W').trigger('click')
+      await flushPromises()
+      expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&limit=100&offset=0')
+      expect(pager(w).find('[aria-current="page"]').text()).toBe('1')
+    })
+
+    it('has no pages to offer when everything fits on one', async () => {
+      total = 100
+      const w = await open()
+      expect(pager(w).exists()).toBe(false)
+      expect(w.text()).toContain('Showing 1–100 of 100')
+    })
   })
 
   // A US product is sold, not registered: the page says neither of a country it is not about.
