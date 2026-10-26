@@ -199,7 +199,10 @@ Owner-approved mockups `browse-page.html` and `medicine-page.html`, route option
   Prilocaine's topical section, following the owner's rule for the PNDF ("wrong spellings we
   correct"); DDInter's stored name is untouched, the correction is in the display mapping only.
   One list of route words, in one module, used by the API for slugs and anchors.
-- A footer: identity only; interactions are checked on Check, for pharmacists; the sources.
+- A footer: Compare's `PUBLIC_DISCLAIMER` (what a medicine is and the forms it comes in, not
+  whether two are safe together: ask a pharmacist or doctor), since the page is for everyone
+  (owner, 2026-10-26); a signed-in patient also gets a link to My medicines, which checks their
+  own list; the sources.
 
 ### 7.4 Links in
 
