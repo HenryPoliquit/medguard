@@ -78,7 +78,10 @@
           </template>
 
           <template v-else>
-            <p class="meds-total" role="status">{{ number(total) }} {{ total === 1 ? 'medicine' : 'medicines' }}</p>
+            <p ref="listTop" class="meds-total" role="status">
+              {{ number(total) }} {{ total === 1 ? 'medicine' : 'medicines' }}<template v-if="rows.length">
+                · Showing {{ number(firstShown) }}–{{ number(firstShown + rows.length - 1) }} of {{ number(total) }}</template>
+            </p>
             <div v-if="error" class="error-strip mono-line" role="alert">⚠ {{ error }}</div>
             <ul class="med-list">
               <li v-for="r in rows" :key="r.slug" class="med-row">
@@ -94,7 +97,19 @@
               </li>
             </ul>
             <p v-if="loading" class="mono-line" role="status">Loading…</p>
-            <button v-else-if="rows.length < total" type="button" class="load-more" @click="loadMore">Load more</button>
+            <!-- A hundred a page (owner, 2026-10-27): the first and last pages, the pages beside
+                 this one, and a gap marked where pages are left out. -->
+            <nav v-if="pageCount > 1" class="pager" aria-label="Pages">
+              <button type="button" class="page-step" :disabled="page === 1" @click="goTo(page - 1)">Previous</button>
+              <template v-for="(p, i) in pageItems" :key="`${i}-${p}`">
+                <span v-if="p === GAP" class="page-item page-gap" aria-hidden="true">…</span>
+                <button
+                  v-else type="button" class="page-item" :aria-current="p === page ? 'page' : undefined"
+                  @click="goTo(p)"
+                >{{ p }}</button>
+              </template>
+              <button type="button" class="page-step" :disabled="page === pageCount" @click="goTo(page + 1)">Next</button>
+            </nav>
           </template>
         </div>
       </div>
@@ -103,7 +118,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ALL_MARKETS, MARKETS, PUBLIC_DISCLAIMER, countryLabel, defaultMarket } from '@/config/site'
 import { ATC_GROUPS } from '@/config/atcGroups'
@@ -142,9 +157,12 @@ const loading = ref(false)
 const error = ref('')
 let seq = 0
 
-// The list, `append` for "Load more". A newer request wins: an older answer that arrives last
-// never replaces the rows for what is chosen now.
-async function fetchRows(append = false) {
+const page = ref(1)
+const listTop = ref(null)
+
+// One page of the list; a filter change asks for page 1. A newer request wins: an older answer
+// that arrives last never replaces the rows for what is chosen now.
+async function fetchRows(pageNo = 1) {
   const mine = ++seq
   loading.value = true
   error.value = ''
@@ -153,14 +171,15 @@ async function fetchRows(append = false) {
     letter.value && `letter=${letter.value}`,
     group.value && `group=${group.value}`,
     `limit=${PAGE}`,
-    `offset=${append ? rows.value.length : 0}`,
+    `offset=${(pageNo - 1) * PAGE}`,
   ].filter(Boolean)
   try {
     const res = await api.get(`/api/public/medicines?${parts.join('&')}`)
     if (mine !== seq) return
-    rows.value = append ? [...rows.value, ...res.data] : res.data
+    rows.value = res.data
     total.value = res.total
     counts.value = res.counts
+    page.value = pageNo
   } catch (e) {
     if (mine === seq) error.value = e.message || 'Could not load the medicines.'
   } finally {
@@ -171,8 +190,30 @@ async function fetchRows(append = false) {
 const setCountry = (c) => { country.value = c; fetchRows() }
 const setLetter = (l) => { letter.value = l; fetchRows() }
 const setGroup = (g) => { group.value = g; fetchRows() }
-const loadMore = () => fetchRows(true)
 fetchRows()
+
+// Pages: the first, the last, this one and its neighbours; a single page left out is shown
+// rather than a gap standing for it.
+const GAP = '…'
+const pageCount = computed(() => Math.ceil(total.value / PAGE))
+const firstShown = computed(() => (page.value - 1) * PAGE + 1)
+const pageItems = computed(() => {
+  const n = pageCount.value
+  const c = page.value
+  const shown = [...new Set([1, c - 1, c, c + 1, n])].filter((p) => p >= 1 && p <= n).sort((a, b) => a - b)
+  const out = []
+  shown.forEach((p, i) => {
+    const before = shown[i - 1]
+    if (before && p - before === 2) out.push(before + 1)
+    else if (before && p - before > 2) out.push(GAP)
+    out.push(p)
+  })
+  return out
+})
+async function goTo(p) {
+  await fetchRows(p)
+  listTop.value?.scrollIntoView?.({ block: 'start' })
+}
 
 // "416 products + 370 combinations", for the chosen country (every country's when none).
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -286,8 +327,15 @@ watch(query, (v) => {
 .held-tag { margin-left: 10px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); border: 1px dashed var(--ink-muted); padding: 0 6px; }
 .held-reasons { margin: 6px 0 0; padding-left: 18px; font-size: 0.9rem; color: var(--ink-muted); }
 
-.load-more {
-  margin-top: 18px; background: none; border: 1px dashed var(--rule-strong); cursor: pointer;
-  padding: 9px 18px; font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; color: var(--brand);
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 22px; }
+.page-item, .page-step {
+  min-width: 36px; padding: 6px 10px; cursor: pointer;
+  font-family: var(--font-body); font-size: 0.88rem; color: var(--ink);
+  background: var(--surface-card); border: 1px solid var(--rule-strong);
 }
+.page-step { color: var(--brand); font-weight: 600; }
+.page-item:hover, .page-step:hover:not(:disabled) { border-color: var(--brand); }
+.page-item[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: var(--surface-card); }
+.page-step:disabled { opacity: 0.45; cursor: not-allowed; }
+.page-gap { border: none; background: none; cursor: default; color: var(--ink-muted); min-width: 20px; text-align: center; }
 </style>
