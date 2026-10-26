@@ -141,33 +141,20 @@ function findBase(bases, key) {
   return base ? { base, requested: null } : null;
 }
 
-const naturally = (a, b) => a.localeCompare(b, 'en', { numeric: true });
-
-// One country of one section: its products alone and in combinations, its supply codes, its
-// forms (by dosage form and route, from its single-ingredient products, each strength as the
-// register paired it) and its brands. Every country is returned, empty where nothing is on
-// file, so the page can say so rather than leave the country out.
+// One country of one section: its products alone and in combinations, its supply codes, and
+// its brands and combinations. Every country is returned, empty where nothing is on file, so
+// the page can say so rather than leave the country out. There is no forms table here: whether
+// a presentation is a modified release is decided by the website's one word list (a 100 mg
+// sustained-release tablet is not a 100 mg tablet), so the page builds its table from the
+// brands' presentations, by the same rule Compare uses.
 function countryOf(country, products, supply) {
   const singles = products.filter((p) => p.country === country && p.presentations);
   const combos = products.filter((p) => p.country === country && !p.presentations);
-  const forms = new Map();
-  for (const p of singles) {
-    for (const pr of p.presentations) {
-      const key = `${pr.dosage_form ?? ''}|${pr.route ?? ''}`;
-      if (!forms.has(key)) forms.set(key, { dosage_form: pr.dosage_form, route: pr.route, strengths: new Set(), ids: new Set() });
-      const f = forms.get(key);
-      f.ids.add(p.product_id);
-      if (pr.strengths?.length === 1) f.strengths.add(pr.strengths[0].strength);
-    }
-  }
   return {
     country,
     supply: supply ?? [],
     singles: singles.length,
     combinations: combos.length,
-    forms: [...forms.values()]
-      .map((f) => ({ dosage_form: f.dosage_form, route: f.route, strengths: [...f.strengths].sort(naturally), products: f.ids.size }))
-      .sort((a, b) => naturally(a.dosage_form ?? '~', b.dosage_form ?? '~') || naturally(a.route ?? '~', b.route ?? '~')),
     brands: singles.map(({ product_id, brand, presentations }) => ({ product_id, brand, presentations })),
     combos: combos.map(({ product_id, brand, others }) => ({ product_id, brand, others })),
   };

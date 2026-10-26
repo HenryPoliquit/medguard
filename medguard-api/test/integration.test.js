@@ -1639,7 +1639,10 @@ test('a medicine page: its names, formulary and, per country, products, supply, 
   assert.strictEqual(ph.singles, 416);
   assert.strictEqual(ph.combinations, 370);
   assert.deepStrictEqual(ph.supply, ['hr', 'otc', 'rx']);
-  assert.ok(ph.forms.some((f) => f.dosage_form === 'tablet' && f.strengths.includes('500 mg') && f.products > 0), JSON.stringify(ph.forms));
+  // No forms table from the server: the page builds it from the brands, by the website's
+  // modified-release rule (a 100 mg sustained-release tablet is not a 100 mg tablet).
+  assert.ok(!('forms' in ph));
+  assert.ok(ph.brands.some((b) => b.presentations.some((p) => p.dosage_form === 'tablet' && p.strengths?.[0]?.strength === '500 mg')));
   assert.strictEqual(ph.brands.length, 416);
   assert.ok(ph.brands.some((b) => b.product_id === 28928 && b.brand === 'Biogesic' && b.presentations.length));
   assert.strictEqual(ph.combos.length, 370);

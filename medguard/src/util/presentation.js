@@ -214,3 +214,30 @@ export const productDetail = (row) => {
   const parts = (row.country_codes || []).length < 2 ? [first, ingredients, ...rest] : [ingredients, first, ...rest]
   return parts.filter(Boolean).join(' · ')
 }
+
+// A medicine page's forms table for one country: every form its single-ingredient brands come
+// in, once, with the strengths they list for it and how many brands come that way. Built from
+// each brand's presentations by `groupForms`, so a modified release or an unpaired strength
+// stays under its label as written and is never filed under a plain strength (a 100 mg
+// sustained-release tablet is not a 100 mg tablet). Forms in alphabetical order by their
+// label, strengths in number order, an unknown form last.
+const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true })
+export function formsTable(brands, country) {
+  const forms = new Map()
+  for (const b of brands ?? []) {
+    const mine = (b.presentations ?? []).filter((p) => p.country === country)
+    for (const g of groupForms(mine, { brand: b.brand })) {
+      for (const f of g.forms) {
+        const key = `${f.dosageForm}|${f.route}`
+        if (!forms.has(key)) forms.set(key, { dosageForm: f.dosageForm, route: f.route, strengths: new Set(), brands: new Set() })
+        const row = forms.get(key)
+        row.brands.add(b.product_id)
+        for (const s of f.strengths) row.strengths.add(s)
+      }
+    }
+  }
+  return [...forms.values()]
+    .map((f) => ({ dosageForm: f.dosageForm, route: f.route, strengths: [...f.strengths].sort(natural), products: f.brands.size }))
+    .sort((a, b) => (a.dosageForm ? 0 : 1) - (b.dosageForm ? 0 : 1)
+      || natural(formLabel(a.dosageForm, a.route), formLabel(b.dosageForm, b.route)))
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formLabel, formsLine, groupForms, inBoth, isModifiedRelease, strengthMatch } from './presentation'
+import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, strengthMatch } from './presentation'
 
 // A presentation as the public API serves it.
 const pres = (label, dosage_form, route, country, strengths) => ({ label, dosage_form, route, country, strengths })
@@ -530,5 +530,54 @@ describe('formsLine', () => {
   it('is empty when there are no presentations', () => {
     expect(formsLine(undefined)).toBe('')
     expect(formsLine([])).toBe('')
+  })
+})
+
+// A medicine page's forms table: every brand of one country, each form once with the strengths
+// brands list for it and how many brands come that way (Medicines, spec §7.3). Built here, not
+// on the server, because the modified-release rule is this module's.
+describe('formsTable', () => {
+  const pres = (country, label, dosage_form, route, strength) => ({
+    label, dosage_form, route, country, strengths: strength ? [{ ingredient: 'diclofenac', strength }] : null,
+  })
+  const brand = (id, name, ...presentations) => ({ product_id: id, brand: name, presentations })
+
+  it('lists each form once, with the strengths its brands come in and how many brands', () => {
+    const table = formsTable([
+      brand(1, 'Biogesic', pres('PH', '500 mg Tablet', 'tablet', 'oral', '500 mg')),
+      brand(2, 'Calpol', pres('PH', '500 mg Tablet', 'tablet', 'oral', '500 mg'), pres('PH', '250 mg/5 mL Syrup', 'syrup', 'oral', '250 mg/5 ml')),
+      brand(3, 'Tempra', pres('PH', '650 mg Tablet', 'tablet', 'oral', '650 mg')),
+    ], 'PH')
+    expect(table).toEqual([
+      { dosageForm: 'syrup', route: 'oral', strengths: ['250 mg/5 ml'], products: 1 },
+      { dosageForm: 'tablet', route: 'oral', strengths: ['500 mg', '650 mg'], products: 3 },
+    ])
+  })
+
+  it('reads only the chosen country, and nothing from another', () => {
+    const table = formsTable([brand(1, 'Voltaren', pres('SG', '50 mg suppository', 'suppository', 'rectal', '50 mg'),
+      pres('PH', '25 mg Tablet', 'tablet', 'oral', '25 mg'))], 'SG')
+    expect(table.map((f) => f.dosageForm)).toEqual(['suppository'])
+    expect(formsTable([brand(1, 'Voltaren', pres('SG', '50 mg suppository', 'suppository', 'rectal', '50 mg'))], 'PH')).toEqual([])
+  })
+
+  // Never filed under a plain strength: 100 mg sustained-release is not a 100 mg tablet.
+  it('keeps a modified release, and an unpaired strength, by their labels as written', () => {
+    const table = formsTable([
+      brand(1, 'Cataflam', pres('PH', '100 mg Tablet', 'tablet', 'oral', '100 mg')),
+      brand(2, 'Voltaren SR', pres('PH', '100 mg Sustained-Release Film-Coated Tablet', 'tablet', 'oral', '100 mg')),
+      brand(3, 'Voltaren Emulgel', pres('PH', '1 g/100 g (1%) Emulgel', 'gel', null, null)),
+    ], 'PH')
+    const tablet = table.find((f) => f.dosageForm === 'tablet')
+    expect(tablet.strengths).toEqual(['100 mg', '100 mg Sustained-Release Film-Coated Tablet'])
+    expect(tablet.products).toBe(2)
+    expect(table.find((f) => f.dosageForm === 'gel').strengths).toEqual(['1 g/100 g (1%) Emulgel'])
+  })
+
+  it('sorts numbers as numbers, and puts an unknown form last', () => {
+    const table = formsTable([brand(1, 'X', pres('PH', '5 mg Tab', 'tablet', 'oral', '5 mg'), pres('PH', '10 mg Tab', 'tablet', 'oral', '10 mg'),
+      pres('PH', '100 mg Tab', 'tablet', 'oral', '100 mg'), pres('PH', 'Something', null, null, null))], 'PH')
+    expect(table[0].strengths).toEqual(['5 mg', '10 mg', '100 mg'])
+    expect(table.at(-1).dosageForm).toBeNull()
   })
 })

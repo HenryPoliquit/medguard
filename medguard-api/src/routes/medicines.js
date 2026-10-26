@@ -48,21 +48,9 @@ const country = {
     },
     singles: { type: 'integer' },
     combinations: { type: 'integer' },
-    forms: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          dosage_form: nullableString,
-          route: nullableString,
-          strengths: { type: 'array', items: { type: 'string' }, description: "As the register paired them; never a converted number" },
-          products: { type: 'integer' },
-        },
-      },
-    },
     brands: {
       type: 'array',
-      description: 'Single-ingredient products, by brand',
+      description: 'Single-ingredient products, by brand, each with its presentations (the forms and strengths the register lists)',
       items: {
         type: 'object',
         properties: { product_id: { type: 'integer' }, brand: { type: 'string' }, presentations },
