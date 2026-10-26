@@ -133,6 +133,20 @@ describe('Medicines browse page', () => {
     expect(w.find('.load-more').exists()).toBe(false)
   })
 
+  // A US product is sold, not registered: the page says neither of a country it is not about.
+  it('never calls every country\'s products registered', async () => {
+    market.value = 'ALL'
+    total = 2
+    const w = await open()
+    expect(w.text()).toContain('registered or sold')
+    api.get.mockImplementation((path) => Promise.resolve(path.startsWith('/api/public/medicines')
+      ? { data: [{ ...diclofenac, singles: 0, combinations: 0 }], total: 1, counts: COUNTS } : { data: [] }))
+    await w.findAll('.letter').find((l) => l.text() === 'D').trigger('click')
+    await flushPromises()
+    expect(w.find('.med-row').text()).toContain('No products on file')
+    expect(w.find('.med-row').text()).not.toMatch(/registered/i)
+  })
+
   it('has no text about interactions', async () => {
     expect((await open()).text()).not.toMatch(/interact/i)
   })

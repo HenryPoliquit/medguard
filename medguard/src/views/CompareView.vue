@@ -154,7 +154,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
 import {
@@ -191,8 +191,12 @@ async function preselect(token, set) {
     set({ title: data.brand ?? token, value: token })
   } catch { /* not found: leave the pick empty */ }
 }
-preselect(route.query.a, (v) => { nameA.value = v })
-preselect(route.query.b, (v) => { nameB.value = v })
+// Watched, not read once: the page is kept alive between visits, so a second Compare link from
+// a medicine page reuses it with a new address (review, 2026-10-27).
+watch(() => [route.query.a, route.query.b], ([a, b]) => {
+  preselect(a, (v) => { nameA.value = v })
+  preselect(b, (v) => { nameB.value = v })
+}, { immediate: true })
 
 // Hide the medicine chosen in the other field so the same one can't be picked twice.
 const optionsA = computed(() => itemsA.value.filter((i) => i.value !== nameOf(nameB.value)))

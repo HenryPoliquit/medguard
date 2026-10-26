@@ -1,19 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 // The page reads its picks from the address (the medicine pages' Compare links).
-const { route } = vi.hoisted(() => ({ route: { query: {} } }))
-vi.mock('vue-router', () => ({
-  useRoute: () => route,
-  RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-}))
+// Reactive, as vue-router's route is: Compare is kept alive between visits, so it must read a
+// new address while it stays mounted.
+const { hold } = vi.hoisted(() => ({ hold: { route: null } }))
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue')
+  hold.route = reactive({ query: {} })
+  return {
+    useRoute: () => hold.route,
+    RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+  }
+})
 // The field imports Vuetify's components, whose CSS vitest cannot load, and it is not
 // what these tests are about.
 vi.mock('@/components/DrugSearchField.vue', () => ({ default: { template: '<div />' } }))
 
 import { api } from '@/util/api'
 import CompareView from './CompareView.vue'
+
+const route = hold.route
+enableAutoUnmount(afterEach)
 
 const stubs = { 'v-icon': true }
 
@@ -82,6 +91,7 @@ describe('Compare', () => {
     const link = w.find('.ingredient-name a')
     expect(link.text()).toBe('acetaminophen')
     expect(link.attributes('href')).toBe('/medicines/Acetaminophen')
+    expect(link.attributes('target')).toBeUndefined() // Compare has nothing to lose: same tab
   })
 
   it('still says it does not tell you whether two medicines are safe together', () => {
@@ -274,6 +284,23 @@ describe('Compare, picks from the address', () => {
     const w = await open({ a: 'product:999999' }, {})
     expect(w.vm.nameA).toBeNull()
     expect(w.find('.error-strip').exists()).toBe(false)
+  })
+
+  // Review, 2026-10-27: Compare is kept alive, so a second visit with a new ?a= reuses the
+  // page; the medicine page's Compare links must still land on their product.
+  it('takes a new pick from the address while the page stays alive', async () => {
+    const w = await open({}, { '/api/public/products/28928': product })
+    expect(w.vm.nameA).toBeNull()
+    vi.useFakeTimers()
+    try {
+      route.query = { a: 'product:28928' }
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(w.vm.nameA).toEqual({ title: 'Biogesic', value: 'product:28928' })
   })
 
   it('ignores a pick that is not a name or a product token', async () => {

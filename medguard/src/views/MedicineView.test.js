@@ -1,16 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
-const { route, router, auth } = vi.hoisted(() => ({
-  route: { params: { key: 'acetaminophen' }, hash: '' },
+// The route is reactive, as vue-router's is, so a change of address reloads the page.
+const { hold, router, auth } = vi.hoisted(() => ({
+  hold: { route: null },
   router: { replace: vi.fn() },
   auth: { isAuthenticated: false, isPharmacist: false },
 }))
-vi.mock('vue-router', () => ({
-  useRoute: () => route,
-  useRouter: () => router,
-  RouterLink: { props: ['to'], template: '<a :href="typeof to === \'string\' ? to : to.path"><slot /></a>' },
-}))
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue')
+  hold.route = reactive({ params: { key: 'acetaminophen' }, hash: '' })
+  return {
+    useRoute: () => hold.route,
+    useRouter: () => router,
+    RouterLink: { props: ['to'], template: '<a :href="typeof to === \'string\' ? to : to.path"><slot /></a>' },
+  }
+})
 vi.mock('@/stores/store', () => ({ useAuthStore: () => auth }))
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 vi.mock('@/config/site', async (orig) => ({ ...(await orig()), defaultMarket: () => 'PH' }))
@@ -18,6 +23,9 @@ vi.mock('@/config/site', async (orig) => ({ ...(await orig()), defaultMarket: ()
 import { api } from '@/util/api'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
 import MedicineView from './MedicineView.vue'
+
+const route = hold.route
+enableAutoUnmount(afterEach)
 
 const stubs = { 'v-icon': true }
 const pres = (country, label, dosage_form, route, strength, ingredient = 'acetaminophen') => ({
@@ -92,7 +100,7 @@ describe('Medicine page', () => {
 
   it('opens on the reader\'s country with its counts, supply class, forms and brands', async () => {
     const w = await show(acetaminophen)
-    expect(w.find('[role="tab"][aria-selected="true"]').text()).toContain('Philippines')
+    expect(w.find('.country-tab[aria-pressed="true"]').text()).toContain('Philippines')
     expect(w.text()).toContain('416')
     expect(w.text()).toContain('370')
     expect(w.text()).toContain('Varies by preparation')
@@ -114,11 +122,62 @@ describe('Medicine page', () => {
 
   it('shows another country\'s tab, and says plainly when nothing is on file there', async () => {
     const w = await show(acetaminophen)
-    await w.findAll('[role="tab"]').find((t) => t.text().includes('Singapore')).trigger('click')
+    await w.findAll('.country-tab').find((t) => t.text().includes('Singapore')).trigger('click')
     expect(w.text()).toContain('No registered products on file in Singapore.')
     expect(w.text()).not.toContain('Biogesic')
-    await w.findAll('[role="tab"]').find((t) => t.text().includes('US')).trigger('click')
+    await w.findAll('.country-tab').find((t) => t.text().includes('US')).trigger('click')
     expect(w.text()).toContain('Tylenol')
+  })
+
+  // Review, 2026-10-27. The country buttons are toggles: there are no tab panels behind them.
+  it('offers the countries as pressed buttons, not half a tab pattern', async () => {
+    const w = await show(acetaminophen)
+    expect(w.find('[role="tab"]').exists()).toBe(false)
+    expect(w.find('[role="group"][aria-label="Country"]').findAll('.country-tab')).toHaveLength(3)
+  })
+
+  // A US product is a record of a product sold, not a registration (brands are national).
+  it('never calls a US product registered', async () => {
+    const w = await show(nothing)
+    await w.findAll('.country-tab').find((t) => t.text().includes('US')).trigger('click')
+    expect(w.text()).toContain('No products on file in the US.')
+    expect(w.text()).not.toMatch(/registered/i)
+  })
+
+  // Review, 2026-10-27: supply class is recorded per drug, and the importers file a route's
+  // class under the plain drug, so a section's own line put the gels' OTC beside the tablets.
+  it('states the supply class once per country, for the whole medicine', async () => {
+    const med = JSON.parse(JSON.stringify(hydrocortisone))
+    med.sections[0].countries[0].supply = ['rx']
+    med.sections[1].countries[0].supply = ['otc']
+    const w = await show(med, 'hydrocortisone')
+    expect(w.findAll('.med-supply')).toHaveLength(1)
+    expect(w.find('.med-supply').text()).toBe('Supply class: Varies by preparation: Over-the-counter, Prescription drug')
+    expect(w.findAll('.med-section .med-supply')).toHaveLength(0)
+  })
+
+  it('shows the supply class when only a route has products there', async () => {
+    const med = JSON.parse(JSON.stringify(hydrocortisone))
+    med.sections[0].countries[0] = { ...med.sections[0].countries[0], singles: 0, brands: [], supply: ['rx'] }
+    const w = await show(med, 'hydrocortisone')
+    expect(w.find('.med-supply').text()).toBe('Supply class: Prescription drug')
+  })
+
+  // Review, 2026-10-27: Acetaminophen -> Caffeine -> Back before Caffeine loads.
+  it("never lets an earlier medicine's answer replace the one asked for since", async () => {
+    let answerCaffeine
+    api.get.mockImplementationOnce(() => new Promise((r) => { answerCaffeine = r }))
+    route.params.key = 'Caffeine'
+    route.hash = ''
+    const w = mount(MedicineView, { global: { stubs } })
+    await flushPromises()
+    api.get.mockResolvedValueOnce({ data: acetaminophen })
+    route.params.key = 'acetaminophen'
+    await flushPromises()
+    answerCaffeine({ data: { ...nothing, slug: 'caffeine', name: 'Caffeine' } })
+    await flushPromises()
+    expect(w.find('h1').text()).toBe('Acetaminophen')
+    expect(router.replace).not.toHaveBeenCalled()
   })
 
   it('a medicine with no product anywhere still has its page, never "not available"', async () => {

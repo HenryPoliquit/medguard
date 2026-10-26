@@ -27,13 +27,19 @@
           <p v-if="listedAtTop" class="formulary-line">Listed in the Philippine National Drug Formulary</p>
         </div>
 
-        <div class="med-tabs" role="tablist" aria-label="Country">
+        <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country. -->
+        <div class="med-tabs" role="group" aria-label="Country">
           <button
             v-for="c in COUNTRIES" :key="c"
-            type="button" role="tab" :aria-selected="country === c"
+            type="button" class="country-tab" :aria-pressed="country === c"
             @click="pick(c)"
           >{{ countryLabel(c) }}</button>
         </div>
+
+        <!-- Once per country, for the whole medicine: the registers record a supply class per
+             drug, and their importers file a route's class under the plain drug, so a line per
+             section would put a gel's OTC beside the tablets (review, 2026-10-27). -->
+        <p v-if="supplyLine" class="med-supply">Supply class: {{ supplyLine }}</p>
 
         <section
           v-for="s in medicine.sections" :key="s.section ?? 'plain'"
@@ -43,15 +49,12 @@
           <p v-if="s.section && s.formulary" class="formulary-line">Listed in the Philippine National Drug Formulary</p>
 
           <template v-for="e in [entryOf(s)]" :key="e.country">
-            <p v-if="!e.singles && !e.combinations" class="med-none">
-              No registered products on file in {{ countryName(country) }}.
-            </p>
+            <p v-if="!e.singles && !e.combinations" class="med-none">{{ noneText(country) }}</p>
 
             <template v-else>
               <dl class="med-counts">
                 <div><dt>With this medicine alone</dt><dd>{{ e.singles }}</dd></div>
                 <div><dt>Combinations containing it</dt><dd>{{ e.combinations }}</dd></div>
-                <div v-if="supplyOf(e)"><dt>Supply class</dt><dd class="is-words">{{ supplyOf(e) }}</dd></div>
               </dl>
 
               <div v-if="tableOf(e).length" class="med-forms">
@@ -161,6 +164,7 @@ const error = ref('')
 const country = ref(COUNTRIES[0])
 const filter = ref('')
 const all = reactive({ brands: false, combos: false })
+let seq = 0
 
 const hasProducts = (c) => medicine.value.sections.some((s) => {
   const e = s.countries.find((x) => x.country === c)
@@ -175,14 +179,19 @@ function openCountry() {
   return COUNTRIES.find(hasProducts) ?? (COUNTRIES.includes(mine) ? mine : COUNTRIES[0])
 }
 
+// The newest address wins: an earlier medicine's answer that arrives last is dropped before it
+// touches the page or the address (review, 2026-10-27: Back before a page loaded could land on
+// the page left behind).
 async function load(key) {
   if (medicine.value?.slug === key) return // the address was just made canonical
+  const mine = ++seq
   loading.value = true
   notFound.value = false
   error.value = ''
   medicine.value = null
   try {
     const { data } = await api.get(`/api/public/medicines/${encodeURIComponent(key)}`)
+    if (mine !== seq) return
     medicine.value = data
     country.value = openCountry()
     if (data.slug !== key) {
@@ -191,11 +200,13 @@ async function load(key) {
     // After the replace: the router sets the title from the route whenever it navigates.
     document.title = `${data.name} — ${site.name}`
   } catch (e) {
+    if (mine !== seq) return
     if (e.status === 404) notFound.value = true
     else error.value = e.message || 'Could not load this medicine.'
   } finally {
-    loading.value = false
+    if (mine === seq) loading.value = false
   }
+  if (mine !== seq) return
   await nextTick()
   const id = medicine.value?.requested ?? route.hash.replace(/^#/, '')
   if (id) document.getElementById(id)?.scrollIntoView?.()
@@ -213,11 +224,18 @@ const entryOf = (s) => s.countries.find((x) => x.country === country.value)
 const tableOf = (e) => formsTable(e.brands, country.value)
 const forCountry = (b) => b.presentations.filter((p) => p.country === country.value)
 
-function supplyOf(e) {
-  const label = supplyLabel(country.value, e.supply)
-  if (!label || e.supply.length < 2) return label
-  return `${label}: ${e.supply.map((code) => supplyLabel(country.value, [code])).filter(Boolean).join(', ')}`
-}
+// The country's supply codes across every section of the medicine, in its regulator's words.
+const supplyLine = computed(() => {
+  const codes = [...new Set(medicine.value.sections.flatMap((s) => entryOf(s)?.supply ?? []))].sort()
+  const label = supplyLabel(country.value, codes)
+  if (!label || codes.length < 2) return label
+  return `${label}: ${codes.map((code) => supplyLabel(country.value, [code])).filter(Boolean).join(', ')}`
+})
+
+// A US product is a record of a product sold, not a registration: brands are national.
+const noneText = (c) => (c === 'US'
+  ? `No products on file in ${countryName(c)}.`
+  : `No registered products on file in ${countryName(c)}.`)
 
 const matching = (list, key) => {
   const q = filter.value.trim().toLowerCase()
@@ -239,14 +257,15 @@ const more = (list, which) => !all[which] && list.length > PAGE
 .formulary-line { margin: 0; font-size: 0.92rem; color: var(--ink); }
 
 .med-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--rule); margin: 28px 0 8px; }
-.med-tabs [role="tab"] {
+.med-tabs .country-tab {
   background: none; border: none; cursor: pointer;
   font-family: var(--font-body); font-size: 0.92rem; font-weight: 600; color: var(--ink-muted);
   padding: 0 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent;
   transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
-.med-tabs [role="tab"]:hover { color: var(--ink); }
-.med-tabs [role="tab"][aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.med-tabs .country-tab:hover { color: var(--ink); }
+.med-tabs .country-tab[aria-pressed="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.med-supply { margin: 14px 0 0; font-size: 0.95rem; color: var(--ink); }
 
 .med-section { padding: 22px 0 6px; scroll-margin-top: 100px; }
 .med-section + .med-section { border-top: 1px solid var(--rule); }
@@ -256,7 +275,6 @@ const more = (list, which) => !all[which] && list.length > PAGE
 .med-counts { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 6px 0 18px; }
 .med-counts dt { font-size: 0.78rem; color: var(--ink-muted); }
 .med-counts dd { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--ink); }
-.med-counts dd.is-words { font-size: 0.95rem; font-weight: 400; line-height: 1.5; max-width: 44ch; }
 
 .ingredient-label { display: block; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
 .form-list, .brand-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

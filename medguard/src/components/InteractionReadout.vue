@@ -37,7 +37,7 @@
            severity: ink and surface only, no badge and no severity colour. -->
       <div v-if="sameIngredient.length" class="same-strip" role="status">
         <p v-for="s in sameIngredient" :key="s.drug" class="same-line">
-          <strong><MedicineLink :name="s.drug">{{ nameFor(s.drug) }}</MedicineLink></strong> {{ sameText(s) }}
+          <strong><MedicineLink :name="s.drug" new-tab>{{ nameFor(s.drug) }}</MedicineLink></strong> {{ sameText(s) }}
         </p>
       </div>
 
@@ -131,7 +131,7 @@
         <p class="panel-lede">{{ words.gap }}</p>
         <div v-for="p in gaps" :key="pairKey(p)" class="panel-row">
           <span class="sev-badge sev-badge--gap">Not checkable</span>
-          <span class="panel-drugs"><MedicineLink :name="p.drug_1">{{ nameFor(p.drug_1) }}</MedicineLink> + <MedicineLink :name="p.drug_2">{{ nameFor(p.drug_2) }}</MedicineLink></span>
+          <span class="panel-drugs"><MedicineLink :name="p.drug_1" new-tab>{{ nameFor(p.drug_1) }}</MedicineLink> + <MedicineLink :name="p.drug_2" new-tab>{{ nameFor(p.drug_2) }}</MedicineLink></span>
         </div>
       </div>
 
@@ -142,7 +142,7 @@
         <h3 class="panel-title">Same drug class</h3>
         <p class="panel-lede">{{ words.duplication }}</p>
         <div v-for="d in duplications" :key="d.atc_code" class="panel-row">
-          <span class="panel-drugs"><template v-for="(n, i) in d.drugs" :key="n"><MedicineLink :name="n">{{ nameFor(n) }}</MedicineLink><template v-if="i < d.drugs.length - 1"> + </template></template></span>
+          <span class="panel-drugs"><template v-for="(n, i) in d.drugs" :key="n"><MedicineLink :name="n" new-tab>{{ nameFor(n) }}</MedicineLink><template v-if="i < d.drugs.length - 1"> + </template></template></span>
           <span class="panel-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
         </div>
       </div>
@@ -167,7 +167,7 @@
                   <v-icon size="14" aria-hidden="true">{{ compatible.icon }}</v-icon>
                   {{ compatible.label }}
                 </span>
-                <span class="panel-drugs"><MedicineLink :name="p.drug_1" /> + <MedicineLink :name="p.drug_2" /></span>
+                <span class="panel-drugs"><MedicineLink :name="p.drug_1" new-tab /> + <MedicineLink :name="p.drug_2" new-tab /></span>
               </div>
             </template>
           </div>

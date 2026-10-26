@@ -6,10 +6,9 @@
         {{ badge.label }}
       </span>
       <span class="sev-pair">
-        <!-- Each medicine opens its page, by DDInter's name, under the name it was picked by. -->
-        <span class="sev-pair-names"><MedicineLink :name="interaction.drug_1">{{ name1 }}</MedicineLink> + <MedicineLink :name="interaction.drug_2">{{ name2 }}</MedicineLink></span>
+        <span class="sev-pair-names">{{ name1 }} + {{ name2 }}</span>
         <!-- The reference names, when either medicine was picked by another name. -->
-        <span v-if="renamed" class="sev-pair-ref"><MedicineLink :name="interaction.drug_1" /> + <MedicineLink :name="interaction.drug_2" /></span>
+        <span v-if="renamed" class="sev-pair-ref">{{ interaction.drug_1 }} + {{ interaction.drug_2 }}</span>
         <!-- The entered medicines that bring the pair together, when they are not the two
              drugs themselves: a combination brings several pairs. -->
         <span v-if="via" class="sev-pair-via">{{ via }}</span>
@@ -23,16 +22,18 @@
     <div class="sev-row-body">
       <!-- Plain-language line (drug-reference style): what this severity means. -->
       <p class="sev-note">{{ badge.note }}</p>
-      <!-- Each medicine's drug class, at reading size: the name, its class, then the ATC
-           code as a quiet reference (owner, 2026-10-26: the old tags were too small). -->
-      <dl v-if="interaction.class_name_1 || interaction.class_name_2" class="class-list">
-        <template v-if="interaction.class_name_1">
-          <dt>{{ name1 }}</dt>
-          <dd>{{ interaction.class_name_1 }} <span class="class-code data-token">{{ interaction.class_atc_1 }}</span></dd>
-        </template>
-        <template v-if="interaction.class_name_2">
-          <dt>{{ name2 }}</dt>
-          <dd>{{ interaction.class_name_2 }} <span class="class-code data-token">{{ interaction.class_atc_2 }}</span></dd>
+      <!-- Each medicine, linked to its page, and its drug class at reading size, the ATC code
+           as a quiet reference (owner, 2026-10-26: the old tags were too small). The links live
+           here, not on the row's own line: that line is the control that opens the row, and a
+           link inside it is a control inside a control (review, 2026-10-27). They open in a new
+           tab, because the check behind them is not kept when its page is left. -->
+      <dl class="class-list">
+        <template v-for="m in members" :key="m.drug">
+          <dt><MedicineLink :name="m.drug" new-tab>{{ m.name }}</MedicineLink></dt>
+          <dd>
+            <template v-if="m.className">{{ m.className }} <span class="class-code data-token">{{ m.atc }}</span></template>
+            <template v-else>No class on file</template>
+          </dd>
         </template>
       </dl>
     </div>
@@ -59,6 +60,10 @@ const badge = computed(() => badgeFor(props.interaction))
 const name1 = computed(() => props.labels[props.interaction.drug_1] || props.interaction.drug_1)
 const name2 = computed(() => props.labels[props.interaction.drug_2] || props.interaction.drug_2)
 const renamed = computed(() => name1.value !== props.interaction.drug_1 || name2.value !== props.interaction.drug_2)
+const members = computed(() => [
+  { drug: props.interaction.drug_1, name: name1.value, className: props.interaction.class_name_1, atc: props.interaction.class_atc_1 },
+  { drug: props.interaction.drug_2, name: name2.value, className: props.interaction.class_name_2, atc: props.interaction.class_atc_2 },
+])
 
 // "Biogesic + Neozep · also inside Neozep": the pairs of entries that bring the two drugs
 // together (`between`), then any entry holding both itself (`inside`). Left out when the

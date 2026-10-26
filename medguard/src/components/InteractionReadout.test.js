@@ -290,6 +290,18 @@ describe('links to the medicine pages', () => {
     expect(w.find('.gap-panel').text()).toContain('Digoxin + Aspirin')
   })
 
+  // A check's page is not kept when it is left: every link out of it opens a new tab.
+  it('opens every medicine link in a new tab, so the check stays', () => {
+    const w = readout({
+      sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }],
+      unpublished: [{ drug_1: 'Digoxin', drug_2: 'Acetylsalicylic acid' }],
+      duplications: [{ atc_code: 'B01AC', class_name: 'Platelet aggregation inhibitors', drugs: ['Acetylsalicylic acid', 'Clopidogrel'] }],
+    })
+    const links = w.findAllComponents(RouterLinkStub)
+    expect(links.length).toBe(5)
+    expect(links.every((l) => l.attributes('target') === '_blank' && l.attributes('rel') === 'noopener')).toBe(true)
+  })
+
   it("links a pair inside one product that has no row, and a route entry opens its base's section", () => {
     const entries = [{ name: 'Neozep', kind: 'product', productId: 2, ingredients: ['Chlorpheniramine', 'Phenylephrine (nasal)'] }]
     const w = readout({ entries, subjectCount: 2, interactions: [] })

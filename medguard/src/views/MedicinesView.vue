@@ -6,8 +6,8 @@
         title="Medicines"
         size="display"
         rule
-        lede="Every medicine MedGuard holds: the forms it comes in, the brands registered for it in each
-              country, and its supply class."
+        lede="Every medicine MedGuard holds: the forms it comes in, the brands registered or sold for it in
+              each country, and its supply class."
       />
 
       <div class="meds-worktable">
@@ -177,7 +177,7 @@ fetchRows()
 // "416 products + 370 combinations", for the chosen country (every country's when none).
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 const countsText = (r) => {
-  if (!r.singles && !r.combinations) return 'No registered products on file'
+  if (!r.singles && !r.combinations) return 'No products on file'
   return [r.singles && plural(r.singles, 'product', 'products'), r.combinations && plural(r.combinations, 'combination', 'combinations')]
     .filter(Boolean).join(' + ')
 }
