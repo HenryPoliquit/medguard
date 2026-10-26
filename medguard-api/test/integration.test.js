@@ -17,6 +17,7 @@ import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
 import { resolveEntries, lookupNames } from '../src/services/resolve.js';
 import { listMedicines, getMedicine } from '../src/services/medicines.js';
+import * as medicines from '../src/services/medicines.js';
 import { CORRECTIONS } from '../db/pndf-normalise.js';
 import { CORRECTIONS as PHFDA_CORRECTIONS } from '../db/phfda-normalise.js';
 import { ingredientMatches, pickDrug } from '../db/products.js';
@@ -1673,4 +1674,17 @@ test('a medicine with no product anywhere still has a page, every country empty'
 test('an unknown medicine is null', async (t) => {
   if (!guard(t)) return;
   assert.strictEqual(await getMedicine(pg, 'no-such-medicine'), null);
+});
+
+// The medicine page is keyed by DDInter's drug name, and a generic name can differ from it, so
+// Compare's ingredient links need the name itself (Medicines, spec §7.4).
+test('a profile\'s ingredients carry the DDInter name their medicine page is keyed by', async (t) => {
+  if (!guard(t)) return;
+  const single = await drugs.getPublicProfile(pg, { name: 'Panadol' });
+  assert.deepStrictEqual(single.ingredients.map((i) => i.drugName), ['Acetaminophen']);
+  const combo = await drugs.getPublicProfile(pg, { name: 'Augmentin' });
+  assert.ok(combo.ingredients.length >= 2);
+  for (const i of combo.ingredients) {
+    assert.ok(i.drugName && (await medicines.getMedicine(pg, i.drugName)), `no page for ${i.drugName}`);
+  }
 });

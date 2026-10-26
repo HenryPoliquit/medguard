@@ -6,9 +6,10 @@
         {{ badge.label }}
       </span>
       <span class="sev-pair">
-        <span class="sev-pair-names">{{ name1 }} + {{ name2 }}</span>
+        <!-- Each medicine opens its page, by DDInter's name, under the name it was picked by. -->
+        <span class="sev-pair-names"><MedicineLink :name="interaction.drug_1">{{ name1 }}</MedicineLink> + <MedicineLink :name="interaction.drug_2">{{ name2 }}</MedicineLink></span>
         <!-- The reference names, when either medicine was picked by another name. -->
-        <span v-if="renamed" class="sev-pair-ref">{{ interaction.drug_1 }} + {{ interaction.drug_2 }}</span>
+        <span v-if="renamed" class="sev-pair-ref"><MedicineLink :name="interaction.drug_1" /> + <MedicineLink :name="interaction.drug_2" /></span>
         <!-- The entered medicines that bring the pair together, when they are not the two
              drugs themselves: a combination brings several pairs. -->
         <span v-if="via" class="sev-pair-via">{{ via }}</span>
@@ -44,6 +45,7 @@
 // severity, so it reads without colour; colour is reinforcement, never the only cue.
 import { computed } from 'vue'
 import { badgeFor, joinAnd } from '@/config/severity'
+import MedicineLink from '@/components/MedicineLink.vue'
 
 const props = defineProps({
   interaction: { type: Object, required: true },

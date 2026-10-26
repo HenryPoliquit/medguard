@@ -277,7 +277,7 @@ async function publicDrugProfile(pg, drugId) {
     classAtc: drug.class_atc,
     markets,
     formularies: formularies.rows.map((r) => r.source),
-    ingredients: [{ genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],
+    ingredients: [{ drugName: drug.drug_name, genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],
   };
 }
 
@@ -289,8 +289,8 @@ async function combinationProfile(pg, entry) {
   const key = keyOf(ids);
   const [ingredients, markets, formularies, products] = await Promise.all([
     pg.query(
-      `SELECT COALESCE(generic_name, lower(drug_name)) AS generic_name, class_name, class_atc
-         FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY 1`,
+      `SELECT drug_name, COALESCE(generic_name, lower(drug_name)) AS generic_name, class_name, class_atc
+         FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY 2`,
       [ids]
     ),
     pg.query(
@@ -309,7 +309,7 @@ async function combinationProfile(pg, entry) {
     kind: 'product',
     brand: entry.name,
     ingredients: ingredients.rows.map((r) => ({
-      genericName: r.generic_name, className: r.class_name, classAtc: r.class_atc,
+      drugName: r.drug_name, genericName: r.generic_name, className: r.class_name, classAtc: r.class_atc,
     })),
     markets: markets.rows.map((r) => ({
       country: r.country_code, brands: r.brands, legalStatuses: [], products: products.get(r.country_code) ?? [],

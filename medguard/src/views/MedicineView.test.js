@@ -141,6 +141,17 @@ describe('Medicine page', () => {
     expect(router.replace).toHaveBeenCalledWith({ path: '/medicines/hydrocortisone', hash: '#topical' })
   })
 
+  // The router sets the tab's title from the route when it replaces the address; the medicine's
+  // name must be what is left.
+  it('names the tab for the medicine, after the address is replaced', async () => {
+    router.replace.mockImplementation(async () => { document.title = 'Medicine — MedGuard' })
+    await show(hydrocortisone, 'Hydrocortisone (topical)')
+    expect(document.title).toBe('Hydrocortisone — MedGuard')
+    router.replace.mockReset()
+    await show(acetaminophen)
+    expect(document.title).toBe('Acetaminophen — MedGuard')
+  })
+
   it('does not move the address when it is already the medicine\'s own', async () => {
     await show(acetaminophen)
     expect(router.replace).not.toHaveBeenCalled()

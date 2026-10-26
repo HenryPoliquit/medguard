@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { RouterLinkStub, mount } from '@vue/test-utils'
 import SeverityBlock from './SeverityBlock.vue'
 
 const base = { drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical', level: 'Major' }
 const row = (over = {}, props = {}) => mount(SeverityBlock, {
   props: { interaction: { ...base, ...over }, ...props },
-  global: { stubs: { 'v-icon': true } },
+  global: { stubs: { 'v-icon': true, RouterLink: RouterLinkStub } },
 })
 
 describe('compact interaction row', () => {
@@ -22,6 +22,31 @@ describe('compact interaction row', () => {
     expect(w.find('.sev-badge').classes()).toContain('sev-badge--ungraded')
     // DDInter's own word for it, "Unknown", beside the badge would say it twice, in two ways.
     expect(w.find('summary').text()).not.toContain('Unknown')
+  })
+
+  // Each medicine in a finding opens its page (spec §6 item 3): by DDInter's name, which the
+  // page canonicalises (a route entry opens its base's section), under the name it was picked by.
+  it("links each medicine to its page, by DDInter's name", () => {
+    const w = row({ drug_1: 'Diclofenac (topical)', drug_2: 'Warfarin' })
+    const links = w.find('.sev-pair-names').findAllComponents(RouterLinkStub)
+    expect(links.map((l) => [l.text(), l.props('to')])).toEqual([
+      ['Diclofenac (topical)', '/medicines/Diclofenac%20(topical)'],
+      ['Warfarin', '/medicines/Warfarin'],
+    ])
+    expect(w.find('.sev-pair-names').text()).toBe('Diclofenac (topical) + Warfarin')
+  })
+
+  it('keeps the name it was picked by as the link text, and links the reference names beneath', () => {
+    const w = row({ drug_1: 'Acetylsalicylic acid', drug_2: 'Warfarin' }, { labels: { 'Acetylsalicylic acid': 'Aspirin' } })
+    const top = w.find('.sev-pair-names').findAllComponents(RouterLinkStub)
+    expect(top.map((l) => [l.text(), l.props('to')])).toEqual([
+      ['Aspirin', '/medicines/Acetylsalicylic%20acid'], ['Warfarin', '/medicines/Warfarin'],
+    ])
+    const ref = w.find('.sev-pair-ref').findAllComponents(RouterLinkStub)
+    expect(ref.map((l) => [l.text(), l.props('to')])).toEqual([
+      ['Acetylsalicylic acid', '/medicines/Acetylsalicylic%20acid'], ['Warfarin', '/medicines/Warfarin'],
+    ])
+    expect(w.find('.sev-pair-ref').text()).toBe('Acetylsalicylic acid + Warfarin')
   })
 
   it('marks a pair the last re-check added, and only then', () => {

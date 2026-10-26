@@ -185,10 +185,11 @@ async function load(key) {
     const { data } = await api.get(`/api/public/medicines/${encodeURIComponent(key)}`)
     medicine.value = data
     country.value = openCountry()
-    document.title = `${data.name} — ${site.name}`
     if (data.slug !== key) {
-      router.replace({ path: `/medicines/${data.slug}`, hash: data.requested ? `#${data.requested}` : route.hash })
+      await router.replace({ path: `/medicines/${data.slug}`, hash: data.requested ? `#${data.requested}` : route.hash })
     }
+    // After the replace: the router sets the title from the route whenever it navigates.
+    document.title = `${data.name} — ${site.name}`
   } catch (e) {
     if (e.status === 404) notFound.value = true
     else error.value = e.message || 'Could not load this medicine.'

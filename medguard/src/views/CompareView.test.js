@@ -4,7 +4,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 // The page reads its picks from the address (the medicine pages' Compare links).
 const { route } = vi.hoisted(() => ({ route: { query: {} } }))
-vi.mock('vue-router', () => ({ useRoute: () => route }))
+vi.mock('vue-router', () => ({
+  useRoute: () => route,
+  RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+}))
 // The field imports Vuetify's components, whose CSS vitest cannot load, and it is not
 // what these tests are about.
 vi.mock('@/components/DrugSearchField.vue', () => ({ default: { template: '<div />' } }))
@@ -73,6 +76,14 @@ describe('Compare', () => {
     expect(w.find('.med-card').text()).not.toMatch(/formulary/i)
   })
 
+  // The ingredient opens its medicine page, by DDInter's name (spec §7.4).
+  it('links the active ingredient to its medicine page', async () => {
+    const w = await lookUp(acetaminophen)
+    const link = w.find('.ingredient-name a')
+    expect(link.text()).toBe('acetaminophen')
+    expect(link.attributes('href')).toBe('/medicines/Acetaminophen')
+  })
+
   it('still says it does not tell you whether two medicines are safe together', () => {
     const w = mount(CompareView, { global: { stubs } })
     expect(w.text()).toContain('does not tell you whether two medicines are safe to take together')
@@ -90,15 +101,24 @@ const neozep = {
   kind: 'product',
   brand: 'Neozep',
   ingredients: [
-    { genericName: 'acetaminophen', className: 'Anilides', classAtc: 'N02BE' },
-    { genericName: 'chlorpheniramine', className: 'Substituted alkylamines', classAtc: 'R06AB' },
-    { genericName: 'phenylephrine', className: 'Sympathomimetics', classAtc: 'R01BA' },
+    { drugName: 'Acetaminophen', genericName: 'acetaminophen', className: 'Anilides', classAtc: 'N02BE' },
+    { drugName: 'Chlorpheniramine', genericName: 'chlorpheniramine', className: 'Substituted alkylamines', classAtc: 'R06AB' },
+    { drugName: 'Phenylephrine', genericName: 'phenylephrine', className: 'Sympathomimetics', classAtc: 'R01BA' },
   ],
   markets: [{ country: 'SG', brands: ['Neozep'], legalStatuses: [] }],
   formularies: [],
 }
 
 describe('Compare, for a combination', () => {
+  it('links each active ingredient to its medicine page', async () => {
+    const w = await lookUp(neozep)
+    expect(w.findAll('.ingredient-part a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['acetaminophen', '/medicines/Acetaminophen'],
+      ['chlorpheniramine', '/medicines/Chlorpheniramine'],
+      ['phenylephrine', '/medicines/Phenylephrine'],
+    ])
+  })
+
   it('lists each active ingredient with its class, and no formulary line when none matched', async () => {
     const w = await lookUp(neozep)
     const block = w.find('.med-ingredient')

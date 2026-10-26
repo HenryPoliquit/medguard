@@ -511,6 +511,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "drugName": {
+                                "type": "string",
+                                "description": "DDInter's name for it: the key of its medicine page"
+                              },
                               "genericName": {
                                 "type": [
                                   "null",
@@ -856,6 +860,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "drugName": {
+                                "type": "string",
+                                "description": "DDInter's name for it: the key of its medicine page"
+                              },
                               "genericName": {
                                 "type": [
                                   "null",

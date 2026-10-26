@@ -102,14 +102,20 @@
                   <span class="ingredient-label mono-line">Active ingredients</span>
                   <ul class="ingredient-list">
                     <li v-for="i in p.ingredients" :key="i.genericName" class="ingredient-item">
-                      <span class="ingredient-part">{{ i.genericName }}</span>
+                      <span class="ingredient-part">
+                        <MedicineLink v-if="i.drugName" :name="i.drugName">{{ i.genericName }}</MedicineLink>
+                        <template v-else>{{ i.genericName }}</template>
+                      </span>
                       <span v-if="i.className" class="class-badge mono-line">{{ i.className }}</span>
                     </li>
                   </ul>
                 </template>
                 <template v-else>
                   <span class="ingredient-label mono-line">Active ingredient</span>
-                  <div class="ingredient-name">{{ p.genericName || 'Not recorded' }}</div>
+                  <div class="ingredient-name">
+                    <MedicineLink v-if="p.drugName && p.genericName" :name="p.drugName">{{ p.genericName }}</MedicineLink>
+                    <template v-else>{{ p.genericName || 'Not recorded' }}</template>
+                  </div>
                 </template>
                 <!-- Shown only when a listing was matched. No line is not "unlisted": a
                      formulary name that matched no medicine leaves no listing either. -->
@@ -158,6 +164,7 @@ import { api } from '@/util/api'
 import { formLabel, groupForms, inBoth, strengthMatch } from '@/util/presentation'
 import { productIdOf } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
+import MedicineLink from '@/components/MedicineLink.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
 import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
