@@ -52,6 +52,11 @@
             <span v-if="subjectCount" class="mono-line">among {{ subjectCount }} medicines</span>
           </div>
           <SeverityCounts :interactions="listed" />
+          <!-- The one badge that is not a severity word: say what it means where it is
+               counted, not only inside a row a reader may never open. -->
+          <p v-if="summary.notGraded" class="ungraded-note">
+            Not graded: DDInter lists an interaction for the pair but gives it no severity grade.
+          </p>
           <p class="summary-source mono-line">
             Source: DDInter 2.0. Every severity is a fixed lookup against that published data,
             never generated advice.
@@ -75,7 +80,7 @@
         <details v-if="caution.length && foldCautions" class="caution-fold" :open="!critical.length">
           <summary class="caution-summary">
             <span class="fold-mark" aria-hidden="true">▸</span>
-            {{ caution.length }} non-critical interaction{{ caution.length === 1 ? '' : 's' }}
+            {{ cautionLabel }}
           </summary>
           <div class="row-group">
             <SeverityBlock
@@ -293,6 +298,13 @@ const printedAt = new Date().toLocaleString('en-GB', {
 
 const words = computed(() => TONE[props.tone] || TONE.pharmacist)
 const summary = computed(() => severitySummary(listed.value))
+// The fold's label in the badges' own words. Never "non-critical": an ungraded pair is not
+// known to be (owner, 2026-10-26).
+const cautionLabel = computed(() => {
+  const c = severitySummary(caution.value)
+  return [c.caution && `${c.caution} Caution`, c.notGraded && `${c.notGraded} Not graded`]
+    .filter(Boolean).join(' · ')
+})
 
 // Most severe FIRST, in one place. rank is 0 = critical, 1 = caution, so the comparator
 // ascends. Getting this backwards is the same trap the backend documents for
@@ -349,6 +361,7 @@ onUnmounted(() => {
 .readout.is-updating .readout-body { opacity: 0.55; }
 
 /* Shown only by the @media print block in medguard.css. */
+.ungraded-note { margin: 8px 0 0; font-size: 0.82rem; color: var(--ink-muted); }
 .print-meta { border-bottom: 1px solid var(--ink); padding-bottom: 10px; margin-bottom: 6px; }
 .print-title {
   display: flex;

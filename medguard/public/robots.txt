@@ -6,4 +6,4 @@ Disallow: /ask
 Disallow: /dashboard
 Disallow: /signup
 
-Sitemap: https://medguard.app/sitemap.xml
+Sitemap: https://medguard-501507.web.app/sitemap.xml

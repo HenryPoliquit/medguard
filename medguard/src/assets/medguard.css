@@ -400,3 +400,5 @@ body {
 
 /* Compact modifier for .btn-ink / .btn-ghost. Shared once the second view needed it. */
 .btn-small { padding: 6px 14px; font-size: 0.8rem; }
+/* "Print this check" / "Print my medicine list": set apart from the findings above it. */
+.print-btn { margin-top: 24px; }

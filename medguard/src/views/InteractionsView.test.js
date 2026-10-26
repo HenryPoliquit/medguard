@@ -21,7 +21,8 @@ const SlotStub = {
 const stubs = {
   MedicineSlot: SlotStub,
   EditorialHeader: true, ReferenceNote: true, InteractionReadout: true, SeverityCounts: true,
-  EditorialEmptyState: true, 'v-icon': true, 'v-progress-circular': true,
+  EditorialEmptyState: { props: ['stamp'], template: '<div class="empty">{{ stamp }} · <slot /></div>' },
+  'v-icon': true, 'v-progress-circular': true,
 }
 const mountView = () => mount(InteractionsView, { global: { stubs } })
 const selected = (w) => w.find('[role="tab"][aria-selected="true"]').text()
@@ -57,13 +58,32 @@ describe('Check: paste a prescription', () => {
     expect(w.find('.readback').text()).toContain('25mg BD')
   })
 
-  it('stays on the paste tab and says so when nothing is recognised', async () => {
-    api.post.mockResolvedValue({ data: [] })
+  // A paste replaces the list, so one that reads nothing leaves nothing behind: the slots
+  // the last paste filled would otherwise read as this prescription's (owner, 2026-10-26).
+  it('clears the slots, stays on the paste tab and says so when nothing is recognised', async () => {
+    api.post.mockResolvedValue({ data: ROWS })
     const w = mountView()
-    await paste(w, '5mg OD')
+    await paste(w, 'Warfarin 5mg OD')
+    api.post.mockResolvedValue({ data: [] })
+    await paste(w, 'Co-amoxiclav 625mg TID')
     expect(selected(w)).toContain('Paste a prescription')
     expect(w.text()).toContain('No medicines recognised in that text.')
     expect(w.find('.readback').exists()).toBe(false)
+    expect(w.findAll('.slot-stub').map((s) => s.text())).toEqual(['', ''])
+  })
+
+  it('says one medicine is in, not none, while only one is chosen', async () => {
+    api.post.mockResolvedValue({ data: [ROWS[0]] })
+    const w = mountView()
+    expect(w.find('.empty').text()).toContain('No medicines yet')
+    await paste(w, 'Warfarin 5mg OD')
+    expect(w.find('.empty').text()).not.toContain('No medicines yet')
+    expect(w.find('.empty').text()).toContain('Warfarin')
+  })
+
+  // On a phone the findings sit below the medicines, not beside them.
+  it('never points left or right, which a phone layout makes false', () => {
+    expect(mountView().find('.empty').text()).not.toMatch(/on the (left|right)/)
   })
 
   it('goes back to the text to edit it, and the read-back can be dismissed', async () => {
