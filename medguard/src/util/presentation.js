@@ -198,7 +198,7 @@ export function formsLine(presentations, { max = 3, brand } = {}) {
 // forms, as two parts. In several, each country with its own forms ("Philippines: tablet
 // 25 mg · Singapore: suppository 12.5 mg"), since a brand is national and a form one country
 // registers must never read as the other's.
-export function whereAndForms(row) {
+function whereAndForms(row) {
   const codes = row.country_codes || []
   const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand })
   if (codes.length < 2) return [codes.map(countryLabel).join(''), forms()]
