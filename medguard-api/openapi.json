@@ -130,7 +130,7 @@
         "tags": [
           "Public"
         ],
-        "description": "Unauthenticated typeahead over drug, generic, and brand names. Identity only — this endpoint never touches the interactions table. Rate limited to 30/min.",
+        "description": "Unauthenticated typeahead over drug, generic, and brand names. Identity only — this endpoint never touches the interactions table. Rate limited to 120/min.",
         "parameters": [
           {
             "schema": {
@@ -212,7 +212,7 @@
                           },
                           "presentations": {
                             "type": "array",
-                            "description": "A product's presentations: the register's strength and form, and the form and route read from it",
+                            "description": "A product's presentations: the register's strength and form, the form and route read from it, the country, and the strength of each ingredient",
                             "items": {
                               "type": "object",
                               "properties": {
@@ -232,6 +232,30 @@
                                     "string"
                                   ],
                                   "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                },
+                                "country": {
+                                  "type": "string",
+                                  "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
+                                },
+                                "strengths": {
+                                  "type": [
+                                    "null",
+                                    "array"
+                                  ],
+                                  "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "ingredient": {
+                                        "type": "string",
+                                        "description": "The ingredient as a profile names it: its generic name, else the lower-cased drug name"
+                                      },
+                                      "strength": {
+                                        "type": "string",
+                                        "description": "Normalised spacing and case only, never a converted number or unit"
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }
@@ -249,7 +273,7 @@
             }
           },
           "429": {
-            "description": "Rate limited — 30 requests/minute per client",
+            "description": "Rate limited — 120 requests/minute per client",
             "content": {
               "application/json": {
                 "schema": {
@@ -265,7 +289,7 @@
                       "type": "string"
                     }
                   },
-                  "description": "Rate limited — 30 requests/minute per client"
+                  "description": "Rate limited — 120 requests/minute per client"
                 }
               }
             }
@@ -301,7 +325,7 @@
         "tags": [
           "Public"
         ],
-        "description": "Brands a register lists whose ingredients MedGuard cannot all match to DDInter, each with the ingredients that are held and the ones that are not, and why. Identity only. Rate limited to 30/min.",
+        "description": "Brands a register lists whose ingredients MedGuard cannot all match to DDInter, each with the ingredients that are held and the ones that are not, and why. Identity only. Rate limited to 120/min.",
         "parameters": [
           {
             "schema": {
@@ -390,7 +414,7 @@
             }
           },
           "429": {
-            "description": "Rate limited — 30 requests/minute per client",
+            "description": "Rate limited — 120 requests/minute per client",
             "content": {
               "application/json": {
                 "schema": {
@@ -406,7 +430,7 @@
                       "type": "string"
                     }
                   },
-                  "description": "Rate limited — 30 requests/minute per client"
+                  "description": "Rate limited — 120 requests/minute per client"
                 }
               }
             }
@@ -597,9 +621,16 @@
                             }
                           }
                         },
+                        "countryCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "A product looked up as itself: every country listing this brand with these ingredients"
+                        },
                         "presentations": {
                           "type": "array",
-                          "description": "A product looked up as itself: what it comes as",
+                          "description": "A product looked up as itself: what its brand comes as, in every country that lists it",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -619,6 +650,30 @@
                                   "string"
                                 ],
                                 "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                              },
+                              "country": {
+                                "type": "string",
+                                "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
+                              },
+                              "strengths": {
+                                "type": [
+                                  "null",
+                                  "array"
+                                ],
+                                "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "ingredient": {
+                                      "type": "string",
+                                      "description": "The ingredient as a profile names it: its generic name, else the lower-cased drug name"
+                                    },
+                                    "strength": {
+                                      "type": "string",
+                                      "description": "Normalised spacing and case only, never a converted number or unit"
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
@@ -705,7 +760,7 @@
             }
           },
           "429": {
-            "description": "Rate limited — 30 requests/minute per client",
+            "description": "Rate limited — 120 requests/minute per client",
             "content": {
               "application/json": {
                 "schema": {
@@ -721,7 +776,7 @@
                       "type": "string"
                     }
                   },
-                  "description": "Rate limited — 30 requests/minute per client"
+                  "description": "Rate limited — 120 requests/minute per client"
                 }
               }
             }
@@ -911,9 +966,16 @@
                             }
                           }
                         },
+                        "countryCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "A product looked up as itself: every country listing this brand with these ingredients"
+                        },
                         "presentations": {
                           "type": "array",
-                          "description": "A product looked up as itself: what it comes as",
+                          "description": "A product looked up as itself: what its brand comes as, in every country that lists it",
                           "items": {
                             "type": "object",
                             "properties": {
@@ -933,6 +995,30 @@
                                   "string"
                                 ],
                                 "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                              },
+                              "country": {
+                                "type": "string",
+                                "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
+                              },
+                              "strengths": {
+                                "type": [
+                                  "null",
+                                  "array"
+                                ],
+                                "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "ingredient": {
+                                      "type": "string",
+                                      "description": "The ingredient as a profile names it: its generic name, else the lower-cased drug name"
+                                    },
+                                    "strength": {
+                                      "type": "string",
+                                      "description": "Normalised spacing and case only, never a converted number or unit"
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
@@ -974,7 +1060,7 @@
             }
           },
           "429": {
-            "description": "Rate limited — 30 requests/minute per client",
+            "description": "Rate limited — 120 requests/minute per client",
             "content": {
               "application/json": {
                 "schema": {
@@ -990,7 +1076,7 @@
                       "type": "string"
                     }
                   },
-                  "description": "Rate limited — 30 requests/minute per client"
+                  "description": "Rate limited — 120 requests/minute per client"
                 }
               }
             }
@@ -1121,7 +1207,7 @@
                           },
                           "presentations": {
                             "type": "array",
-                            "description": "A product's presentations: the register's strength and form, and the form and route read from it",
+                            "description": "A product's presentations: the register's strength and form, the form and route read from it, the country, and the strength of each ingredient",
                             "items": {
                               "type": "object",
                               "properties": {
@@ -1141,6 +1227,30 @@
                                     "string"
                                   ],
                                   "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                },
+                                "country": {
+                                  "type": "string",
+                                  "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
+                                },
+                                "strengths": {
+                                  "type": [
+                                    "null",
+                                    "array"
+                                  ],
+                                  "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "ingredient": {
+                                        "type": "string",
+                                        "description": "The ingredient as a profile names it: its generic name, else the lower-cased drug name"
+                                      },
+                                      "strength": {
+                                        "type": "string",
+                                        "description": "Normalised spacing and case only, never a converted number or unit"
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }

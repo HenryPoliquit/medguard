@@ -1237,6 +1237,31 @@ test('Biogesic IV is an infusion, and Biogesic a tablet', async (t) => {
   assert.ok(b325?.presentations.some((p) => p.label === '325 mg Tablet'), JSON.stringify(b325));
 });
 
+test('Panadol by product id lists its Singapore and US forms', async (t) => {
+  if (!guard(t)) return;
+  const { rows: ids } = await pool.query(
+    `SELECT product_id FROM medguard.products
+      WHERE lower(brand) = 'panadol' AND ingredient_key = (SELECT drug_id::text FROM medguard.drugs WHERE drug_name = 'Acetaminophen')
+        AND retired_at IS NULL ORDER BY country_code`);
+  assert.strictEqual(ids.length, 2, 'one Panadol each in Singapore and the US');
+  // Whichever country's product was picked, the profile speaks for the brand in both.
+  for (const { product_id: productId } of ids) {
+    const profile = await drugs.getPublicProfile(pg, { productId });
+    assert.deepStrictEqual(profile.countryCodes, ['SG', 'US']);
+    const sg = profile.presentations.find((p) => p.country === 'SG' && p.label === '500 mg tablet');
+    assert.deepStrictEqual(sg?.strengths, [{ ingredient: 'acetaminophen', strength: '500 mg' }]);
+    assert.ok(profile.presentations.some((p) => p.country === 'US' && p.dosage_form === 'solution' && p.route === 'oral'),
+      JSON.stringify(profile.presentations));
+  }
+  // And through the route, whose response schema would drop a field it does not declare.
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${ids[0].product_id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.deepStrictEqual(data.countryCodes, ['SG', 'US']);
+  assert.ok(data.presentations.some((p) => p.country === 'SG' && p.strengths?.[0]?.strength === '500 mg'));
+});
+
 test("the public drug profile lists each country's products with their forms", async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));

@@ -86,13 +86,25 @@ async function searchDrugs(pg, q, limit = 50) {
   return [...drugRows, ...productRes.rows.map((r) => ({ kind: 'product', ...r }))];
 }
 
-// The presentations of the products in an int[] expression, as [{ label, dosage_form,
-// route }] by label: the register's own strength and form, and the form and route read
-// from it where a word list could (db/dosage-form.js). NULL is unknown, never a guess.
+// The presentations of the products in an int[] expression, as [{ label, dosage_form, route,
+// country, strengths }] by label then country: the register's own strength and form, and the
+// form and route read from it where a word list could (db/dosage-form.js). `strengths` is one
+// { ingredient, strength } per active ingredient in the register's order, the ingredient named
+// as a profile names it (generic name, else the lower-cased drug name), or null when the
+// register's strengths could not be paired with the ingredients. NULL is unknown, never a guess.
+// The same label in two countries is two presentations.
 const PRESENTATIONS_SQL = (ids) => `COALESCE((
-  SELECT json_agg(json_build_object('label', s.label, 'dosage_form', s.dosage_form, 'route', s.route) ORDER BY s.label)
-    FROM (SELECT DISTINCT pp.label, pp.dosage_form, pp.route
-            FROM medguard.product_presentations pp WHERE pp.product_id = ANY(${ids})) s), '[]'::json)`;
+  SELECT json_agg(json_build_object('label', s.label, 'dosage_form', s.dosage_form, 'route', s.route,
+                                    'country', s.country,
+                                    'strengths', (SELECT json_agg(json_build_object(
+                                                    'ingredient', COALESCE(d.generic_name, lower(d.drug_name)),
+                                                    'strength', t.e->>'strength') ORDER BY t.ord)
+                                                   FROM jsonb_array_elements(s.strengths) WITH ORDINALITY AS t(e, ord)
+                                                   JOIN medguard.drugs d ON d.drug_id = (t.e->>'drugId')::int))
+                  ORDER BY s.label, s.country)
+    FROM (SELECT DISTINCT pp.label, pp.dosage_form, pp.route, p.country_code::text AS country, pp.strengths
+            FROM medguard.product_presentations pp JOIN medguard.products p USING (product_id)
+           WHERE pp.product_id = ANY(${ids})) s), '[]'::json)`;
 
 // Each country's products of one ingredient set, with the forms and routes they come in:
 // { country -> [{ product_id, brand, dosage_forms, routes }] }, by brand.
@@ -307,9 +319,18 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
   const profile = entry.kind === 'product' && entry.ingredients.length > 1
     ? await combinationProfile(pg, entry)
     : await publicDrugProfile(pg, entry.ingredients[0].drugId);
-  // A product looked up as itself also says what it comes as.
+  // A product looked up as itself speaks for its brand: the countries that register it with
+  // these ingredients, and what it comes as in each, whichever country's product was picked.
   if (profile && entry.kind === 'product') {
-    const { rows } = await pg.query(`SELECT ${PRESENTATIONS_SQL('$1::int[]')} AS p`, [[entry.productId]]);
+    const { rows } = await pg.query(
+      `WITH same AS (
+         SELECT product_id, country_code FROM medguard.products
+          WHERE lower(brand) = lower($1) AND ingredient_key = $2 AND retired_at IS NULL)
+       SELECT (SELECT array_agg(DISTINCT country_code::text ORDER BY country_code::text) FROM same) AS codes,
+              ${PRESENTATIONS_SQL('ARRAY(SELECT product_id FROM same)')} AS p`,
+      [entry.name, keyOf(entry.ingredients.map((i) => i.drugId))]
+    );
+    profile.countryCodes = rows[0].codes ?? [];
     profile.presentations = rows[0].p;
   }
   return profile;
