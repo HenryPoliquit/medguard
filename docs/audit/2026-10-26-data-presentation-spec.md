@@ -246,3 +246,10 @@ its CLAUDE.md update (new routes, endpoints, columns).
 - Paging on the browse page; how many brands a medicine page shows before "Show all".
 - The plain-words names of the ATC groups (from the WHO's own group titles, shortened).
 - Component structure, provided shared pieces are reused rather than copied.
+
+## 11. Rollout: Compare (2026-10-26)
+
+- Released in main 59cb03b (PR #12; the work is PR #11).
+- Cloud SQL: exported to `gs://medguard-501507-db-backups/medguard-2026-10-26-pre-compare.sql.gz`, then `db:rebuild` by the guarded script (22 minutes over the proxy). `db/fingerprint.sql` then matched local on all nine reference tables, `product_presentations` (35,045, strengths hashed by drug name) included; accounts kept.
+- API `medguard-api-00011-qgk`, then the website. The API only added fields (a product profile's `brand`, `countryCodes`, `presentations` with `strengths`), so it went first; the MCP and the agent read none of them and were not redeployed.
+- Checked live: Biogesic against Panadol reads "Same medicine. Both are acetaminophen. Both come as a 500 mg tablet.", each 500 mg tablet marked "in both"; Tegretol CR 200 against Tegretol gives no shared strength.
