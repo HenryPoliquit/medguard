@@ -19,15 +19,17 @@ describe('suggestion shape', () => {
     return search.items.value
   }
 
-  it('lists the generic first, and keeps the brand it was found by for once it is picked', async () => {
+  it('heads a product with its brand, and keeps it once it is picked', async () => {
     const [item] = await load([
       { kind: 'product', product_id: 7, brand: 'Panadol', country_codes: ['SG'], ingredients: ['Acetaminophen'] },
     ])
-    // The list row leads with the generic and demotes the brand to the subtitle...
-    expect(item.heading).toBe('Acetaminophen')
-    expect(item.subtitle).toBe('Brand: Panadol · Singapore')
-    // ...and the field, once it is picked, shows the name the user typed, with where it is
-    // on record and what it contains beneath. The value is the product: one brand can be several.
+    // The list row leads with the brand, with where it is on record and what it contains
+    // beneath (owner, 2026-10-26: headed by the ingredient, a brand family read as a stack of
+    // identical "Diclofenac" rows)...
+    expect(item.heading).toBe('Panadol')
+    expect(item.subtitle).toBe('Singapore · Acetaminophen')
+    // ...and the field, once it is picked, shows the brand with the same line beneath. The
+    // value is the product: one brand can be several.
     expect(item.title).toBe('Panadol')
     expect(item.detail).toBe('Singapore · Acetaminophen')
     expect(item.value).toBe('product:7')
@@ -46,8 +48,7 @@ describe('suggestion shape', () => {
   })
 
   // Spec §6: every product row and picked slot says its country, ingredients and forms, so the
-  // three Voltarens read as three plain choices. A single product's row keeps its brand, since
-  // its heading is the ingredient.
+  // Voltarens read as plain choices. The row's line beneath is the picked slot's.
   const pres = (label, dosage_form, route, country, strength, ingredient = 'diclofenac') => ({
     label, dosage_form, route, country, strengths: strength ? [{ ingredient, strength }] : null,
   })
@@ -62,8 +63,8 @@ describe('suggestion shape', () => {
   it('a product row names its countries, ingredients and forms', async () => {
     const [item] = await load([voltarenPH])
     expect(item.detail).toBe('Philippines · Diclofenac · tablet 25 mg, injection 25 mg/mL')
-    expect(item.subtitle).toBe('Brand: Voltaren · Philippines · tablet 25 mg, injection 25 mg/mL')
-    expect(item.heading).toBe('Diclofenac')
+    expect(item.subtitle).toBe(item.detail)
+    expect(item.heading).toBe('Voltaren')
     expect(item.title).toBe('Voltaren')
   })
 
@@ -81,9 +82,15 @@ describe('suggestion shape', () => {
     ])
     expect(both.detail).toBe(
       'Diclofenac · Philippines: tablet 25 mg, injection 25 mg/mL · Singapore: suppository 12.5 mg')
-    expect(both.subtitle).toBe(
-      'Brand: Voltaren · Philippines: tablet 25 mg, injection 25 mg/mL · Singapore: suppository 12.5 mg')
-    expect(us.subtitle).toBe('Brand: Voltaren · US · gel 10 mg/mL')
+    expect(both.subtitle).toBe(both.detail)
+    expect(us.subtitle).toBe('US · Diclofenac (topical) · gel 10 mg/mL')
+  })
+
+  it('a brand family reads as its brands, not as one ingredient repeated', async () => {
+    const items = await load(['Voltaren', 'Voltaren 50', 'Voltaren Emulgel', 'Voltaren SR'].map((brand, i) => ({
+      kind: 'product', product_id: 100 + i, brand, country_codes: ['PH'], ingredients: ['Diclofenac'], presentations: [],
+    })))
+    expect(items.map((i) => i.heading)).toEqual(['Voltaren', 'Voltaren 50', 'Voltaren Emulgel', 'Voltaren SR'])
   })
 
   it('a country with nothing on record is still named', async () => {
@@ -94,7 +101,7 @@ describe('suggestion shape', () => {
   it('a product with no presentations still reads', async () => {
     const [item] = await load([{ ...voltarenPH, presentations: [] }])
     expect(item.detail).toBe('Philippines · Diclofenac')
-    expect(item.subtitle).toBe('Brand: Voltaren · Philippines')
+    expect(item.subtitle).toBe('Philippines · Diclofenac')
   })
 
   it('a long form list is cut short', async () => {
