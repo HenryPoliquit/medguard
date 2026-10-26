@@ -20,6 +20,8 @@ describe('compact interaction row', () => {
     const w = row({ severity: 'caution', level: 'Unknown' })
     expect(w.find('summary').text()).toContain('Not graded')
     expect(w.find('.sev-badge').classes()).toContain('sev-badge--ungraded')
+    // DDInter's own word for it, "Unknown", beside the badge would say it twice, in two ways.
+    expect(w.find('summary').text()).not.toContain('Unknown')
   })
 
   it('marks a pair the last re-check added, and only then', () => {
@@ -36,7 +38,8 @@ describe('compact interaction row', () => {
     )
     expect(w.find('.sev-pair-names').text()).toBe('Aspirin + Warfarin')
     expect(w.find('.sev-pair-ref').text()).toBe('Acetylsalicylic acid + Warfarin')
-    expect(w.find('.sev-row-body').text()).toContain('Aspirin · B01AC')
+    expect(w.find('.class-list dt').text()).toBe('Aspirin')
+    expect(w.find('.class-list dd').text()).toBe('Platelet aggregation inhibitors B01AC')
   })
 
   it('adds no second line when every name is already the reference name', () => {

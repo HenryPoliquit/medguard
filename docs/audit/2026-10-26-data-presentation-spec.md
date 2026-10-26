@@ -199,7 +199,10 @@ Owner-approved mockups `browse-page.html` and `medicine-page.html`, route option
   Prilocaine's topical section, following the owner's rule for the PNDF ("wrong spellings we
   correct"); DDInter's stored name is untouched, the correction is in the display mapping only.
   One list of route words, in one module, used by the API for slugs and anchors.
-- A footer: identity only; interactions are checked on Check, for pharmacists; the sources.
+- A footer: Compare's `PUBLIC_DISCLAIMER` (what a medicine is and the forms it comes in, not
+  whether two are safe together: ask a pharmacist or doctor), since the page is for everyone
+  (owner, 2026-10-26); a signed-in patient also gets a link to My medicines, which checks their
+  own list; the sources.
 
 ### 7.4 Links in
 
@@ -246,3 +249,10 @@ its CLAUDE.md update (new routes, endpoints, columns).
 - Paging on the browse page; how many brands a medicine page shows before "Show all".
 - The plain-words names of the ATC groups (from the WHO's own group titles, shortened).
 - Component structure, provided shared pieces are reused rather than copied.
+
+## 11. Rollout: Compare (2026-10-26)
+
+- Released in main 59cb03b (PR #12; the work is PR #11).
+- Cloud SQL: exported to `gs://medguard-501507-db-backups/medguard-2026-10-26-pre-compare.sql.gz`, then `db:rebuild` by the guarded script (22 minutes over the proxy). `db/fingerprint.sql` then matched local on all nine reference tables, `product_presentations` (35,045, strengths hashed by drug name) included; accounts kept.
+- API `medguard-api-00011-qgk`, then the website. The API only added fields (a product profile's `brand`, `countryCodes`, `presentations` with `strengths`), so it went first; the MCP and the agent read none of them and were not redeployed.
+- Checked live: Biogesic against Panadol reads "Same medicine. Both are acetaminophen. Both come as a 500 mg tablet.", each 500 mg tablet marked "in both"; Tegretol CR 200 against Tegretol gives no shared strength.

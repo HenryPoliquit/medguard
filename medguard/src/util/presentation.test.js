@@ -473,14 +473,14 @@ describe('inBoth', () => {
 
 describe('formsLine', () => {
   it('reads Voltaren as its enteric-coated tablet, by its label, and an injection', () => {
-    expect(formsLine(VOLTAREN)).toBe('25 mg Enteric Coated Tablet · injection 25 mg/mL')
+    expect(formsLine(VOLTAREN)).toBe('25 mg Enteric Coated Tablet, injection 25 mg/mL')
   })
 
   it('names the route of an eye solution and a powder for injection', () => {
     expect(formsLine([
       pres('0.5% Ophthalmic Solution', 'solution', 'ophthalmic', 'PH', one('0.5%', 'timolol')),
       pres('1 g Powder for Injection', 'powder', 'parenteral', 'PH', one('1 g', 'x')),
-    ])).toBe('eye solution 0.5% · powder for injection 1 g')
+    ])).toBe('eye solution 0.5%, powder for injection 1 g')
   })
 
   it('reads every form of a brand that names a release by its label', () => {
@@ -494,7 +494,7 @@ describe('formsLine', () => {
       pres('650 mg Tablet', 'tablet', 'oral', 'US', one('650 mg')),
       pres('650 mg Extended-Release Tablet', 'tablet', 'oral', 'US', one('650 mg')),
     ]
-    expect(formsLine(both)).toBe('tablet 650 mg · 650 mg Extended-Release Tablet')
+    expect(formsLine(both)).toBe('tablet 650 mg, 650 mg Extended-Release Tablet')
   })
 
   it('shows a paired strength with an unknown form by its label as written', () => {
@@ -502,13 +502,24 @@ describe('formsLine', () => {
   })
 
   it('lists a form and strength once, whichever country lists it', () => {
-    expect(formsLine(PANADOL)).toBe('tablet 500 mg · solution 32 mg/mL')
+    expect(formsLine(PANADOL)).toBe('tablet 500 mg, solution 32 mg/mL')
   })
 
   it('stops at max and counts the rest', () => {
     expect(formsLine(PANADOL, { max: 1 })).toBe('tablet 500 mg + 1 more')
     expect(formsLine([...BIOGESIC, ...VOLTAREN, ...ALAXAN], { max: 3 }))
-      .toBe('tablet 500 mg · syrup 120 mg/5 mL · 25 mg Enteric Coated Tablet + 2 more')
+      .toBe('tablet 500 mg, 25 mg Enteric Coated Tablet, tablet ibuprofen 200 mg + acetaminophen 325 mg + 2 more')
+  })
+
+  // A capped line must not hide the form most people mean behind the register's alphabetical
+  // order: Biogesic's suspensions and syrups would otherwise push its 500 mg tablet out.
+  it('puts tablets and capsules first', () => {
+    expect(formsLine([
+      pres('100 mg/mL Suspension', 'suspension', 'oral', 'PH', one('100 mg/mL')),
+      pres('120 mg/5 mL Syrup', 'syrup', 'oral', 'PH', one('120 mg/5 mL')),
+      pres('500 mg Capsule', 'capsule', 'oral', 'PH', one('500 mg')),
+      pres('500 mg Tablet', 'tablet', 'oral', 'PH', one('500 mg')),
+    ], { max: 2 })).toBe('capsule 500 mg, tablet 500 mg + 2 more')
   })
 
   it('shows a combination its ingredients and the label when a strength was not paired', () => {

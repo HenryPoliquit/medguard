@@ -5,18 +5,22 @@
     :items="items"
     :loading="loading"
     no-filter
-    auto-select-first
+    :auto-select-first="!loading"
     variant="plain"
     hide-details
     :menu-icon="mdiChevronDown"
     class="editorial-input"
-    :item-props="(item) => ({ subtitle: item.subtitle })"
+    :item-props="(item) => ({ subtitle: item.subtitle, lines: false })"
     v-model:search="search"
     @update:search="$emit('search', $event)"
     @update:focused="onFocused"
   >
-    <!-- The list leads with the generic; once picked, the field shows the item's title,
-         the name it was found by (a brand typed in stays the brand). -->
+    <!-- Enter picks the first row only once the rows answer what is typed: while a search
+         loads they are the last search's ("Xyzzy" picked Abacavir, 2026-10-26).
+         The list leads with the generic; once picked, the field shows the item's title,
+         the name it was found by (a brand typed in stays the brand). The subtitle wraps
+         (lines: false): a product's countries and forms come last, and are what tells one
+         choice from another, so they must never be cut to an ellipsis. -->
     <template #item="{ props: row, item }">
       <v-list-item v-bind="row" :title="item.raw.heading ?? item.title" />
     </template>

@@ -425,7 +425,33 @@ async function parsePrescription(pg, text) {
     seen.add(m.key);
     out.push(m);
   }
-  return out.sort((a, b) => a.start - b.start).map((m) => m.row);
+  // A product says where it is on record and what it comes as, as a search row does: its
+  // countries, and the presentations of every live product of that brand and ingredient set.
+  // So does each candidate of an ambiguous name: the website picks one by the dose written
+  // beside it, when only one comes at that strength (owner, 2026-10-26).
+  const rows = out.sort((a, b) => a.start - b.start).map((m) => m.row);
+  const formsOf = async (brand, productId) => {
+    const { rows: [g] } = await pg.query(
+      `WITH same AS (
+         SELECT product_id, country_code FROM medguard.products
+          WHERE lower(brand) = lower($1) AND retired_at IS NULL
+            AND ingredient_key = (SELECT ingredient_key FROM medguard.products WHERE product_id = $2))
+       SELECT (SELECT array_agg(DISTINCT country_code::text ORDER BY country_code::text) FROM same) AS codes,
+              ${PRESENTATIONS_SQL('ARRAY(SELECT product_id FROM same)')} AS p`,
+      [brand, productId]
+    );
+    return { codes: g.codes ?? [], presentations: g.p };
+  };
+  await Promise.all(rows.flatMap((r) => {
+    if (r.kind === 'product') {
+      return [formsOf(r.brand, r.product_id).then((f) => { r.country_codes = f.codes; r.presentations = f.presentations; })];
+    }
+    if (r.kind === 'ambiguous') {
+      return r.candidates.map((c) => formsOf(c.brand, c.productId).then((f) => { c.presentations = f.presentations; }));
+    }
+    return [];
+  }));
+  return rows;
 }
 
 export { searchDrugs, getDrug, getPublicProfile, parsePrescription };

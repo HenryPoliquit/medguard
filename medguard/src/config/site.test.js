@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { marketForTimeZone, ALL_MARKETS } from './site'
+import { marketForTimeZone, ALL_MARKETS, site, socials } from './site'
 
 describe('marketForTimeZone', () => {
   it('opens on the country a reader is in, when MedGuard covers it', () => {
@@ -18,6 +19,23 @@ describe('marketForTimeZone', () => {
     for (const tz of ['Europe/London', 'Asia/Kuala_Lumpur', 'Asia/Tokyo', 'America/Toronto',
       'America/Mexico_City', 'UTC', '', undefined]) {
       expect(marketForTimeZone(tz), String(tz)).toBe(ALL_MARKETS)
+    }
+  })
+})
+
+// medguard.app is another product's domain, not MedGuard's: mail sent there, data requests
+// from the Privacy page included, would never reach the owner (2026-10-26).
+describe('where the site sends people', () => {
+  it('never names medguard.app, in the contact address or the sitemap', () => {
+    expect(site.contactEmail).not.toMatch(/medguard\.app/)
+    for (const f of ['public/sitemap.xml', 'public/robots.txt']) {
+      expect(readFileSync(f, 'utf-8')).not.toMatch(/medguard\.app/)
+    }
+  })
+
+  it('links each profile to a person, never to a site home page', () => {
+    for (const s of socials.filter((x) => x.href.startsWith('http'))) {
+      expect(new URL(s.href).pathname.replace(/\/$/, '')).not.toBe('')
     }
   })
 })

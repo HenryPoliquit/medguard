@@ -88,22 +88,10 @@
             Sign in →
           </v-btn>
 
-          <div class="alt-divider">
-            <span class="alt-divider-text">or</span>
-          </div>
-
-          <v-btn
-            type="button"
-            block
-            class="btn-ghost"
-            size="x-large"
-            :loading="googleLoading"
-            @click="loginWithGoogle"
-          >
-            <v-icon size="20" class="mr-2" aria-hidden="true">{{ mdiGoogle }}</v-icon>
-            Continue with Google
-          </v-btn>
-
+          <!-- No "Continue with Google" until the provider is switched on (owner, 2026-10-26):
+               a Google-branded button that cannot work, on a free Firebase address, got
+               this page flagged as phishing by Safe Browsing. The store keeps
+               loginWithGoogle, so bringing it back is this template and its handler. -->
           <!-- Not a sign-up link, deliberately: MedGuard is invite-only, and client
                self-signup is disabled at the Firebase project level, so a "create an
                account" form here can only ever fail with admin-restricted-operation.
@@ -123,17 +111,14 @@
 import { ref, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
-import { POPUP_CANCELLED } from '@/util/firebase'
 import { validateEmail, validatePassword } from '@/util/validation'
 import BrandMark from '@/components/BrandMark.vue'
-import { mdiGoogle } from '@mdi/js'
 
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const errorMessage = ref('')
 const loading = ref(false)
-const googleLoading = ref(false)
 const router = useRouter()
 const authStore = useAuthStore()
 const form = ref(null)
@@ -167,31 +152,6 @@ const login = async () => {
     errorMessage.value = error.message || 'Invalid email or password.'
   } finally {
     loading.value = false
-  }
-}
-
-const GOOGLE_ERRORS = {
-  'auth/operation-not-allowed':
-    'Google sign-in is not enabled for this project yet. Use email and password, or ask an administrator to enable it.',
-  'auth/account-exists-with-different-credential':
-    'That email is already registered with a password. Sign in with your password instead.',
-  'auth/popup-blocked':
-    'Your browser blocked the sign-in popup. Allow popups for this site and try again.',
-  'auth/unauthorized-domain':
-    'This domain is not authorised for Google sign-in. Add it in Firebase Authentication settings.',
-}
-
-const loginWithGoogle = async () => {
-  errorMessage.value = ''
-  googleLoading.value = true
-  try {
-    await authStore.loginWithGoogle()
-    router.push(landing())
-  } catch (error) {
-    if (POPUP_CANCELLED.has(error.code)) return
-    errorMessage.value = GOOGLE_ERRORS[error.code] || error.message || 'Google sign-in failed.'
-  } finally {
-    googleLoading.value = false
   }
 }
 </script>
@@ -309,27 +269,6 @@ const loginWithGoogle = async () => {
 }
 
 .error-note { border-color: var(--error) !important; }
-
-/* Rule with the word set into it, rather than a plain <hr> — matches the editorial
-   rules used elsewhere in the card. */
-.alt-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0 16px;
-}
-.alt-divider::before,
-.alt-divider::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid var(--rule);
-}
-.alt-divider-text {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 0.9rem;
-  color: var(--ink-muted);
-}
 
 .form-foot {
   display: flex; justify-content: space-between; align-items: center;

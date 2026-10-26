@@ -14,21 +14,26 @@
         <span v-if="via" class="sev-pair-via">{{ via }}</span>
       </span>
       <span v-if="fresh" class="sev-new">New</span>
-      <span class="sev-level data-token">{{ interaction.level }}</span>
+      <!-- DDInter's level; "Unknown" is what the Not graded badge already says. -->
+      <span v-if="badge.tone !== 'ungraded'" class="sev-level data-token">{{ interaction.level }}</span>
       <span class="fold-mark" aria-hidden="true">▸</span>
     </summary>
 
     <div class="sev-row-body">
       <!-- Plain-language line (drug-reference style): what this severity means. -->
       <p class="sev-note">{{ badge.note }}</p>
-      <div v-if="interaction.class_name_1 || interaction.class_name_2" class="class-tags">
-        <span v-if="interaction.class_name_1" class="class-tag mono-line">
-          {{ name1 }} · {{ interaction.class_atc_1 }} {{ interaction.class_name_1 }}
-        </span>
-        <span v-if="interaction.class_name_2" class="class-tag mono-line">
-          {{ name2 }} · {{ interaction.class_atc_2 }} {{ interaction.class_name_2 }}
-        </span>
-      </div>
+      <!-- Each medicine's drug class, at reading size: the name, its class, then the ATC
+           code as a quiet reference (owner, 2026-10-26: the old tags were too small). -->
+      <dl v-if="interaction.class_name_1 || interaction.class_name_2" class="class-list">
+        <template v-if="interaction.class_name_1">
+          <dt>{{ name1 }}</dt>
+          <dd>{{ interaction.class_name_1 }} <span class="class-code data-token">{{ interaction.class_atc_1 }}</span></dd>
+        </template>
+        <template v-if="interaction.class_name_2">
+          <dt>{{ name2 }}</dt>
+          <dd>{{ interaction.class_name_2 }} <span class="class-code data-token">{{ interaction.class_atc_2 }}</span></dd>
+        </template>
+      </dl>
     </div>
   </details>
 </template>
@@ -115,11 +120,15 @@ const via = computed(() => {
 
 .sev-row-body { padding: 0 14px 12px; }
 .sev-note { font-size: 0.9rem; line-height: 1.5; color: var(--ink-muted); margin: 0 0 8px; }
-.class-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.class-tag {
-  font-size: 0.68rem;
-  color: var(--ink-muted);
-  border: 1px solid var(--rule);
-  padding: 2px 7px;
+.class-list {
+  display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px;
+  margin: 0; font-size: 0.9rem; line-height: 1.45;
+}
+.class-list dt { font-weight: 600; color: var(--ink); }
+.class-list dd { margin: 0; color: var(--ink-muted); }
+.class-code { margin-left: 6px; font-size: 0.76rem; white-space: nowrap; }
+@media (max-width: 600px) {
+  .class-list { grid-template-columns: 1fr; gap: 0; }
+  .class-list dd + dt { margin-top: 6px; }
 }
 </style>

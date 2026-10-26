@@ -180,6 +180,26 @@ describe('the summary bar', () => {
     expect(w.text().match(/DDInter 2.0/g)).toHaveLength(2)
   })
 
+  // "Not graded" said nothing until a row was opened (owner, 2026-10-26: amlodipine,
+  // losartan and metformin read as three Not graded and no reason why).
+  it('says what Not graded means, beside the count, only when there is one', () => {
+    const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
+    const note = (rows) => readout({ interactions: rows }).find('.summary-bar .ungraded-note')
+    expect(note([critical, ungraded]).text())
+      .toBe('Not graded: DDInter lists an interaction for the pair but gives it no severity grade.')
+    expect(note([critical, caution]).exists()).toBe(false)
+  })
+
+  // An ungraded pair is not known to be non-critical: DDInter gave it no grade. The fold
+  // names what it holds by the badges' own words (owner, 2026-10-26).
+  it('never calls an ungraded pair non-critical in the fold', () => {
+    const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
+    const fold = (rows) => readout({ interactions: rows, foldCautions: true }).find('.caution-fold summary').text()
+    expect(fold([ungraded])).toBe('▸ 1 Not graded')
+    expect(fold([critical, caution, ungraded])).toBe('▸ 1 Caution · 1 Not graded')
+    expect(fold([caution])).not.toMatch(/non-critical/)
+  })
+
   it('puts a graded caution above an ungraded one', () => {
     const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
     const w = readout({ interactions: [ungraded, caution], foldCautions: false })

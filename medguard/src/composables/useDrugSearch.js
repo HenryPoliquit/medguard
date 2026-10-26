@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { api } from '@/util/api'
 import { debounce } from '@/util/debounce'
 import { productToken } from '@/util/selection'
+import { productDetail } from '@/util/presentation'
 
 // Debounced, self-contained drug typeahead. Call once per input — each call keeps
 // its own `items` list, so several dropdowns never share results. Point it at the
@@ -16,24 +17,24 @@ export function useDrugSearch({
   const items = ref([])
   const loading = ref(false)
 
-  // { title, heading, value, subtitle, detail }. The list row leads with `heading`: the
-  // generic name, or the alias (Paracetamol) the user typed, which is the name they use.
-  // Once picked, the field and every answer show `title`: the name the medicine was found
-  // by, so a brand typed in stays the brand on screen, with `detail` beneath it (what it
-  // is, when the title does not say). A drug's value is the canonical name the
-  // interactions table is keyed on; a brand comes back as a product, whose value is its
-  // id (`product:<id>`), since one brand can be several products. subtitle is the brand
-  // or what a combination contains (never the list headline), else the active ingredient
-  // to tell look-alike names apart — omitted when it would just repeat the heading.
+  // { title, heading, value, subtitle, detail }. A drug's row leads with `heading`: the
+  // generic name, or the alias (Paracetamol) the user typed, which is the name they use. A
+  // product's row leads with its brand (owner, 2026-10-26: headed by the ingredient, a brand
+  // family read as a stack of identical "Diclofenac" rows), with its countries, ingredients
+  // and forms beneath (`productDetail`, spec §6), the same line the slot shows once it is
+  // picked. Once picked, the field and every answer show `title`: the name the medicine was
+  // found by, so a brand typed in stays the brand on screen, with `detail` beneath it (what
+  // it is, when the title does not say). A drug's value is the canonical name the
+  // interactions table is keyed on; a brand comes back as a product, whose value is its id
+  // (`product:<id>`), since one brand can be several products. A drug's subtitle is its
+  // active ingredient, to tell look-alike names apart, omitted when it would just repeat
+  // the heading.
   function toItems(rows, q = '') {
     const typed = q.toLowerCase()
     return rows.map((d) => {
       if (d.kind === 'product') {
-        const value = productToken(d.product_id)
-        const contains = (d.ingredients || []).join(' + ')
-        return (d.ingredients || []).length > 1
-          ? { title: d.brand, heading: d.brand, value, subtitle: contains, detail: contains }
-          : { title: d.brand, heading: contains || d.brand, value, subtitle: `Brand: ${d.brand}`, detail: contains || null }
+        const detail = productDetail(d) || null
+        return { title: d.brand, heading: d.brand, value: productToken(d.product_id), subtitle: detail, detail }
       }
       // The API keeps alias and brand apart so neither is ever described as the other.
       const heading = d.matched_alias || d.drug_name
@@ -55,15 +56,19 @@ export function useDrugSearch({
   const labelFor = (value) => itemFor(value)?.title ?? null
   const detailFor = (value) => itemFor(value)?.detail ?? null
 
+  // Each request is numbered, and only the latest may set the list: an older answer that
+  // arrives last would otherwise replace the rows for what is typed now.
+  let latest = 0
   async function fetchItems(url, q) {
+    const mine = ++latest
     loading.value = true
     try {
       const { data } = await api.get(url)
-      items.value = toItems(data, q)
+      if (mine === latest) items.value = toItems(data, q)
     } catch {
-      items.value = []
+      if (mine === latest) items.value = []
     } finally {
-      loading.value = false
+      if (mine === latest) loading.value = false
     }
   }
 
@@ -72,12 +77,17 @@ export function useDrugSearch({
     delay,
   )
 
+  // Loading from the keystroke, not from the request: until the search runs, the rows are
+  // the last search's, and the field must not pick one of them on Enter.
   function onSearch(q) {
     if (!q || !q.trim()) {
       runSearch.cancel()
+      latest++
       items.value = []
+      loading.value = false
       return
     }
+    loading.value = true
     runSearch(q.trim())
   }
 

@@ -7,8 +7,9 @@ export const site = {
   tagline: 'A pharmacist-facing drug-interaction reference tool.',
   establishedYear: 2026,
   legalEntity: 'MedGuard',
-  // Change this in one place; the Contact page and footer both read it.
-  contactEmail: 'contact@medguard.app',
+  // Change this in one place; the Contact page and footer both read it. Never medguard.app,
+  // which is another product's domain (owner, 2026-10-26).
+  contactEmail: 'paulpoliquit123@gmail.com',
 }
 
 // The single framing sentence that must appear wherever severity is shown. Keeping
@@ -48,6 +49,18 @@ export const MARKETS = [
   { code: 'SG', label: 'Singapore' },
   { code: 'US', label: 'United States' },
 ]
+
+// Country codes the brand data is scoped to. Display only — the API returns codes. Kept here, not in a
+// composable, so util code (the search list's product line) can read them without the API client.
+const COUNTRY_NAMES = {
+  PH: 'the Philippines',
+  SG: 'Singapore',
+  GB: 'the UK',
+  US: 'the US',
+}
+export const countryName = (code) => COUNTRY_NAMES[code] || code
+// The name alone, for a list line: "Philippines · Diclofenac", not "the Philippines".
+export const countryLabel = (code) => countryName(code).replace(/^the /, '')
 
 // The "no filter" option. Kept because it is genuinely useful rather than as a hedge: a
 // pharmacist handed a box a returning worker brought back needs to see every country's
@@ -124,6 +137,6 @@ export const footerLinks = [
 // Correspondence. `href` is used verbatim; email is derived from site.contactEmail.
 export const socials = [
   { label: 'Email', icon: mdiEmailOutline, href: `mailto:${site.contactEmail}` },
-  { label: 'GitHub', icon: mdiGithub, href: 'https://github.com' },
-  { label: 'LinkedIn', icon: mdiLinkedin, href: 'https://www.linkedin.com' },
+  { label: 'GitHub', icon: mdiGithub, href: 'https://github.com/HenryPoliquit' },
+  { label: 'LinkedIn', icon: mdiLinkedin, href: 'https://www.linkedin.com/in/paulpoliquit/' },
 ]

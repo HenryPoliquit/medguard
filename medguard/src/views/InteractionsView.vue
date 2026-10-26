@@ -14,84 +14,106 @@
         <div class="check-bench">
           <ReferenceNote variant="block" class="check-note" />
 
-          <div class="slot-stack">
-            <MedicineSlot
-              v-for="(slot, i) in slots"
-              :key="slot.id"
-              v-model="slot.name"
-              v-model:label="slot.label"
-              v-model:detail="slot.detail"
-              :query="slot.query"
-              :letter="letterFor(i)"
-              :removable="slots.length > 2"
-              :exclude="drugs.filter((n) => n !== slot.name)"
-              @remove="removeSlot(slot.id)"
-            />
+          <!-- Two ways in, side by side, so pasting is as easy to find as picking (owner,
+               2026-10-26: the fold it used to sit in went unnoticed). -->
+          <div class="bench-tabs" role="tablist" aria-label="How to add medicines">
+            <button
+              id="tab-pick" type="button" role="tab" aria-controls="panel-pick"
+              :aria-selected="mode === 'pick'" @click="mode = 'pick'"
+            >Pick medicines<span v-if="drugs.length" class="tab-count">{{ drugs.length }}</span></button>
+            <button
+              id="tab-paste" type="button" role="tab" aria-controls="panel-paste"
+              :aria-selected="mode === 'paste'" @click="mode = 'paste'"
+            >Paste a prescription</button>
           </div>
-
-          <!-- On a phone the findings start below every slot, so the counts sit here too,
-               linking down to them. Hidden where the readout is beside the list. -->
-          <a
-            v-if="interactionsStore.hasResult && listed.length"
-            href="#findings"
-            class="bench-summary no-print"
-          >
-            <SeverityCounts :interactions="listed" />
-            <span>See the findings</span>
-          </a>
 
           <!-- Paste a prescription instead of typing each medicine. The names are
                matched against the reference data on the server; anything it did not
                recognise stays the pharmacist's to add, which is why the list it fills
                is editable rather than submitted. -->
-          <details class="paste-fold">
-            <summary class="paste-summary">
-              <span class="fold-mark" aria-hidden="true">▸</span>
-              Paste a prescription instead
-            </summary>
-            <label class="field-label" for="rx-paste">Prescription text</label>
-            <v-textarea
-              id="rx-paste"
-              v-model="pasteText"
-              rows="4"
-              auto-grow
-              hide-details
-              class="editorial-input"
-              placeholder="Warfarin 5mg OD&#10;Simvastatin 40mg nocte&#10;Omeprazole 20mg BD"
-            ></v-textarea>
-            <div class="paste-actions">
-              <button
-                type="button"
-                class="btn-ink btn-small"
-                :disabled="!pasteText.trim() || pasting"
-                @click="fillFromPaste"
-              >
-                {{ pasting ? 'Reading…' : 'Fill the list' }}
-              </button>
-              <span v-if="pasteNote" class="slot-note">{{ pasteNote }}</span>
+          <div v-show="mode === 'paste'" id="panel-paste" role="tabpanel" aria-labelledby="tab-paste">
+            <div class="rx-sheet">
+              <textarea
+                id="rx-paste"
+                v-model="pasteText"
+                rows="5"
+                aria-label="Prescription text"
+                placeholder="Paste the prescription here.&#10;Doses and times can stay in."
+              ></textarea>
+              <div class="rx-foot">
+                <p class="paste-hint" role="status">{{ pasteNote || 'Only names in the reference data are read.' }}</p>
+                <button
+                  type="button"
+                  class="btn-ink btn-small rx-fill"
+                  :disabled="!pasteText.trim() || pasting"
+                  @click="fillFromPaste"
+                >
+                  {{ pasting ? 'Reading…' : 'Fill the medicines' }}
+                </button>
+              </div>
             </div>
-            <p class="paste-hint">
-              Only names already in the reference data are recognised. Check the list
-              against the prescription before relying on the result.
+          </div>
+
+          <div v-show="mode === 'pick'" id="panel-pick" role="tabpanel" aria-labelledby="tab-pick">
+            <!-- What was read: the pasted text with each recognised name marked, amber for one
+                 that matches several products. A line with nothing marked was not read; the
+                 parser never lists unmatched words, since a dose is not a missed medicine. -->
+            <div v-if="read" class="readback">
+              <div class="readback-head">
+                <span>What MedGuard read</span>
+                <button type="button" class="readback-edit" @click="mode = 'paste'">Edit the text</button>
+                <button type="button" class="readback-close" aria-label="Dismiss what MedGuard read" @click="read = null">
+                  <v-icon size="16" aria-hidden="true">{{ mdiClose }}</v-icon>
+                </button>
+              </div>
+              <p class="readback-text"><template v-for="(seg, i) in read" :key="i"><mark v-if="seg.kind" :class="{ 'is-pick': seg.kind === 'pick' }">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></p>
+              <p class="readback-check">Check the medicines below against the prescription.</p>
+            </div>
+
+            <div class="slot-stack">
+              <MedicineSlot
+                v-for="(slot, i) in slots"
+                :key="slot.id"
+                v-model="slot.name"
+                v-model:label="slot.label"
+                v-model:detail="slot.detail"
+                v-model:note="slot.note"
+                :query="slot.query"
+                :letter="letterFor(i)"
+                :removable="slots.length > 2"
+                :exclude="drugs.filter((n) => n !== slot.name)"
+                @remove="removeSlot(slot.id)"
+              />
+            </div>
+
+            <!-- On a phone the findings start below every slot, so the counts sit here too,
+                 linking down to them. Hidden where the readout is beside the list. -->
+            <a
+              v-if="interactionsStore.hasResult && listed.length"
+              href="#findings"
+              class="bench-summary no-print"
+            >
+              <SeverityCounts :interactions="listed" />
+              <span>See the findings</span>
+            </a>
+
+            <button
+              type="button"
+              class="add-slot"
+              :disabled="slots.length >= MAX_SLOTS"
+              @click="addSlot"
+            >
+              <v-icon size="18" aria-hidden="true">{{ mdiPlus }}</v-icon>
+              Add another medicine
+            </button>
+
+            <p v-if="slots.length >= MAX_SLOTS" class="slot-note">
+              Up to {{ MAX_SLOTS }} medicines at a time.
             </p>
-          </details>
-
-          <button
-            type="button"
-            class="add-slot"
-            :disabled="slots.length >= MAX_SLOTS"
-            @click="addSlot"
-          >
-            <v-icon size="18" aria-hidden="true">{{ mdiPlus }}</v-icon>
-            Add another medicine
-          </button>
-
-          <p v-if="slots.length >= MAX_SLOTS" class="slot-note">
-            Up to {{ MAX_SLOTS }} medicines at a time.
-          </p>
-          <p v-else-if="drugs.length < 2" class="slot-note is-prompt">
-            Choose at least two medicines to cross-check.
-          </p>
+            <p v-else-if="drugs.length < 2" class="slot-note is-prompt">
+              Choose at least two medicines to cross-check.
+            </p>
+          </div>
         </div>
 
         <!-- Readout: the findings -->
@@ -100,8 +122,10 @@
             ⚠ Interaction check failed: {{ interactionsStore.error }}
           </div>
 
-          <EditorialEmptyState v-else-if="drugs.length < 2" stamp="No medicines yet">
-            Add <em>two or more</em> medicines on the left to cross-check them for interactions.
+          <!-- Never "on the left": on a phone the findings sit below the medicines. -->
+          <EditorialEmptyState v-else-if="drugs.length < 2" :stamp="onlyName ? 'One medicine' : 'No medicines yet'">
+            <template v-if="onlyName">{{ onlyName }} is on the list. Add <em>one more</em> to cross-check them.</template>
+            <template v-else>Add <em>two or more</em> medicines to cross-check them for interactions.</template>
           </EditorialEmptyState>
 
           <div v-else-if="interactionsStore.loading && !interactionsStore.hasResult" class="checking-note mono-line" role="status">
@@ -140,13 +164,13 @@
 </template>
 
 <script setup>
-import { mdiPlus } from '@mdi/js'
+import { mdiClose, mdiPlus } from '@mdi/js'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { DISCLAIMER } from '@/config/site'
-import { insideOnly, joinAnd } from '@/config/severity'
+import { insideOnly } from '@/config/severity'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'
-import { slotFromParsed } from '@/util/selection'
+import { pickByDose, readBack, slotFromParsed } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import InteractionReadout from '@/components/InteractionReadout.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
@@ -169,7 +193,8 @@ const MAX_SLOTS = 10
 let uid = 0
 // name is the pick (a canonical drug name, or product:<id>); label the name it was picked
 // by (Panadol), or null; detail the line beneath it; query words to search for on arrival.
-const emptySlot = () => ({ id: uid++, name: null, label: null, detail: null, query: null })
+// note says why a pasted pick was made ("Picked by the 25mg in the prescription.").
+const emptySlot = () => ({ id: uid++, name: null, label: null, detail: null, query: null, note: null })
 const slots = ref([emptySlot(), emptySlot()])
 
 const letterFor = (i) => String.fromCharCode(65 + i) // A, B, C…
@@ -185,17 +210,26 @@ function removeSlot(id) {
 // Paste a prescription and fill the slots from it. The extracted names replace the
 // slots rather than merging into them, so what is on screen always matches what was
 // pasted, and the pharmacist edits from there.
+const mode = ref('pick') // the bench's tab: 'pick' or 'paste'
 const pasteText = ref('')
 const pasting = ref(false)
 const pasteNote = ref('')
+// The last pasted text in pieces, its recognised names marked (readBack), until the next
+// paste or until dismissed; null when there is none.
+const read = ref(null)
 
 async function fillFromPaste() {
   pasting.value = true
   pasteNote.value = ''
   try {
     const res = await api.post('/api/drugs/parse', { text: pasteText.value })
-    const found = (res.data || []).slice(0, MAX_SLOTS)
+    // A name matching several products is settled by the dose beside it when only one comes
+    // at that strength (pickByDose); otherwise it is the pharmacist's to pick.
+    const found = pickByDose(pasteText.value, (res.data || []).slice(0, MAX_SLOTS))
     if (!found.length) {
+      // A paste replaces the list, so one that reads nothing leaves nothing behind.
+      slots.value = [emptySlot(), emptySlot()]
+      read.value = null
       pasteNote.value = 'No medicines recognised in that text.'
       return
     }
@@ -203,10 +237,8 @@ async function fillFromPaste() {
     // search box, for the pharmacist to pick (src/util/selection.js).
     slots.value = found.map((d) => ({ id: uid++, ...slotFromParsed(d) }))
     while (slots.value.length < 2) slots.value.push(emptySlot())
-    const vague = found.filter((d) => d.kind === 'ambiguous').map((d) => d.matched_text)
-    pasteNote.value = `${found.length - vague.length} recognised.`
-      + (vague.length ? ` ${joinAnd(vague)} ${vague.length === 1 ? 'matches' : 'match'} several products: pick one.` : '')
-      + ' Check the list against the prescription.'
+    read.value = readBack(pasteText.value, found)
+    mode.value = 'pick'
   } catch (e) {
     pasteNote.value = e.message || 'Could not read that text.'
   } finally {
@@ -222,6 +254,12 @@ const drugs = computed(() => {
     if (s.name && !seen.has(s.name)) { seen.add(s.name); out.push(s.name) }
   }
   return out
+})
+// The one medicine chosen so far, by the name it was picked by, while only one is.
+const onlyName = computed(() => {
+  if (drugs.value.length !== 1) return null
+  const s = slots.value.find((x) => x.name)
+  return s.label || s.name
 })
 // Canonical name -> the name it was picked by, so the findings say "Aspirin", as the slot
 // did, rather than DDInter's "Acetylsalicylic acid".
@@ -309,27 +347,67 @@ onUnmounted(() => {
    first thing under it (often the "not in the reference data" warning) is hidden. */
 .check-readout { scroll-margin-top: 100px; }
 
-.paste-fold { margin: 18px 0 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
-.paste-summary {
-  cursor: pointer;
-  list-style: none;
-  font-family: var(--font-body);
-  font-size: 0.82rem;
+/* Pick or paste: underlined tabs, lighter than a filled switch. */
+.bench-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--rule); margin-bottom: 16px; }
+.bench-tabs [role="tab"] {
+  background: none; border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: 0.9rem; font-weight: 600;
   color: var(--ink-muted);
+  padding: 0 0 10px; margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
-.paste-summary::-webkit-details-marker { display: none; }
-.paste-fold[open] .fold-mark { transform: rotate(90deg); }
-.paste-fold .fold-mark { margin-right: 6px; }
-.paste-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
-.paste-hint { margin-top: 8px; font-size: 0.74rem; color: var(--ink-muted); line-height: 1.5; }
+.bench-tabs [role="tab"]:hover { color: var(--ink); }
+.bench-tabs [role="tab"][aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.tab-count {
+  display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px;
+  border-radius: 10px; background: var(--brand-tint); color: var(--brand);
+  font-size: 0.72rem; text-align: center;
+}
+@media (max-width: 900px) {
+  .bench-tabs { gap: 0; }
+  .bench-tabs [role="tab"] { flex: 1; }
+}
+
+/* The paste area as a ruled sheet, its action in the footer. */
+.rx-sheet { background: var(--surface-card); border: 1px solid var(--rule-strong); box-shadow: var(--shadow-soft); }
+.rx-sheet:focus-within { border-color: var(--focus); }
+.rx-sheet textarea {
+  display: block; width: 100%; resize: vertical; border: none; outline: none;
+  padding: 12px 14px; min-height: 9.5em;
+  font-family: var(--font-body); font-size: 0.95rem; line-height: 1.9; color: var(--ink);
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.9em - 1px), var(--rule) calc(1.9em - 1px), var(--rule) 1.9em);
+  background-position: 0 12px; background-attachment: local;
+}
+.rx-sheet textarea::placeholder { color: var(--ink-muted); }
+.rx-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-top: 1px solid var(--rule); background: var(--surface-panel);
+}
+.paste-hint { margin: 0; font-size: 0.76rem; color: var(--ink-muted); line-height: 1.45; }
+.rx-fill { margin-left: auto; }
+
+/* What was read: the pasted text, its recognised names marked. */
+.readback { background: var(--surface-card); border: 1px solid var(--rule); padding: 10px 14px; margin-bottom: 14px; }
+.readback-head { display: flex; align-items: center; gap: 12px; font-size: 0.76rem; color: var(--ink-muted); margin-bottom: 4px; }
+.readback-head > span { margin-right: auto; }
+.readback-edit {
+  background: none; border: none; cursor: pointer; padding: 0;
+  color: var(--brand); font-family: var(--font-body); font-size: 0.8rem; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.readback-close { background: none; border: none; cursor: pointer; color: var(--ink-muted); display: flex; padding: 2px; }
+.readback-close:hover { color: var(--ink); }
+.readback-text { margin: 0; white-space: pre-wrap; font-size: 0.88rem; line-height: 1.8; overflow-wrap: anywhere; }
+.readback-text mark { background: var(--brand-tint); color: var(--brand); font-weight: 600; padding: 0 3px; }
+.readback-text mark.is-pick { background: var(--sev-caution-tint); color: var(--sev-caution-text); }
+.readback-check { margin: 6px 0 0; font-size: 0.74rem; color: var(--ink-muted); }
 
 .checking-note {
   display: flex; align-items: center;
   font-size: 0.78rem;
   color: var(--ink-muted);
 }
-
-.fold-mark { color: var(--ink-muted); display: inline-block; transition: transform var(--dur-base) var(--ease-out); }
 
 /* Phone only: the counts under the medicine list, linking down to the findings. */
 .bench-summary { display: none; }

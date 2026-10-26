@@ -60,3 +60,6 @@ docs/*
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Brainstorming mockups (superpowers visual companion)
+.superpowers/
