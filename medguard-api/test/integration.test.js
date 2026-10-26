@@ -1688,3 +1688,16 @@ test('a profile\'s ingredients carry the DDInter name their medicine page is key
     assert.ok(i.drugName && (await medicines.getMedicine(pg, i.drugName)), `no page for ${i.drugName}`);
   }
 });
+
+// Review, 2026-10-27: Calcipotriol has a plain entry now, so this is the route-only base: DDInter
+// lists Human immunoglobulin G only by its injection routes.
+test('a medicine DDInter lists only by route is one row and one page, its routes as sections', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await listMedicines(pg, { letter: 'H', limit: 100000 });
+  const higg = rows.filter((r) => r.name.startsWith('Human immunoglobulin G'));
+  assert.deepStrictEqual(higg.map((r) => [r.name, r.slug]), [['Human immunoglobulin G', 'human-immunoglobulin-g']]);
+  const m = await getMedicine(pg, 'human-immunoglobulin-g');
+  assert.deepStrictEqual(m.sections.map((s) => s.section),
+    ['intramuscular', 'intravenous', 'subcutaneous', 'intravenous-and-subcutaneous']);
+  assert.strictEqual((await getMedicine(pg, 'Human immunoglobulin G (intravenous)')).requested, 'intravenous');
+});

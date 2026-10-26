@@ -108,7 +108,8 @@ export const navLinks = [
   { label: 'Home', to: '/' },
   { label: 'Compare', to: '/compare' },
   { label: 'Medicines', to: '/medicines' },
-  { label: 'My medicines', to: '/dashboard', auth: true, role: 'patient' },
+  // "My list", not "My medicines": it sits beside the public Medicines section (owner, 2026-10-27).
+  { label: 'My list', to: '/dashboard', auth: true, role: 'patient' },
   { label: 'Check', to: '/check', auth: true, role: 'pharmacist' },
   { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist' },
   { label: 'Sign in', to: '/login', auth: false },

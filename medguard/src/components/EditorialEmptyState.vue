@@ -7,7 +7,7 @@
 </template>
 
 <script setup>
-// The "waiting specimen tray" placeholder shared by the checker, Compare and My medicines
+// The "waiting specimen tray" placeholder shared by the checker, Compare and My list
 // readouts. `stamp` is the corner label; the default slot carries the prompt text (may
 // include <em> emphasis).
 import BrandMark from '@/components/BrandMark.vue'
