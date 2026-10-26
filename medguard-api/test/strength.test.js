@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normaliseStrength, strengthPart, phStrengths, sgStrengths, rxnormStrengths, isModifiedRelease,
+  normaliseStrength, strengthPart, phStrengths, sgStrengths, rxnormStrengths,
 } from '../db/strength.js';
 
 test('normaliseStrength tidies spacing and case, never a number or unit', () => {
@@ -86,10 +86,17 @@ test('rxnormStrengths never pairs a component that two ingredients claim', () =>
   assert.equal(rxnormStrengths('acetaminophen 500 MG / codeine 30 MG Oral Tablet', ['acetaminophen', 'ibuprofen']), null);
 });
 
-test('isModifiedRelease spots release modifiers only', () => {
-  assert.equal(isModifiedRelease('650 mg Extended-Release Tablet'), true);
-  assert.equal(isModifiedRelease('25 mg Enteric Coated Tablet'), true);
-  assert.equal(isModifiedRelease('8 HR acetaminophen 650 MG Extended Release Oral Tablet'), true);
-  assert.equal(isModifiedRelease('500 mg Film-Coated Tablet'), false);
-  assert.equal(isModifiedRelease('160 MG Chewable Tablet'), false);
+test('a zero amount is never a strength, so its pairing is null', () => {
+  // Register typos: Tribact's clotrimazole "0 mg", Bildorz T's dorzolamide "0 mg/mL".
+  assert.equal(strengthPart('0 mg Tablet'), null);
+  assert.equal(strengthPart('0.0 mg/mL Solution'), null);
+  assert.equal(strengthPart('0% w/w Cream'), null);
+  assert.equal(phStrengths('0 mg/ 1 mg/ 500 mcg (1%/ 0.1%/ 0.05% w/w) Cream', 3), null);
+  assert.equal(phStrengths('0 mg/5 mg per mL (2.0%/0.5% w/v) Sterile Ophthalmic Solution', 2), null);
+  assert.equal(sgStrengths('0 mg&&500 mg', 2), null);
+  assert.equal(rxnormStrengths('acetaminophen 0 MG Oral Tablet', ['acetaminophen']), null);
+  // A fraction below one is an amount.
+  assert.equal(strengthPart('0.5 mg Tablet'), '0.5 mg');
+  assert.deepStrictEqual(phStrengths('0.05 mg/10 mg Tablet', 2), ['0.05 mg', '10 mg']);
+  assert.equal(strengthPart('10 mg Tablet'), '10 mg');
 });

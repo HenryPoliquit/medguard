@@ -3,9 +3,10 @@
 // ingredient, so Compare can say what two products have in common.
 //
 // Identity information only: nothing computes with a strength. Normalising changes spacing and
-// case and nothing else, never a number and never a unit (no 1 g to 1000 mg). A strength is
-// paired with an ingredient only when the counts agree and each part reads cleanly; otherwise
-// the answer is null. Never guessed.
+// case, respells a unit's name (UNT as units), turns "per" into "/" and drops bracketed text;
+// it never changes a number or a unit's value (no 1 g to 1000 mg). A strength is paired with an
+// ingredient only when the counts agree and each part reads cleanly, with a non-zero amount;
+// otherwise the answer is null. Never guessed.
 
 // Units, by lower-cased spelling. RxNorm writes units as UNT.
 const UNITS = new Map([
@@ -19,8 +20,9 @@ const TOKEN = String.raw`(?:\d+(?:\.\d+)?|%|/|\bper\b|\bw/[vw]\b|(?:${UNIT_WORDS
 const LEADING = new RegExp(String.raw`^\s*(?=\d)${TOKEN}(?:\s*${TOKEN})*`, 'i');
 
 // One normalised strength: an amount, an optional denominator, an optional basis.
-// "500 mg", "250 mg/5 mL", "100 mg/mL", "5% w/v". A bare number is not one.
-const STRENGTH = /^\d+(?:\.\d+)?(?:%| [A-Za-z]+)(?:\/(?:\d+(?:\.\d+)? )?[A-Za-z]+)?(?: w\/[vw])?$/;
+// "500 mg", "250 mg/5 mL", "100 mg/mL", "5% w/v". A bare number is not one, and neither is a
+// zero amount ("0 mg" is a register typo, and a zero dose shown as fact misstates the dose).
+const STRENGTH = /^(?!0*(?:\.0*)?(?:%| ))\d+(?:\.\d+)?(?:%| [A-Za-z]+)(?:\/(?:\d+(?:\.\d+)? )?[A-Za-z]+)?(?: w\/[vw])?$/;
 
 const BRACKETED = /\([^)]*\)|\[[^\]]*\]/g;
 
@@ -103,11 +105,4 @@ function rxnormStrengths(name, ingredientNames) {
   return out.every(Boolean) ? out : null;
 }
 
-const MODIFIED_RELEASE = /\b(?:extended|sustained|prolonged|controlled|modified|delayed)[\s-]+release\b|\b(?:ER|SR|XR|CR|MR)\b|\benteric[\s-]+coated\b/i;
-
-/** Whether a label names a modified-release form, whose strength is not the same medicine's plain one. */
-function isModifiedRelease(label) {
-  return MODIFIED_RELEASE.test(String(label ?? ''));
-}
-
-export { normaliseStrength, strengthPart, phStrengths, sgStrengths, rxnormStrengths, isModifiedRelease };
+export { normaliseStrength, strengthPart, phStrengths, sgStrengths, rxnormStrengths };

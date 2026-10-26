@@ -8,8 +8,9 @@ import {
 // Public, UNAUTHENTICATED endpoints for the general-public "Compare medicines" view.
 // They serve drug IDENTITY only (name / generic / brand / class) by calling the drugs
 // service, which never touches the interactions table. Interaction and severity data
-// stay pharmacist-only. Each route sets a stricter per-route rate limit than the global
-// default, since it is open to the internet.
+// stay pharmacist-only. Each route sets its own per-route rate limit, since it is open to the
+// internet: 120 a minute, sized for a demo room behind one address (looser than the code's
+// global default of 100, tighter than the deployed 600).
 const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
 
 // Response schemas are enforced, which makes them a second, structural guarantee of the

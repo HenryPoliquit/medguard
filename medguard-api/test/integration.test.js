@@ -1303,17 +1303,44 @@ test("every presentation's strengths name its own product's ingredients", async 
   assert.strictEqual(short, 0);
 });
 
-test("Alaxan's tablet pairs ibuprofen 200 mg with acetaminophen 325 mg", async (t) => {
-  if (!guard(t)) return;
+// A Philippine combination's strengths by drug name, one row per presentation of `brand`.
+async function phPairings(brand, labelLike = '%') {
   const { rows } = await pool.query(
-    `SELECT d.drug_name, s->>'strength' AS strength
-       FROM medguard.products p
-       JOIN medguard.product_presentations pp USING (product_id),
-            jsonb_array_elements(pp.strengths) s
-       JOIN medguard.drugs d ON d.drug_id = (s->>'drugId')::int
-      WHERE p.country_code = 'PH' AND p.brand = 'Alaxan' AND pp.dosage_form = 'tablet'
-      ORDER BY d.drug_name`);
-  assert.deepStrictEqual(rows.map((r) => [r.drug_name, r.strength]), [['Acetaminophen', '325 mg'], ['Ibuprofen', '200 mg']]);
+    `SELECT pp.label,
+            (SELECT json_agg(json_build_array(d.drug_name, s->>'strength') ORDER BY d.drug_name)
+               FROM jsonb_array_elements(pp.strengths) s
+               JOIN medguard.drugs d ON d.drug_id = (s->>'drugId')::int) AS pairing
+       FROM medguard.products p JOIN medguard.product_presentations pp USING (product_id)
+      WHERE p.country_code = 'PH' AND p.brand = $1 AND pp.label LIKE $2
+      ORDER BY pp.label`, [brand, labelLike]);
+  return rows;
+}
+
+test("a Philippine combination's pairing is kept when Singapore confirms it: Decolgen's tablet", async (t) => {
+  if (!guard(t)) return;
+  // Singapore's Decolgen Cold & FLU gives each ingredient the same strength.
+  const rows = await phPairings('Decolgen', '10 mg/2 mg/500 mg Tablet');
+  assert.deepStrictEqual(rows.map((r) => r.pairing),
+    [[['Acetaminophen', '500 mg'], ['Chlorpheniramine', '2 mg'], ['Phenylephrine', '10 mg']]]);
+});
+
+test('a Philippine combination whose strengths are all equal stays paired: Clopel-A', async (t) => {
+  if (!guard(t)) return;
+  const rows = await phPairings('Clopel-A', '75 mg/75 mg Capsule');
+  assert.deepStrictEqual(rows.map((r) => r.pairing), [[['Acetylsalicylic acid', '75 mg'], ['Clopidogrel', '75 mg']]]);
+});
+
+test('unconfirmed Philippine combinations whose register order is wrong are left as written', async (t) => {
+  if (!guard(t)) return;
+  // Final review, 2026-10-26: by position each of these put a strength on the wrong ingredient.
+  // Saphrefen-Plus DRP-11238 "Ibuprofen + Paracetamol" at "325 mg/200 mg" (ibuprofen 325 mg);
+  // Diaduo-GE510 DRP-18507 "Dapagliflozin + Metformin" at "500 mg/10 mg" (dapagliflozin 500 mg);
+  // Acneclear-C, Biozep Plus, and Saphyra-DM against 13 brands of the same text.
+  for (const brand of ['Saphrefen-Plus', 'Diaduo-GE510', 'Acneclear-C', 'Biozep Plus', 'Saphyra-DM']) {
+    const rows = await phPairings(brand);
+    assert.ok(rows.length > 0, `${brand} should be a Philippine product`);
+    assert.deepStrictEqual(rows.map((r) => r.pairing), rows.map(() => null), `${brand}: ${JSON.stringify(rows)}`);
+  }
 });
 
 test("Saphdecon's tablet is left unpaired, because the register lists its strengths in the reverse order", async (t) => {

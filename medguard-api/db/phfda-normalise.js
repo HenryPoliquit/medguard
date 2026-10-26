@@ -213,8 +213,49 @@ const CORRECTIONS = {
 // cannot detect: Saphdecon is "Phenylpropanolamine + Paracetamol" at "500mg/25 mg", and by
 // position it would say paracetamol 25 mg and phenylpropanolamine 500 mg, a dose the register
 // never states. These rows get no strengths, so the label shows as written. Found by checking
-// every paired combination presentation for an implausible dose (2026-10-26); the only one.
+// every paired combination presentation for an implausible dose (2026-10-26). It was NOT the
+// only one: the final review found Saphrefen-Plus, Diaduo-GE510, Acneclear-C, Biozep Plus and
+// Saphyra-DM against 13 identical texts, so position alone is not trusted for a combination
+// (confirmPairings below). This set stays as a belt.
 const STRENGTH_ORDER_CONTRADICTED = new Set(['DRP-13874']);
+
+// One strength compared by value: "65.0 mg" and "65 mg" are one amount. Never stored this way,
+// and never a unit conversion (500 mcg is not 0.5 mg here).
+const byValue = (strength) => strength.replace(/\d+(?:\.\d+)?/g, (n) => String(Number(n)));
+
+/** A pairing as a comparable key: each drug with its strength, in drug order. */
+function pairingKey(strengths) {
+  return strengths.map((s) => `${s.drugId}=${byValue(s.strength)}`).sort().join(';');
+}
+
+/**
+ * The confirmation step for Philippine combinations. The register's `form` does not reliably
+ * list strengths in its `generic`'s order (STRENGTH_ORDER_CONTRADICTED and the final review), so
+ * a combination presentation keeps its positional pairing only when it is confirmed:
+ *   - another register (Singapore's HSA or RxNorm) gives each ingredient the same strength in a
+ *     product of the same ingredient set (`confirmed`, a Set of pairingKey()s), or
+ *   - every strength in it is equal, so position cannot matter.
+ * Otherwise its strengths become null and the label shows as written (spec §4: a strength on
+ * the wrong ingredient is worse than none). Single-ingredient presentations are untouched.
+ * `products` are partitionProducts' complete list ({ brand, drugIds, presentations }).
+ */
+function confirmPairings(products, confirmed) {
+  const counts = { confirmed: 0, equal: 0, unconfirmed: 0 };
+  const out = products.map((p) => (p.drugIds.length < 2 || !p.presentations ? p : {
+    ...p,
+    presentations: p.presentations.map((pr) => {
+      if (!pr.strengths) return pr;
+      if (confirmed.has(pairingKey(pr.strengths))) counts.confirmed += 1;
+      else if (new Set(pr.strengths.map((s) => byValue(s.strength))).size === 1) counts.equal += 1;
+      else {
+        counts.unconfirmed += 1;
+        return { ...pr, strengths: null };
+      }
+      return pr;
+    }),
+  }));
+  return { products: out, counts };
+}
 
 const HYDRATE = /(\s+(anhydrous|(mono|di|tri|tetra|penta|hexa|hepta|hemi|sesqui)hydrate))+$/;
 
@@ -368,4 +409,6 @@ export {
   productCandidates,
   supplyStatuses,
   staleCorrections,
+  pairingKey,
+  confirmPairings,
 };

@@ -32,7 +32,7 @@ import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import {
-  PHFDA_FILE, productCandidates, supplyStatuses, saltStems, staleCorrections,
+  PHFDA_FILE, productCandidates, supplyStatuses, saltStems, staleCorrections, confirmPairings, pairingKey,
 } from './phfda-normalise.js';
 import { ingredientMatches, partitionProducts, pickDrug, syncProducts, syncPresentations, withRouteVariants } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
@@ -117,7 +117,16 @@ async function main() {
 
     const partition = partitionProducts(candidates, drugFor,
       withRouteVariants(matches, drugs.map((d) => ({ id: d.drug_id, name: d.drug_name }))));
-    const { complete } = partition;
+    // A combination's positional pairing stands only where confirmed (confirmPairings): by a
+    // Singapore or US product of the same ingredients, which db:rebuild imports first, or by
+    // all-equal strengths. The rest show their label as written.
+    const { rows: others } = await pool.query(
+      `SELECT pp.strengths FROM medguard.product_presentations pp
+         JOIN medguard.products p USING (product_id)
+        WHERE p.source IN ('hsa', 'rxnorm') AND p.retired_at IS NULL
+          AND pp.strengths IS NOT NULL AND jsonb_array_length(pp.strengths) > 1`);
+    const confirmation = confirmPairings(partition.complete, new Set(others.map((o) => pairingKey(o.strengths))));
+    const complete = confirmation.products;
     // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();
     const heldBack = partition.heldBack.map((h) => ({
@@ -139,6 +148,9 @@ async function main() {
     const combos = complete.filter((p) => p.drugIds.length > 1).length;
     console.log(`  products: ${complete.length} complete, ${combos} of them combinations; `
       + `${candidates.length - complete.length} held back with an ingredient DDInter lacks or holds only as variants.`);
+    const c = confirmation.counts;
+    console.log(`  combination strengths: ${c.confirmed} confirmed by Singapore or the US, ${c.equal} all equal, `
+      + `${c.unconfirmed} unconfirmed and left as written (candidate presentations).`);
 
     const productsWith = new Map();
     for (const c of candidates) for (const k of c.ingredients) productsWith.set(k, (productsWith.get(k) ?? 0) + 1);

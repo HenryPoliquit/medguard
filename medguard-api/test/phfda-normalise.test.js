@@ -15,6 +15,8 @@ import {
   supplyStatuses,
   staleCorrections,
   CORRECTIONS,
+  pairingKey,
+  confirmPairings,
 } from '../db/phfda-normalise.js';
 import { normaliseIngredient } from '../db/hsa-normalise.js';
 
@@ -233,6 +235,33 @@ test('a registration whose strength order contradicts its ingredients is left un
   assert.strictEqual(strengths({ reg: 'DRP-13874' }), null);
   // The same text under any other registration is paired as written.
   assert.deepStrictEqual(strengths({ reg: 'DRP-1' }), ['500 mg', '25 mg']);
+});
+
+test('a Philippine combination keeps its pairing only when another source confirms it or all strengths are equal', () => {
+  const pr = (label, strengths) => ({ label, strengths: strengths && strengths.map(([drugId, strength]) => ({ drugId, strength })) });
+  const products = [
+    // Saphrefen-Plus: "Ibuprofen + Paracetamol" at "325 mg/200 mg", by position ibuprofen 325 mg.
+    { brand: 'Saphrefen-Plus', drugIds: [14, 867], presentations: [pr('325 mg/200 mg Capsule', [[867, '325 mg'], [14, '200 mg']])] },
+    // Decolgen, confirmed by Singapore in another order and another spelling of one amount.
+    { brand: 'Decolgen', drugIds: [14, 354, 1410], presentations: [pr('10 mg/2 mg/500 mg Tablet', [[1410, '10 mg'], [354, '2 mg'], [14, '500 mg']])] },
+    // All equal: position cannot matter.
+    { brand: 'Clopel-A', drugIds: [20, 404], presentations: [pr('75 mg/75 mg Capsule', [[404, '75 mg'], [20, '75.0 mg']])] },
+    // A single is never touched, confirmed or not.
+    { brand: 'Biogesic', drugIds: [14], presentations: [pr('500 mg Tablet', [[14, '500 mg']])] },
+  ];
+  const confirmed = new Set([pairingKey([{ drugId: 14, strength: '500.0 mg' }, { drugId: 354, strength: '2 mg' }, { drugId: 1410, strength: '10 mg' }])]);
+  const { products: out, counts } = confirmPairings(products, confirmed);
+  const strengthsOf = (brand) => out.find((p) => p.brand === brand).presentations[0].strengths;
+  assert.strictEqual(strengthsOf('Saphrefen-Plus'), null);
+  assert.deepStrictEqual(strengthsOf('Decolgen'), products[1].presentations[0].strengths);
+  assert.deepStrictEqual(strengthsOf('Clopel-A'), products[2].presentations[0].strengths);
+  assert.deepStrictEqual(strengthsOf('Biogesic'), products[3].presentations[0].strengths);
+  assert.deepStrictEqual(counts, { confirmed: 1, equal: 1, unconfirmed: 1 });
+  // The same ingredients and amounts on the other drugs are not a confirmation.
+  const swapped = new Set([pairingKey([{ drugId: 867, strength: '200 mg' }, { drugId: 14, strength: '325 mg' }])]);
+  assert.strictEqual(confirmPairings([products[0]], swapped).products[0].presentations[0].strengths, null);
+  const right = new Set([pairingKey([{ drugId: 867, strength: '325 mg' }, { drugId: 14, strength: '200 mg' }])]);
+  assert.notStrictEqual(confirmPairings([products[0]], right).products[0].presentations[0].strengths, null);
 });
 
 test('supply classes come from single-ingredient registrations only, branded or not', () => {
