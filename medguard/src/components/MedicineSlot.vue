@@ -29,6 +29,7 @@
     <!-- Picked by a brand or alias: what it is, beneath — the reference name it resolved
          to, or what a product contains. -->
     <p v-if="model && detail" class="slot-ref">{{ detail }}</p>
+    <p v-else-if="pending" class="slot-ref slot-pick">“{{ pending }}” matches several products: pick one from the list.</p>
   </div>
 </template>
 
@@ -58,14 +59,25 @@ const props = defineProps({
 defineEmits(['remove'])
 
 // One search instance per slot so open dropdowns never share results.
-const { items, loading, onSearch, loadInitial, labelFor, detailFor } = useDrugSearch()
+const { items, loading, onSearch: searchFor, loadInitial, labelFor, detailFor } = useDrugSearch()
 const search = ref(props.query || '')
-onMounted(() => { if (props.query) onSearch(props.query) })
+// A pasted name that matches several products, until one is picked. Its products stay in the
+// list even when the box empties: Vuetify resets the search text when the field gains focus
+// with nothing picked, which is the moment the pharmacist clicks in to choose (2026-10-26:
+// the pasted Voltaren slot showed nothing).
+const pending = ref(props.query || null)
+const onSearch = (q) => {
+  if (pending.value && !model.value && !q?.trim()) return
+  if (q?.trim() && q.trim().toLowerCase() !== pending.value?.toLowerCase()) pending.value = null
+  searchFor(q)
+}
+onMounted(() => { if (props.query) searchFor(props.query) })
 
 // Read the name at the moment of the pick: the search that follows replaces the list.
 watch(model, (v) => {
   label.value = v ? labelFor(v) : null
   detail.value = v ? detailFor(v) : null
+  if (v) pending.value = null
 })
 
 // Hide medicines already picked in another slot so the same one can't be added twice. A
