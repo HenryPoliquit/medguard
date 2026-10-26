@@ -87,9 +87,12 @@ products is deployed, and refuses until US and SG products exist.
   strength }]`; `db/strength.js`). It pairs only when the register's strengths number its
   ingredients exactly (the Philippines by position on `+` and `/`, Singapore on `&&`, RxNorm by
   ingredient name) and each reads as a strength; otherwise it is NULL, never a guess. Spacing
-  and case are normalised, a number or a unit never is. A registration whose strengths the
-  register lists in reverse of its ingredients (Saphdecon, DRP-13874) is left unpaired by
-  `STRENGTH_ORDER_CONTRADICTED` in `db/phfda-normalise.js`. 31,788 of 35,045 are paired.
+  and case are normalised, a number or a unit's value never is, and a zero amount is no
+  strength. The Philippine register's order is not reliable for a combination, so one keeps its
+  positional pairing only when confirmed (`confirmPairings` in `db/phfda-normalise.js`): a
+  Singapore or US product of the same ingredients gives each the same strength, or all its
+  strengths are equal. A registration whose strengths the register lists in reverse of its
+  ingredients (Saphdecon, DRP-13874) is also left unpaired by `STRENGTH_ORDER_CONTRADICTED`. 30,115 of 35,045 are paired (2026-10-26).
 - Aliases. There are 53 drugs with hand-seeded INN/BAN names (`db/data/inn-aliases.json`). The
   PNDF's own names, with their misspellings corrected and each confirmed by RxNorm, are in the
   generated `db/data/pndf-aliases.json`. Together that is 270 names on 223 drugs.

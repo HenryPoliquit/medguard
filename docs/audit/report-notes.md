@@ -295,13 +295,18 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   by country, marks the strengths the two picks share, and states the match in one line ("Both
   come as a 500 mg tablet."). Brand lists, the country selector and the supply chip left the
   page, because brands and supply class are recorded per medicine and country, and on a product
-  card they could be false. The public rate limit went from 30 to 120 a minute.
+  card they could be false. The public rate limit went from 30 to 120 a minute (owner,
+  2026-10-26: a demo room shares one address; it was 30). The global limit stays 600 as
+  deployed (code default 100).
 - **Rule.** A strength is paired with an ingredient only when the register's strengths number
   its ingredients exactly, each read from the register's own text (the Philippines by position
   on "+" and "/", Singapore on "&&", RxNorm by ingredient name); otherwise the column is NULL and
-  the label shows as written. Normalisation touches spacing and case only, never a number or a
-  unit. A modified-release label never matches a plain one (a 650 mg extended-release is not a
-  650 mg). The page never parses a strength.
+  the label shows as written. Normalisation touches spacing and case, respells a unit's name
+  (UNT as units), turns "per" into "/" and drops bracketed text; it never changes a number or a
+  unit's value. A zero amount is no strength. A Philippine combination keeps its pairing only when
+  confirmed (below). A modified release, named in the label or in the brand ("Tegretol CR"),
+  never matches a plain one (a 650 mg extended-release is not a 650 mg). The page never parses a
+  strength.
 - **Why it matters for the report.** The owner chose "match each strength to its ingredient"
   over showing the register's text. A pairing shown as fact and wrong is a clinical error (a
   dose under the wrong ingredient), so the design refuses to pair rather than guess, in the same
@@ -310,14 +315,28 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   "Phenylpropanolamine + Paracetamol", at "500mg/25 mg", the reverse of its ingredients' order.
   Counting cannot detect that: two strengths for two ingredients pass, and by position the page
   would have said paracetamol 25 mg, a dose the register never states. A reviewer found it by
-  probing every paired combination for an implausible dose; it was the only one. It is now left
-  unpaired by a per-registration set (`STRENGTH_ORDER_CONTRADICTED`). The limit, stated plainly:
-  the probe sees only a dose that looks wrong, so a reversed pair whose two numbers are both
-  plausible would pass it. Same method point as the final reviews above: a fresh reviewer's
-  probe found what the author's own tests passed over.
-- **Figures.** Measured after a local rebuild: 31,788 of 35,045 presentations paired (90.7%).
-  Singles 27,636 of 30,216 (91.5%); combinations 4,152 of 4,829 (86.0%). The 3,257 left NULL
-  show their label as written. The cross-server fingerprint now hashes strengths, by drug name,
+  probing every paired combination for an implausible dose, and it is left unpaired by a
+  per-registration set (`STRENGTH_ORDER_CONTRADICTED`). It was not the only one. The final
+  review probed the rebuilt data two more ways (one ingredient set with the same strength values
+  assigned differently; a stored strength unique to its drug while the swapped value is common)
+  and found Saphrefen-Plus ("Ibuprofen + Paracetamol" at "325 mg/200 mg": ibuprofen 325 mg by
+  position, where 42 other products store 200/325), Diaduo-GE510 (dapagliflozin 500 mg, metformin
+  10 mg), Acneclear-C, Biozep Plus, and Saphyra-DM against 13 brands of the identical text with
+  the opposite assignment. So the register's order is not reliable, and a Philippine combination
+  now keeps its positional pairing only when it is confirmed: a Singapore or US product of the
+  same ingredients gives each ingredient the same strength, or all its strengths are equal, so
+  position cannot matter. That is the project's PNDF standard again, two independent sources
+  agreeing. 1,414 of 3,087 Philippine combination presentations stay paired; the rest show their
+  label as written. Same method point as the final reviews above: a fresh reviewer's probe found
+  what the author's own tests passed over, twice, and the first fix (a per-registration list)
+  would not have seen the second set.
+- **Figures.** Measured after a local rebuild with the confirmation rule: 30,115 of 35,045
+  presentations paired (85.9%). Singles 27,636 of 30,216 (91.5%); combinations 2,479 of 4,829
+  (51.3%; it was 4,152, 86.0%, by position alone). Philippine combinations: 1,414 of 3,476 kept,
+  of the 3,087 paired by position (1,348 confirmed by Singapore or the US as stored, 94 with all
+  strengths equal, 34 of them both, and 6 confirmed only by value, such as 65.0 mg against
+  65 mg). The 4,930 left NULL show their label as written. The cross-server fingerprint now
+  hashes strengths, by drug name,
   since drug ids differ between servers.
 - **Record.** `docs/audit/2026-10-26-data-presentation-spec.md` §5;
   `docs/audit/2026-10-26-compare-plan.md`. Built on `feature/compare-presentation`; not live
