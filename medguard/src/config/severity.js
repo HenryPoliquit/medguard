@@ -130,3 +130,10 @@ export function insideGroups(entries = [], interactions = [], unpublished = []) 
   }
   return groups
 }
+
+// One entry that holds two or more ingredients: a combination checked on its own, whose maker
+// combined its ingredients (owner, 2026-10-27: Alaxan alone checked nothing). Check and the shelf
+// show its findings although only one medicine was entered.
+export const loneCombination = (entries) =>
+  Array.isArray(entries) && entries.length === 1 && (entries[0]?.ingredients?.length ?? 0) > 1
+

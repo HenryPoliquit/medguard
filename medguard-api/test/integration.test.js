@@ -1701,3 +1701,16 @@ test('a medicine DDInter lists only by route is one row and one page, its routes
     ['intramuscular', 'intravenous', 'subcutaneous', 'intravenous-and-subcutaneous']);
   assert.strictEqual((await getMedicine(pg, 'Human immunoglobulin G (intravenous)')).requested, 'intravenous');
 });
+
+// Owner, 2026-10-27: a dose stuck to the name ("Paracetamol500mg") read nothing. The parser also
+// tries a word's letters alone, but only where the whole word is no name: 26 real brands end
+// in digits (Para500, Atorvax20) and must stay themselves.
+test('a pasted name with its dose stuck to it is read, and a brand ending in digits stays whole', async (t) => {
+  if (!guard(t)) return;
+  const glued = await drugs.parsePrescription(pg, 'Paracetamol500mg TID');
+  assert.deepStrictEqual(glued.map((r) => [r.kind, r.drug_name, r.matched_text]), [['drug', 'Acetaminophen', 'paracetamol']]);
+  const brand = await drugs.parsePrescription(pg, 'Para500 1 tab');
+  assert.deepStrictEqual(brand.map((r) => [r.kind, r.brand, r.matched_text]), [['product', 'Para500', 'para500']]);
+  const both = await drugs.parsePrescription(pg, 'Warfarin5mg OD, Losartan50mg OD');
+  assert.deepStrictEqual(both.map((r) => r.drug_name), ['Warfarin', 'Losartan']);
+});

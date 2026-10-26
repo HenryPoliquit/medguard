@@ -75,6 +75,10 @@ describe('pickByDose', () => {
     expect(row.presentations).toHaveLength(2)
   })
 
+  it('reads a dose stuck to the name', () => {
+    expect(pickByDose('Voltaren25mg BD', [voltaren])[0].picked_by).toBe('25mg')
+  })
+
   it('reads the dose however it is spaced or cased', () => {
     expect(pickByDose('VOLTAREN 25 MG bd', [voltaren])[0].picked_by).toBe('25 MG')
   })
@@ -135,6 +139,19 @@ describe('readBack', () => {
     expect(marked(segs)).toEqual([
       ['Acetylsalicylic acid', 'read'], ['salicylic acid', 'read'],
     ])
+  })
+
+  // Owner, 2026-10-27: "Paracetamol500mg" read nothing. The parser now tries a word's letters
+  // alone when the whole word is no name; the read-back marks the letters it matched.
+  it('marks a name whose dose is stuck to it, and a brand that ends in digits whole', () => {
+    expect(marked(readBack('Paracetamol500mg TID', [{ kind: 'drug', drug_name: 'Acetaminophen', matched_text: 'paracetamol' }])))
+      .toEqual([['Paracetamol', 'read']])
+    expect(marked(readBack('Para500 1 tab', [{ kind: 'product', product_id: 3, brand: 'Para500', matched_text: 'para500' }])))
+      .toEqual([['Para500', 'read']])
+  })
+
+  it('still never marks a short name inside a longer word with digits', () => {
+    expect(marked(readBack('B12 tab', [{ kind: 'drug', drug_name: 'B', matched_text: 'b' }]))).toEqual([])
   })
 
   it('marks nothing when nothing was read', () => {

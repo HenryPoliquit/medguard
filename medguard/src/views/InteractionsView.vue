@@ -41,7 +41,7 @@
                 placeholder="Paste the prescription here.&#10;Doses and times can stay in."
               ></textarea>
               <div class="rx-foot">
-                <p class="paste-hint" role="status">{{ pasteNote || 'Only names in the reference data are read.' }}</p>
+                <p class="paste-hint" role="status">{{ pasteNote || PASTE_HINT }}</p>
                 <button
                   type="button"
                   class="btn-ink btn-small rx-fill"
@@ -110,7 +110,7 @@
             <p v-if="slots.length >= MAX_SLOTS" class="slot-note">
               Up to {{ MAX_SLOTS }} medicines at a time.
             </p>
-            <p v-else-if="drugs.length < 2" class="slot-note is-prompt">
+            <p v-else-if="drugs.length < 2 && !showReadout" class="slot-note is-prompt">
               Choose at least two medicines to cross-check.
             </p>
           </div>
@@ -123,7 +123,7 @@
           </div>
 
           <!-- Never "on the left": on a phone the findings sit below the medicines. -->
-          <EditorialEmptyState v-else-if="drugs.length < 2" :stamp="onlyName ? 'One medicine' : 'No medicines yet'">
+          <EditorialEmptyState v-else-if="!showReadout" :stamp="onlyName ? 'One medicine' : 'No medicines yet'">
             <template v-if="onlyName">{{ onlyName }} is on the list. Add <em>one more</em> to cross-check them.</template>
             <template v-else>Add <em>two or more</em> medicines to cross-check them for interactions.</template>
           </EditorialEmptyState>
@@ -152,7 +152,7 @@
           />
 
           <button
-            v-if="drugs.length >= 2 && !interactionsStore.loading && !interactionsStore.error"
+            v-if="showReadout && !interactionsStore.loading && !interactionsStore.error"
             type="button"
             class="btn-ghost btn-small no-print print-btn"
             @click="printSheet"
@@ -167,10 +167,10 @@
 import { mdiClose, mdiPlus } from '@mdi/js'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { DISCLAIMER } from '@/config/site'
-import { insideOnly } from '@/config/severity'
+import { insideOnly, loneCombination } from '@/config/severity'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'
-import { pickByDose, readBack, slotFromParsed } from '@/util/selection'
+import { pickByDose, productIdOf, readBack, slotFromParsed } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import InteractionReadout from '@/components/InteractionReadout.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
@@ -211,6 +211,9 @@ function removeSlot(id) {
 // slots rather than merging into them, so what is on screen always matches what was
 // pasted, and the pharmacist edits from there.
 const mode = ref('pick') // the bench's tab: 'pick' or 'paste'
+// Said before a paste, so what is not read is no surprise (owner, 2026-10-27).
+const PASTE_HINT = 'Any layout works: one per line or separated by commas. Abbreviations such as PCM and '
+  + 'misspelt names are not read; what was read is shown after.'
 const pasteText = ref('')
 const pasting = ref(false)
 const pasteNote = ref('')
@@ -273,9 +276,16 @@ const listed = computed(() => interactionsStore.interactions.filter((r) => !insi
 // Needs ≥2 drugs for a pair; errors surface inline via interactionsStore.error.
 // Join on a delimiter that can't appear in a drug name, so ['ab','c'] and
 // ['a','bc'] produce distinct keys and a re-check is never skipped.
+// One product is checked on its own too: a combination's maker combined its ingredients. One drug
+// is not; nothing can be checked against it alone.
+const lonePick = (list) => list.length === 1 && productIdOf(list[0]) !== null
+// The findings show for two or more medicines, or for one combination on its own.
+const showReadout = computed(() => drugs.value.length >= 2
+  || (drugs.value.length === 1 && loneCombination(interactionsStore.entries)))
+
 watch(() => drugs.value.join('\u0001'), async () => {
   const list = drugs.value
-  if (list.length < 2) {
+  if (list.length < 2 && !lonePick(list)) {
     interactionsStore.clear()
     return
   }
