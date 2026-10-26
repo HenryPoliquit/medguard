@@ -1,4 +1,5 @@
 import { joinAnd } from '@/config/severity'
+import { countryLabel } from '@/config/site'
 
 // What a product comes as, read from the presentations the public API serves:
 // { label, dosage_form, route, country, strengths }, where `strengths` is
@@ -177,14 +178,39 @@ function comesAs(side) {
   return more ? `${shown.join(', ')} or ${more} more` : shown.join(' or ')
 }
 
-// A compact list for a chooser: "tablet 25 mg · injection 25 mg/mL", each distinct form and
-// strength once whichever country lists it, the first `max` and then "+ N more". A
-// presentation that is not plain (see above, `brand` included) is its label as written.
+// A compact list for a chooser: "tablet 25 mg, injection 25 mg/mL", each distinct form and
+// strength once whichever country lists it, the first `max` and then "+ N more". Tablets and
+// capsules come first, since the register's alphabetical order would push the form most people
+// mean (Biogesic's 500 mg tablet) behind its suspensions. A presentation that is not plain
+// (see above, `brand` included) is its label as written.
+const SOLID = new Set(['tablet', 'capsule'])
 export function formsLine(presentations, { max = 3, brand } = {}) {
   const mr = isModifiedRelease(brand)
-  const all = [...new Set((presentations ?? []).map((p) => (plain(p, mr)
+  const ordered = [...(presentations ?? [])].sort((a, b) => SOLID.has(b.dosage_form) - SOLID.has(a.dosage_form))
+  const all = [...new Set(ordered.map((p) => (plain(p, mr)
     ? `${formLabel(p.dosage_form, p.route)} ${strengthText(p, mr)}`
     : p.label)))]
   const rest = all.length - max
-  return all.slice(0, max).join(' · ') + (rest > 0 ? ` + ${rest} more` : '')
+  return all.slice(0, max).join(', ') + (rest > 0 ? ` + ${rest} more` : '')
+}
+
+// Where a product is on record and what it comes as. In one country: "Philippines" and its
+// forms, as two parts. In several, each country with its own forms ("Philippines: tablet
+// 25 mg · Singapore: suppository 12.5 mg"), since a brand is national and a form one country
+// registers must never read as the other's.
+export function whereAndForms(row) {
+  const codes = row.country_codes || []
+  const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand })
+  if (codes.length < 2) return [codes.map(countryLabel).join(''), forms()]
+  return codes.map((c) => [countryLabel(c), forms(c)].filter(Boolean).join(': '))
+}
+
+// A product's line beneath its name: its countries, ingredients and forms, each part only
+// when there is one.
+export const productDetail = (row) => {
+  const [first, ...rest] = whereAndForms(row)
+  const ingredients = (row.ingredients || []).join(' + ')
+  // One country reads "Philippines · Diclofenac · forms"; several lead with the ingredients.
+  const parts = (row.country_codes || []).length < 2 ? [first, ingredients, ...rest] : [ingredients, first, ...rest]
+  return parts.filter(Boolean).join(' · ')
 }

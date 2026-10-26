@@ -415,6 +415,20 @@ test('parsing a combination brand returns the product, not one ingredient', asyn
   assert.deepStrictEqual(found[0].ingredients, ['Amoxicillin', 'Clavulanic acid']);
 });
 
+test('a parsed product carries its countries and presentations, through the route', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({
+    method: 'POST', url: '/api/drugs/parse', headers: AUTH, payload: { text: 'Alaxan 1 tab TID' },
+  });
+  await app.close();
+  const [row] = JSON.parse(res.payload).data;
+  assert.strictEqual(row.kind, 'product');
+  assert.deepStrictEqual(row.country_codes, ['PH']);
+  assert.ok(row.presentations.length >= 1, JSON.stringify(row));
+  assert.ok(row.presentations.every((p) => p.country === 'PH' && 'label' in p && 'strengths' in p));
+});
+
 // Products, rebuilt from RxNorm's own product records
 // (docs/audit/2026-10-21-combination-products-spec.md).
 const productIngredients = (where, params = []) => pool.query(

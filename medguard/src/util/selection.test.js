@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { productToken, slotFromParsed, splitSelection } from './selection'
+import { productDetail } from '@/util/presentation'
 
 describe('splitSelection', () => {
   it('sends drug names as names and picked products as ids', () => {
@@ -17,6 +18,17 @@ describe('splitSelection', () => {
 })
 
 describe('slotFromParsed', () => {
+  it('slotFromParsed describes a product as the search list does', () => {
+    const row = {
+      kind: 'product', product_id: 30344, brand: 'Voltaren', matched_text: 'voltaren', country_codes: ['PH'],
+      ingredients: ['Diclofenac'],
+      presentations: [{ label: '25 mg Tablet', dosage_form: 'tablet', route: 'oral', country: 'PH',
+        strengths: [{ ingredient: 'diclofenac', strength: '25 mg' }] }],
+    }
+    expect(slotFromParsed(row).detail).toBe(productDetail(row))
+    expect(slotFromParsed(row).detail).toBe('Philippines · Diclofenac · tablet 25 mg')
+  })
+
   it('fills a drug by its name', () => {
     expect(slotFromParsed({ kind: 'drug', drug_name: 'Warfarin', matched_text: 'warfarin' }))
       .toEqual({ name: 'Warfarin', label: null, detail: null, query: null })

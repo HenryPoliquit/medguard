@@ -2,7 +2,7 @@ import { searchDrugs, getDrug, parsePrescription } from '../services/drugs.js';
 import { heldBackFor } from '../services/heldBack.js';
 import {
   nameParams, searchSchema, nullableString, ambiguousCandidate, ambiguousResponse,
-  commonErrors, notFound, heldBackNotFound, drugSearchRow, listResponse, objectResponse,
+  commonErrors, notFound, heldBackNotFound, drugSearchRow, listResponse, objectResponse, presentations,
 } from './schemas.js';
 
 // Full profile from GET /api/drugs/:name — everything the drugs table holds for one
@@ -148,6 +148,10 @@ async function routes(fastify) {
             product_id: { type: 'integer', description: 'A product: the id to check it by' },
             brand: { type: 'string' },
             ingredients: { type: 'array', items: { type: 'string' } },
+            country_codes: {
+              type: 'array', items: { type: 'string' }, description: 'A product: the countries its brand and ingredients are on record in',
+            },
+            presentations,
             candidates: {
               type: 'array',
               items: ambiguousCandidate,
