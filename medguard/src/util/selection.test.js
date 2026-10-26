@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { productToken, readBack, slotFromParsed, splitSelection } from './selection'
+import { pickByDose, productToken, readBack, slotFromParsed, splitSelection } from './selection'
 import { productDetail } from '@/util/presentation'
 
 describe('splitSelection', () => {
@@ -31,7 +31,7 @@ describe('slotFromParsed', () => {
 
   it('fills a drug by its name', () => {
     expect(slotFromParsed({ kind: 'drug', drug_name: 'Warfarin', matched_text: 'warfarin' }))
-      .toEqual({ name: 'Warfarin', label: null, detail: null, query: null })
+      .toEqual({ name: 'Warfarin', label: null, detail: null, query: null, note: null })
   })
 
   it('fills a product by its id, under its brand, with what it contains', () => {
@@ -39,13 +39,68 @@ describe('slotFromParsed', () => {
       kind: 'product', product_id: 12, brand: 'Neozep', matched_text: 'Neozep',
       ingredients: ['Acetaminophen', 'Chlorpheniramine', 'Phenylephrine'],
     })).toEqual({
-      name: 'product:12', label: 'Neozep', detail: 'Acetaminophen + Chlorpheniramine + Phenylephrine', query: null,
+      name: 'product:12', label: 'Neozep', detail: 'Acetaminophen + Chlorpheniramine + Phenylephrine', query: null, note: null,
     })
   })
 
   it('leaves a name that matches several products in the search box, for the pharmacist to pick', () => {
     expect(slotFromParsed({ kind: 'ambiguous', matched_text: 'Excedrin', candidates: [] }))
-      .toEqual({ name: null, label: null, detail: null, query: 'Excedrin' })
+      .toEqual({ name: null, label: null, detail: null, query: 'Excedrin', note: null })
+  })
+
+  it('says why a product the dose picked was picked', () => {
+    const slot = slotFromParsed({ kind: 'product', product_id: 1, brand: 'Voltaren', ingredients: ['Diclofenac'], matched_text: 'voltaren', picked_by: '25mg' })
+    expect(slot).toMatchObject({ name: 'product:1', label: 'Voltaren', note: 'Picked by the 25mg in the prescription.' })
+  })
+})
+
+describe('pickByDose', () => {
+  const pres = (country, label, strength) => ({ country, label, dosage_form: 'tablet', strengths: strength ? [{ ingredient: 'diclofenac', strength }] : null })
+  const voltaren = {
+    kind: 'ambiguous', matched_text: 'voltaren',
+    candidates: [
+      { productId: 1, brand: 'Voltaren', countryCodes: ['PH', 'SG'], ingredients: ['Diclofenac'], presentations: [pres('PH', '25 mg Tablet', '25 mg'), pres('SG', '50 mg suppository', '50 mg')] },
+      { productId: 2, brand: 'Voltaren', countryCodes: ['US'], ingredients: ['Diclofenac (topical)'], presentations: [pres('US', 'diclofenac 0.01 MG/MG Topical Gel', '0.01 mg/mg')] },
+    ],
+  }
+  const warfarin = { kind: 'drug', drug_name: 'Warfarin', matched_text: 'warfarin' }
+
+  // Owner, 2026-10-26: "Voltaren 25mg" asked which Voltaren though only one comes as 25 mg.
+  it('picks the one product that comes at the dose written beside the name, and says by what', () => {
+    const [row] = pickByDose('Voltaren 25mg BD', [voltaren])
+    expect(row).toMatchObject({
+      kind: 'product', product_id: 1, brand: 'Voltaren', country_codes: ['PH', 'SG'],
+      ingredients: ['Diclofenac'], matched_text: 'voltaren', picked_by: '25mg',
+    })
+    expect(row.presentations).toHaveLength(2)
+  })
+
+  it('reads the dose however it is spaced or cased', () => {
+    expect(pickByDose('VOLTAREN 25 MG bd', [voltaren])[0].picked_by).toBe('25 MG')
+  })
+
+  it('leaves the name to the pharmacist when the dose fits several products, or none, or there is none', () => {
+    const both = { ...voltaren, candidates: voltaren.candidates.map((c) => ({ ...c, presentations: [pres('PH', '25 mg tablet', '25 mg')] })) }
+    expect(pickByDose('Voltaren 25mg', [both])[0].kind).toBe('ambiguous')
+    expect(pickByDose('Voltaren 100mg', [voltaren])[0].kind).toBe('ambiguous')
+    expect(pickByDose('Voltaren BD', [voltaren])[0].kind).toBe('ambiguous')
+  })
+
+  it('never takes a dose from the next line, or one written after another medicine', () => {
+    expect(pickByDose('Voltaren\n25mg', [voltaren])[0].kind).toBe('ambiguous')
+    expect(pickByDose('Voltaren, Warfarin 25mg', [voltaren, warfarin])[0].kind).toBe('ambiguous')
+  })
+
+  it('never matches a modified-release presentation, nor one whose strength is not paired', () => {
+    const sr = { ...voltaren, candidates: [
+      { ...voltaren.candidates[0], presentations: [pres('PH', '25 mg Sustained-Release Tablet', '25 mg')] },
+      { ...voltaren.candidates[1], presentations: [pres('US', '25 mg tablet', null)] },
+    ] }
+    expect(pickByDose('Voltaren 25mg', [sr])[0].kind).toBe('ambiguous')
+  })
+
+  it('leaves every other row as it was', () => {
+    expect(pickByDose('Warfarin 5mg', [warfarin])).toEqual([warfarin])
   })
 })
 

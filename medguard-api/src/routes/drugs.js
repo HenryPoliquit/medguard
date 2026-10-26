@@ -154,8 +154,8 @@ async function routes(fastify) {
             presentations,
             candidates: {
               type: 'array',
-              items: ambiguousCandidate,
-              description: 'Ambiguous: the products the words could mean, for the pharmacist to pick',
+              items: { ...ambiguousCandidate, properties: { ...ambiguousCandidate.properties, presentations } },
+              description: 'Ambiguous: the products the words could mean, each with what it comes as, for the pharmacist to pick',
             },
             matched_text: { type: 'string', description: 'The words in the text that matched' },
           },

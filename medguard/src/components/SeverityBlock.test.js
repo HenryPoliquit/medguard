@@ -38,7 +38,8 @@ describe('compact interaction row', () => {
     )
     expect(w.find('.sev-pair-names').text()).toBe('Aspirin + Warfarin')
     expect(w.find('.sev-pair-ref').text()).toBe('Acetylsalicylic acid + Warfarin')
-    expect(w.find('.sev-row-body').text()).toContain('Aspirin · B01AC')
+    expect(w.find('.class-list dt').text()).toBe('Aspirin')
+    expect(w.find('.class-list dd').text()).toBe('Platelet aggregation inhibitors B01AC')
   })
 
   it('adds no second line when every name is already the reference name', () => {

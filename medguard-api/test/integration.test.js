@@ -429,6 +429,26 @@ test('a parsed product carries its countries and presentations, through the rout
   assert.ok(row.presentations.every((p) => p.country === 'PH' && 'label' in p && 'strengths' in p));
 });
 
+// The website picks among an ambiguous name's products by the dose written beside it
+// (owner, 2026-10-26: "Voltaren 25mg"), so each candidate carries what it comes as.
+test('each candidate of a pasted ambiguous name carries its presentations, through the route', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({
+    method: 'POST', url: '/api/drugs/parse', headers: AUTH, payload: { text: 'Voltaren 25mg BD' },
+  });
+  await app.close();
+  const [row] = JSON.parse(res.payload).data;
+  assert.strictEqual(row.kind, 'ambiguous', JSON.stringify(row));
+  assert.ok(row.candidates.length >= 2);
+  for (const c of row.candidates) {
+    assert.ok(Array.isArray(c.presentations) && c.presentations.length >= 1, JSON.stringify(c));
+    assert.ok(c.presentations.every((p) => c.countryCodes.includes(p.country)), JSON.stringify(c));
+  }
+  const strengths = (c) => c.presentations.flatMap((p) => (p.strengths ?? []).map((s) => s.strength));
+  assert.deepStrictEqual(row.candidates.filter((c) => strengths(c).includes('25 mg')).length, 1);
+});
+
 // Products, rebuilt from RxNorm's own product records
 // (docs/audit/2026-10-21-combination-products-spec.md).
 const productIngredients = (where, params = []) => pool.query(

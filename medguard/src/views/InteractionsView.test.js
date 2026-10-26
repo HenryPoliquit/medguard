@@ -15,8 +15,8 @@ import { api } from '@/util/api'
 import InteractionsView from './InteractionsView.vue'
 
 const SlotStub = {
-  props: ['modelValue', 'label', 'detail', 'query', 'letter', 'removable', 'exclude'],
-  template: '<div class="slot-stub">{{ label || modelValue || query }}</div>',
+  props: ['modelValue', 'label', 'detail', 'query', 'note', 'letter', 'removable', 'exclude'],
+  template: '<div class="slot-stub">{{ label || modelValue || query }}<i v-if="note">{{ note }}</i></div>',
 }
 const stubs = {
   MedicineSlot: SlotStub,
@@ -84,6 +84,21 @@ describe('Check: paste a prescription', () => {
   // On a phone the findings sit below the medicines, not beside them.
   it('never points left or right, which a phone layout makes false', () => {
     expect(mountView().find('.empty').text()).not.toMatch(/on the (left|right)/)
+  })
+
+  // Owner, 2026-10-26: "Voltaren 25mg" asked which Voltaren though only one comes as 25 mg.
+  it('fills a name the dose beside it settles, and says so', async () => {
+    const pres = (strength) => [{ country: 'SG', label: `${strength} suppository`, dosage_form: 'suppository', strengths: [{ ingredient: 'diclofenac', strength }] }]
+    api.post.mockResolvedValue({ data: [{
+      kind: 'ambiguous', matched_text: 'voltaren', candidates: [
+        { productId: 1, brand: 'Voltaren', countryCodes: ['SG'], ingredients: ['Diclofenac'], presentations: pres('25 mg') },
+        { productId: 2, brand: 'Voltaren', countryCodes: ['US'], ingredients: ['Diclofenac (topical)'], presentations: pres('0.01 mg/mg') },
+      ],
+    }] })
+    const w = mountView()
+    await paste(w, 'Voltaren 25mg BD')
+    expect(w.findAll('.slot-stub')[0].text()).toBe('VoltarenPicked by the 25mg in the prescription.')
+    expect(w.find('.readback mark').classes()).not.toContain('is-pick')
   })
 
   it('goes back to the text to edit it, and the read-back can be dismissed', async () => {
