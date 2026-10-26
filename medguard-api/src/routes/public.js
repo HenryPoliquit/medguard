@@ -49,6 +49,7 @@ const publicProfile = {
       items: {
         type: 'object',
         properties: {
+          drugName: { type: 'string', description: "DDInter's name for it: the key of its medicine page" },
           genericName: nullableString,
           className: nullableString,
           classAtc: nullableString,

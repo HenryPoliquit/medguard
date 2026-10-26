@@ -27,8 +27,9 @@ service layer (`src/services/{drugs,interactions,classes}.js`), the single sourc
 
 Endpoints:
 - `GET /api/drugs`, `GET/POST /api/interactions/*`, `GET /api/classes/*` — authenticated.
-- `GET /api/public/drugs[/:name]` — the only **unauthenticated** routes; drug identity only
-  (name/generic/brand/class), never interactions, with a stricter rate limit.
+- `GET /api/public/drugs[/:name]`, `GET /api/public/products/:id`, `GET /api/public/held-back` and
+  `GET /api/public/medicines[/:key]` — the only **unauthenticated** routes; drug identity only
+  (name/generic/brand/class, forms and brands by country), never interactions, with a stricter rate limit.
 - `POST /api/chat` — **deferred**, returns `501` (grounded AI enquiry; LLM provider TBD).
 - `POST /mcp` — MCP tool interface over the same services.
 - `GET /health` — checks DB connectivity.

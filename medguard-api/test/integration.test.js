@@ -16,6 +16,8 @@ import * as drugs from '../src/services/drugs.js';
 import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
 import { resolveEntries, lookupNames } from '../src/services/resolve.js';
+import { listMedicines, getMedicine } from '../src/services/medicines.js';
+import * as medicines from '../src/services/medicines.js';
 import { CORRECTIONS } from '../db/pndf-normalise.js';
 import { CORRECTIONS as PHFDA_CORRECTIONS } from '../db/phfda-normalise.js';
 import { ingredientMatches, pickDrug } from '../db/products.js';
@@ -1567,4 +1569,122 @@ test("the US importer reaches the drugs DDInter's website added", async (t) => {
     `SELECT DISTINCT p.country_code::text AS c FROM medguard.products p
       WHERE p.brand ILIKE 'zerbaxa%' AND p.retired_at IS NULL ORDER BY 1`);
   assert.ok(rows.some((r) => r.c === 'US'), JSON.stringify(rows));
+});
+
+// Medicines: one row per base medicine, DDInter's route entries folded in as sections of its
+// page (spec §7.2, route option A).
+const ALL_ROWS = { limit: 100000 };
+
+test('every base medicine has its own slug', async (t) => {
+  if (!guard(t)) return;
+  const { rows, total } = await listMedicines(pg, ALL_ROWS);
+  assert.strictEqual(rows.length, total);
+  const seen = new Map();
+  for (const r of rows) {
+    assert.ok(!seen.has(r.slug), `${r.name} and ${seen.get(r.slug)} share the slug ${r.slug}`);
+    seen.set(r.slug, r.name);
+  }
+});
+
+test('Hydrocortisone is one row, its creams counted with it', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await listMedicines(pg, { country: 'PH', letter: 'H', limit: 100000 });
+  const hc = rows.filter((r) => r.name.startsWith('Hydrocortisone'));
+  assert.deepStrictEqual(hc.map((r) => r.name).filter((n) => n.includes('(topical)')), []);
+  const [row] = hc.filter((r) => r.name === 'Hydrocortisone');
+  assert.ok(row, JSON.stringify(hc.map((r) => r.name)));
+  const { rows: [own] } = await pool.query(
+    `SELECT count(*)::int AS n FROM medguard.products p
+      WHERE p.country_code = 'PH' AND p.retired_at IS NULL
+        AND p.ingredient_key = (SELECT drug_id::text FROM medguard.drugs WHERE drug_name = 'Hydrocortisone')`);
+  assert.ok(row.singles > own.n, `${row.singles} should exceed plain Hydrocortisone's own ${own.n}`);
+});
+
+test('Calcipotriol appears under its base name', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await listMedicines(pg, { letter: 'C', limit: 100000 });
+  const names = rows.map((r) => r.name);
+  assert.ok(names.includes('Calcipotriol'), 'no Calcipotriol row');
+  assert.ok(!names.includes('Calcipotriol (topical)'));
+  assert.strictEqual(rows.find((r) => r.name === 'Calcipotriol').slug, 'calcipotriol');
+});
+
+test('counts.ALL is the number of bases', async (t) => {
+  if (!guard(t)) return;
+  const { rows, counts } = await listMedicines(pg, ALL_ROWS);
+  assert.strictEqual(counts.ALL, rows.length);
+  for (const c of ['PH', 'SG', 'US']) {
+    const { total } = await listMedicines(pg, { country: c, limit: 1 });
+    assert.strictEqual(counts[c], total, c);
+    assert.ok(total > 0 && total < counts.ALL, `${c}: ${total}`);
+  }
+});
+
+test('medicines.js never reads interactions', () => {
+  const src = fs.readFileSync(new URL('../src/services/medicines.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);
+});
+
+test('a medicine page: its names, formulary and, per country, products, supply, forms and brands', async (t) => {
+  if (!guard(t)) return;
+  const m = await getMedicine(pg, 'acetaminophen');
+  assert.strictEqual(m.name, 'Acetaminophen');
+  assert.strictEqual(m.slug, 'acetaminophen');
+  assert.ok(m.aliases.includes('Paracetamol'));
+  assert.strictEqual(m.formulary, true);
+  assert.strictEqual(m.requested, null);
+  assert.ok(m.classes.length >= 1 && m.classes.every((c) => c.class_name));
+  const [plain] = m.sections;
+  assert.strictEqual(plain.section, null);
+  const ph = plain.countries.find((c) => c.country === 'PH');
+  assert.strictEqual(ph.singles, 416);
+  assert.strictEqual(ph.combinations, 370);
+  assert.deepStrictEqual(ph.supply, ['hr', 'otc', 'rx']);
+  // No forms table from the server: the page builds it from the brands, by the website's
+  // modified-release rule (a 100 mg sustained-release tablet is not a 100 mg tablet).
+  assert.ok(!('forms' in ph));
+  assert.ok(ph.brands.some((b) => b.presentations.some((p) => p.dosage_form === 'tablet' && p.strengths?.[0]?.strength === '500 mg')));
+  assert.strictEqual(ph.brands.length, 416);
+  assert.ok(ph.brands.some((b) => b.product_id === 28928 && b.brand === 'Biogesic' && b.presentations.length));
+  assert.strictEqual(ph.combos.length, 370);
+  assert.ok(ph.combos.every((c) => c.others.length >= 1 && !c.others.includes('Acetaminophen')));
+});
+
+test('a route entry opens its base medicine, at its section', async (t) => {
+  if (!guard(t)) return;
+  const m = await getMedicine(pg, 'Hydrocortisone (topical)');
+  assert.strictEqual(m.slug, 'hydrocortisone');
+  assert.strictEqual(m.name, 'Hydrocortisone');
+  assert.strictEqual(m.requested, 'topical');
+  assert.deepStrictEqual(m.sections.map((s) => s.section), [null, 'topical', 'ophthalmic']);
+  assert.strictEqual(m.sections[1].drugName, 'Hydrocortisone (topical)');
+  assert.ok(m.sections[1].countries.find((c) => c.country === 'PH').singles > 0);
+  assert.strictEqual((await getMedicine(pg, 'HYDROCORTISONE')).requested, null);
+});
+
+test('a medicine with no product anywhere still has a page, every country empty', async (t) => {
+  if (!guard(t)) return;
+  const m = await getMedicine(pg, 'typhoid-vaccine-live-ddinter2138');
+  assert.strictEqual(m.name, 'Typhoid vaccine live');
+  assert.deepStrictEqual(m.sections[0].countries.map((c) => [c.country, c.singles, c.combinations]),
+    [['PH', 0, 0], ['SG', 0, 0], ['US', 0, 0]]);
+  assert.strictEqual((await getMedicine(pg, 'typhoid-vaccine-live')).name, 'Typhoid vaccine (live)');
+});
+
+test('an unknown medicine is null', async (t) => {
+  if (!guard(t)) return;
+  assert.strictEqual(await getMedicine(pg, 'no-such-medicine'), null);
+});
+
+// The medicine page is keyed by DDInter's drug name, and a generic name can differ from it, so
+// Compare's ingredient links need the name itself (Medicines, spec §7.4).
+test('a profile\'s ingredients carry the DDInter name their medicine page is keyed by', async (t) => {
+  if (!guard(t)) return;
+  const single = await drugs.getPublicProfile(pg, { name: 'Panadol' });
+  assert.deepStrictEqual(single.ingredients.map((i) => i.drugName), ['Acetaminophen']);
+  const combo = await drugs.getPublicProfile(pg, { name: 'Augmentin' });
+  assert.ok(combo.ingredients.length >= 2);
+  for (const i of combo.ingredients) {
+    assert.ok(i.drugName && (await medicines.getMedicine(pg, i.drugName)), `no page for ${i.drugName}`);
+  }
 });

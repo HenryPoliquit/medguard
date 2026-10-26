@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { RouterLinkStub, mount } from '@vue/test-utils'
 import InteractionReadout from './InteractionReadout.vue'
 
 // Vuetify's <v-icon> is the only Vuetify component in here; stub it so these mount
 // without the plugin.
-const stubs = { 'v-icon': true }
+const stubs = { 'v-icon': true, RouterLink: RouterLinkStub }
 
 const critical = { drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical', level: 'Major' }
 const caution = { drug_1: 'Metformin', drug_2: 'Warfarin', severity: 'caution', level: 'Moderate' }
@@ -268,6 +268,49 @@ describe('the names the medicines were picked by', () => {
 // The spec's worked example (combination-products spec §5.2), with DDInter's real answers:
 // Biogesic is acetaminophen, Neozep acetaminophen + chlorphenamine + phenylephrine, Medicol
 // ibuprofen. The three graded pairs are all Unknown; phenylephrine has no row at all.
+// Every drug a finding names opens its page (spec §6 item 3): the same-ingredient strip and
+// the panels, under the name the reader picked it by.
+describe('links to the medicine pages', () => {
+  const hrefs = (wrapper) => wrapper.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
+
+  it("links the same-ingredient strip's drug, and not the products it names", () => {
+    const w = readout({ sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }], labels: { Acetaminophen: 'Paracetamol' } })
+    expect(hrefs(w.find('.same-strip'))).toEqual([['Paracetamol', '/medicines/Acetaminophen']])
+    expect(w.find('.same-strip').text()).toBe('Paracetamol is in Biogesic and Neozep.')
+  })
+
+  it('links both drugs of a pair no lookup could reach, and of a shared class', () => {
+    const w = readout({
+      unpublished: [{ drug_1: 'Digoxin', drug_2: 'Acetylsalicylic acid' }],
+      duplications: [{ atc_code: 'B01AC', class_name: 'Platelet aggregation inhibitors', drugs: ['Acetylsalicylic acid', 'Clopidogrel'] }],
+      labels: { 'Acetylsalicylic acid': 'Aspirin' },
+    })
+    expect(hrefs(w.find('.gap-panel'))).toEqual([['Digoxin', '/medicines/Digoxin'], ['Aspirin', '/medicines/Acetylsalicylic%20acid']])
+    expect(hrefs(w.find('.dup-panel'))).toEqual([['Aspirin', '/medicines/Acetylsalicylic%20acid'], ['Clopidogrel', '/medicines/Clopidogrel']])
+    expect(w.find('.gap-panel').text()).toContain('Digoxin + Aspirin')
+  })
+
+  // A check's page is not kept when it is left: every link out of it opens a new tab.
+  it('opens every medicine link in a new tab, so the check stays', () => {
+    const w = readout({
+      sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }],
+      unpublished: [{ drug_1: 'Digoxin', drug_2: 'Acetylsalicylic acid' }],
+      duplications: [{ atc_code: 'B01AC', class_name: 'Platelet aggregation inhibitors', drugs: ['Acetylsalicylic acid', 'Clopidogrel'] }],
+    })
+    const links = w.findAllComponents(RouterLinkStub)
+    expect(links.length).toBe(5)
+    expect(links.every((l) => l.attributes('target') === '_blank' && l.attributes('rel') === 'noopener')).toBe(true)
+  })
+
+  it("links a pair inside one product that has no row, and a route entry opens its base's section", () => {
+    const entries = [{ name: 'Neozep', kind: 'product', productId: 2, ingredients: ['Chlorpheniramine', 'Phenylephrine (nasal)'] }]
+    const w = readout({ entries, subjectCount: 2, interactions: [] })
+    expect(hrefs(w.find('.inside-fold .panel-row'))).toEqual([
+      ['Chlorpheniramine', '/medicines/Chlorpheniramine'], ['Phenylephrine (nasal)', '/medicines/Phenylephrine%20(nasal)'],
+    ])
+  })
+})
+
 describe('products: Biogesic, Neozep and Medicol', () => {
   const entries = [
     { name: 'Biogesic', kind: 'product', productId: 1, ingredients: ['Acetaminophen'] },
