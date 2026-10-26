@@ -360,3 +360,25 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   the gel while thinking of the tablet, and DDInter grades topical diclofenac separately. The
   forms line is the same text Compare uses (`formsLine`), so a modified release named only in
   the brand shows as written here too.
+
+### Check: pasting a prescription (2026-10-26)
+
+- **What changed.** Pasting is a tab beside picking, since the old fold went unnoticed (owner).
+  After a fill, "What MedGuard read" shows the pasted text with each recognised name marked:
+  blue when it filled a slot, amber when it matches several products. A line with nothing
+  marked shows what was not read, while the parser still never lists unmatched words (a dose is
+  not a missed medicine). A paste that reads nothing clears the list.
+- **The dose settles a name, only when it can.** "Voltaren 25mg" fills the one Voltaren that
+  comes at 25 mg and says "Picked by the 25mg in the prescription." It takes the dose on the
+  name's own line, before any other name, compares it with the strengths the register paired,
+  and never with a modified-release presentation; several matches, none, or no dose leave the
+  pick to the pharmacist. The interaction lookup itself is unchanged.
+- **Tested against real prescriptions' shapes.** One line with commas, numbered items, "Tab."
+  and "Cap." prefixes and slashes all read correctly. Abbreviations (PCM, HCTZ), a dose glued to
+  the name ("Paracetamol500mg") and Co-amoxiclav were not read: open items, not hidden ones.
+- **A real bug the sweep found.** The search field picked the first row on Enter while a new
+  search was still loading, so "Xyzzy" and Enter picked Abacavir, the first of the previous
+  list. Loading now starts at the keystroke and an older reply can no longer replace a newer one.
+- **Wording that claimed too much.** The caution fold read "3 non-critical interactions" for
+  three pairs DDInter lists without a grade. An ungraded pair is not known to be non-critical,
+  so the fold now names its badges ("3 Not graded"), and Not graded is explained where counted.
