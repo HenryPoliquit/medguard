@@ -341,3 +341,19 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Record.** `docs/audit/2026-10-26-data-presentation-spec.md` §5;
   `docs/audit/2026-10-26-compare-plan.md`. Built on `feature/compare-presentation`; not live
   yet: the Cloud SQL rebuild and the deploys wait for the owner.
+
+### Check: what was entered (2026-10-26)
+
+- **What changed.** Every product a pharmacist picks or pastes on Check now says where it is on
+  record and what it comes as: "Philippines · Diclofenac · tablet 25 mg · injection 25 mg/mL".
+  The search list does the same on every product row, so a brand registered as different
+  medicines in different countries (Voltaren: diclofenac tablets in the Philippines and
+  Singapore, a topical gel in the US) reads as separate choices. The shelf and Compare share the
+  list, so they get the same rows.
+- **What did not change, by design.** The check itself: severities, the three negatives, the
+  attribution lines, the "only inside one product" fold and printing. Check never shows another
+  product's grade (the owner skipped the "second lookup" option, spec §6).
+- **Why it matters for the report.** A slot that only said "Voltaren" let a pharmacist check
+  the gel while thinking of the tablet, and DDInter grades topical diclofenac separately. The
+  forms line is the same text Compare uses (`formsLine`), so a modified release named only in
+  the brand shows as written here too.
