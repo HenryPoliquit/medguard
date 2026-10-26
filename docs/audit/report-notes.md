@@ -382,3 +382,38 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Wording that claimed too much.** The caution fold read "3 non-critical interactions" for
   three pairs DDInter lists without a grade. An ungraded pair is not known to be non-critical,
   so the fold now names its badges ("3 Not graded"), and Not graded is explained where counted.
+
+### Medicines: a public encyclopedia (2026-10-26)
+
+- **What was built.** A public Medicines section: a browse page of every medicine MedGuard
+  holds and a page per medicine with its forms and strengths, the brands registered or sold in
+  each country, its supply class in that country's own words and its Philippine formulary
+  listing. Check's findings and Compare's ingredients link to it. Identity only: the service
+  behind it never reads the interaction table (a test reads the source and fails if it does), and
+  the page carries no description text, because no source supplies one: every word is from a
+  register, RxNorm, RxClass, DDInter or the PNDF.
+- **One page per base medicine, measured.** DDInter lists a medicine once per route
+  ("Hydrocortisone (topical)", "Timolol (ophthalmic)", Human immunoglobulin G's four injection
+  routes). Those become sections of the base's page, so DDInter's 2,276 drugs are 2,165 base
+  medicines; by country they are Philippines 767, Singapore 831, US 1,311 (they were 796, 865
+  and 1,362 counted per DDInter drug). 315 have no class on file. A base DDInter lists only as
+  route entries (Calcipotriol) keeps its page, with those sections alone. Other brackets
+  ("liposomal", "(flush)") stay medicines of their own, and DDInter's misspelt "topiclal" is
+  shown as topical (the owner's rule for the PNDF: wrong spellings are corrected, the stored name
+  is untouched).
+- **A real data collision.** Two bases slugify alike in DDInter itself ("Typhoid vaccine live"
+  and "Typhoid vaccine (live)", two entries with no product); one keeps the plain address, the
+  other takes its DDInter id, and a test fails if two ever share one.
+- **Held-back brands are shown as such.** A brand typed into the search that MedGuard holds back
+  (Solmux) appears as held back with its reason, in the words the API uses, never as "no
+  results": nothing here claims DDInter lacks a medicine unless that was reviewed.
+- **A safety rule kept across the new page.** The first design had the server build a table of
+  forms. It would have filed a 100 mg sustained-release tablet under "tablet 100 mg", the
+  misreading Compare's rules forbid, because the modified-release word list lives in the website.
+  The page builds its table from each brand's presentations by the same rule Compare uses.
+- **A performance finding.** The page's first query built every presentation in the register
+  (35,045) for each brand row: acetaminophen's page took 50 s. Fetching presentations once for
+  the page's products took it to 0.3 s. The register-wide subquery is not usable inside a
+  correlated query.
+- **Not done, by decision.** Per-medicine pages are not in the sitemap (about 2,000 static lines
+  for a demo); they are crawlable from the browse page.
