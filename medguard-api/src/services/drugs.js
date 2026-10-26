@@ -330,6 +330,9 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
               ${PRESENTATIONS_SQL('ARRAY(SELECT product_id FROM same)')} AS p`,
       [entry.name, keyOf(entry.ingredients.map((i) => i.drugId))]
     );
+    // Its brand too, single-ingredient or not: Compare reads a release named only in the
+    // brand from it ("Tegretol CR 200" is a 200 mg film-coated tablet in Singapore's label).
+    profile.brand = entry.name;
     profile.countryCodes = rows[0].codes ?? [];
     profile.presentations = rows[0].p;
   }

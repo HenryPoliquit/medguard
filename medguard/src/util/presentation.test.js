@@ -51,6 +51,8 @@ describe('isModifiedRelease', () => {
     for (const text of [
       'Tegretol CR 200', 'Xanax XR Extended-Release', 'Nifecard XL', 'Adalat LA 30', 'Ritalin LA',
       'Aspec-EC', 'Nexium Mups', 'Losec MUPS', 'MST Continus', 'Doxyline Enteric', 'Penrazol Enteric',
+      'Nifetex-TR', 'Dilzem SA', 'Dilzem OD', 'Clarityn-D 24Hour Extended', 'Clarityn-D 12Hour Repetabs',
+      '240 mg Slow-Release Tablet',
     ]) expect(isModifiedRelease(text), text).toBe(true)
     for (const text of ['Xlax', 'Lamictal', 'Ecotrin', 'Continuum', 'Tegretol', 'Xanax']) {
       expect(isModifiedRelease(text), text).toBe(false)

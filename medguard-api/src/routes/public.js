@@ -42,7 +42,7 @@ const publicProfile = {
       enum: ['drug', 'product'],
       description: 'A drug (or a one-ingredient product, which is that drug), or a combination product',
     },
-    brand: { type: 'string', description: 'A combination: its brand' },
+    brand: { type: 'string', description: 'A product looked up as itself (a combination or not): its brand' },
     ingredients: {
       type: 'array',
       description: 'The active ingredients, each with its drug class. One for a drug.',

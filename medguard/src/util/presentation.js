@@ -12,9 +12,10 @@ import { joinAnd } from '@/config/severity'
 // §5.1's words, plus gastro-resistant, long acting, depot and retard (the owner's: modified
 // release by other names), the brand-style marks XL, LA, EC, Mups, Continus and Enteric, and
 // the Philippine register's own spellings ("Extended-Released", "Prolong-Release", "Enteric
-// Film-Coated"). A miss here reads a modified release as the plain medicine, the unsafe
-// direction. A test pins the cases.
-const MODIFIED_RELEASE = /\b(?:extended|sustained|prolong(?:ed)?|controlled|modified|delayed)[\s-]+released?\b|\b(?:ER|SR|XR|CR|MR|XL|LA|EC)\b|\b(?:enteric|gastro[\s-]*resistant|long[\s-]+acting|depot|retard|mups|continus)\b/i
+// Film-Coated"), and the brand words TR, SA, OD, Repetabs, slow release and a bare Extended
+// (Nifetex-TR, Dilzem SA, Dilzem OD, "Clarityn-D 24Hour Extended"). A miss here reads a
+// modified release as the plain medicine, the unsafe direction. A test pins the cases.
+const MODIFIED_RELEASE = /\b(?:sustained|prolong(?:ed)?|controlled|modified|delayed|slow)[\s-]+released?\b|\bextended\b|\b(?:ER|SR|XR|CR|MR|XL|LA|EC|TR|SA|OD)\b|\b(?:enteric|gastro[\s-]*resistant|long[\s-]+acting|depot|retard|mups|continus|repetabs)\b/i
 
 // Whether a label or a brand names a modified-release form, whose strength is not the same
 // medicine's plain one: 650 mg extended-release is not 650 mg.

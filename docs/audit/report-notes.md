@@ -334,8 +334,8 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   presentations paired (85.9%). Singles 27,636 of 30,216 (91.5%); combinations 2,479 of 4,829
   (51.3%; it was 4,152, 86.0%, by position alone). Philippine combinations: 1,414 of 3,476 kept,
   of the 3,087 paired by position (1,348 confirmed by Singapore or the US as stored, 94 with all
-  strengths equal, 34 of them both, and 6 confirmed only by value, such as 65.0 mg against
-  65 mg). The 4,930 left NULL show their label as written. The cross-server fingerprint now
+  strengths equal, 34 of them both, and 6 confirmed only by value, such as 12.50 mg against
+  12.5 mg). The 4,930 left NULL show their label as written. The cross-server fingerprint now
   hashes strengths, by drug name,
   since drug ids differ between servers.
 - **Record.** `docs/audit/2026-10-26-data-presentation-spec.md` §5;

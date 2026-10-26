@@ -503,7 +503,7 @@
                         },
                         "brand": {
                           "type": "string",
-                          "description": "A combination: its brand"
+                          "description": "A product looked up as itself (a combination or not): its brand"
                         },
                         "ingredients": {
                           "type": "array",
@@ -848,7 +848,7 @@
                         },
                         "brand": {
                           "type": "string",
-                          "description": "A combination: its brand"
+                          "description": "A product looked up as itself (a combination or not): its brand"
                         },
                         "ingredients": {
                           "type": "array",

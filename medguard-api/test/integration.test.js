@@ -1262,6 +1262,17 @@ test('Panadol by product id lists its Singapore and US forms', async (t) => {
   assert.ok(data.presentations.some((p) => p.country === 'SG' && p.strengths?.[0]?.strength === '500 mg'));
 });
 
+test('a one-ingredient product carries its brand, where Compare reads a release named only there', async (t) => {
+  if (!guard(t)) return;
+  const { rows: [{ product_id: id }] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Tegretol CR 200' AND country_code = 'SG' AND retired_at IS NULL");
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.deepStrictEqual([data.kind, data.brand], ['drug', 'Tegretol CR 200']);
+});
+
 test("the public drug profile lists each country's products with their forms", async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));
