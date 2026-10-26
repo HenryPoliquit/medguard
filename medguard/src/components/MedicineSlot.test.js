@@ -39,6 +39,7 @@ describe('MedicineSlot', () => {
       const offered = () => w.findComponent(DrugSearchField).props('items').map((i) => i.subtitle)
       expect(offered()).toEqual(['Diclofenac · Philippines · Singapore', 'US · Diclofenac (topical)'])
       expect(w.find('.slot-pick').text()).toContain('voltaren')
+      expect(w.find('.med-slot').classes()).toContain('is-pending')
       w.unmount()
     } finally {
       vi.useRealTimers()
@@ -51,6 +52,7 @@ describe('MedicineSlot', () => {
     await flushPromises()
     await w.setProps({ modelValue: 'product:1' })
     expect(w.find('.slot-pick').exists()).toBe(false)
+    expect(w.find('.med-slot').classes()).not.toContain('is-pending')
     w.unmount()
   })
 })
