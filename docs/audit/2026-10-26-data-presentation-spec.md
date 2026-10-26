@@ -256,3 +256,9 @@ its CLAUDE.md update (new routes, endpoints, columns).
 - Cloud SQL: exported to `gs://medguard-501507-db-backups/medguard-2026-10-26-pre-compare.sql.gz`, then `db:rebuild` by the guarded script (22 minutes over the proxy). `db/fingerprint.sql` then matched local on all nine reference tables, `product_presentations` (35,045, strengths hashed by drug name) included; accounts kept.
 - API `medguard-api-00011-qgk`, then the website. The API only added fields (a product profile's `brand`, `countryCodes`, `presentations` with `strengths`), so it went first; the MCP and the agent read none of them and were not redeployed.
 - Checked live: Biogesic against Panadol reads "Same medicine. Both are acetaminophen. Both come as a 500 mg tablet.", each 500 mg tablet marked "in both"; Tegretol CR 200 against Tegretol gives no shared strength.
+
+## 12. Rollout: Check (2026-10-26)
+
+- Released in main 3f77fad (PR #22): Check's forms and strengths (#15) with the owner's follow-ups, brand-headed search rows and no Google button (#16), the pasted ambiguous slot (#17), the paste tab with "What MedGuard read" (#18), the sweep (#19: a quick Enter no longer picks a stale search row, Not graded explained and never called non-critical, an empty paste clears, contact links off medguard.app), LinkedIn (#20), and the dose beside an ambiguous name picking its product with readable class lines (#21).
+- No database change. API `medguard-api-00012-rkg` first, since it only adds fields (`country_codes` and `presentations` on parse rows, `presentations` on each ambiguous candidate); then the website. The MCP and the agent read none of them and were not redeployed.
+- Checked live: the deployed parse of "Warfarin 5mg OD / Voltaren 25mg BD / Alaxan 1 tab TID" returns Voltaren's two candidates with presentations, only one at 25 mg; the website serves the new contact address, both profile links and the web.app sitemap.
