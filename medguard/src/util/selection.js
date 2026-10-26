@@ -1,3 +1,5 @@
+import { productDetail } from '@/composables/useDrugSearch'
+
 // What a Check slot holds: a drug's canonical name, or `product:<id>` for a product the user
 // picked. One brand can be several products, so only the id says which one was meant
 // (docs/audit/2026-10-21-combination-products-spec.md).
@@ -23,12 +25,12 @@ export function splitSelection(values = []) {
 }
 
 // One row from POST /api/drugs/parse, as a slot. A product is filled by its id, under its
-// brand; a name that matches several products is left in the search box, so the list
+// brand, described as the search list describes it (productDetail); a name that matches several products is left in the search box, so the list
 // offers them and the pharmacist picks.
 export function slotFromParsed(row) {
   if (row.kind === 'product') {
     return {
-      name: productToken(row.product_id), label: row.brand, detail: (row.ingredients || []).join(' + '), query: null,
+      name: productToken(row.product_id), label: row.brand, detail: productDetail(row), query: null,
     }
   }
   if (row.kind === 'ambiguous') return { name: null, label: null, detail: null, query: row.matched_text }
