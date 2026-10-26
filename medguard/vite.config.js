@@ -18,5 +18,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // Vuetify's components import their CSS; processing it through Vite lets a test mount a
+    // real field (MedicineSlot.test.js) rather than a stub.
+    server: { deps: { inline: ['vuetify'] } },
   },
 })
