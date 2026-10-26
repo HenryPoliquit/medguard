@@ -1,4 +1,4 @@
-import { mdiEmailOutline, mdiGithub, mdiLinkedin } from '@mdi/js'
+import { mdiEmailOutline, mdiGithub } from '@mdi/js'
 // Single source of truth for site-wide metadata, navigation, and correspondence.
 // Edit values here rather than hard-coding them in individual components.
 
@@ -7,8 +7,9 @@ export const site = {
   tagline: 'A pharmacist-facing drug-interaction reference tool.',
   establishedYear: 2026,
   legalEntity: 'MedGuard',
-  // Change this in one place; the Contact page and footer both read it.
-  contactEmail: 'contact@medguard.app',
+  // Change this in one place; the Contact page and footer both read it. Never medguard.app,
+  // which is another product's domain (owner, 2026-10-26).
+  contactEmail: 'paulpoliquit123@gmail.com',
 }
 
 // The single framing sentence that must appear wherever severity is shown. Keeping
@@ -136,6 +137,5 @@ export const footerLinks = [
 // Correspondence. `href` is used verbatim; email is derived from site.contactEmail.
 export const socials = [
   { label: 'Email', icon: mdiEmailOutline, href: `mailto:${site.contactEmail}` },
-  { label: 'GitHub', icon: mdiGithub, href: 'https://github.com' },
-  { label: 'LinkedIn', icon: mdiLinkedin, href: 'https://www.linkedin.com' },
+  { label: 'GitHub', icon: mdiGithub, href: 'https://github.com/HenryPoliquit' },
 ]

@@ -56,15 +56,19 @@ export function useDrugSearch({
   const labelFor = (value) => itemFor(value)?.title ?? null
   const detailFor = (value) => itemFor(value)?.detail ?? null
 
+  // Each request is numbered, and only the latest may set the list: an older answer that
+  // arrives last would otherwise replace the rows for what is typed now.
+  let latest = 0
   async function fetchItems(url, q) {
+    const mine = ++latest
     loading.value = true
     try {
       const { data } = await api.get(url)
-      items.value = toItems(data, q)
+      if (mine === latest) items.value = toItems(data, q)
     } catch {
-      items.value = []
+      if (mine === latest) items.value = []
     } finally {
-      loading.value = false
+      if (mine === latest) loading.value = false
     }
   }
 
@@ -73,12 +77,17 @@ export function useDrugSearch({
     delay,
   )
 
+  // Loading from the keystroke, not from the request: until the search runs, the rows are
+  // the last search's, and the field must not pick one of them on Enter.
   function onSearch(q) {
     if (!q || !q.trim()) {
       runSearch.cancel()
+      latest++
       items.value = []
+      loading.value = false
       return
     }
+    loading.value = true
     runSearch(q.trim())
   }
 

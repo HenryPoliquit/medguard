@@ -74,6 +74,12 @@ describe('Compare', () => {
     const w = mount(CompareView, { global: { stubs } })
     expect(w.text()).toContain('does not tell you whether two medicines are safe to take together')
   })
+
+  // On a phone the readout sits below the fields, not beside them.
+  it('never points left or right, which a phone layout makes false', () => {
+    const w = mount(CompareView, { global: { stubs } })
+    expect(w.text()).not.toMatch(/on the (left|right)/)
+  })
 })
 
 // The shape GET /api/public/products/:id returns for a combination.

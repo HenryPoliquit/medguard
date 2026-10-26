@@ -121,8 +121,10 @@
             ⚠ Interaction check failed: {{ interactionsStore.error }}
           </div>
 
-          <EditorialEmptyState v-else-if="drugs.length < 2" stamp="No medicines yet">
-            Add <em>two or more</em> medicines on the left to cross-check them for interactions.
+          <!-- Never "on the left": on a phone the findings sit below the medicines. -->
+          <EditorialEmptyState v-else-if="drugs.length < 2" :stamp="onlyName ? 'One medicine' : 'No medicines yet'">
+            <template v-if="onlyName">{{ onlyName }} is on the list. Add <em>one more</em> to cross-check them.</template>
+            <template v-else>Add <em>two or more</em> medicines to cross-check them for interactions.</template>
           </EditorialEmptyState>
 
           <div v-else-if="interactionsStore.loading && !interactionsStore.hasResult" class="checking-note mono-line" role="status">
@@ -221,6 +223,9 @@ async function fillFromPaste() {
     const res = await api.post('/api/drugs/parse', { text: pasteText.value })
     const found = (res.data || []).slice(0, MAX_SLOTS)
     if (!found.length) {
+      // A paste replaces the list, so one that reads nothing leaves nothing behind.
+      slots.value = [emptySlot(), emptySlot()]
+      read.value = null
       pasteNote.value = 'No medicines recognised in that text.'
       return
     }
@@ -245,6 +250,12 @@ const drugs = computed(() => {
     if (s.name && !seen.has(s.name)) { seen.add(s.name); out.push(s.name) }
   }
   return out
+})
+// The one medicine chosen so far, by the name it was picked by, while only one is.
+const onlyName = computed(() => {
+  if (drugs.value.length !== 1) return null
+  const s = slots.value.find((x) => x.name)
+  return s.label || s.name
 })
 // Canonical name -> the name it was picked by, so the findings say "Aspirin", as the slot
 // did, rather than DDInter's "Acetylsalicylic acid".

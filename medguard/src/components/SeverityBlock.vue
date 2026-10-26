@@ -14,7 +14,8 @@
         <span v-if="via" class="sev-pair-via">{{ via }}</span>
       </span>
       <span v-if="fresh" class="sev-new">New</span>
-      <span class="sev-level data-token">{{ interaction.level }}</span>
+      <!-- DDInter's level; "Unknown" is what the Not graded badge already says. -->
+      <span v-if="badge.tone !== 'ungraded'" class="sev-level data-token">{{ interaction.level }}</span>
       <span class="fold-mark" aria-hidden="true">▸</span>
     </summary>
 

@@ -138,7 +138,7 @@
 
           <!-- Placeholder so the readout reads as a waiting specimen tray, not dead space -->
           <EditorialEmptyState v-else stamp="No medicine yet">
-            Enter a medicine on the left to see its <em>active ingredient</em>,
+            Enter a medicine to see its <em>active ingredient</em>,
             its drug class and, for a brand, the forms it comes in.
           </EditorialEmptyState>
         </div>

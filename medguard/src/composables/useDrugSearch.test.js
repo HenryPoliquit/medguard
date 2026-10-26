@@ -206,4 +206,45 @@ describe('search behaviour', () => {
     expect(search.items.value).toEqual([])
     expect(search.loading.value).toBe(false)
   })
+
+  // The field picks the first row on Enter. While a search waits to run, the rows are the
+  // last search's, so it must read as loading from the keystroke: typing "Xyzzy" and Enter
+  // picked Abacavir, the first of the browse list (2026-10-26).
+  it('is loading from the keystroke until its own answer arrives', async () => {
+    vi.useFakeTimers()
+    try {
+      api.get.mockResolvedValue({ data: [{ kind: 'drug', drug_name: 'Abacavir' }] })
+      const search = useDrugSearch()
+      await search.loadInitial()
+      search.onSearch('Xyzzy')
+      expect(search.loading.value).toBe(true)
+      api.get.mockResolvedValue({ data: [] })
+      await vi.advanceTimersByTimeAsync(300)
+      expect(search.loading.value).toBe(false)
+      expect(search.items.value).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('never lets an older answer replace a newer one', async () => {
+    vi.useFakeTimers()
+    try {
+      let answerOld
+      api.get
+        .mockReturnValueOnce(new Promise((r) => { answerOld = r }))
+        .mockResolvedValueOnce({ data: [{ kind: 'drug', drug_name: 'Warfarin' }] })
+      const search = useDrugSearch()
+      search.onSearch('war')
+      await vi.advanceTimersByTimeAsync(300)
+      search.onSearch('warfarin')
+      await vi.advanceTimersByTimeAsync(300)
+      answerOld({ data: [{ kind: 'drug', drug_name: 'Warfarin' }, { kind: 'drug', drug_name: 'Warfarin sodium' }] })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(search.items.value.map((i) => i.value)).toEqual(['Warfarin'])
+      expect(search.loading.value).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
