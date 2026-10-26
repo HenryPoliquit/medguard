@@ -1106,6 +1106,563 @@
         }
       }
     },
+    "/api/public/medicines": {
+      "get": {
+        "summary": "Browse the medicines MedGuard holds (no auth)",
+        "tags": [
+          "Public"
+        ],
+        "description": "One row per base medicine: a DDInter route entry (\"Hydrocortisone (topical)\") is a section of its base's page, not a row, and its products are counted with the base. Identity only: names, class, formulary listing and product counts. It does NOT say whether two medicines are safe together.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PH",
+                "SG",
+                "US"
+              ]
+            },
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "description": "Only medicines with a live product there"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]$"
+            },
+            "in": "query",
+            "name": "letter",
+            "required": false,
+            "description": "The name's first letter"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^([A-Za-z]|none)$"
+            },
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "description": "ATC first-level group, or none for no class on file"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string",
+                            "description": "The address of the medicine's page"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The base medicine: a DDInter route entry is a section of its base, not a row"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Other names (INN, BAN, the Philippine formulary)"
+                          },
+                          "className": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "classAtc": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "formulary": {
+                            "type": "boolean",
+                            "description": "Listed in the Philippine National Drug Formulary"
+                          },
+                          "singles": {
+                            "type": "integer",
+                            "description": "Products with this medicine alone, in the chosen country (every country when none is chosen)"
+                          },
+                          "combinations": {
+                            "type": "integer",
+                            "description": "Products combining it with others"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Rows matching, before paging"
+                    },
+                    "counts": {
+                      "type": "object",
+                      "description": "Base medicines per country, and in all, under the same letter and body-system filters",
+                      "properties": {
+                        "PH": {
+                          "type": "integer"
+                        },
+                        "SG": {
+                          "type": "integer"
+                        },
+                        "US": {
+                          "type": "integer"
+                        },
+                        "ALL": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Invalid query"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — 120 requests/minute per client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Rate limited — 120 requests/minute per client"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/medicines/{key}": {
+      "get": {
+        "summary": "One medicine's page: forms, brands and supply class by country (no auth)",
+        "tags": [
+          "Public"
+        ],
+        "description": "The key is the medicine's slug or a DDInter drug name (a route entry such as \"Hydrocortisone (topical)\" answers with its base medicine and says which section it named). Identity only: it does NOT say whether two medicines are safe together.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "key",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "slug": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "aliases": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "classes": {
+                          "type": "array",
+                          "description": "Every ATC class, the display class first",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "atc_code": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "class_name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "formulary": {
+                          "type": "boolean"
+                        },
+                        "requested": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "The section the key named, when it was a DDInter route entry (\"Hydrocortisone (topical)\" -> topical)"
+                        },
+                        "sections": {
+                          "type": "array",
+                          "description": "The plain medicine first (section null), then its routes",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "section": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "drugName": {
+                                "type": "string",
+                                "description": "DDInter's name for the entry"
+                              },
+                              "formulary": {
+                                "type": "boolean"
+                              },
+                              "countries": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "country": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PH",
+                                        "SG",
+                                        "US"
+                                      ]
+                                    },
+                                    "supply": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "description": "That country's own supply codes for the medicine (PH rx|otc|hr, SG rx|pharmacy|general); several when it varies by product"
+                                    },
+                                    "singles": {
+                                      "type": "integer"
+                                    },
+                                    "combinations": {
+                                      "type": "integer"
+                                    },
+                                    "forms": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "dosage_form": {
+                                            "type": [
+                                              "null",
+                                              "string"
+                                            ]
+                                          },
+                                          "route": {
+                                            "type": [
+                                              "null",
+                                              "string"
+                                            ]
+                                          },
+                                          "strengths": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "description": "As the register paired them; never a converted number"
+                                          },
+                                          "products": {
+                                            "type": "integer"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "brands": {
+                                      "type": "array",
+                                      "description": "Single-ingredient products, by brand",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "product_id": {
+                                            "type": "integer"
+                                          },
+                                          "brand": {
+                                            "type": "string"
+                                          },
+                                          "presentations": {
+                                            "type": "array",
+                                            "description": "A product's presentations: the register's strength and form, the form and route read from it, the country, and the strength of each ingredient",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "dosage_form": {
+                                                  "type": [
+                                                    "null",
+                                                    "string"
+                                                  ],
+                                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                                },
+                                                "route": {
+                                                  "type": [
+                                                    "null",
+                                                    "string"
+                                                  ],
+                                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                                },
+                                                "country": {
+                                                  "type": "string",
+                                                  "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
+                                                },
+                                                "strengths": {
+                                                  "type": [
+                                                    "null",
+                                                    "array"
+                                                  ],
+                                                  "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "ingredient": {
+                                                        "type": "string",
+                                                        "description": "The ingredient as a profile names it: its generic name, else the lower-cased drug name"
+                                                      },
+                                                      "strength": {
+                                                        "type": "string",
+                                                        "description": "Normalised spacing and case only, never a converted number or unit"
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "combos": {
+                                      "type": "array",
+                                      "description": "Combination products, with their other ingredients",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "product_id": {
+                                            "type": "integer"
+                                          },
+                                          "brand": {
+                                            "type": "string"
+                                          },
+                                          "others": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "description": "The other ingredients' DDInter names"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Invalid query"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not found"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — 120 requests/minute per client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Rate limited — 120 requests/minute per client"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/drugs": {
       "get": {
         "summary": "Search drugs",
