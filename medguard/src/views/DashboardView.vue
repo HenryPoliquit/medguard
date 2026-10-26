@@ -129,7 +129,7 @@
           Add the medicines you take and MedGuard will cross-check every pair.
         </EditorialEmptyState>
 
-        <template v-else-if="store.medications.length < 2">
+        <template v-else-if="store.medications.length < 2 && !loneCombination(store.medications)">
           <div class="paper-card single-note">
             <p class="editorial-prose">
               One medicine on the shelf. Add a second and MedGuard will check the pair.
@@ -201,6 +201,7 @@ import { useAuthStore, useMedicationsStore } from '@/stores/store'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import { useEditorialDate } from '@/composables/useEditorialDate'
 import { PATIENT_DISCLAIMER } from '@/config/site'
+import { loneCombination } from '@/config/severity'
 import { POPUP_CANCELLED } from '@/util/firebase'
 
 // window.print() is not a template global in Vue, so it needs a real handler.

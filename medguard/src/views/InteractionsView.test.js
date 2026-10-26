@@ -6,12 +6,13 @@ vi.mock('@/util/api', () => ({ api: { post: vi.fn(), get: vi.fn() } }))
 vi.mock('@/stores/store', () => {
   const store = reactive({
     interactions: [], hasResult: false, loading: false, error: null,
-    clear: () => {}, checkInteractions: async () => {},
+    entries: [], clear: () => {}, checkInteractions: vi.fn(async () => {}),
   })
   return { useInteractionsStore: () => store }
 })
 
 import { api } from '@/util/api'
+import { useInteractionsStore } from '@/stores/store'
 import InteractionsView from './InteractionsView.vue'
 
 const SlotStub = {
@@ -101,6 +102,15 @@ describe('Check: paste a prescription', () => {
     expect(w.find('.readback mark').classes()).not.toContain('is-pick')
   })
 
+  // Any layout reads; what does not is said before the paste, not discovered after it.
+  it('says before the paste that any layout reads, and what does not', async () => {
+    const w = mountView()
+    await w.findAll('[role="tab"]')[1].trigger('click')
+    const hint = w.find('.paste-hint').text()
+    expect(hint).toContain('Any layout works')
+    expect(hint).toContain('Abbreviations such as PCM')
+  })
+
   it('goes back to the text to edit it, and the read-back can be dismissed', async () => {
     api.post.mockResolvedValue({ data: ROWS })
     const w = mountView()
@@ -111,5 +121,47 @@ describe('Check: paste a prescription', () => {
     await w.findAll('[role="tab"]')[0].trigger('click')
     await w.find('.readback-close').trigger('click')
     expect(w.find('.readback').exists()).toBe(false)
+  })
+})
+
+// Owner, 2026-10-27: Alaxan alone checked nothing, though its maker combined two ingredients.
+describe('Check: one combination on its own', () => {
+  const store = useInteractionsStore()
+  const alaxanRow = { kind: 'product', product_id: 7, brand: 'Alaxan', ingredients: ['Ibuprofen', 'Acetaminophen'], matched_text: 'alaxan' }
+
+  it('checks one product on its own, and shows what came back for a combination', async () => {
+    store.checkInteractions.mockClear()
+    api.post.mockResolvedValue({ data: [alaxanRow] })
+    const w = mountView()
+    await paste(w, 'Alaxan 1 tab TID')
+    expect(store.checkInteractions).toHaveBeenCalledWith(['product:7'])
+    store.entries = [{ name: 'Alaxan', kind: 'product', productId: 7, ingredients: ['Acetaminophen', 'Ibuprofen'] }]
+    store.hasResult = true
+    await flushPromises()
+    expect(w.findComponent({ name: 'InteractionReadout' }).exists()).toBe(true)
+    expect(w.find('.empty').exists()).toBe(false)
+    expect(w.text()).not.toContain('Choose at least two medicines')
+    store.entries = []
+    store.hasResult = false
+  })
+
+  it('treats one single-ingredient product as one medicine', async () => {
+    api.post.mockResolvedValue({ data: [{ ...alaxanRow, brand: 'Biogesic', ingredients: ['Acetaminophen'] }] })
+    const w = mountView()
+    await paste(w, 'Biogesic')
+    store.entries = [{ name: 'Biogesic', kind: 'product', productId: 7, ingredients: ['Acetaminophen'] }]
+    await flushPromises()
+    expect(w.findComponent({ name: 'InteractionReadout' }).exists()).toBe(false)
+    expect(w.find('.empty').text()).toContain('One medicine')
+    store.entries = []
+  })
+
+  it('never checks one drug on its own', async () => {
+    store.checkInteractions.mockClear()
+    api.post.mockResolvedValue({ data: [{ kind: 'drug', drug_name: 'Warfarin', matched_text: 'warfarin' }] })
+    const w = mountView()
+    await paste(w, 'Warfarin')
+    expect(store.checkInteractions).not.toHaveBeenCalled()
+    expect(w.find('.empty').text()).toContain('One medicine')
   })
 })

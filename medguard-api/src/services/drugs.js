@@ -385,6 +385,13 @@ async function parsePrescription(pg, text) {
       if (!candidates.has(gram)) candidates.set(gram, { start: i, end: i + n });
     }
   }
+  // A dose stuck to a name ("Paracetamol500mg"): the word's letters alone are tried too, over the
+  // same word, after it, so where the whole word is a name (26 brands end in digits: Para500,
+  // Atorvax20) it is matched first and keeps the word (owner, 2026-10-27).
+  tokens.forEach((t, i) => {
+    const letters = /^(\p{L}{4,})\p{N}/u.exec(t)?.[1];
+    if (letters && !candidates.has(letters)) candidates.set(letters, { start: i, end: i + 1 });
+  });
   if (!candidates.size) return [];
 
   const grams = [...candidates.keys()];

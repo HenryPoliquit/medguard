@@ -270,6 +270,23 @@ describe('the names the medicines were picked by', () => {
 // ibuprofen. The three graded pairs are all Unknown; phenylephrine has no row at all.
 // Every drug a finding names opens its page (spec §6 item 3): the same-ingredient strip and
 // the panels, under the name the reader picked it by.
+// A combination checked on its own: its ingredients, not "these 1 medicines".
+describe('one combination on its own', () => {
+  const alaxan = [{ name: 'Alaxan', kind: 'product', productId: 4, ingredients: ['Acetaminophen', 'Ibuprofen'] }]
+
+  it('says what was checked when nothing came back, in each tone', () => {
+    const pharm = readout({ entries: alaxan, subjectCount: 1, tone: 'pharmacist' })
+    expect(pharm.find('.cleared-sub').text()).toBe('No recorded interaction between its 2 ingredients in the reference data.')
+    const pat = readout({ entries: alaxan, subjectCount: 1, tone: 'patient' })
+    expect(pat.find('.cleared-sub').text()).toContain('No interaction is recorded between the ingredients of this medicine.')
+  })
+
+  it('counts one medicine as one on the printed sheet', () => {
+    expect(readout({ entries: alaxan, subjectCount: 1 }).find('.print-meta').text()).toMatch(/· 1 medicine(?!s)/)
+    expect(readout({ subjectCount: 3 }).find('.print-meta').text()).toContain('· 3 medicines')
+  })
+})
+
 describe('links to the medicine pages', () => {
   const hrefs = (wrapper) => wrapper.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
 
