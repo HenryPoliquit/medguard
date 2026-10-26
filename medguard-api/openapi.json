@@ -1817,10 +1817,60 @@
                                   "items": {
                                     "type": "string"
                                   }
+                                },
+                                "presentations": {
+                                  "type": "array",
+                                  "description": "A product's presentations: the register's strength and form, the form and route read from it, the country, and the strength of each ingredient",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "dosage_form": {
+                                        "type": [
+                                          "null",
+                                          "string"
+                                        ],
+                                        "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                      },
+                                      "route": {
+                                        "type": [
+                                          "null",
+                                          "string"
+                                        ],
+                                        "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                      },
+                                      "country": {
+                                        "type": "string",
+                                        "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
+                                      },
+                                      "strengths": {
+                                        "type": [
+                                          "null",
+                                          "array"
+                                        ],
+                                        "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "ingredient": {
+                                              "type": "string",
+                                              "description": "The ingredient as a profile names it: its generic name, else the lower-cased drug name"
+                                            },
+                                            "strength": {
+                                              "type": "string",
+                                              "description": "Normalised spacing and case only, never a converted number or unit"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             },
-                            "description": "Ambiguous: the products the words could mean, for the pharmacist to pick"
+                            "description": "Ambiguous: the products the words could mean, each with what it comes as, for the pharmacist to pick"
                           },
                           "matched_text": {
                             "type": "string",

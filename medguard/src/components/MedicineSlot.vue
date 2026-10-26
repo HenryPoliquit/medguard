@@ -29,6 +29,8 @@
     <!-- Picked by a brand or alias: what it is, beneath — the reference name it resolved
          to, or what a product contains. -->
     <p v-if="model && detail" class="slot-ref">{{ detail }}</p>
+    <!-- Why a pasted name was filled without asking: the dose beside it settled it. -->
+    <p v-if="model && note" class="slot-ref slot-why">{{ note }}</p>
     <p v-else-if="pending" class="slot-ref slot-pick">Several products match “{{ pending }}”: pick one.</p>
   </div>
 </template>
@@ -45,6 +47,8 @@ import DrugSearchField from '@/components/DrugSearchField.vue'
 const model = defineModel({ default: null })
 const label = defineModel('label', { default: null })
 const detail = defineModel('detail', { default: null })
+// Why the pick was made for the pharmacist, until they change it.
+const note = defineModel('note', { default: null })
 
 const props = defineProps({
   letter: { type: String, required: true },
@@ -78,6 +82,7 @@ watch(model, (v) => {
   label.value = v ? labelFor(v) : null
   detail.value = v ? detailFor(v) : null
   if (v) pending.value = null
+  note.value = null
 })
 
 // Hide medicines already picked in another slot so the same one can't be added twice. A

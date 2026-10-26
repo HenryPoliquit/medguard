@@ -46,6 +46,18 @@ describe('MedicineSlot', () => {
     }
   })
 
+  it('says why a pasted pick was made, until another is picked', async () => {
+    api.get.mockResolvedValue({ data: ROWS })
+    const w = mount(MedicineSlot, {
+      props: { letter: 'B', modelValue: 'product:1', label: 'Voltaren', note: 'Picked by the 25mg in the prescription.' },
+      global: { plugins: [createVuetify()] },
+    })
+    expect(w.find('.slot-why').text()).toBe('Picked by the 25mg in the prescription.')
+    await w.setProps({ modelValue: 'product:2' })
+    expect(w.emitted('update:note')?.at(-1)).toEqual([null])
+    w.unmount()
+  })
+
   it('drops the note once a product is picked', async () => {
     api.get.mockResolvedValue({ data: ROWS })
     const w = mount(MedicineSlot, { props: { letter: 'B', query: 'voltaren' }, global: { plugins: [createVuetify()] } })

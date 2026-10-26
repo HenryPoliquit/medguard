@@ -77,6 +77,7 @@
                 v-model="slot.name"
                 v-model:label="slot.label"
                 v-model:detail="slot.detail"
+                v-model:note="slot.note"
                 :query="slot.query"
                 :letter="letterFor(i)"
                 :removable="slots.length > 2"
@@ -169,7 +170,7 @@ import { DISCLAIMER } from '@/config/site'
 import { insideOnly } from '@/config/severity'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'
-import { readBack, slotFromParsed } from '@/util/selection'
+import { pickByDose, readBack, slotFromParsed } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import InteractionReadout from '@/components/InteractionReadout.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
@@ -192,7 +193,8 @@ const MAX_SLOTS = 10
 let uid = 0
 // name is the pick (a canonical drug name, or product:<id>); label the name it was picked
 // by (Panadol), or null; detail the line beneath it; query words to search for on arrival.
-const emptySlot = () => ({ id: uid++, name: null, label: null, detail: null, query: null })
+// note says why a pasted pick was made ("Picked by the 25mg in the prescription.").
+const emptySlot = () => ({ id: uid++, name: null, label: null, detail: null, query: null, note: null })
 const slots = ref([emptySlot(), emptySlot()])
 
 const letterFor = (i) => String.fromCharCode(65 + i) // A, B, C…
@@ -221,7 +223,9 @@ async function fillFromPaste() {
   pasteNote.value = ''
   try {
     const res = await api.post('/api/drugs/parse', { text: pasteText.value })
-    const found = (res.data || []).slice(0, MAX_SLOTS)
+    // A name matching several products is settled by the dose beside it when only one comes
+    // at that strength (pickByDose); otherwise it is the pharmacist's to pick.
+    const found = pickByDose(pasteText.value, (res.data || []).slice(0, MAX_SLOTS))
     if (!found.length) {
       // A paste replaces the list, so one that reads nothing leaves nothing behind.
       slots.value = [emptySlot(), emptySlot()]
