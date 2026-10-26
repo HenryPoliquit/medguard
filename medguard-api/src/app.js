@@ -42,7 +42,7 @@ fastify.register(cors, {
 });
 
 // Security headers + a global rate limit (see docs/audit/archive/security.md). The public
-// drug routes carry a stricter per-route limit on top of this.
+// drug routes carry their own per-route limit on top of this (src/routes/public.js).
 // contentSecurityPolicy off: helmet's default CSP blocks the Swagger UI bundle at
 // /docs. Every other header stays on, and this API serves JSON, not a web origin.
 fastify.register(helmet, { contentSecurityPolicy: false });

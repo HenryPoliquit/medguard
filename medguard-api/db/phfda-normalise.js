@@ -11,6 +11,7 @@
 import { normaliseIngredient } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
 import { presentationOf } from './dosage-form.js';
+import { phStrengths } from './strength.js';
 
 const PHFDA_FILE = 'phfda-products.json';
 
@@ -207,6 +208,55 @@ const CORRECTIONS = {
   'senna leaves': 'senna leaf', // synonym: RxNorm's exact match is senna leaf extract
 };
 
+// Registrations whose own text contradicts the position rule that pairs a `form`'s strengths
+// with the `generic`'s ingredients. The register lists them in reverse here, which counting
+// cannot detect: Saphdecon is "Phenylpropanolamine + Paracetamol" at "500mg/25 mg", and by
+// position it would say paracetamol 25 mg and phenylpropanolamine 500 mg, a dose the register
+// never states. These rows get no strengths, so the label shows as written. Found by checking
+// every paired combination presentation for an implausible dose (2026-10-26). It was NOT the
+// only one: the final review found Saphrefen-Plus, Diaduo-GE510, Acneclear-C, Biozep Plus and
+// Saphyra-DM against 13 identical texts, so position alone is not trusted for a combination
+// (confirmPairings below). This set stays as a belt.
+const STRENGTH_ORDER_CONTRADICTED = new Set(['DRP-13874']);
+
+// One strength compared by value: "65.0 mg" and "65 mg" are one amount. Never stored this way,
+// and never a unit conversion (500 mcg is not 0.5 mg here).
+const byValue = (strength) => strength.replace(/\d+(?:\.\d+)?/g, (n) => String(Number(n)));
+
+/** A pairing as a comparable key: each drug with its strength, in drug order. */
+function pairingKey(strengths) {
+  return strengths.map((s) => `${s.drugId}=${byValue(s.strength)}`).sort().join(';');
+}
+
+/**
+ * The confirmation step for Philippine combinations. The register's `form` does not reliably
+ * list strengths in its `generic`'s order (STRENGTH_ORDER_CONTRADICTED and the final review), so
+ * a combination presentation keeps its positional pairing only when it is confirmed:
+ *   - another register (Singapore's HSA or RxNorm) gives each ingredient the same strength in a
+ *     product of the same ingredient set (`confirmed`, a Set of pairingKey()s), or
+ *   - every strength in it is equal, so position cannot matter.
+ * Otherwise its strengths become null and the label shows as written (spec §4: a strength on
+ * the wrong ingredient is worse than none). Single-ingredient presentations are untouched.
+ * `products` are partitionProducts' complete list ({ brand, drugIds, presentations }).
+ */
+function confirmPairings(products, confirmed) {
+  const counts = { confirmed: 0, equal: 0, unconfirmed: 0 };
+  const out = products.map((p) => (p.drugIds.length < 2 || !p.presentations ? p : {
+    ...p,
+    presentations: p.presentations.map((pr) => {
+      if (!pr.strengths) return pr;
+      if (confirmed.has(pairingKey(pr.strengths))) counts.confirmed += 1;
+      else if (new Set(pr.strengths.map((s) => byValue(s.strength))).size === 1) counts.equal += 1;
+      else {
+        counts.unconfirmed += 1;
+        return { ...pr, strengths: null };
+      }
+      return pr;
+    }),
+  }));
+  return { products: out, counts };
+}
+
 const HYDRATE = /(\s+(anhydrous|(mono|di|tri|tetra|penta|hexa|hepta|hemi|sesqui)hydrate))+$/;
 
 // The keys a row gives before corrections apply. `drugsNamed(name)` is the set of DDInter
@@ -256,11 +306,21 @@ function rawKeys(row, { isSaltStem, drugsNamed, corrections }) {
 
 const none = () => new Set();
 
+/**
+ * One key per ingredient, deduplicated, after corrections; and whether the keys are the
+ * register's parts one for one, which the strengths in its `form` need (they follow the parts).
+ * A correction that expands a part ("Co-amoxiclav") or a repeat that merges two breaks it.
+ */
+function keysOf(row, { corrections = CORRECTIONS, isSaltStem = () => false, drugsNamed = none } = {}) {
+  const raw = rawKeys(row, { isSaltStem, drugsNamed, corrections });
+  const expanded = raw.flatMap((k) => (k in corrections ? corrections[k].split(' + ') : [k]));
+  const keys = [...new Set(expanded)];
+  return { keys, partCount: keys.length === raw.length && expanded.length === raw.length ? raw.length : null };
+}
+
 /** One key per ingredient, deduplicated, after corrections. */
-function ingredientsOf(row, { corrections = CORRECTIONS, isSaltStem = () => false, drugsNamed = none } = {}) {
-  const keys = rawKeys(row, { isSaltStem, drugsNamed, corrections })
-    .flatMap((k) => (k in corrections ? corrections[k].split(' + ') : [k]));
-  return [...new Set(keys)];
+function ingredientsOf(row, opts) {
+  return keysOf(row, opts).keys;
 }
 
 /**
@@ -293,12 +353,13 @@ function productCandidates(rows, harvested, opts) {
     if (reason) { counts[reason]++; continue; }
     const brand = brandOf(row);
     if (!brand) { counts['no brand']++; continue; }
-    const ingredients = ingredientsOf(row, opts);
+    const { keys: ingredients, partCount } = keysOf(row, opts);
     if (!ingredients.length || ingredients.some((k) => !k)) { counts['no usable ingredient']++; continue; }
     // "Omeprazole (as sodium)" in the brand column is the generic name: an INN is not a brand.
     if (ingredients.includes(normaliseIngredient(brand))) { counts['no brand']++; continue; }
     counts[ingredients.length > 1 ? 'combination' : 'single']++;
-    candidates.push({ brand, ingredients, presentations: [presentationOf(row.form)] });
+    const strengths = partCount && !STRENGTH_ORDER_CONTRADICTED.has(row.reg) && phStrengths(row.form, partCount);
+    candidates.push({ brand, ingredients, presentations: [{ ...presentationOf(row.form), strengths: strengths || null }] });
   }
   return { candidates, counts };
 }
@@ -348,4 +409,6 @@ export {
   productCandidates,
   supplyStatuses,
   staleCorrections,
+  pairingKey,
+  confirmPairings,
 };

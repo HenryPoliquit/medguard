@@ -112,22 +112,15 @@ export function supplyLabel(country, statuses) {
 // there is registered, which does not mean it is on a shelf today; the US list is
 // RxNorm's record of products sold (spec §5.6).
 const BRAND_VERBS = { PH: 'Registered in', SG: 'Registered in', US: 'Sold in' }
-export const brandHeading = (country) => `${BRAND_VERBS[country] || 'Registered in'} ${countryName(country)} as`
+const verbOf = (country) => BRAND_VERBS[country] || 'Registered in'
+export const brandHeading = (country) => `${verbOf(country)} ${countryName(country)} as`
 
-// The markets to render for a profile, given the reader's chosen country.
-//
-// DISPLAY ONLY. Drug-name resolution is never filtered by this: the API matches against
-// every country's brands pooled together, so "Tylenol" still finds the medicine while
-// Singapore is selected. Someone holding a box from abroad must be able to look it up —
-// filtering the lookup as well as the display would take that away.
-//
-// Returns [] when the chosen country has no brands for this drug, which the view reports
-// explicitly. Rendering nothing would read as "this medicine has no brands" rather than
-// "MedGuard has no brands for it here", and those are different statements.
-export function marketsFor(profile, selection, allValue = 'ALL') {
-  const markets = (profile && profile.markets) || []
-  if (selection === allValue) return markets
-  return markets.filter((m) => m.country === selection)
+// Where a product is on record, in the same words, each verb once: Compare's card heading,
+// "Registered in the Philippines and Singapore · Sold in the US".
+export function registeredIn(codes) {
+  const byVerb = new Map()
+  for (const c of codes) byVerb.set(verbOf(c), [...(byVerb.get(verbOf(c)) ?? []), countryName(c)])
+  return [...byVerb].map(([verb, names]) => `${verb} ${joinAnd(names)}`).join(' · ')
 }
 
 // One public "Compare medicines" field: the drug-name typeahead (public endpoint)

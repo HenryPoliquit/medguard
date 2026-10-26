@@ -44,7 +44,10 @@ SELECT 'ref', t, n, h FROM (
     SELECT concat_ws('|', p.brand, p.country_code, p.source,
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
                 FROM medguard.product_ingredients pi JOIN d USING (drug_id) WHERE pi.product_id = p.product_id),
-             pp.label, pp.dosage_form, pp.route) AS x
+             pp.label, pp.dosage_form, pp.route,
+             -- strengths hold drug ids, which differ between servers: hash them by drug name
+             coalesce((SELECT string_agg(d.drug_name || ' ' || (s->>'strength'), ';' ORDER BY d.drug_name COLLATE "C")
+                         FROM jsonb_array_elements(pp.strengths) s JOIN d ON d.drug_id = (s->>'drugId')::int), '')) AS x
       FROM medguard.product_presentations pp JOIN medguard.products p USING (product_id)) s
   UNION ALL
   SELECT 'held_back_products', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (

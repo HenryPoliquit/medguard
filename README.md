@@ -26,7 +26,7 @@ interactions, drug classes) hold no personal data at all and are never written a
 | Route | Who | What |
 |-------|-----|------|
 | `/check` | pharmacists (auth) | Add 2–10 medicines, or paste a prescription and let it fill the list. Every pair is cross-checked and ranked by severity; criticals always shown, cautions folded. Drugs sharing an ATC class are flagged separately as a classification, never as a severity. |
-| `/compare` | general public | Enter one or two brand names to see the active ingredient, drug class, and other brands it's sold as. **Identity only — never interactions.** |
+| `/compare` | general public | Enter one or two brand names to see the active ingredient, drug class, and the forms and strengths each comes in, with which strengths the two share. **Identity only — never interactions.** |
 | `/dashboard` | any signed-in user | A personal medicine list, cross-checked against itself. Same fixed severity lookup as `/check`, narrower scope: a patient account can only check the medicines it has saved, never an arbitrary set. |
 | `/signup` | public | Create an account. A verified address on a registered institutional domain grants the pharmacist tier; everything else is a personal account. |
 | `/ask` | pharmacists (auth) | Natural-language enquiry, answered only from the reference lookups. Backed by a Google ADK agent — see [Agent layer](#agent-layer). |

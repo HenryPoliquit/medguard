@@ -4,6 +4,8 @@ import { buildApp, AUTH } from './helper.js';
 import Fastify from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import config from '../src/config/index.js';
+import errorHandler from '../src/plugins/errorHandler.js';
+import publicRoutes from '../src/routes/public.js';
 
 test('protected route rejects requests without a token', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
@@ -450,6 +452,65 @@ test('public product profile exposes identity only — no interaction/severity f
   for (const k of ['severity', 'level', 'mechanism', 'drug_id', 'product_id', 'ddinter_id']) {
     assert.equal(k in data, false, `public product profile must not expose ${k}`);
   }
+});
+
+// The public routes carry their own limit on top of the global one (src/app.js registers 100 a
+// minute). Built as app.js builds it, the limiter first, because a limiter registered after
+// the routes never sees them.
+test('public routes allow 120 requests a minute', async () => {
+  const app = Fastify();
+  await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
+  app.decorate('pg', { query: async () => ({ rows: [], rowCount: 0 }) });
+  app.register(errorHandler);
+  app.register(publicRoutes);
+  const codes = [];
+  for (let i = 0; i < 121; i += 1) {
+    codes.push((await app.inject({ url: '/api/public/drugs?q=para' })).statusCode);
+  }
+  assert.ok(codes.slice(0, 120).every((c) => c === 200), `first 120: ${[...new Set(codes.slice(0, 120))]}`);
+  assert.equal(codes[120], 429);
+  await app.close();
+});
+
+test('public product profile carries presentation countries and strengths', async () => {
+  const app = buildApp(async (text) => {
+    if (text.includes('AS q(name)') && text.includes('JOIN medguard.drugs d')) return { rows: [], rowCount: 0 };
+    if (text.includes('WHERE product_id = ANY($1)')) {
+      return { rows: [{ product_id: 2093, brand: 'Panadol', country_code: 'US', ingredient_key: '14' }], rowCount: 1 };
+    }
+    if (text.includes('FROM medguard.product_ingredients pi')) {
+      return { rows: [{ product_id: 2093, drug_id: 14, drug_name: 'Acetaminophen' }], rowCount: 1 };
+    }
+    if (text.includes('WHERE d.drug_id = $1')) {
+      return {
+        rows: [{ drug_id: 14, drug_name: 'Acetaminophen', ddinter_id: 'DDInter20', generic_name: 'acetaminophen',
+          brand_names: ['Panadol'], class_atc: 'N02BE', class_name: 'Anilides' }],
+        rowCount: 1,
+      };
+    }
+    if (text.trimEnd().endsWith('AS p')) {
+      return {
+        rows: [{
+          codes: ['SG', 'US'],
+          p: [
+            { label: '500 mg tablet', dosage_form: 'tablet', route: 'oral', country: 'SG',
+              strengths: [{ ingredient: 'acetaminophen', strength: '500 mg' }] },
+            { label: 'acetaminophen 32 MG/ML Oral Solution', dosage_form: 'solution', route: 'oral', country: 'US',
+              strengths: null },
+          ],
+        }],
+        rowCount: 1,
+      };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/public/products/2093' });
+  assert.equal(res.statusCode, 200);
+  const { data } = JSON.parse(res.payload);
+  assert.deepEqual(data.countryCodes, ['SG', 'US']);
+  assert.deepEqual(data.presentations.map((p) => p.country), ['SG', 'US']);
+  assert.deepEqual(data.presentations[0].strengths, [{ ingredient: 'acetaminophen', strength: '500 mg' }]);
+  assert.equal(data.presentations[1].strengths, null);
 });
 
 test('public drug profile returns 404 when unresolved', async () => {
