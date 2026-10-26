@@ -19,6 +19,8 @@ const FORMS = {
   plaster: 'plaster', injection: 'injection', infusion: 'infusion', enema: 'enema',
   implant: 'implant', film: 'film', gum: 'gum', mouthwash: 'mouthwash', tincture: 'tincture',
   liquid: 'liquid',
+  // A trade word that is a form by name: an emulsion gel, made for the skin (WORD_ROUTE).
+  emulgel: 'gel',
 };
 
 // The one usual route of a form. Forms absent here have several.
@@ -30,6 +32,10 @@ const FORM_ROUTE = {
   suppository: 'rectal', enema: 'rectal', pessary: 'vaginal', patch: 'transdermal',
   injection: 'parenteral', infusion: 'parenteral',
 };
+
+// A form word that names its route as well, where the canonical form has none: Emulgel is a
+// gel for the skin by name, while a gel may be cervical, oral or nasal (owner, 2026-10-27).
+const WORD_ROUTE = { emulgel: 'topical' };
 
 // Words that name a route outright.
 const ROUTE_WORDS = [
@@ -86,7 +92,7 @@ function presentationOf(text, { route = null } = {}) {
   // A pharmacode "eye mark" printed on a pack names no route.
   const routeText = lower.replace(/\beye ?mark\b/g, ' ');
   const named = new Set(ROUTE_WORDS.filter(([, re]) => re.test(routeText)).map(([r]) => r));
-  const stated = named.size ? one(named) : (FORM_ROUTE[dosageForm] ?? null);
+  const stated = named.size ? one(named) : (WORD_ROUTE[word] ?? FORM_ROUTE[dosageForm] ?? null);
   return { label, dosageForm, route: stated };
 }
 
