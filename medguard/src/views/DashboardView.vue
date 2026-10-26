@@ -1,7 +1,7 @@
 <template>
   <div class="editorial-container">
     <EditorialHeader
-      eyebrow="My medicines"
+      eyebrow="My list"
       title="Your shelf"
       :meta="`As of ${today}`"
       size="heading"

@@ -86,15 +86,22 @@ async function loadBases(pg, { products: withProducts = true } = {}) {
       if (singles.size || combos.size) b.byCountry[c] = { singles, combos };
     }
   }
-  // Two bases can slugify alike ("Typhoid vaccine live" and "Typhoid vaccine (live)", two
-  // DDInter entries): the one with the lowest drug id keeps the slug, each other takes its
-  // DDInter id after it, so no page hides another.
-  const bySlug = new Map();
-  for (const b of [...bases.values()].sort((x, y) => x.lead.drug_id - y.lead.drug_id)) {
-    if (bySlug.has(b.slug)) b.slug = `${b.slug}-${slugOf(b.lead.ddinter_id ?? String(b.lead.drug_id))}`;
-    bySlug.set(b.slug, b);
-  }
+  assignSlugs([...bases.values()]);
   return [...bases.values()];
+}
+
+// Two bases can slugify alike ("Typhoid vaccine live" and "Typhoid vaccine (live)", two DDInter
+// entries): the one with the lowest DDInter id keeps the slug and each other takes its DDInter
+// id after it, so no page hides another. DDInter's id, not the drug id: drug ids differ between
+// the local database and Cloud SQL, and an address must name the same medicine on both.
+const ddinterNumber = (b) => Number(/\d+/.exec(b.lead.ddinter_id ?? '')?.[0] ?? Infinity);
+export function assignSlugs(bases) {
+  const taken = new Set();
+  for (const b of [...bases].sort((x, y) => ddinterNumber(x) - ddinterNumber(y) || x.lead.drug_id - y.lead.drug_id)) {
+    if (taken.has(b.slug)) b.slug = `${b.slug}-${slugOf(b.lead.ddinter_id ?? String(b.lead.drug_id))}`;
+    taken.add(b.slug);
+  }
+  return bases;
 }
 
 const sortKey = (b) => b.name.toLowerCase();

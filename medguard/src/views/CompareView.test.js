@@ -303,6 +303,28 @@ describe('Compare, picks from the address', () => {
     expect(w.vm.nameA).toEqual({ title: 'Biogesic', value: 'product:28928' })
   })
 
+  // Review, 2026-10-27: the product's brand arrives after a request; a reader who typed in the
+  // meantime keeps what they typed.
+  it('never replaces a pick the reader made while the address pick was loading', async () => {
+    let answer
+    api.get.mockImplementation((path) => (path === '/api/public/products/28928'
+      ? new Promise((r) => { answer = r }) : Promise.resolve({ data: warfarin })))
+    route.query = { a: 'product:28928' }
+    vi.useFakeTimers()
+    try {
+      const w = mount(CompareView, { global: { stubs } })
+      await flushPromises()
+      w.vm.nameA = 'Warfarin'
+      answer({ data: product })
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      expect(w.vm.nameA).toBe('Warfarin')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('ignores a pick that is not a name or a product token', async () => {
     const w = await open({ a: ['x', 'y'], b: '' }, {})
     expect(w.vm.nameA).toBeNull()

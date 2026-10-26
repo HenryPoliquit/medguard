@@ -236,6 +236,17 @@ export function formsTable(brands, country) {
       }
     }
   }
+  // As groupForms does within one brand: a form with no route joins the one known route of that
+  // form whose label it would read the same as, so one form is one row (review, 2026-10-27:
+  // acetaminophen's suspensions were two rows, 74 brands and 36).
+  for (const [key, f] of forms) {
+    if (!f.dosageForm || f.route) continue
+    const known = [...forms.values()].filter((g) => g.dosageForm === f.dosageForm && g.route)
+    if (known.length !== 1 || formLabel(f.dosageForm, known[0].route) !== formLabel(f.dosageForm, null)) continue
+    for (const s of f.strengths) known[0].strengths.add(s)
+    for (const id of f.brands) known[0].brands.add(id)
+    forms.delete(key)
+  }
   return [...forms.values()]
     .map((f) => ({ dosageForm: f.dosageForm, route: f.route, strengths: [...f.strengths].sort(natural), products: f.brands.size }))
     .sort((a, b) => (a.dosageForm ? 0 : 1) - (b.dosageForm ? 0 : 1)

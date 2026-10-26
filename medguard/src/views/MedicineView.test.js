@@ -260,11 +260,66 @@ describe('Medicine page', () => {
     expect(w.text()).toContain(PUBLIC_DISCLAIMER)
   })
 
-  it('points a signed-in patient to My medicines, and no one else', async () => {
+  it('points a signed-in patient to My list, and no one else', async () => {
     expect((await show(acetaminophen)).find('a[href="/dashboard"]').exists()).toBe(false)
     auth.isAuthenticated = true
     const w = await show(acetaminophen)
-    expect(w.find('a[href="/dashboard"]').text()).toContain('My medicines')
-    expect(w.text()).toContain('checks your own list')
+    expect(w.find('a[href="/dashboard"]').text()).toBe('My list')
+    expect(w.text()).toContain('My list checks the medicines you take.')
+  })
+
+  // Review, 2026-10-27: one filter and one "Show all" served every section.
+  it('gives each section its own brand filter and "Show all"', async () => {
+    const brands = (prefix) => Array.from({ length: 30 }, (_, i) => ({
+      product_id: (prefix === 'Oral' ? 100 : 200) + i, brand: `${prefix} ${String(i).padStart(2, '0')}`,
+      presentations: [pres('PH', '10 mg Tablet', 'tablet', 'oral', '10 mg', 'hydrocortisone')],
+    }))
+    const med = JSON.parse(JSON.stringify(hydrocortisone))
+    med.sections[0].countries[0].brands = brands('Oral')
+    med.sections[1].countries[0].brands = brands('Skin')
+    const w = await show(med, 'hydrocortisone')
+    const [plain, topical] = w.findAll('.med-section')
+    await plain.find('.brand-filter').setValue('Oral 07')
+    expect(plain.findAll('.brand-row')).toHaveLength(1)
+    expect(topical.findAll('.brand-row')).toHaveLength(24)
+    expect(topical.find('.brand-filter').element.value).toBe('')
+    await topical.find('.brand-more').trigger('click')
+    expect(topical.findAll('.brand-row')).toHaveLength(30)
+    await plain.find('.brand-filter').setValue('')
+    expect(plain.findAll('.brand-row')).toHaveLength(24)
+  })
+
+  it('says so when no brand matches the filter, and leaves the combinations alone', async () => {
+    const med = JSON.parse(JSON.stringify(acetaminophen))
+    med.sections[0].countries[0].brands = Array.from({ length: 30 }, (_, i) => ({
+      product_id: 100 + i, brand: `Brand ${i}`, presentations: [pres('PH', '500 mg Tablet', 'tablet', 'oral', '500 mg')],
+    }))
+    const w = await show(med)
+    await w.find('.brand-filter').setValue('zzz')
+    expect(w.findAll('.brand-row')).toHaveLength(0)
+    expect(w.text()).toContain('No brand matches “zzz”.')
+    expect(w.findAll('.combo-row')).toHaveLength(1) // Neozep still listed
+  })
+
+  // Review, 2026-10-27: the page is kept alive, and the router retitles the tab on every
+  // navigation, so a revisit must name the medicine again.
+  it('names the tab again when the page is shown again from the cache', async () => {
+    api.get.mockResolvedValue({ data: acetaminophen })
+    route.params.key = 'acetaminophen'
+    route.hash = ''
+    const Host = {
+      components: { MedicineView },
+      data: () => ({ on: true }),
+      template: '<KeepAlive><MedicineView v-if="on" /></KeepAlive>',
+    }
+    const w = mount(Host, { global: { stubs } })
+    await flushPromises()
+    expect(document.title).toBe('Acetaminophen — MedGuard')
+    w.vm.on = false
+    await flushPromises()
+    document.title = 'Medicine — MedGuard'
+    w.vm.on = true
+    await flushPromises()
+    expect(document.title).toBe('Acetaminophen — MedGuard')
   })
 })
