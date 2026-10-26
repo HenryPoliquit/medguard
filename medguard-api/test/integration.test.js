@@ -1237,6 +1237,42 @@ test('Biogesic IV is an infusion, and Biogesic a tablet', async (t) => {
   assert.ok(b325?.presentations.some((p) => p.label === '325 mg Tablet'), JSON.stringify(b325));
 });
 
+test('Panadol by product id lists its Singapore and US forms', async (t) => {
+  if (!guard(t)) return;
+  const { rows: ids } = await pool.query(
+    `SELECT product_id FROM medguard.products
+      WHERE lower(brand) = 'panadol' AND ingredient_key = (SELECT drug_id::text FROM medguard.drugs WHERE drug_name = 'Acetaminophen')
+        AND retired_at IS NULL ORDER BY country_code`);
+  assert.strictEqual(ids.length, 2, 'one Panadol each in Singapore and the US');
+  // Whichever country's product was picked, the profile speaks for the brand in both.
+  for (const { product_id: productId } of ids) {
+    const profile = await drugs.getPublicProfile(pg, { productId });
+    assert.deepStrictEqual(profile.countryCodes, ['SG', 'US']);
+    const sg = profile.presentations.find((p) => p.country === 'SG' && p.label === '500 mg tablet');
+    assert.deepStrictEqual(sg?.strengths, [{ ingredient: 'acetaminophen', strength: '500 mg' }]);
+    assert.ok(profile.presentations.some((p) => p.country === 'US' && p.dosage_form === 'solution' && p.route === 'oral'),
+      JSON.stringify(profile.presentations));
+  }
+  // And through the route, whose response schema would drop a field it does not declare.
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${ids[0].product_id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.deepStrictEqual(data.countryCodes, ['SG', 'US']);
+  assert.ok(data.presentations.some((p) => p.country === 'SG' && p.strengths?.[0]?.strength === '500 mg'));
+});
+
+test('a one-ingredient product carries its brand, where Compare reads a release named only there', async (t) => {
+  if (!guard(t)) return;
+  const { rows: [{ product_id: id }] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Tegretol CR 200' AND country_code = 'SG' AND retired_at IS NULL");
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.deepStrictEqual([data.kind, data.brand], ['drug', 'Tegretol CR 200']);
+});
+
 test("the public drug profile lists each country's products with their forms", async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));
@@ -1259,6 +1295,75 @@ test('every presentation belongs to a live or retired product', async (t) => {
   assert.strictEqual(await count(
     `SELECT count(*)::int AS n FROM medguard.product_presentations pp
       WHERE NOT EXISTS (SELECT 1 FROM medguard.products p WHERE p.product_id = pp.product_id)`), 0);
+});
+
+test("every presentation's strengths name its own product's ingredients", async (t) => {
+  if (!guard(t)) return;
+  const { rows: [{ n }] } = await pool.query(
+    `SELECT count(*)::int AS n
+       FROM medguard.product_presentations pp, jsonb_array_elements(pp.strengths) s
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.product_ingredients pi
+                         WHERE pi.product_id = pp.product_id AND pi.drug_id = (s->>'drugId')::int)`);
+  assert.strictEqual(n, 0);
+  // A pairing covers every ingredient of the product, once each.
+  const { rows: [{ short }] } = await pool.query(
+    `SELECT count(*)::int AS short
+       FROM medguard.product_presentations pp
+      WHERE pp.strengths IS NOT NULL
+        AND jsonb_array_length(pp.strengths) <> (SELECT count(*) FROM medguard.product_ingredients pi WHERE pi.product_id = pp.product_id)`);
+  assert.strictEqual(short, 0);
+});
+
+// A Philippine combination's strengths by drug name, one row per presentation of `brand`.
+async function phPairings(brand, labelLike = '%') {
+  const { rows } = await pool.query(
+    `SELECT pp.label,
+            (SELECT json_agg(json_build_array(d.drug_name, s->>'strength') ORDER BY d.drug_name)
+               FROM jsonb_array_elements(pp.strengths) s
+               JOIN medguard.drugs d ON d.drug_id = (s->>'drugId')::int) AS pairing
+       FROM medguard.products p JOIN medguard.product_presentations pp USING (product_id)
+      WHERE p.country_code = 'PH' AND p.brand = $1 AND pp.label LIKE $2
+      ORDER BY pp.label`, [brand, labelLike]);
+  return rows;
+}
+
+test("a Philippine combination's pairing is kept when Singapore confirms it: Decolgen's tablet", async (t) => {
+  if (!guard(t)) return;
+  // Singapore's Decolgen Cold & FLU gives each ingredient the same strength.
+  const rows = await phPairings('Decolgen', '10 mg/2 mg/500 mg Tablet');
+  assert.deepStrictEqual(rows.map((r) => r.pairing),
+    [[['Acetaminophen', '500 mg'], ['Chlorpheniramine', '2 mg'], ['Phenylephrine', '10 mg']]]);
+});
+
+test('a Philippine combination whose strengths are all equal stays paired: Clopel-A', async (t) => {
+  if (!guard(t)) return;
+  const rows = await phPairings('Clopel-A', '75 mg/75 mg Capsule');
+  assert.deepStrictEqual(rows.map((r) => r.pairing), [[['Acetylsalicylic acid', '75 mg'], ['Clopidogrel', '75 mg']]]);
+});
+
+test('unconfirmed Philippine combinations whose register order is wrong are left as written', async (t) => {
+  if (!guard(t)) return;
+  // Final review, 2026-10-26: by position each of these put a strength on the wrong ingredient.
+  // Saphrefen-Plus DRP-11238 "Ibuprofen + Paracetamol" at "325 mg/200 mg" (ibuprofen 325 mg);
+  // Diaduo-GE510 DRP-18507 "Dapagliflozin + Metformin" at "500 mg/10 mg" (dapagliflozin 500 mg);
+  // Acneclear-C, Biozep Plus, and Saphyra-DM against 13 brands of the same text.
+  for (const brand of ['Saphrefen-Plus', 'Diaduo-GE510', 'Acneclear-C', 'Biozep Plus', 'Saphyra-DM']) {
+    const rows = await phPairings(brand);
+    assert.ok(rows.length > 0, `${brand} should be a Philippine product`);
+    assert.deepStrictEqual(rows.map((r) => r.pairing), rows.map(() => null), `${brand}: ${JSON.stringify(rows)}`);
+  }
+});
+
+test("Saphdecon's tablet is left unpaired, because the register lists its strengths in the reverse order", async (t) => {
+  if (!guard(t)) return;
+  // DRP-13874: "Phenylpropanolamine + Paracetamol", "500mg/25 mg". Paired by position it would
+  // say paracetamol 25 mg and phenylpropanolamine 500 mg, a dose the register never states.
+  const { rows } = await pool.query(
+    `SELECT pp.label, pp.strengths
+       FROM medguard.products p JOIN medguard.product_presentations pp USING (product_id)
+      WHERE p.country_code = 'PH' AND p.brand = 'Saphdecon'`);
+  assert.ok(rows.length > 0, 'Saphdecon should be a Philippine product');
+  assert.deepStrictEqual(rows.map((r) => r.strengths), rows.map(() => null), JSON.stringify(rows));
 });
 
 // ---------- held-back products (data-completion spec §6.3) ----------

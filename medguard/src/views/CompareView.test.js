@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
@@ -11,14 +11,6 @@ import CompareView from './CompareView.vue'
 
 const stubs = { 'v-icon': true }
 
-// The chosen country is remembered per browser; every test starts as a first-time reader,
-// in Manila unless it says otherwise, since the first country shown follows the time zone.
-const inTimeZone = (timeZone) => vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
-  .mockReturnValue({ timeZone })
-beforeEach(() => {
-  localStorage.clear()
-  inTimeZone('Asia/Manila')
-})
 afterEach(() => vi.restoreAllMocks())
 
 // Looks a medicine up the way a first-time visitor does, through an example chip, and
@@ -29,6 +21,24 @@ async function lookUp(profile) {
     api.get.mockResolvedValue({ data: profile })
     const w = mount(CompareView, { global: { stubs } })
     await w.find('.example-chip').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    return w
+  } finally {
+    vi.useRealTimers()
+  }
+}
+
+// Types two names, A then B, and returns the page once both profiles have rendered.
+// `byName` maps each name to the profile the API answers it with.
+async function compare(byName) {
+  const [a, b] = Object.keys(byName)
+  vi.useFakeTimers()
+  try {
+    api.get.mockImplementation((path) => Promise.resolve({ data: byName[decodeURIComponent(path.split('/').pop())] }))
+    const w = mount(CompareView, { global: { stubs } })
+    w.vm.nameA = a
+    w.vm.nameB = b
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     return w
@@ -107,80 +117,92 @@ describe('Compare, for a combination', () => {
   })
 })
 
-describe('Compare, by country', () => {
-  const brands = (n) => Array.from({ length: n }, (_, i) => `Brand ${String(i + 1).padStart(2, '0')}`)
+// A product looked up as itself: the countries that register it and what it comes as there.
+const pres = (label, dosage_form, route, country, strength) => ({
+  label, dosage_form, route, country, strengths: [{ ingredient: 'acetaminophen', strength }],
+})
+const biogesic = {
+  ...acetaminophen,
+  countryCodes: ['PH'],
+  presentations: [
+    pres('500 mg Tablet', 'tablet', 'oral', 'PH', '500 mg'),
+    pres('120 mg/5 mL Syrup (Orange Flavor)', 'syrup', 'oral', 'PH', '120 mg/5 mL'),
+  ],
+}
+const panadol = {
+  ...acetaminophen,
+  countryCodes: ['SG', 'US'],
+  presentations: [
+    pres('500 mg tablet', 'tablet', 'oral', 'SG', '500 mg'),
+    pres('acetaminophen 32 MG/ML Oral Solution', 'solution', 'oral', 'US', '32 mg/mL'),
+    pres('acetaminophen 500 MG Oral Tablet', 'tablet', 'oral', 'US', '500 mg'),
+  ],
+}
+// A drug looked up by its own name: no product, so no countries and no presentations.
+const warfarin = {
+  drugName: 'Warfarin', genericName: 'warfarin', className: 'Vitamin K antagonists', classAtc: 'B01AA', formularies: [],
+}
 
-  it('opens on the Philippines for a first-time reader in Manila', () => {
-    const w = mount(CompareView, { global: { stubs } })
-    expect(w.find('#market-select').element.value).toBe('PH')
+describe('Compare, forms and strengths', () => {
+  it('Compare states the strength match under the verdict', async () => {
+    const w = await compare({ Biogesic: biogesic, Panadol: panadol })
+    const text = w.find('.verdict').text()
+    expect(text).toContain('Same medicine')
+    expect(text.indexOf('Both come as a 500 mg tablet.')).toBeGreaterThan(text.indexOf('Same medicine'))
   })
 
-  it('opens on Singapore for a reader in Singapore', () => {
-    inTimeZone('Asia/Singapore')
-    const w = mount(CompareView, { global: { stubs } })
-    expect(w.find('#market-select').element.value).toBe('SG')
+  it('each card lists its forms by country with an in-both mark', async () => {
+    const w = await compare({ Biogesic: biogesic, Panadol: panadol })
+    const [bio, pan] = w.findAll('.med-card')
+    expect(bio.find('.med-registered').text()).toBe('Registered in the Philippines')
+    expect(pan.find('.med-registered').text()).toBe('Registered in Singapore · Sold in the US')
+
+    const forms = pan.find('.med-forms').text()
+    expect(forms).toContain('Singapore')
+    expect(forms).toContain('the US')
+    // Both of Panadol's 500 mg tablets are in both; its oral solution is not.
+    const marked = pan.findAll('.form-strength').filter((s) => s.find('.in-both').exists())
+    expect(marked.map((s) => s.text())).toEqual(['500 mg in both', '500 mg in both'])
+    expect(pan.findAll('.form-strength').find((s) => s.text().startsWith('32 mg/mL')).find('.in-both').exists()).toBe(false)
+    // Biogesic's tablet is marked, its syrup is not.
+    expect(bio.findAll('.in-both')).toHaveLength(1)
   })
 
-  it('opens on every country for a reader outside the three it covers', () => {
-    inTimeZone('Europe/London')
-    const w = mount(CompareView, { global: { stubs } })
-    expect(w.find('#market-select').element.value).toBe('ALL')
+  it('names the country of its forms whenever the product is on record in more than one', async () => {
+    // Registered in Singapore too, with no presentation there: the forms are still the Philippines'.
+    const w = await lookUp({ ...biogesic, countryCodes: ['PH', 'SG'] })
+    expect(w.find('.med-registered').text()).toBe('Registered in the Philippines and Singapore')
+    expect(w.findAll('.forms-country-name').map((n) => n.text())).toEqual(['the Philippines'])
   })
 
-  it('still opens on the country a reader chose, wherever they are', () => {
-    inTimeZone('Europe/London')
-    localStorage.setItem('medguard.market', 'PH')
-    const w = mount(CompareView, { global: { stubs } })
-    expect(w.find('#market-select').element.value).toBe('PH')
+  it('names no country beside the forms of a product on record in one', async () => {
+    const w = await lookUp(biogesic)
+    expect(w.find('.forms-country-name').exists()).toBe(false)
   })
 
-  it('keeps the country a reader chose before', () => {
-    localStorage.setItem('medguard.market', 'SG')
-    const w = mount(CompareView, { global: { stubs } })
-    expect(w.find('#market-select').element.value).toBe('SG')
+  it('a drug looked up by name shows no strength line', async () => {
+    const w = await compare({ Warfarin: warfarin, Biogesic: biogesic })
+    expect(w.find('.verdict').exists()).toBe(true)
+    expect(w.text()).not.toContain('Both come as')
+    expect(w.find('.strength-line').exists()).toBe(false)
+    const card = w.findAll('.med-card')[0]
+    expect(card.find('.med-registered').exists()).toBe(false)
+    expect(card.find('.med-forms').exists()).toBe(false)
   })
 
-  it("heads Philippine brands as registered, with the FDA's class", async () => {
-    const w = await lookUp({ ...acetaminophen, markets: [{ country: 'PH', brands: ['Biogesic'], legalStatuses: ['otc'] }] })
-    const text = w.find('.med-brands').text()
-    expect(text).toContain('Registered in the Philippines as')
-    expect(text).toContain('Over-the-counter')
-    expect(text).not.toContain('Sold in')
-  })
-
-  it('says registered for Singapore too, and sold for the US', async () => {
-    const w = await lookUp({
-      ...acetaminophen,
-      markets: [
-        { country: 'SG', brands: ['Panadol'], legalStatuses: ['general'] },
-        { country: 'US', brands: ['Tylenol'], legalStatuses: [] },
-      ],
-    })
-    await w.find('#market-select').setValue('SG')
-    expect(w.find('.med-brands').text()).toContain('Registered in Singapore as')
-    await w.find('#market-select').setValue('US')
-    expect(w.find('.med-brands').text()).toContain('Sold in the US as')
-  })
-
-  it('names the country in plain English when it has no brands', async () => {
-    const w = await lookUp(acetaminophen)
-    expect(w.find('.med-brands').text()).toContain('No brands recorded in the Philippines for this medicine.')
-  })
-
-  it('a long brand list shows the first 24 and folds the rest', async () => {
-    const w = await lookUp({ ...acetaminophen, markets: [{ country: 'PH', brands: brands(30), legalStatuses: [] }] })
-    const fold = w.find('details.brand-more')
-    expect(fold.exists()).toBe(true)
-    expect(fold.find('summary').text()).toBe('All 30 brands')
-    expect(fold.findAll('.brand-chip')).toHaveLength(6)
-    expect(w.findAll('.brand-chip').length - fold.findAll('.brand-chip').length).toBe(24)
+  it('shows no brand lists, no country selector and no supply chip', async () => {
+    const w = await lookUp(panadol)
+    expect(w.find('#market-select').exists()).toBe(false)
+    expect(w.find('.brand-chip').exists()).toBe(false)
+    expect(w.text()).not.toContain('General sale')
   })
 })
 
 describe('Compare, in words', () => {
-  it('never says a medicine is sold, for a reader in the Philippines', async () => {
+  it('never says a medicine is sold, for a product registered only in the Philippines', async () => {
     // The Philippine and Singapore lists are registers: a registration is not a shelf.
-    const w = await lookUp({ ...acetaminophen, markets: [{ country: 'PH', brands: ['Biogesic'], legalStatuses: ['otc'] }] })
+    const w = await lookUp(biogesic)
+    expect(w.find('.med-registered').text()).toBe('Registered in the Philippines')
     expect(w.text()).not.toMatch(/\bsold\b/i)
   })
 })

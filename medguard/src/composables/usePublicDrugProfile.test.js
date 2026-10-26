@@ -5,7 +5,7 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 
 import { api } from '@/util/api'
 import {
-  nameOf, labelOf, usePublicDrugProfile, verdictFor, countryName, supplyLabel, brandHeading, marketsFor,
+  nameOf, labelOf, usePublicDrugProfile, verdictFor, countryName, supplyLabel, brandHeading, registeredIn,
 } from './usePublicDrugProfile'
 
 describe('nameOf', () => {
@@ -225,6 +225,20 @@ describe('brandHeading', () => {
   })
 })
 
+describe('registeredIn', () => {
+  it("names where a product is on record, in brandHeading's words without the brands", () => {
+    expect(registeredIn(['PH'])).toBe('Registered in the Philippines')
+    expect(registeredIn(['SG'])).toBe('Registered in Singapore')
+    expect(registeredIn(['US'])).toBe('Sold in the US')
+  })
+
+  it('says each verb once, for the countries that share it', () => {
+    expect(registeredIn(['PH', 'SG'])).toBe('Registered in the Philippines and Singapore')
+    expect(registeredIn(['PH', 'SG', 'US'])).toBe('Registered in the Philippines and Singapore · Sold in the US')
+    expect(registeredIn(['SG', 'US'])).toBe('Registered in Singapore · Sold in the US')
+  })
+})
+
 describe('countryName', () => {
   it('reads as prose inside a heading', () => {
     expect(countryName('SG')).toBe('Singapore')
@@ -234,35 +248,5 @@ describe('countryName', () => {
 
   it('falls back to the code rather than hiding an unknown country', () => {
     expect(countryName('ZZ')).toBe('ZZ')
-  })
-})
-
-describe('marketsFor', () => {
-  const profile = {
-    markets: [
-      { country: 'SG', brands: ['BIOGESIC', 'PANADOL'], legalStatuses: ['general'] },
-      { country: 'US', brands: ['Tylenol'], legalStatuses: [] },
-    ],
-  }
-
-  it('shows only the chosen country', () => {
-    expect(marketsFor(profile, 'SG').map((m) => m.country)).toEqual(['SG'])
-    expect(marketsFor(profile, 'US').map((m) => m.country)).toEqual(['US'])
-  })
-
-  it('shows everything when the reader asks for all countries', () => {
-    // Useful in its own right: a pharmacist handed a box from abroad needs every name.
-    expect(marketsFor(profile, 'ALL')).toHaveLength(2)
-  })
-
-  it('returns empty for a country with no data, rather than falling back to another', () => {
-    // Silently showing US brands to someone who asked for the Philippines is the exact
-    // problem the picker exists to fix. The view reports the gap by name instead.
-    expect(marketsFor(profile, 'PH')).toEqual([])
-  })
-
-  it('survives a profile with no markets at all', () => {
-    expect(marketsFor(null, 'SG')).toEqual([])
-    expect(marketsFor({}, 'SG')).toEqual([])
   })
 })

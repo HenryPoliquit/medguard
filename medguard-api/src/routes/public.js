@@ -8,9 +8,10 @@ import {
 // Public, UNAUTHENTICATED endpoints for the general-public "Compare medicines" view.
 // They serve drug IDENTITY only (name / generic / brand / class) by calling the drugs
 // service, which never touches the interactions table. Interaction and severity data
-// stay pharmacist-only. Each route sets a stricter per-route rate limit than the global
-// default, since it is open to the internet.
-const publicRateLimit = { rateLimit: { max: 30, timeWindow: '1 minute' } };
+// stay pharmacist-only. Each route sets its own per-route rate limit, since it is open to the
+// internet: 120 a minute, sized for a demo room behind one address (looser than the code's
+// global default of 100, tighter than the deployed 600).
+const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
 
 // Response schemas are enforced, which makes them a second, structural guarantee of the
 // public boundary: even if a future service change started returning severity data,
@@ -41,7 +42,7 @@ const publicProfile = {
       enum: ['drug', 'product'],
       description: 'A drug (or a one-ingredient product, which is that drug), or a combination product',
     },
-    brand: { type: 'string', description: 'A combination: its brand' },
+    brand: { type: 'string', description: 'A product looked up as itself (a combination or not): its brand' },
     ingredients: {
       type: 'array',
       description: 'The active ingredients, each with its drug class. One for a drug.',
@@ -99,7 +100,12 @@ const publicProfile = {
         },
       },
     },
-    presentations: { ...presentations, description: 'A product looked up as itself: what it comes as' },
+    countryCodes: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'A product looked up as itself: every country listing this brand with these ingredients',
+    },
+    presentations: { ...presentations, description: 'A product looked up as itself: what its brand comes as, in every country that lists it' },
     formularies: {
       type: 'array',
       items: { type: 'string' },
@@ -111,7 +117,7 @@ const publicProfile = {
 };
 
 const publicErrors = {
-  429: { ...errorResponse, description: 'Rate limited — 30 requests/minute per client' },
+  429: { ...errorResponse, description: 'Rate limited — 120 requests/minute per client' },
   500: { ...errorResponse, description: 'Internal server error' },
 };
 
@@ -133,7 +139,7 @@ async function routes(fastify) {
       summary: 'Search drugs (no auth)',
       description:
         'Unauthenticated typeahead over drug, generic, and brand names. Identity only — '
-        + 'this endpoint never touches the interactions table. Rate limited to 30/min.',
+        + 'this endpoint never touches the interactions table. Rate limited to 120/min.',
       ...searchSchema({ maxLimit: 50, defaultLimit: 20, qMaxLength: 200 }),
       response: { 200: listResponse(publicSearchRow), ...publicErrors },
     },
@@ -163,7 +169,7 @@ async function routes(fastify) {
       description:
         'Brands a register lists whose ingredients MedGuard cannot all match to DDInter, each with '
         + 'the ingredients that are held and the ones that are not, and why. Identity only. '
-        + 'Rate limited to 30/min.',
+        + 'Rate limited to 120/min.',
       ...searchSchema({ maxLimit: 50, defaultLimit: 20, qMaxLength: 200 }),
       response: { 200: listResponse(heldBackRow), ...publicErrors },
     },

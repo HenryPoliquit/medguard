@@ -208,8 +208,15 @@ export function partitionProducts(candidates, drugFor, matches = new Map()) {
       heldBack.push({ brand, ingredients, presentDrugIds, missingKeys: absent });
       continue;
     }
-    const drugIds = [...new Set(ingredients.map(idOf))].sort(byNumber);
-    complete.push(presentations ? { brand, drugIds, presentations } : { brand, drugIds });
+    const ids = ingredients.map(idOf);
+    const drugIds = [...new Set(ids)].sort(byNumber);
+    // A presentation's strengths follow `ingredients`, so each goes to the drug its ingredient
+    // reached; two parts that reached one drug cannot be told apart, and leave them null.
+    const byDrug = (s) => (s?.length === ids.length && drugIds.length === ids.length
+      ? s.map((strength, n) => ({ drugId: ids[n], strength })) : null);
+    complete.push(presentations
+      ? { brand, drugIds, presentations: presentations.map((p) => ({ ...p, strengths: byDrug(p.strengths) })) }
+      : { brand, drugIds });
   }
   return {
     complete,
@@ -302,10 +309,10 @@ export async function syncProducts(client, { countryCode, source, products }) {
 
 /**
  * Makes the presentations of one source's live products in one country exactly those its
- * `products` carry ({ brand, drugIds, presentations: { label, dosageForm, route }[] }),
+ * `products` carry ({ brand, drugIds, presentations: { label, dosageForm, route, strengths }[] }),
  * inside the caller's transaction, after syncProducts. Several candidates of one product
- * pool their presentations; one label is kept once, the first in label order. A retired
- * product keeps the rows it had.
+ * pool their presentations; one label is kept once, the first in label order, with its
+ * strengths ([{ drugId, strength }] or null). A retired product keeps the rows it had.
  */
 export async function syncPresentations(client, { countryCode, source, products }) {
   const rows = new Map(); // lower(brand) + key + label -> row
@@ -325,17 +332,18 @@ export async function syncPresentations(client, { countryCode, source, products 
     [countryCode, source]
   );
   const inserted = await client.query(
-    `INSERT INTO medguard.product_presentations (product_id, label, dosage_form, route)
-     SELECT p.product_id, v.label, v.form, v.route
-       FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
-              WITH ORDINALITY AS v(brand, key, label, form, route, n)
+    `INSERT INTO medguard.product_presentations (product_id, label, dosage_form, route, strengths)
+     SELECT p.product_id, v.label, v.form, v.route, v.strengths::jsonb
+       FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
+              WITH ORDINALITY AS v(brand, key, label, form, route, strengths, n)
        JOIN medguard.products p
          ON p.country_code = $1 AND p.source = $2 AND p.retired_at IS NULL
         AND lower(p.brand) = lower(v.brand) AND p.ingredient_key = v.key
       ORDER BY v.n
      ON CONFLICT DO NOTHING`,
     [countryCode, source, list.map((r) => r.brand), list.map((r) => r.key), list.map((r) => r.label),
-      list.map((r) => r.dosageForm), list.map((r) => r.route)]
+      list.map((r) => r.dosageForm), list.map((r) => r.route),
+      list.map((r) => (r.strengths ? JSON.stringify(r.strengths) : null))]
   );
   return { stored: inserted.rowCount };
 }

@@ -15,6 +15,8 @@ import {
   supplyStatuses,
   staleCorrections,
   CORRECTIONS,
+  pairingKey,
+  confirmPairings,
 } from '../db/phfda-normalise.js';
 import { normaliseIngredient } from '../db/hsa-normalise.js';
 
@@ -192,8 +194,9 @@ test('a product candidate is every kept row with a brand, combinations included'
     row({ reg: 'DR-5', brand: 'Oldgesic', expires: '2026-01-01' }),
   ], HARVESTED);
   assert.deepStrictEqual(candidates, [
-    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
-    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral' }] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: ['500 mg'] }] },
+    // One strength for three ingredients: not paired.
+    { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: null }] },
   ]);
   assert.strictEqual(counts.rows, 5);
   assert.strictEqual(counts.single, 1);
@@ -201,6 +204,64 @@ test('a product candidate is every kept row with a brand, combinations included'
   assert.strictEqual(counts['no brand'], 1);
   assert.strictEqual(counts['export only'], 1);
   assert.strictEqual(counts.expired, 1);
+});
+
+test('a Philippine combination carries its strengths in register order', () => {
+  const { candidates } = productCandidates([
+    row({ brand: 'Neozep', generic: 'Phenylephrine Hydrochloride + Chlorphenamine Maleate + Paracetamol', form: '10 mg/ 2 mg/ 500 mg Tablet' }),
+  ], HARVESTED);
+  assert.deepStrictEqual(candidates[0].ingredients, ['phenylephrine', 'chlorphenamine', 'paracetamol']);
+  assert.deepStrictEqual(candidates[0].presentations[0].strengths, ['10 mg', '2 mg', '500 mg']);
+});
+
+test('a Philippine part that a correction expands or a repeat merges leaves strengths null', () => {
+  const strengths = (generic, form) => productCandidates([row({ brand: 'Xyz', generic, form })], HARVESTED)
+    .candidates[0].presentations[0].strengths;
+  // "Co-amoxiclav" is one register part and two ingredients: the strengths cannot be aligned.
+  assert.strictEqual(strengths('Co-amoxiclav', '875 mg/125 mg Tablet'), null);
+  // Two parts that name one ingredient merge into one key.
+  assert.strictEqual(strengths('Paracetamol + Paracetamol', '500 mg/500 mg Tablet'), null);
+  // The same shapes, aligned, are paired.
+  assert.deepStrictEqual(strengths('Amoxicillin + Clavulanic Acid', '875 mg/125 mg Tablet'), ['875 mg', '125 mg']);
+});
+
+test('a registration whose strength order contradicts its ingredients is left unpaired', () => {
+  // Saphdecon is "Phenylpropanolamine + Paracetamol" at "500mg/25 mg": the register lists the
+  // strengths in the reverse of its ingredient order, and pairing by position would give
+  // paracetamol 25 mg and phenylpropanolamine 500 mg.
+  const saphdecon = { brand: 'Saphdecon', generic: 'Phenylpropanolamine + Paracetamol', form: '500mg/25 mg Tablet' };
+  const strengths = (over) => productCandidates([row({ ...saphdecon, ...over })], HARVESTED)
+    .candidates[0].presentations[0].strengths;
+  assert.strictEqual(strengths({ reg: 'DRP-13874' }), null);
+  // The same text under any other registration is paired as written.
+  assert.deepStrictEqual(strengths({ reg: 'DRP-1' }), ['500 mg', '25 mg']);
+});
+
+test('a Philippine combination keeps its pairing only when another source confirms it or all strengths are equal', () => {
+  const pr = (label, strengths) => ({ label, strengths: strengths && strengths.map(([drugId, strength]) => ({ drugId, strength })) });
+  const products = [
+    // Saphrefen-Plus: "Ibuprofen + Paracetamol" at "325 mg/200 mg", by position ibuprofen 325 mg.
+    { brand: 'Saphrefen-Plus', drugIds: [14, 867], presentations: [pr('325 mg/200 mg Capsule', [[867, '325 mg'], [14, '200 mg']])] },
+    // Decolgen, confirmed by Singapore in another order and another spelling of one amount.
+    { brand: 'Decolgen', drugIds: [14, 354, 1410], presentations: [pr('10 mg/2 mg/500 mg Tablet', [[1410, '10 mg'], [354, '2 mg'], [14, '500 mg']])] },
+    // All equal: position cannot matter.
+    { brand: 'Clopel-A', drugIds: [20, 404], presentations: [pr('75 mg/75 mg Capsule', [[404, '75 mg'], [20, '75.0 mg']])] },
+    // A single is never touched, confirmed or not.
+    { brand: 'Biogesic', drugIds: [14], presentations: [pr('500 mg Tablet', [[14, '500 mg']])] },
+  ];
+  const confirmed = new Set([pairingKey([{ drugId: 14, strength: '500.0 mg' }, { drugId: 354, strength: '2 mg' }, { drugId: 1410, strength: '10 mg' }])]);
+  const { products: out, counts } = confirmPairings(products, confirmed);
+  const strengthsOf = (brand) => out.find((p) => p.brand === brand).presentations[0].strengths;
+  assert.strictEqual(strengthsOf('Saphrefen-Plus'), null);
+  assert.deepStrictEqual(strengthsOf('Decolgen'), products[1].presentations[0].strengths);
+  assert.deepStrictEqual(strengthsOf('Clopel-A'), products[2].presentations[0].strengths);
+  assert.deepStrictEqual(strengthsOf('Biogesic'), products[3].presentations[0].strengths);
+  assert.deepStrictEqual(counts, { confirmed: 1, equal: 1, unconfirmed: 1 });
+  // The same ingredients and amounts on the other drugs are not a confirmation.
+  const swapped = new Set([pairingKey([{ drugId: 867, strength: '200 mg' }, { drugId: 14, strength: '325 mg' }])]);
+  assert.strictEqual(confirmPairings([products[0]], swapped).products[0].presentations[0].strengths, null);
+  const right = new Set([pairingKey([{ drugId: 867, strength: '325 mg' }, { drugId: 14, strength: '200 mg' }])]);
+  assert.notStrictEqual(confirmPairings([products[0]], right).products[0].presentations[0].strengths, null);
 });
 
 test('supply classes come from single-ingredient registrations only, branded or not', () => {

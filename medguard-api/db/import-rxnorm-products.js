@@ -21,6 +21,7 @@ import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import { chooseDrug, partitionProducts, preferFileNamed, syncProducts, syncPresentations, withRouteVariants, FILE_NAMED_SQL } from './products.js';
 import { presentationOf } from './dosage-form.js';
+import { rxnormStrengths } from './strength.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
@@ -46,9 +47,10 @@ async function main() {
   const ingredientOf = read('rxnorm-ingredient-of.json');
   // Each branded drug's name (db/rxnorm-presentations.js), its "[Brand]" removed.
   const names = read('rxnorm-presentations.json');
-  const presentationsOf = (sbds) => sbds.map((c) => {
+  const presentationsOf = (sbds, ingredients) => sbds.map((c) => {
     if (!names[c]) throw new Error(`rxnorm-presentations.json has no name for ${c}; run npm run db:rxnorm-presentations`);
-    return presentationOf(names[c].replace(/\s*\[[^\]]*\]\s*$/, ''));
+    const name = names[c].replace(/\s*\[[^\]]*\]\s*$/, '');
+    return { ...presentationOf(name), strengths: rxnormStrengths(name, ingredients.map((i) => i.name)) };
   });
   const pool = new Pool(adminPoolConfig());
   const client = await pool.connect();
@@ -95,7 +97,7 @@ async function main() {
             if (id) drugFor.set(k, id);
           }
         }
-        candidates.push({ brand, ingredients: set.ingredients.map(keyOf), presentations: presentationsOf(set.sbds) });
+        candidates.push({ brand, ingredients: set.ingredients.map(keyOf), presentations: presentationsOf(set.sbds, set.ingredients) });
       }
     }
     const partition = partitionProducts(candidates, drugFor, withRouteVariants(matches, rows));

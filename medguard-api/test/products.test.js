@@ -35,6 +35,26 @@ test('a product whose ingredients map to one drug twice keeps it once', () => {
   assert.deepStrictEqual(complete, [{ brand: 'Twice', drugIds: [7] }]);
 });
 
+test('partitionProducts carries strengths to drug ids', () => {
+  const drugFor = new Map([['ibuprofen', 7], ['paracetamol', 14]]);
+  const { complete } = partitionProducts([{
+    brand: 'Alaxan', ingredients: ['ibuprofen', 'paracetamol'],
+    presentations: [{ label: '200 mg/325 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: ['200 mg', '325 mg'] }],
+  }], drugFor);
+  assert.deepStrictEqual(complete[0].presentations[0].strengths, [
+    { drugId: 7, strength: '200 mg' }, { drugId: 14, strength: '325 mg' },
+  ]);
+});
+
+test('two parts that reach one drug leave strengths null', () => {
+  const drugFor = new Map([['paracetamol', 14], ['paracetamol (as x)', 14]]);
+  const { complete } = partitionProducts([{
+    brand: 'Twice', ingredients: ['paracetamol', 'paracetamol (as x)'],
+    presentations: [{ label: '500 mg/500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: ['500 mg', '500 mg'] }],
+  }], drugFor);
+  assert.strictEqual(complete[0].presentations[0].strengths, null);
+});
+
 test('a product with an ingredient DDInter lacks is held back, and the ingredient listed', () => {
   const drugFor = new Map([['paracetamol', 7]]);
   const { complete, missing } = partitionProducts([
@@ -112,8 +132,8 @@ test('a register row joined with && is one candidate holding every ingredient', 
   // acronyms, hence "FLU DAY"; casing is not what this test is about.
   assert.deepStrictEqual(candidates, [
     // No route column in these rows, so no route: Singapore's is read, never inferred.
-    { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'], presentations: [{ label: 'tablet', dosageForm: 'tablet', route: null }] },
-    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg tablet', dosageForm: 'tablet', route: null }] },
+    { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'], presentations: [{ label: 'tablet', dosageForm: 'tablet', route: null, strengths: null }] },
+    { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg tablet', dosageForm: 'tablet', route: null, strengths: ['500 mg'] }] },
   ]);
   assert.strictEqual(counts.combination, 1);
   assert.strictEqual(counts.single, 1);
