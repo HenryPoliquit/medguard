@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { productToken, slotFromParsed, splitSelection } from './selection'
+import { productToken, readBack, slotFromParsed, splitSelection } from './selection'
 import { productDetail } from '@/util/presentation'
 
 describe('splitSelection', () => {
@@ -46,5 +46,43 @@ describe('slotFromParsed', () => {
   it('leaves a name that matches several products in the search box, for the pharmacist to pick', () => {
     expect(slotFromParsed({ kind: 'ambiguous', matched_text: 'Excedrin', candidates: [] }))
       .toEqual({ name: null, label: null, detail: null, query: 'Excedrin' })
+  })
+})
+
+describe('readBack', () => {
+  const rows = [
+    { kind: 'drug', drug_name: 'Warfarin', matched_text: 'warfarin' },
+    { kind: 'ambiguous', matched_text: 'voltaren', candidates: [] },
+    { kind: 'product', product_id: 7, brand: 'Alaxan', matched_text: 'alaxan' },
+  ]
+  const marked = (segs) => segs.filter((s) => s.kind).map((s) => [s.text, s.kind])
+
+  it('marks each name read in the pasted text, whatever its case, and keeps the rest as written', () => {
+    const text = 'WARFARIN 5mg OD\nVoltaren 25mg BD\nalaxan 1 tab TID'
+    const segs = readBack(text, rows)
+    expect(segs.map((s) => s.text).join('')).toBe(text)
+    expect(marked(segs)).toEqual([['WARFARIN', 'read'], ['Voltaren', 'pick'], ['alaxan', 'read']])
+  })
+
+  it('finds a name of several words across any spacing or punctuation the parser split on', () => {
+    const segs = readBack('Losartan/Hydrochlorothiazide  50mg;\nAcetylsalicylic\tacid 80', [
+      { kind: 'drug', drug_name: 'Acetylsalicylic acid', matched_text: 'acetylsalicylic acid' },
+    ])
+    expect(marked(segs)).toEqual([['Acetylsalicylic\tacid', 'read']])
+  })
+
+  it('never marks a name inside a longer word, nor a shorter name inside a longer one already marked', () => {
+    const segs = readBack('Acetylsalicylic acid 80mg, salicylic acid cream', [
+      { kind: 'drug', drug_name: 'Acetylsalicylic acid', matched_text: 'acetylsalicylic acid' },
+      { kind: 'drug', drug_name: 'Salicylic acid', matched_text: 'salicylic acid' },
+      { kind: 'drug', drug_name: 'Acid', matched_text: 'acid' },
+    ])
+    expect(marked(segs)).toEqual([
+      ['Acetylsalicylic acid', 'read'], ['salicylic acid', 'read'],
+    ])
+  })
+
+  it('marks nothing when nothing was read', () => {
+    expect(readBack('5mg OD', [])).toEqual([{ text: '5mg OD', kind: null }])
   })
 })

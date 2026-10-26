@@ -1,0 +1,80 @@
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { reactive } from 'vue'
+
+vi.mock('@/util/api', () => ({ api: { post: vi.fn(), get: vi.fn() } }))
+vi.mock('@/stores/store', () => {
+  const store = reactive({
+    interactions: [], hasResult: false, loading: false, error: null,
+    clear: () => {}, checkInteractions: async () => {},
+  })
+  return { useInteractionsStore: () => store }
+})
+
+import { api } from '@/util/api'
+import InteractionsView from './InteractionsView.vue'
+
+const SlotStub = {
+  props: ['modelValue', 'label', 'detail', 'query', 'letter', 'removable', 'exclude'],
+  template: '<div class="slot-stub">{{ label || modelValue || query }}</div>',
+}
+const stubs = {
+  MedicineSlot: SlotStub,
+  EditorialHeader: true, ReferenceNote: true, InteractionReadout: true, SeverityCounts: true,
+  EditorialEmptyState: true, 'v-icon': true, 'v-progress-circular': true,
+}
+const mountView = () => mount(InteractionsView, { global: { stubs } })
+const selected = (w) => w.find('[role="tab"][aria-selected="true"]').text()
+
+const ROWS = [
+  { kind: 'drug', drug_name: 'Warfarin', matched_text: 'warfarin' },
+  { kind: 'ambiguous', matched_text: 'voltaren', candidates: [] },
+  { kind: 'product', product_id: 7, brand: 'Alaxan', ingredients: ['Ibuprofen', 'Paracetamol'], matched_text: 'alaxan' },
+]
+
+async function paste(w, text) {
+  await w.findAll('[role="tab"]')[1].trigger('click')
+  await w.find('textarea').setValue(text)
+  await w.find('.rx-fill').trigger('click')
+  await flushPromises()
+}
+
+describe('Check: paste a prescription', () => {
+  // Pasting is a tab beside picking, so it is as easy to find as typing (owner, 2026-10-26:
+  // the old fold under the slots went unnoticed).
+  it('fills the slots, returns to them, and shows the text with what was read marked', async () => {
+    api.post.mockResolvedValue({ data: ROWS })
+    const w = mountView()
+    expect(selected(w)).toContain('Pick medicines')
+    await paste(w, 'Warfarin 5mg OD\nVoltaren 25mg BD\nAlaxan 1 tab TID')
+
+    expect(api.post).toHaveBeenCalledWith('/api/drugs/parse', { text: 'Warfarin 5mg OD\nVoltaren 25mg BD\nAlaxan 1 tab TID' })
+    expect(selected(w)).toContain('Pick medicines')
+    expect(w.findAll('.slot-stub').map((s) => s.text())).toEqual(['Warfarin', 'voltaren', 'Alaxan'])
+    const marks = w.findAll('.readback mark')
+    expect(marks.map((m) => m.text())).toEqual(['Warfarin', 'Voltaren', 'Alaxan'])
+    expect(marks.map((m) => m.classes().includes('is-pick'))).toEqual([false, true, false])
+    expect(w.find('.readback').text()).toContain('25mg BD')
+  })
+
+  it('stays on the paste tab and says so when nothing is recognised', async () => {
+    api.post.mockResolvedValue({ data: [] })
+    const w = mountView()
+    await paste(w, '5mg OD')
+    expect(selected(w)).toContain('Paste a prescription')
+    expect(w.text()).toContain('No medicines recognised in that text.')
+    expect(w.find('.readback').exists()).toBe(false)
+  })
+
+  it('goes back to the text to edit it, and the read-back can be dismissed', async () => {
+    api.post.mockResolvedValue({ data: ROWS })
+    const w = mountView()
+    await paste(w, 'Warfarin 5mg OD')
+    await w.find('.readback-edit').trigger('click')
+    expect(selected(w)).toContain('Paste a prescription')
+    expect(w.find('textarea').element.value).toBe('Warfarin 5mg OD')
+    await w.findAll('[role="tab"]')[0].trigger('click')
+    await w.find('.readback-close').trigger('click')
+    expect(w.find('.readback').exists()).toBe(false)
+  })
+})

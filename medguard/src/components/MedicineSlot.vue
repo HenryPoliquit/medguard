@@ -1,5 +1,5 @@
 <template>
-  <div class="med-slot" :class="{ 'is-filled': !!model }">
+  <div class="med-slot" :class="{ 'is-filled': !!model, 'is-pending': !model && !!pending }">
     <div class="slot-head">
       <span class="slot-letter" aria-hidden="true">{{ letter }}</span>
       <span class="slot-label">Medicine {{ letter }}</span>
@@ -29,7 +29,7 @@
     <!-- Picked by a brand or alias: what it is, beneath — the reference name it resolved
          to, or what a product contains. -->
     <p v-if="model && detail" class="slot-ref">{{ detail }}</p>
-    <p v-else-if="pending" class="slot-ref slot-pick">“{{ pending }}” matches several products: pick one from the list.</p>
+    <p v-else-if="pending" class="slot-ref slot-pick">Several products match “{{ pending }}”: pick one.</p>
   </div>
 </template>
 
@@ -102,6 +102,10 @@ const visibleItems = computed(() => {
 }
 /* A chosen slot takes the brand on its left edge, so filled vs empty reads at a glance. */
 .med-slot.is-filled { border-left-color: var(--brand); }
+/* Waiting for a pick, as a pasted name matching several products does: the caution family a
+   non-lookup takes (.warn-strip), never a finding. */
+.med-slot.is-pending { border-left-color: var(--sev-caution); }
+.slot-ref.slot-pick { color: var(--sev-caution-text); font-weight: 600; }
 .med-slot:focus-within { border-left-color: var(--focus); box-shadow: var(--shadow-lift); }
 
 .slot-head {
