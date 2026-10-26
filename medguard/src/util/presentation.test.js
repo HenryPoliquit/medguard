@@ -39,6 +39,14 @@ describe('isModifiedRelease', () => {
     ]) expect(isModifiedRelease(label), label).toBe(true)
   })
 
+  it('spots the Philippine register\'s own spellings', () => {
+    for (const label of [
+      '500 mg Extended-Released Tablet', '2 mg Prolonged-Released Tablet',
+      'Powder For Prolong-Release Suspension for Injection', 'Delayed Released Capsule',
+      'Delayed-Released Tablet', 'Enteric Film-Coated Tablet', '40 mg Enteric-Film Coated Tablet',
+    ]) expect(isModifiedRelease(label), label).toBe(true)
+  })
+
   it('leaves coatings and forms that are not a release alone', () => {
     for (const label of [
       '500 mg Film-Coated Tablet', '160 MG Chewable Tablet', '1000 mg Effervescent Tablet',
@@ -125,6 +133,27 @@ describe('groupForms', () => {
     expect(groupForms(undefined)).toEqual([])
     expect(groupForms([])).toEqual([])
   })
+
+  it('shows a modified release by its label as written, never as the bare strength', () => {
+    expect(groupForms(VOLTAREN)[0].forms[0].strengths).toEqual(['25 mg Enteric Coated Tablet'])
+  })
+
+  it('keeps an extended-release 650 mg and a plain 650 mg tablet of one product as two entries', () => {
+    const both = [
+      pres('650 mg Tablet', 'tablet', 'oral', 'US', one('650 mg')),
+      pres('650 mg Extended-Release Tablet', 'tablet', 'oral', 'US', one('650 mg')),
+    ]
+    expect(groupForms(both)).toEqual([
+      { country: 'US', forms: [{ dosageForm: 'tablet', route: 'oral', strengths: ['650 mg', '650 mg Extended-Release Tablet'] }] },
+    ])
+  })
+
+  it('shows a paired strength with an unknown form by its label as written', () => {
+    const odd = [pres('500 mg Kit', null, 'oral', 'PH', one('500 mg'))]
+    expect(groupForms(odd)).toEqual([
+      { country: 'PH', forms: [{ dosageForm: null, route: null, strengths: ['500 mg Kit'] }] },
+    ])
+  })
 })
 
 describe('strengthMatch', () => {
@@ -144,6 +173,17 @@ describe('strengthMatch', () => {
     const { shared, line } = strengthMatch(a, b)
     expect(shared.map((s) => s.strength)).toEqual(['500 mg', '120 mg/5 mL'])
     expect(line).toBe('Both come as a 500 mg tablet and a 120 mg/5 mL syrup.')
+  })
+
+  it('gives no article to a plural form, in either case', () => {
+    const plural = [
+      pres('5 g Granules', 'granules', 'oral', 'PH', one('5 g')),
+      pres('10 mg/mL Oral Drops', null, 'oral', 'PH', null),
+    ]
+    expect(strengthMatch({ presentations: [plural[0]] }, { presentations: [plural[0]] }).line)
+      .toBe('Both come as 5 g granules.')
+    expect(strengthMatch({ brand: 'A', presentations: [plural[1]] }, { brand: 'B', presentations: BIOGESIC }).line)
+      .toBe('A is 10 mg/mL Oral Drops; B is a 500 mg tablet or a 120 mg/5 mL syrup.')
   })
 
   it('joins three or more shared forms with commas and and, and gives plural drops no article', () => {
@@ -242,6 +282,15 @@ describe('strengthMatch', () => {
       .toBe('Tylenol is a 650 mg Extended-Release Tablet; Generic is a 650 mg tablet.')
   })
 
+  it('gives a side with no paired strengths its labels as written', () => {
+    const cream = [pres('30 g Cream', 'cream', 'topical', 'PH', null), pres('Ointment 1%', 'ointment', 'topical', 'PH', null)]
+    expect(strengthMatch({ brand: 'Cremo', presentations: cream }, { brand: 'Biogesic', presentations: BIOGESIC }))
+      .toEqual({
+        shared: [],
+        line: 'Cremo is a 30 g Cream or an Ointment 1%; Biogesic is a 500 mg tablet or a 120 mg/5 mL syrup.',
+      })
+  })
+
   it('names a side by its brand, else what it was looked up as, else its drug name', () => {
     const odd = [pres('250 mg Tablet', 'tablet', 'oral', 'PH', one('250 mg'))]
     const line = (a) => strengthMatch(a, { brand: 'B', presentations: odd }).line
@@ -252,8 +301,20 @@ describe('strengthMatch', () => {
 })
 
 describe('formsLine', () => {
-  it('reads Voltaren as a tablet and an injection', () => {
-    expect(formsLine(VOLTAREN)).toBe('tablet 25 mg · injection 25 mg/mL')
+  it('reads Voltaren as its enteric-coated tablet, by its label, and an injection', () => {
+    expect(formsLine(VOLTAREN)).toBe('25 mg Enteric Coated Tablet · injection 25 mg/mL')
+  })
+
+  it('keeps an extended-release and a plain tablet of one strength apart', () => {
+    const both = [
+      pres('650 mg Tablet', 'tablet', 'oral', 'US', one('650 mg')),
+      pres('650 mg Extended-Release Tablet', 'tablet', 'oral', 'US', one('650 mg')),
+    ]
+    expect(formsLine(both)).toBe('tablet 650 mg · 650 mg Extended-Release Tablet')
+  })
+
+  it('shows a paired strength with an unknown form by its label as written', () => {
+    expect(formsLine([pres('500 mg Kit', null, 'oral', 'PH', one('500 mg'))])).toBe('500 mg Kit')
   })
 
   it('lists a form and strength once, whichever country lists it', () => {
@@ -263,7 +324,7 @@ describe('formsLine', () => {
   it('stops at max and counts the rest', () => {
     expect(formsLine(PANADOL, { max: 1 })).toBe('tablet 500 mg + 1 more')
     expect(formsLine([...BIOGESIC, ...VOLTAREN, ...ALAXAN], { max: 3 }))
-      .toBe('tablet 500 mg · syrup 120 mg/5 mL · tablet 25 mg + 2 more')
+      .toBe('tablet 500 mg · syrup 120 mg/5 mL · 25 mg Enteric Coated Tablet + 2 more')
   })
 
   it('shows a combination its ingredients and the label when a strength was not paired', () => {

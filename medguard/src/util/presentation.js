@@ -10,8 +10,10 @@ import { joinAnd } from '@/config/severity'
 
 // Copy of medguard-api/db/strength.js `isModifiedRelease` (the SPA has no import path into
 // db/), plus the words the owner added: gastro-resistant, long acting, depot and retard are
-// modified release by other names. A test pins the same cases.
-const MODIFIED_RELEASE = /\b(?:extended|sustained|prolonged|controlled|modified|delayed)[\s-]+release\b|\b(?:ER|SR|XR|CR|MR)\b|\b(?:enteric[\s-]+coated|gastro[\s-]*resistant|long[\s-]+acting|depot|retard)\b/i
+// modified release by other names. It also takes the Philippine register's own spellings
+// ("Extended-Released", "Prolong-Release", "Enteric Film-Coated"): a miss here reads a
+// modified release as the plain medicine, the unsafe direction. A test pins the cases.
+const MODIFIED_RELEASE = /\b(?:extended|sustained|prolong(?:ed)?|controlled|modified|delayed)[\s-]+released?\b|\b(?:ER|SR|XR|CR|MR)\b|\b(?:enteric[\s-]+(?:film[\s-]*)?coated|gastro[\s-]*resistant|long[\s-]+acting|depot|retard)\b/i
 
 // Whether a label names a modified-release form, whose strength is not the same medicine's
 // plain one: 650 mg extended-release is not 650 mg.
@@ -28,13 +30,17 @@ export function formLabel(dosageForm, route) {
   return dosageForm
 }
 
+// Whether a presentation can be shown as its form and bare strength: the register's strengths
+// were paired, its form is known, and it is not a modified release (whose bare strength reads
+// as the plain medicine's). Anything else is shown by its label exactly as the register wrote
+// it, so nothing is guessed and an extended-release 650 mg never merges with a plain one.
 const paired = (p) => p.strengths?.length > 0
+const plain = (p) => paired(p) && Boolean(p.dosage_form) && !isModifiedRelease(p.label)
 
 // How one presentation's strength reads: the paired strength (a combination's with its
-// ingredients, "ibuprofen 200 mg + acetaminophen 325 mg", in the stored order), else the label
-// exactly as the register wrote it. Never a guess at a strength the register did not pair.
+// ingredients, "ibuprofen 200 mg + acetaminophen 325 mg", in the stored order), else its label.
 const strengthText = (p) => {
-  if (!paired(p)) return p.label
+  if (!plain(p)) return p.label
   if (p.strengths.length === 1) return p.strengths[0].strength
   return p.strengths.map((s) => `${s.ingredient} ${s.strength}`).join(' + ')
 }
@@ -59,17 +65,15 @@ export function groupForms(presentations) {
 }
 
 // "an" before a vowel, and before a number spoken with one: 8, 80, 800, 11 and 18 (an 800 mg
-// tablet). Plural drops take none.
+// tablet). A plural form (drops, granules) takes none.
 const withArticle = (s) => {
-  if (/drops$/.test(s)) return s
+  if (/(?:drops|granules)$/i.test(s)) return s
   return `${/^(?:[aeiou]|8|1[18](?!\d))/i.test(s) ? 'an' : 'a'} ${s}`
 }
 
-// A presentation in a sentence: "500 mg tablet". A modified release, or one whose strength
-// was not paired, keeps its label as written, so two sides that differ never read the same.
-const phrase = (p) => (paired(p) && p.dosage_form && !isModifiedRelease(p.label)
-  ? `${strengthText(p)} ${formLabel(p.dosage_form, p.route)}`
-  : p.label)
+// A presentation in a sentence: "500 mg tablet", else its label as written, so two sides that
+// differ never read the same.
+const phrase = (p) => (plain(p) ? `${strengthText(p)} ${formLabel(p.dosage_form, p.route)}` : p.label)
 
 // Which forms two medicines share, and a sentence saying so (spec §5.1). Takes the two
 // profiles, each { presentations?, lookedUp?, brand?, drugName? }.
@@ -83,7 +87,7 @@ export function strengthMatch(a, b) {
   const ps = (side) => side?.presentations ?? []
   if (!ps(a).length || !ps(b).length) return { shared: [], line: null }
 
-  const matchable = (p) => paired(p) && p.dosage_form && p.route && !isModifiedRelease(p.label)
+  const matchable = (p) => plain(p) && Boolean(p.route)
   const keyOf = (p) => [
     p.dosage_form, p.route, p.strengths.map((s) => `${s.ingredient}=${s.strength}`).sort().join('|'),
   ].join('/')
@@ -116,9 +120,9 @@ function comesAs(presentations) {
 
 // A compact list for a chooser: "tablet 25 mg · injection 25 mg/mL", each distinct form and
 // strength once whichever country lists it, the first `max` and then "+ N more". A
-// presentation without a paired strength or a form is its label as written.
+// presentation that is not plain (see above) is its label as written.
 export function formsLine(presentations, { max = 3 } = {}) {
-  const all = [...new Set((presentations ?? []).map((p) => (paired(p) && p.dosage_form
+  const all = [...new Set((presentations ?? []).map((p) => (plain(p)
     ? `${formLabel(p.dosage_form, p.route)} ${strengthText(p)}`
     : p.label)))]
   const rest = all.length - max
