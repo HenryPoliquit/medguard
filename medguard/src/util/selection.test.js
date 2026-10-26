@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { productToken, slotFromParsed, splitSelection } from './selection'
-import { productDetail } from '@/composables/useDrugSearch'
+import { productDetail } from '@/util/presentation'
 
 describe('splitSelection', () => {
   it('sends drug names as names and picked products as ids', () => {

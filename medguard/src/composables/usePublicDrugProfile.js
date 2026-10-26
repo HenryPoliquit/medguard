@@ -4,6 +4,7 @@ import { useDrugSearch } from '@/composables/useDrugSearch'
 import { joinAnd } from '@/config/severity'
 import { debounce } from '@/util/debounce'
 import { productIdOf } from '@/util/selection'
+import { countryName } from '@/config/site'
 
 // The combobox model is a suggestion object when one is picked, or a plain string
 // when the user types freely. Resolve either to a name to look up.
@@ -74,16 +75,8 @@ function combinationVerdict(a, b, partsOf, gen) {
   }
 }
 
-// Country codes the brand data is scoped to. Display only — the API returns codes.
-const COUNTRY_NAMES = {
-  PH: 'the Philippines',
-  SG: 'Singapore',
-  GB: 'the UK',
-  US: 'the US',
-}
-export const countryName = (code) => COUNTRY_NAMES[code] || code
-// The name alone, for a list line: "Philippines · Diclofenac", not "the Philippines".
-export const countryLabel = (code) => countryName(code).replace(/^the /, '')
+// Country names live in config/site.js, where the search list's utilities can read them too.
+export { countryName }
 
 // How a set of legal supply statuses reads to a member of the public.
 //

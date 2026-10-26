@@ -1,4 +1,4 @@
-import { productDetail } from '@/composables/useDrugSearch'
+import { productDetail } from '@/util/presentation'
 
 // What a Check slot holds: a drug's canonical name, or `product:<id>` for a product the user
 // picked. One brand can be several products, so only the id says which one was meant

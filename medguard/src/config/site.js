@@ -49,6 +49,18 @@ export const MARKETS = [
   { code: 'US', label: 'United States' },
 ]
 
+// Country codes the brand data is scoped to. Display only — the API returns codes. Kept here, not in a
+// composable, so util code (the search list's product line) can read them without the API client.
+const COUNTRY_NAMES = {
+  PH: 'the Philippines',
+  SG: 'Singapore',
+  GB: 'the UK',
+  US: 'the US',
+}
+export const countryName = (code) => COUNTRY_NAMES[code] || code
+// The name alone, for a list line: "Philippines · Diclofenac", not "the Philippines".
+export const countryLabel = (code) => countryName(code).replace(/^the /, '')
+
 // The "no filter" option. Kept because it is genuinely useful rather than as a hedge: a
 // pharmacist handed a box a returning worker brought back needs to see every country's
 // names at once, which is also why drug-name RESOLUTION is never filtered by this.

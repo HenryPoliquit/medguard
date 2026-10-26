@@ -1,4 +1,5 @@
 import { joinAnd } from '@/config/severity'
+import { countryLabel } from '@/config/site'
 
 // What a product comes as, read from the presentations the public API serves:
 // { label, dosage_form, route, country, strengths }, where `strengths` is
@@ -191,4 +192,25 @@ export function formsLine(presentations, { max = 3, brand } = {}) {
     : p.label)))]
   const rest = all.length - max
   return all.slice(0, max).join(', ') + (rest > 0 ? ` + ${rest} more` : '')
+}
+
+// Where a product is on record and what it comes as. In one country: "Philippines" and its
+// forms, as two parts. In several, each country with its own forms ("Philippines: tablet
+// 25 mg · Singapore: suppository 12.5 mg"), since a brand is national and a form one country
+// registers must never read as the other's.
+export function whereAndForms(row) {
+  const codes = row.country_codes || []
+  const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand })
+  if (codes.length < 2) return [codes.map(countryLabel).join(''), forms()]
+  return codes.map((c) => [countryLabel(c), forms(c)].filter(Boolean).join(': '))
+}
+
+// A product's line beneath its name: its countries, ingredients and forms, each part only
+// when there is one.
+export const productDetail = (row) => {
+  const [first, ...rest] = whereAndForms(row)
+  const ingredients = (row.ingredients || []).join(' + ')
+  // One country reads "Philippines · Diclofenac · forms"; several lead with the ingredients.
+  const parts = (row.country_codes || []).length < 2 ? [first, ingredients, ...rest] : [ingredients, first, ...rest]
+  return parts.filter(Boolean).join(' · ')
 }
