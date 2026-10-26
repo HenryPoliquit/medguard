@@ -93,18 +93,29 @@ async function searchDrugs(pg, q, limit = 50) {
 // as a profile names it (generic name, else the lower-cased drug name), or null when the
 // register's strengths could not be paired with the ingredients. NULL is unknown, never a guess.
 // The same label in two countries is two presentations.
-const PRESENTATIONS_SQL = (ids) => `COALESCE((
-  SELECT json_agg(json_build_object('label', s.label, 'dosage_form', s.dosage_form, 'route', s.route,
+const PRESENTATION_JSON = `json_build_object('label', s.label, 'dosage_form', s.dosage_form, 'route', s.route,
                                     'country', s.country,
                                     'strengths', (SELECT json_agg(json_build_object(
                                                     'ingredient', COALESCE(d.generic_name, lower(d.drug_name)),
                                                     'strength', t.e->>'strength') ORDER BY t.ord)
                                                    FROM jsonb_array_elements(s.strengths) WITH ORDINALITY AS t(e, ord)
-                                                   JOIN medguard.drugs d ON d.drug_id = (t.e->>'drugId')::int))
-                  ORDER BY s.label, s.country)
+                                                   JOIN medguard.drugs d ON d.drug_id = (t.e->>'drugId')::int))`;
+const PRESENTATIONS_SQL = (ids) => `COALESCE((
+  SELECT json_agg(${PRESENTATION_JSON} ORDER BY s.label, s.country)
     FROM (SELECT DISTINCT pp.label, pp.dosage_form, pp.route, p.country_code::text AS country, pp.strengths
             FROM medguard.product_presentations pp JOIN medguard.products p USING (product_id)
            WHERE pp.product_id = ANY(${ids})) s), '[]'::json)`;
+
+// The same, one row per product: { product_id, presentations } for the products in `ids` (an
+// int[] parameter). Inside a correlated subquery PRESENTATIONS_SQL is not filtered by its
+// product, and builds every presentation in the register for each row (a medicine page with 487
+// brands took 50 s), so a page of products asks for theirs at once.
+const PRESENTATIONS_BY_PRODUCT_SQL = (ids) => `
+  SELECT s.product_id, json_agg(${PRESENTATION_JSON} ORDER BY s.label, s.country) AS presentations
+    FROM (SELECT DISTINCT pp.product_id, pp.label, pp.dosage_form, pp.route, p.country_code::text AS country, pp.strengths
+            FROM medguard.product_presentations pp JOIN medguard.products p USING (product_id)
+           WHERE pp.product_id = ANY(${ids})) s
+   GROUP BY s.product_id`;
 
 // Each country's products of one ingredient set, with the forms and routes they come in:
 // { country -> [{ product_id, brand, dosage_forms, routes }] }, by brand.
@@ -266,7 +277,7 @@ async function publicDrugProfile(pg, drugId) {
     classAtc: drug.class_atc,
     markets,
     formularies: formularies.rows.map((r) => r.source),
-    ingredients: [{ genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],
+    ingredients: [{ drugName: drug.drug_name, genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],
   };
 }
 
@@ -278,8 +289,8 @@ async function combinationProfile(pg, entry) {
   const key = keyOf(ids);
   const [ingredients, markets, formularies, products] = await Promise.all([
     pg.query(
-      `SELECT COALESCE(generic_name, lower(drug_name)) AS generic_name, class_name, class_atc
-         FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY 1`,
+      `SELECT drug_name, COALESCE(generic_name, lower(drug_name)) AS generic_name, class_name, class_atc
+         FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY 2`,
       [ids]
     ),
     pg.query(
@@ -298,7 +309,7 @@ async function combinationProfile(pg, entry) {
     kind: 'product',
     brand: entry.name,
     ingredients: ingredients.rows.map((r) => ({
-      genericName: r.generic_name, className: r.class_name, classAtc: r.class_atc,
+      drugName: r.drug_name, genericName: r.generic_name, className: r.class_name, classAtc: r.class_atc,
     })),
     markets: markets.rows.map((r) => ({
       country: r.country_code, brands: r.brands, legalStatuses: [], products: products.get(r.country_code) ?? [],
@@ -454,4 +465,4 @@ async function parsePrescription(pg, text) {
   return rows;
 }
 
-export { searchDrugs, getDrug, getPublicProfile, parsePrescription };
+export { searchDrugs, getDrug, getPublicProfile, parsePrescription, PRESENTATIONS_BY_PRODUCT_SQL };

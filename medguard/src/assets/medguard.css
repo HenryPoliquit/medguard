@@ -400,5 +400,10 @@ body {
 
 /* Compact modifier for .btn-ink / .btn-ghost. Shared once the second view needed it. */
 .btn-small { padding: 6px 14px; font-size: 0.8rem; }
+/* A medicine's name as a link to its page: in the colour of the text around it, so it can sit in a
+   finding without borrowing a severity colour, with a quiet dotted underline that goes solid on
+   hover. Printed links are plain text (the print block below). */
+.med-link { color: inherit; text-decoration: underline dotted var(--rule-strong); text-underline-offset: 3px; }
+.med-link:hover, .med-link:focus-visible { text-decoration-style: solid; text-decoration-color: currentColor; }
 /* "Print this check" / "Print my medicine list": set apart from the findings above it. */
 .print-btn { margin-top: 24px; }

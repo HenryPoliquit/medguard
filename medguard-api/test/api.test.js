@@ -6,6 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import config from '../src/config/index.js';
 import errorHandler from '../src/plugins/errorHandler.js';
 import publicRoutes from '../src/routes/public.js';
+import medicinesRoutes from '../src/routes/medicines.js';
 
 test('protected route rejects requests without a token', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
@@ -596,4 +597,83 @@ test('two real clients behind the proxy still get a bucket each', async () => {
     codes.push(res.statusCode);
   }
   assert.deepEqual(codes, [200, 200, 200]);
+});
+
+// The Medicines endpoints (spec §7): public, identity only. The database is answered by shape,
+// as profileMock does, for the one medicine Warfarin. `extra` rides on its class row, a field
+// the response schema must strip.
+function medicinesMock({ extra = {} } = {}) {
+  return async (text) => {
+    if (text.includes("COALESCE(d.alt_names")) {
+      return { rows: [{ drug_id: 1, ddinter_id: 'DDInter1', drug_name: 'Warfarin', alt_names: ['Coumadin'], class_atc: 'B01AA', class_name: 'Vitamin K antagonists', formulary: true }] };
+    }
+    if (text.includes('FROM medguard.drug_classes')) {
+      return { rows: [{ atc_code: 'B01AA', class_name: 'Vitamin K antagonists', ...extra }] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+}
+
+async function medicinesApp(query, { global = 100 } = {}) {
+  const app = Fastify();
+  await app.register(rateLimit, { max: global, timeWindow: '1 minute' });
+  app.decorate('pg', { query });
+  app.register(errorHandler);
+  app.register(medicinesRoutes);
+  return app;
+}
+
+test('the medicines endpoints work WITHOUT a token', async () => {
+  const app = await medicinesApp(medicinesMock());
+  const list = await app.inject({ url: '/api/public/medicines' }); // no auth header
+  assert.equal(list.statusCode, 200);
+  const body = JSON.parse(list.payload);
+  assert.equal(body.data[0].name, 'Warfarin');
+  assert.equal(body.total, 1);
+  assert.deepEqual(body.counts, { ALL: 1, PH: 0, SG: 0, US: 0 });
+  const one = await app.inject({ url: '/api/public/medicines/warfarin' });
+  assert.equal(one.statusCode, 200);
+  const med = JSON.parse(one.payload).data;
+  assert.equal(med.slug, 'warfarin');
+  assert.deepEqual(med.sections[0].countries.map((c) => c.country), ['PH', 'SG', 'US']);
+  await app.close();
+});
+
+test('the medicines response schema strips what a service change might leak', async () => {
+  const app = await medicinesApp(medicinesMock({ extra: { severity: 'critical', level: 'Major', drug_id: 1 } }));
+  const res = await app.inject({ url: '/api/public/medicines/warfarin' });
+  const [cls] = JSON.parse(res.payload).data.classes;
+  assert.deepEqual(cls, { atc_code: 'B01AA', class_name: 'Vitamin K antagonists' });
+  assert.doesNotMatch(res.payload, /severity|"level"|drug_id|ddinter_id/);
+  await app.close();
+});
+
+test('the medicines list checks its query', async () => {
+  const app = await medicinesApp(medicinesMock());
+  for (const bad of ['country=GB', 'letter=AB', 'letter=1', 'group=Q9', 'limit=201', 'limit=0', 'offset=-1']) {
+    assert.equal((await app.inject({ url: `/api/public/medicines?${bad}` })).statusCode, 400, bad);
+  }
+  for (const good of ['country=PH', 'letter=w', 'group=B', 'group=none', 'limit=200&offset=5']) {
+    assert.equal((await app.inject({ url: `/api/public/medicines?${good}` })).statusCode, 200, good);
+  }
+  await app.close();
+});
+
+test('an unknown medicine is a 404', async () => {
+  const app = await medicinesApp(medicinesMock());
+  const res = await app.inject({ url: '/api/public/medicines/no-such-medicine' });
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(JSON.parse(res.payload), { success: false, error: 'Medicine not found' });
+  await app.close();
+});
+
+test('the medicines routes allow 120 requests a minute, each under its own limit', async () => {
+  const app = await medicinesApp(medicinesMock());
+  const codes = [];
+  for (let i = 0; i < 121; i += 1) codes.push((await app.inject({ url: '/api/public/medicines' })).statusCode);
+  assert.ok(codes.slice(0, 120).every((c) => c === 200), `first 120: ${[...new Set(codes.slice(0, 120))]}`);
+  assert.equal(codes[120], 429);
+  // The other route has its own bucket: the list's budget is spent, this one's is not.
+  assert.equal((await app.inject({ url: '/api/public/medicines/warfarin' })).statusCode, 200);
+  await app.close();
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { marketForTimeZone, ALL_MARKETS, site, socials } from './site'
+import { marketForTimeZone, ALL_MARKETS, site, socials, navLinks, footerLinks } from './site'
 
 describe('marketForTimeZone', () => {
   it('opens on the country a reader is in, when MedGuard covers it', () => {
@@ -20,6 +20,19 @@ describe('marketForTimeZone', () => {
       'America/Mexico_City', 'UTC', '', undefined]) {
       expect(marketForTimeZone(tz), String(tz)).toBe(ALL_MARKETS)
     }
+  })
+})
+
+describe('the menu', () => {
+  // Medicines is for everyone, so it sits in the main menu and the footer, between Compare and
+  // what follows it (spec §7.1).
+  it('puts Medicines right after Compare, open to everyone', () => {
+    const labels = navLinks.map((l) => l.label)
+    expect(labels.slice(labels.indexOf('Compare'), labels.indexOf('Compare') + 2)).toEqual(['Compare', 'Medicines'])
+    const link = navLinks.find((l) => l.label === 'Medicines')
+    expect(link).toEqual({ label: 'Medicines', to: '/medicines' })
+    const footer = footerLinks[0].links.map((l) => l.label)
+    expect(footer.slice(footer.indexOf('Compare'), footer.indexOf('Compare') + 3)).toEqual(['Compare', 'Medicines', 'About'])
   })
 })
 

@@ -107,6 +107,7 @@ export function defaultMarket() {
 export const navLinks = [
   { label: 'Home', to: '/' },
   { label: 'Compare', to: '/compare' },
+  { label: 'Medicines', to: '/medicines' },
   { label: 'My medicines', to: '/dashboard', auth: true, role: 'patient' },
   { label: 'Check', to: '/check', auth: true, role: 'pharmacist' },
   { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist' },
@@ -121,6 +122,7 @@ export const footerLinks = [
     links: [
       { label: 'Home', to: '/' },
       { label: 'Compare', to: '/compare' },
+      { label: 'Medicines', to: '/medicines' },
       { label: 'About', to: '/about' },
       { label: 'Contact', to: '/contact' },
     ],

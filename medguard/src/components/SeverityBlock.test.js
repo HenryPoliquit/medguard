@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { RouterLinkStub, mount } from '@vue/test-utils'
 import SeverityBlock from './SeverityBlock.vue'
 
 const base = { drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical', level: 'Major' }
 const row = (over = {}, props = {}) => mount(SeverityBlock, {
   props: { interaction: { ...base, ...over }, ...props },
-  global: { stubs: { 'v-icon': true } },
+  global: { stubs: { 'v-icon': true, RouterLink: RouterLinkStub } },
 })
 
 describe('compact interaction row', () => {
@@ -22,6 +22,41 @@ describe('compact interaction row', () => {
     expect(w.find('.sev-badge').classes()).toContain('sev-badge--ungraded')
     // DDInter's own word for it, "Unknown", beside the badge would say it twice, in two ways.
     expect(w.find('summary').text()).not.toContain('Unknown')
+  })
+
+  // Each medicine in a finding opens its page (spec §6 item 3): by DDInter's name, which the
+  // page canonicalises (a route entry opens its base's section), under the name it was picked by.
+  // The row's own line is the control that opens it, so it holds no links (review, 2026-10-27:
+  // links inside a <summary> are interactive content inside a button, and clicking a name to
+  // open the row navigated away instead). The opened row links each medicine, in a new tab, so
+  // the check behind it is never lost.
+  it("links each medicine to its page from the opened row, by DDInter's name, in a new tab", () => {
+    const w = row({
+      drug_1: 'Diclofenac (topical)', drug_2: 'Warfarin',
+      class_atc_1: 'M02AA', class_name_1: 'Antiinflammatory preparations, non-steroids for topical use',
+      class_atc_2: 'B01AA', class_name_2: 'Vitamin K antagonists',
+    })
+    expect(w.find('summary').findAllComponents(RouterLinkStub)).toHaveLength(0)
+    const links = w.find('.class-list').findAllComponents(RouterLinkStub)
+    expect(links.map((l) => [l.text(), l.props('to'), l.attributes('target'), l.attributes('rel')])).toEqual([
+      ['Diclofenac (topical)', '/medicines/Diclofenac%20(topical)', '_blank', 'noopener'],
+      ['Warfarin', '/medicines/Warfarin', '_blank', 'noopener'],
+    ])
+  })
+
+  it('keeps the name it was picked by as the link text', () => {
+    const w = row({ drug_1: 'Acetylsalicylic acid', drug_2: 'Warfarin' }, { labels: { 'Acetylsalicylic acid': 'Aspirin' } })
+    const links = w.find('.class-list').findAllComponents(RouterLinkStub)
+    expect(links.map((l) => [l.text(), l.props('to')])).toEqual([
+      ['Aspirin', '/medicines/Acetylsalicylic%20acid'], ['Warfarin', '/medicines/Warfarin'],
+    ])
+    expect(w.find('.sev-pair-ref').text()).toBe('Acetylsalicylic acid + Warfarin')
+  })
+
+  it('links both medicines even when neither has a class on file', () => {
+    const w = row()
+    expect(w.findAll('.class-list dd').map((d) => d.text())).toEqual(['No class on file', 'No class on file'])
+    expect(w.find('.class-list').findAllComponents(RouterLinkStub)).toHaveLength(2)
   })
 
   it('marks a pair the last re-check added, and only then', () => {
