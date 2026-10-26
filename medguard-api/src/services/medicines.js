@@ -8,6 +8,8 @@
 //
 // Reference data only. Nothing in this module reads the interaction table.
 
+import { PRESENTATIONS_BY_PRODUCT_SQL } from './drugs.js';
+
 // Bracket text (lower-case) -> section id. DDInter's misspelt "topiclal" is shown as topical
 // (owner's rule for the PNDF: "wrong spellings we correct"); the stored name is untouched.
 export const ROUTE_SECTIONS = {
@@ -42,18 +44,18 @@ const bySection = (a, b) => (a.section === null ? -1 : SECTION_ORDER.indexOf(a.s
 
 const COUNTRIES = ['PH', 'SG', 'US'];
 
-// Every base medicine with its entries, its identity (from the plain entry, else the first by
-// name) and, per country, the ids of the live products holding any of its entries, alone
-// (singles) or with other drugs (combinations). Ids, not counts, so a product holding two
-// entries of one base counts once.
-async function loadBases(pg) {
+// Every base medicine with its entries and its identity (from the plain entry, else the first
+// by name). With `products`, also, per country, the ids of the live products holding any of
+// its entries, alone (singles) or with other drugs (combinations): ids, not counts, so a
+// product holding two entries of one base counts once.
+async function loadBases(pg, { products: withProducts = true } = {}) {
   const [drugs, products] = await Promise.all([
     pg.query(
       `SELECT d.drug_id, d.ddinter_id, d.drug_name, COALESCE(d.alt_names, '{}') AS alt_names, d.class_atc, d.class_name,
               EXISTS (SELECT 1 FROM medguard.drug_formulary f
                        WHERE f.drug_id = d.drug_id AND f.source = 'pndf') AS formulary
          FROM medguard.drugs d`),
-    pg.query(
+    withProducts ? pg.query(
       `SELECT pi.drug_id, p.country_code::text AS country,
               array_agg(p.product_id) FILTER (WHERE n.n = 1) AS singles,
               array_agg(p.product_id) FILTER (WHERE n.n > 1) AS combos
@@ -61,7 +63,7 @@ async function loadBases(pg) {
          JOIN medguard.products p USING (product_id)
          JOIN (SELECT product_id, count(*) AS n FROM medguard.product_ingredients GROUP BY product_id) n USING (product_id)
         WHERE p.retired_at IS NULL
-        GROUP BY pi.drug_id, p.country_code`),
+        GROUP BY pi.drug_id, p.country_code`) : { rows: [] },
   ]);
   const held = new Map();
   for (const r of products.rows) {
@@ -123,4 +125,100 @@ export async function listMedicines(pg, { country = null, letter = null, group =
     combinations: size(b, 'combos'),
   }));
   return { rows, total: shown.length, counts };
+}
+
+// The base medicine a key names: its slug, a DDInter drug name (case-insensitive: a route
+// entry also says which section it named), or a base name.
+function findBase(bases, key) {
+  const k = String(key).trim().toLowerCase();
+  const bySlug = bases.find((b) => b.slug === k);
+  if (bySlug) return { base: bySlug, requested: null };
+  for (const b of bases) {
+    const e = b.entries.find((x) => x.drug_name.trim().toLowerCase() === k);
+    if (e) return { base: b, requested: e.section };
+  }
+  const base = bases.find((b) => b.slug === slugOf(k));
+  return base ? { base, requested: null } : null;
+}
+
+const naturally = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+
+// One country of one section: its products alone and in combinations, its supply codes, its
+// forms (by dosage form and route, from its single-ingredient products, each strength as the
+// register paired it) and its brands. Every country is returned, empty where nothing is on
+// file, so the page can say so rather than leave the country out.
+function countryOf(country, products, supply) {
+  const singles = products.filter((p) => p.country === country && p.presentations);
+  const combos = products.filter((p) => p.country === country && !p.presentations);
+  const forms = new Map();
+  for (const p of singles) {
+    for (const pr of p.presentations) {
+      const key = `${pr.dosage_form ?? ''}|${pr.route ?? ''}`;
+      if (!forms.has(key)) forms.set(key, { dosage_form: pr.dosage_form, route: pr.route, strengths: new Set(), ids: new Set() });
+      const f = forms.get(key);
+      f.ids.add(p.product_id);
+      if (pr.strengths?.length === 1) f.strengths.add(pr.strengths[0].strength);
+    }
+  }
+  return {
+    country,
+    supply: supply ?? [],
+    singles: singles.length,
+    combinations: combos.length,
+    forms: [...forms.values()]
+      .map((f) => ({ dosage_form: f.dosage_form, route: f.route, strengths: [...f.strengths].sort(naturally), products: f.ids.size }))
+      .sort((a, b) => naturally(a.dosage_form ?? '~', b.dosage_form ?? '~') || naturally(a.route ?? '~', b.route ?? '~')),
+    brands: singles.map(({ product_id, brand, presentations }) => ({ product_id, brand, presentations })),
+    combos: combos.map(({ product_id, brand, others }) => ({ product_id, brand, others })),
+  };
+}
+
+// A medicine's page: its names, classes and formulary listing, then one section per entry
+// (the plain one first, then its routes), each with every country's products. `requested` is
+// the section the key named, when the key was a route entry's DDInter name. Null when the key
+// names no medicine.
+export async function getMedicine(pg, key) {
+  const found = findBase(await loadBases(pg, { products: false }), key);
+  if (!found) return null;
+  const { base, requested } = found;
+  const ids = base.entries.map((e) => e.drug_id);
+  const [classes, supply, products] = await Promise.all([
+    pg.query(
+      `SELECT atc_code, class_name FROM medguard.drug_classes WHERE drug_id = $1
+        ORDER BY (atc_code IS NOT DISTINCT FROM $2) DESC, atc_code`, [base.lead.drug_id, base.lead.class_atc]),
+    pg.query(
+      `SELECT drug_id, country_code::text AS country, array_agg(DISTINCT status ORDER BY status) AS codes
+         FROM medguard.drug_legal_status WHERE drug_id = ANY($1) GROUP BY 1, 2`, [ids]),
+    pg.query(
+      `SELECT pi.drug_id, p.product_id, p.brand, p.country_code::text AS country,
+              ARRAY(SELECT d.drug_name FROM medguard.product_ingredients o JOIN medguard.drugs d USING (drug_id)
+                     WHERE o.product_id = p.product_id AND o.drug_id <> pi.drug_id ORDER BY d.drug_name) AS others
+         FROM medguard.product_ingredients pi JOIN medguard.products p USING (product_id)
+        WHERE pi.drug_id = ANY($1) AND p.retired_at IS NULL
+        ORDER BY lower(p.brand), p.product_id`, [ids]),
+  ]);
+  // A single-ingredient product (no other ingredient) carries its presentations; a
+  // combination carries its other ingredients instead.
+  const singleIds = products.rows.filter((p) => !p.others.length).map((p) => p.product_id);
+  const { rows: pres } = await pg.query(PRESENTATIONS_BY_PRODUCT_SQL('$1::int[]'), [singleIds]);
+  const presOf = new Map(pres.map((r) => [r.product_id, r.presentations]));
+  for (const p of products.rows) p.presentations = p.others.length ? null : (presOf.get(p.product_id) ?? []);
+  return {
+    slug: base.slug,
+    name: base.name,
+    aliases: base.lead.alt_names,
+    classes: classes.rows,
+    formulary: base.lead.formulary,
+    requested,
+    sections: base.entries.map((e) => ({
+      section: e.section,
+      drugName: e.drug_name,
+      formulary: e.formulary,
+      countries: COUNTRIES.map((c) => countryOf(
+        c,
+        products.rows.filter((p) => p.drug_id === e.drug_id),
+        supply.rows.find((s) => s.drug_id === e.drug_id && s.country === c)?.codes,
+      )),
+    })),
+  };
 }

@@ -16,7 +16,7 @@ import * as drugs from '../src/services/drugs.js';
 import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
 import { resolveEntries, lookupNames } from '../src/services/resolve.js';
-import { listMedicines } from '../src/services/medicines.js';
+import { listMedicines, getMedicine } from '../src/services/medicines.js';
 import { CORRECTIONS } from '../db/pndf-normalise.js';
 import { CORRECTIONS as PHFDA_CORRECTIONS } from '../db/phfda-normalise.js';
 import { ingredientMatches, pickDrug } from '../db/products.js';
@@ -1622,4 +1622,52 @@ test('counts.ALL is the number of bases', async (t) => {
 test('medicines.js never reads interactions', () => {
   const src = fs.readFileSync(new URL('../src/services/medicines.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);
+});
+
+test('a medicine page: its names, formulary and, per country, products, supply, forms and brands', async (t) => {
+  if (!guard(t)) return;
+  const m = await getMedicine(pg, 'acetaminophen');
+  assert.strictEqual(m.name, 'Acetaminophen');
+  assert.strictEqual(m.slug, 'acetaminophen');
+  assert.ok(m.aliases.includes('Paracetamol'));
+  assert.strictEqual(m.formulary, true);
+  assert.strictEqual(m.requested, null);
+  assert.ok(m.classes.length >= 1 && m.classes.every((c) => c.class_name));
+  const [plain] = m.sections;
+  assert.strictEqual(plain.section, null);
+  const ph = plain.countries.find((c) => c.country === 'PH');
+  assert.strictEqual(ph.singles, 416);
+  assert.strictEqual(ph.combinations, 370);
+  assert.deepStrictEqual(ph.supply, ['hr', 'otc', 'rx']);
+  assert.ok(ph.forms.some((f) => f.dosage_form === 'tablet' && f.strengths.includes('500 mg') && f.products > 0), JSON.stringify(ph.forms));
+  assert.strictEqual(ph.brands.length, 416);
+  assert.ok(ph.brands.some((b) => b.product_id === 28928 && b.brand === 'Biogesic' && b.presentations.length));
+  assert.strictEqual(ph.combos.length, 370);
+  assert.ok(ph.combos.every((c) => c.others.length >= 1 && !c.others.includes('Acetaminophen')));
+});
+
+test('a route entry opens its base medicine, at its section', async (t) => {
+  if (!guard(t)) return;
+  const m = await getMedicine(pg, 'Hydrocortisone (topical)');
+  assert.strictEqual(m.slug, 'hydrocortisone');
+  assert.strictEqual(m.name, 'Hydrocortisone');
+  assert.strictEqual(m.requested, 'topical');
+  assert.deepStrictEqual(m.sections.map((s) => s.section), [null, 'topical', 'ophthalmic']);
+  assert.strictEqual(m.sections[1].drugName, 'Hydrocortisone (topical)');
+  assert.ok(m.sections[1].countries.find((c) => c.country === 'PH').singles > 0);
+  assert.strictEqual((await getMedicine(pg, 'HYDROCORTISONE')).requested, null);
+});
+
+test('a medicine with no product anywhere still has a page, every country empty', async (t) => {
+  if (!guard(t)) return;
+  const m = await getMedicine(pg, 'typhoid-vaccine-live-ddinter2138');
+  assert.strictEqual(m.name, 'Typhoid vaccine live');
+  assert.deepStrictEqual(m.sections[0].countries.map((c) => [c.country, c.singles, c.combinations]),
+    [['PH', 0, 0], ['SG', 0, 0], ['US', 0, 0]]);
+  assert.strictEqual((await getMedicine(pg, 'typhoid-vaccine-live')).name, 'Typhoid vaccine (live)');
+});
+
+test('an unknown medicine is null', async (t) => {
+  if (!guard(t)) return;
+  assert.strictEqual(await getMedicine(pg, 'no-such-medicine'), null);
 });
