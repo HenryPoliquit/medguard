@@ -1,0 +1,204 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+
+const { market } = vi.hoisted(() => ({ market: { value: 'PH' } }))
+vi.mock('vue-router', () => ({
+  RouterLink: { props: ['to'], template: '<a :href="typeof to === \'string\' ? to : to.path"><slot /></a>' },
+}))
+vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
+vi.mock('@/config/site', async (orig) => ({ ...(await orig()), defaultMarket: () => market.value }))
+
+import { api } from '@/util/api'
+import MedicinesView from './MedicinesView.vue'
+
+const stubs = { 'v-icon': true }
+const acetaminophen = {
+  slug: 'acetaminophen', name: 'Acetaminophen', aliases: ['Paracetamol'], className: 'Anilides', classAtc: 'N02BE',
+  formulary: true, singles: 416, combinations: 370,
+}
+const diclofenac = {
+  slug: 'diclofenac', name: 'Diclofenac', aliases: [], className: 'Acetic acid derivatives and related substances',
+  classAtc: 'M01AB', formulary: false, singles: 1, combinations: 0,
+}
+const COUNTS = { PH: 767, SG: 831, US: 1311, ALL: 2165 }
+
+// The list endpoint answers 100 rows a page out of `total`; everything else is searched.
+let total
+const reply = (path) => {
+  const url = new URL(path, 'http://x')
+  if (url.pathname === '/api/public/medicines') {
+    const offset = Number(url.searchParams.get('offset') ?? 0)
+    const n = Math.min(100, total - offset)
+    const rows = Array.from({ length: n }, (_, i) => (offset + i === 0 ? acetaminophen : offset + i === 1 ? diclofenac
+      : { ...diclofenac, slug: `m-${offset + i}`, name: `Medicine ${offset + i}` }))
+    return { data: rows, total, counts: COUNTS }
+  }
+  if (url.pathname === '/api/public/drugs') {
+    return { data: answers.drugs }
+  }
+  if (url.pathname === '/api/public/held-back') return { data: answers.heldBack }
+  throw new Error(`unexpected ${path}`)
+}
+let answers
+const calls = () => api.get.mock.calls.map((c) => c[0])
+const listCalls = () => calls().filter((p) => p.startsWith('/api/public/medicines'))
+
+async function open() {
+  const w = mount(MedicinesView, { global: { stubs } })
+  await flushPromises()
+  return w
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  market.value = 'PH'
+  total = 767
+  answers = { drugs: [], heldBack: [] }
+  api.get.mockImplementation((path) => Promise.resolve(reply(path)))
+})
+
+describe('Medicines browse page', () => {
+  it('opens on the reader\'s country, 100 medicines a page', async () => {
+    const w = await open()
+    expect(listCalls()[0]).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
+    expect(w.find('[aria-pressed="true"]').text()).toContain('Philippines')
+  })
+
+  it('opens on every country for a reader elsewhere', async () => {
+    market.value = 'ALL'
+    const w = await open()
+    expect(listCalls()[0]).toBe('/api/public/medicines?limit=100&offset=0')
+    expect(w.find('[aria-pressed="true"]').text()).toContain('All countries')
+  })
+
+  it('shows each medicine with its other names, class, formulary mark and product counts', async () => {
+    const w = await open()
+    const [first, second] = w.findAll('.med-row')
+    expect(first.find('a').attributes('href')).toBe('/medicines/acetaminophen')
+    expect(first.text()).toContain('Acetaminophen')
+    expect(first.text()).toContain('Paracetamol')
+    expect(first.text()).toContain('Anilides')
+    expect(first.find('.pndf-mark').exists()).toBe(true)
+    expect(first.text()).toContain('416 products + 370 combinations')
+    expect(second.find('.pndf-mark').exists()).toBe(false)
+    expect(second.text()).toContain('1 product')
+    expect(second.text()).not.toContain('combination')
+  })
+
+  it('counts the medicines per country on the chips, and says how many it lists', async () => {
+    const w = await open()
+    const chips = w.findAll('.country-chip').map((c) => c.text())
+    expect(chips).toEqual(['All countries 2,165', 'Philippines 767', 'Singapore 831', 'US 1,311'])
+    expect(w.text()).toContain('767 medicines')
+  })
+
+  it('changes country, and goes back to every country', async () => {
+    const w = await open()
+    await w.findAll('.country-chip').find((c) => c.text().startsWith('Singapore')).trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=SG&limit=100&offset=0')
+    await w.findAll('.country-chip').find((c) => c.text().startsWith('All')).trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?limit=100&offset=0')
+  })
+
+  it('filters by first letter and by body system, keeping the country, and clears them', async () => {
+    const w = await open()
+    await w.findAll('.letter').find((l) => l.text() === 'W').trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&limit=100&offset=0')
+    await w.findAll('.group').find((g) => g.text() === 'Skin').trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&group=D&limit=100&offset=0')
+    await w.findAll('.group').find((g) => g.text() === 'No class on file').trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toContain('group=none')
+    await w.findAll('.letter').find((l) => l.text() === 'All').trigger('click')
+    await w.findAll('.group').find((g) => g.text() === 'All body systems').trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
+  })
+
+  it('loads the next hundred on request, and offers it only while there are more', async () => {
+    total = 250
+    const w = await open()
+    expect(w.findAll('.med-row')).toHaveLength(100)
+    await w.find('.load-more').trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=100')
+    expect(w.findAll('.med-row')).toHaveLength(200)
+    await w.find('.load-more').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.med-row')).toHaveLength(250)
+    expect(w.find('.load-more').exists()).toBe(false)
+  })
+
+  it('has no text about interactions', async () => {
+    expect((await open()).text()).not.toMatch(/interact/i)
+  })
+})
+
+describe('Medicines search', () => {
+  const search = async (w, q) => {
+    vi.useFakeTimers()
+    try {
+      await w.find('input[type="search"]').setValue(q)
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+    } finally {
+      vi.useRealTimers()
+    }
+  }
+
+  it('finds a drug and a brand, each opening its medicine\'s page', async () => {
+    answers.drugs = [
+      { kind: 'drug', drug_name: 'Diclofenac', generic_name: 'diclofenac' },
+      { kind: 'product', product_id: 7, brand: 'Voltaren', country_codes: ['PH', 'SG'], ingredients: ['Diclofenac'] },
+      { kind: 'product', product_id: 9, brand: 'Diclo-Neuro', country_codes: ['PH'], ingredients: ['Diclofenac', 'Vitamin B12'] },
+    ]
+    const w = await open()
+    await search(w, 'diclo')
+    expect(calls()).toContain('/api/public/drugs?q=diclo&limit=20')
+    const rows = w.findAll('.hit')
+    expect(rows.map((r) => r.find('a').attributes('href'))).toEqual([
+      '/medicines/Diclofenac', '/medicines/Diclofenac', '/medicines/Diclofenac',
+    ])
+    expect(rows[1].text()).toContain('Voltaren')
+    expect(rows[1].text()).toContain('Philippines · Singapore')
+    expect(w.find('.med-row').exists()).toBe(false) // the search replaces the list
+  })
+
+  // Owner, 2026-10-26: a held-back brand shows as held back, with its reason, not "no results".
+  it('shows a held-back brand as held back, with its reason', async () => {
+    answers.heldBack = [{
+      brand: 'Solmux', country_code: 'PH', source: 'phfda', ingredients_known: ['Carbocisteine'],
+      ingredients_missing: [{ name: 'Erdosteine', reason: 'unmatched-text' }, { name: 'Zinc', reason: 'not-in-ddinter' }],
+    }]
+    const w = await open()
+    await search(w, 'solmux')
+    expect(calls()).toContain('/api/public/held-back?q=solmux&limit=10')
+    const hit = w.find('.hit.is-held')
+    expect(hit.text()).toContain('Solmux')
+    expect(hit.text()).toContain('Held back')
+    expect(hit.text()).toContain('Erdosteine: MedGuard could not match the register\'s ingredient text')
+    expect(hit.text()).toContain('Zinc: not in the reference data')
+    expect(hit.find('a').exists()).toBe(false)
+    expect(w.text()).not.toContain('Nothing on file')
+  })
+
+  it('words the third reason as the API does', async () => {
+    answers.heldBack = [{ brand: 'NovoLog', country_code: 'US', source: 'rxnorm', ingredients_known: [], ingredients_missing: [{ name: 'Insulin aspart', reason: 'variants-only' }] }]
+    const w = await open()
+    await search(w, 'novolog')
+    expect(w.find('.hit.is-held').text()).toContain('Insulin aspart: DDInter holds it only as route or form variants, and the register does not say which')
+  })
+
+  it('says so when nothing matches, and returns to the list when the box is cleared', async () => {
+    const w = await open()
+    await search(w, 'xyzzy')
+    expect(w.text()).toContain('Nothing on file matches “xyzzy”.')
+    await search(w, '')
+    expect(w.text()).not.toContain('Nothing on file')
+    expect(w.findAll('.med-row').length).toBeGreaterThan(0)
+  })
+})

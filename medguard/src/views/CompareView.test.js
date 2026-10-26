@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
+// The page reads its picks from the address (the medicine pages' Compare links).
+const { route } = vi.hoisted(() => ({ route: { query: {} } }))
+vi.mock('vue-router', () => ({ useRoute: () => route }))
 // The field imports Vuetify's components, whose CSS vitest cannot load, and it is not
 // what these tests are about.
 vi.mock('@/components/DrugSearchField.vue', () => ({ default: { template: '<div />' } }))
@@ -11,7 +14,7 @@ import CompareView from './CompareView.vue'
 
 const stubs = { 'v-icon': true }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => { vi.restoreAllMocks(); route.query = {} })
 
 // Looks a medicine up the way a first-time visitor does, through an example chip, and
 // returns the page once the profile the API sent has rendered.
@@ -210,5 +213,52 @@ describe('Compare, in words', () => {
     const w = await lookUp(biogesic)
     expect(w.find('.med-registered').text()).toBe('Registered in the Philippines')
     expect(w.text()).not.toMatch(/\bsold\b/i)
+  })
+})
+
+// The medicine pages link here with the product to start from: /compare?a=product:28928.
+describe('Compare, picks from the address', () => {
+  const product = { ...biogesic, brand: 'Biogesic' } // a product's profile names its brand
+  const open = async (query, answers) => {
+    route.query = query
+    vi.useFakeTimers()
+    try {
+      api.get.mockImplementation((path) => Promise.resolve({ data: answers[path] }))
+      const w = mount(CompareView, { global: { stubs } })
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      return w
+    } finally {
+      vi.useRealTimers()
+    }
+  }
+
+  it('starts with the product the address names, picked under its brand, and looks it up', async () => {
+    const w = await open({ a: 'product:28928' }, { '/api/public/products/28928': product })
+    expect(w.vm.nameA).toEqual({ title: 'Biogesic', value: 'product:28928' })
+    expect(w.find('.med-card').text()).toContain('Biogesic')
+    expect(w.vm.nameB).toBeNull()
+  })
+
+  it('takes both picks, and a plain drug name as typed', async () => {
+    const w = await open({ a: 'product:28928', b: 'Warfarin' }, {
+      '/api/public/products/28928': product,
+      '/api/public/drugs/Warfarin': warfarin,
+    })
+    expect(w.vm.nameB).toBe('Warfarin')
+    expect(w.findAll('.med-card')).toHaveLength(2)
+  })
+
+  it('leaves the pick empty, and says nothing wrong, when the product is not found', async () => {
+    const w = await open({ a: 'product:999999' }, {})
+    expect(w.vm.nameA).toBeNull()
+    expect(w.find('.error-strip').exists()).toBe(false)
+  })
+
+  it('ignores a pick that is not a name or a product token', async () => {
+    const w = await open({ a: ['x', 'y'], b: '' }, {})
+    expect(w.vm.nameA).toBeNull()
+    expect(w.vm.nameB).toBeNull()
   })
 })

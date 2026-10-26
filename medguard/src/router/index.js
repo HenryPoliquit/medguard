@@ -53,6 +53,13 @@ const router = createRouter({
       component: () => import('../views/CompareView.vue'),
       meta: { title: `Compare medicines — ${site.name}` },
     },
+    // Every medicine MedGuard holds, to browse or search (no auth).
+    {
+      path: '/medicines',
+      name: 'medicines',
+      component: () => import('../views/MedicinesView.vue'),
+      meta: { title: `Medicines — ${site.name}` },
+    },
     // One medicine's page (no auth). The key is a slug or a DDInter drug name; the page
     // replaces a route entry's address with its base medicine's, at the route's section.
     {

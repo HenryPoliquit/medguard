@@ -149,11 +149,14 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
 import {
   usePublicDrugProfile, nameOf, verdictFor, countryName, registeredIn,
 } from '@/composables/usePublicDrugProfile'
+import { api } from '@/util/api'
 import { formLabel, groupForms, inBoth, strengthMatch } from '@/util/presentation'
+import { productIdOf } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
@@ -167,6 +170,22 @@ const {
   value: nameB, profile: profileB, loading: loadingB, error: errorB,
   items: itemsB, onSearch: onSearchB, loadInitial: loadInitialB,
 } = usePublicDrugProfile()
+
+// The medicine pages link here with what to start from: /compare?a=product:28928&b=Warfarin.
+// A product token is picked under its brand (the field shows the brand, as a pick from the
+// list does); a plain name is typed as it is. A product that is not found leaves the field empty.
+const route = useRoute()
+async function preselect(token, set) {
+  if (typeof token !== 'string' || !token.trim()) return
+  const id = productIdOf(token)
+  if (id === null) { set(token.trim()); return }
+  try {
+    const { data } = await api.get(`/api/public/products/${id}`)
+    set({ title: data.brand ?? token, value: token })
+  } catch { /* not found: leave the pick empty */ }
+}
+preselect(route.query.a, (v) => { nameA.value = v })
+preselect(route.query.b, (v) => { nameB.value = v })
 
 // Hide the medicine chosen in the other field so the same one can't be picked twice.
 const optionsA = computed(() => itemsA.value.filter((i) => i.value !== nameOf(nameB.value)))
