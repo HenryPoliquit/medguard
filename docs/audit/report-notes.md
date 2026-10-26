@@ -285,3 +285,40 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Record.** `docs/audit/2026-10-25-data-completion.md` §10.
 - **Live** the same day: Cloud SQL rebuilt and fingerprinted equal to local, website deployed;
   no service changed, because the change is entirely in the data.
+
+### Compare: forms and strengths (2026-10-26)
+
+- **What.** Compare answers one question, "are these two the same medicine?", with what each
+  product comes as. Every presentation now stores its strength per ingredient
+  (`product_presentations.strengths`); the public product profile serves the presentations of
+  every country that lists the brand and ingredient set; and the page shows forms and strengths
+  by country, marks the strengths the two picks share, and states the match in one line ("Both
+  come as a 500 mg tablet."). Brand lists, the country selector and the supply chip left the
+  page, because brands and supply class are recorded per medicine and country, and on a product
+  card they could be false. The public rate limit went from 30 to 120 a minute.
+- **Rule.** A strength is paired with an ingredient only when the register's strengths number
+  its ingredients exactly, each read from the register's own text (the Philippines by position
+  on "+" and "/", Singapore on "&&", RxNorm by ingredient name); otherwise the column is NULL and
+  the label shows as written. Normalisation touches spacing and case only, never a number or a
+  unit. A modified-release label never matches a plain one (a 650 mg extended-release is not a
+  650 mg). The page never parses a strength.
+- **Why it matters for the report.** The owner chose "match each strength to its ingredient"
+  over showing the register's text. A pairing shown as fact and wrong is a clinical error (a
+  dose under the wrong ingredient), so the design refuses to pair rather than guess, in the same
+  spirit as the interaction side, where a non-lookup is never reported as a finding.
+- **A data-quality finding.** The Philippine register lists Saphdecon (DRP-13874),
+  "Phenylpropanolamine + Paracetamol", at "500mg/25 mg", the reverse of its ingredients' order.
+  Counting cannot detect that: two strengths for two ingredients pass, and by position the page
+  would have said paracetamol 25 mg, a dose the register never states. A reviewer found it by
+  probing every paired combination for an implausible dose; it was the only one. It is now left
+  unpaired by a per-registration set (`STRENGTH_ORDER_CONTRADICTED`). The limit, stated plainly:
+  the probe sees only a dose that looks wrong, so a reversed pair whose two numbers are both
+  plausible would pass it. Same method point as the final reviews above: a fresh reviewer's
+  probe found what the author's own tests passed over.
+- **Figures.** Measured after a local rebuild: 31,788 of 35,045 presentations paired (90.7%).
+  Singles 27,636 of 30,216 (91.5%); combinations 4,152 of 4,829 (86.0%). The 3,257 left NULL
+  show their label as written. The cross-server fingerprint now hashes strengths, by drug name,
+  since drug ids differ between servers.
+- **Record.** `docs/audit/2026-10-26-data-presentation-spec.md` §5;
+  `docs/audit/2026-10-26-compare-plan.md`. Built on `feature/compare-presentation`; not live
+  yet: the Cloud SQL rebuild and the deploys wait for the owner.
