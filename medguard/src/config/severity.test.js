@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badgeFor, freshPairs, levelRank, pairKey, severityDisplay, severityFor, severityRank, severitySummary } from './severity'
+import { badgeFor, freshPairs, levelRank, loneCombination, pairKey, severityDisplay, severityFor, severityRank, severitySummary } from './severity'
 
 describe('severity display map', () => {
   it('gives each known severity a distinct shape so it reads without colour', () => {
@@ -77,5 +77,21 @@ describe('severity display map', () => {
     expect([...freshPairs([a], [b, a])]).toEqual([pairKey(b)])
     expect(freshPairs([a, b], [a]).size).toBe(0) // removing a medicine adds nothing
     expect(freshPairs([a], [a]).size).toBe(0)
+  })
+})
+
+// One medicine can still be checked when it is a combination: its maker combined its ingredients
+// (owner, 2026-10-27: Alaxan alone checked nothing).
+describe('loneCombination', () => {
+  it('is one entry holding two or more ingredients', () => {
+    expect(loneCombination([{ ingredients: ['Acetaminophen', 'Ibuprofen'] }])).toBe(true)
+  })
+
+  it('is not one single medicine, nor two medicines, nor nothing', () => {
+    expect(loneCombination([{ ingredients: ['Acetaminophen'] }])).toBe(false)
+    expect(loneCombination([{ ingredients: ['A', 'B'] }, { ingredients: ['C'] }])).toBe(false)
+    expect(loneCombination([])).toBe(false)
+    expect(loneCombination(undefined)).toBe(false)
+    expect(loneCombination([{ kind: 'drug' }])).toBe(false)
   })
 })

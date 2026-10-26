@@ -1688,3 +1688,29 @@ test('a profile\'s ingredients carry the DDInter name their medicine page is key
     assert.ok(i.drugName && (await medicines.getMedicine(pg, i.drugName)), `no page for ${i.drugName}`);
   }
 });
+
+// Review, 2026-10-27: Calcipotriol has a plain entry now, so this is the route-only base: DDInter
+// lists Human immunoglobulin G only by its injection routes.
+test('a medicine DDInter lists only by route is one row and one page, its routes as sections', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await listMedicines(pg, { letter: 'H', limit: 100000 });
+  const higg = rows.filter((r) => r.name.startsWith('Human immunoglobulin G'));
+  assert.deepStrictEqual(higg.map((r) => [r.name, r.slug]), [['Human immunoglobulin G', 'human-immunoglobulin-g']]);
+  const m = await getMedicine(pg, 'human-immunoglobulin-g');
+  assert.deepStrictEqual(m.sections.map((s) => s.section),
+    ['intramuscular', 'intravenous', 'subcutaneous', 'intravenous-and-subcutaneous']);
+  assert.strictEqual((await getMedicine(pg, 'Human immunoglobulin G (intravenous)')).requested, 'intravenous');
+});
+
+// Owner, 2026-10-27: a dose stuck to the name ("Paracetamol500mg") read nothing. The parser also
+// tries a word's letters alone, but only where the whole word is no name: 26 real brands end
+// in digits (Para500, Atorvax20) and must stay themselves.
+test('a pasted name with its dose stuck to it is read, and a brand ending in digits stays whole', async (t) => {
+  if (!guard(t)) return;
+  const glued = await drugs.parsePrescription(pg, 'Paracetamol500mg TID');
+  assert.deepStrictEqual(glued.map((r) => [r.kind, r.drug_name, r.matched_text]), [['drug', 'Acetaminophen', 'paracetamol']]);
+  const brand = await drugs.parsePrescription(pg, 'Para500 1 tab');
+  assert.deepStrictEqual(brand.map((r) => [r.kind, r.brand, r.matched_text]), [['product', 'Para500', 'para500']]);
+  const both = await drugs.parsePrescription(pg, 'Warfarin5mg OD, Losartan50mg OD');
+  assert.deepStrictEqual(both.map((r) => r.drug_name), ['Warfarin', 'Losartan']);
+});

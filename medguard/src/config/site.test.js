@@ -31,6 +31,10 @@ describe('the menu', () => {
     expect(labels.slice(labels.indexOf('Compare'), labels.indexOf('Compare') + 2)).toEqual(['Compare', 'Medicines'])
     const link = navLinks.find((l) => l.label === 'Medicines')
     expect(link).toEqual({ label: 'Medicines', to: '/medicines' })
+    // The patient's own list is "My list", so it never reads as part of the public Medicines
+    // section beside it (owner, 2026-10-27).
+    expect(labels).not.toContain('My medicines')
+    expect(navLinks.find((l) => l.to === '/dashboard')).toMatchObject({ label: 'My list', auth: true, role: 'patient' })
     const footer = footerLinks[0].links.map((l) => l.label)
     expect(footer.slice(footer.indexOf('Compare'), footer.indexOf('Compare') + 3)).toEqual(['Compare', 'Medicines', 'About'])
   })

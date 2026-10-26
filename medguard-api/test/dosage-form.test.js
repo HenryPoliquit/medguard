@@ -36,6 +36,10 @@ test('a soft gel is a capsule, and a gel has no one usual route', () => {
   // Dinoprostone cervical gel is not topical: a gel's route is stated or unknown.
   assert.deepStrictEqual(presentationOf('0.5 mg Cervical Gel'), { label: '0.5 mg Cervical Gel', dosageForm: 'gel', route: null });
   assert.strictEqual(presentationOf('1% w/w Topical Gel').route, 'topical');
+  // "Emulgel" is a gel for the skin by name, so it says both (owner, 2026-10-27: the Philippine
+  // Voltaren Emulgel was filed as plain diclofenac, the tablets' entry).
+  assert.deepStrictEqual(presentationOf('1 g/100 g (1%) Emulgel'), { label: '1 g/100 g (1%) Emulgel', dosageForm: 'gel', route: 'topical' });
+  assert.strictEqual(presentationOf('2.32% Emulgel Oral Gel').route, 'oral'); // a stated route still wins
   // A pharmacode "eye mark" on the pack says nothing about the route.
   assert.strictEqual(presentationOf('500 mg Capsule (with pharmacode eye mark)').route, 'oral');
 });

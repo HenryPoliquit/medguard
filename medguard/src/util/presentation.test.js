@@ -574,6 +574,30 @@ describe('formsTable', () => {
     expect(table.find((f) => f.dosageForm === 'gel').strengths).toEqual(['1 g/100 g (1%) Emulgel'])
   })
 
+  // Review, 2026-10-27: a suspension with no route in one brand and an oral one in another were
+  // two rows (acetaminophen in the Philippines: 74 brands and 36), splitting the count.
+  it('puts a form with no route under its one known route, across brands, as groupForms does within one', () => {
+    const table = formsTable([
+      brand(1, 'Tempra', pres('PH', '120 mg/5 mL Suspension', 'suspension', 'oral', '120 mg/5 ml')),
+      brand(2, 'Calpol', pres('PH', '250 mg/5 mL Suspension', 'suspension', null, '250 mg/5 ml')),
+    ], 'PH')
+    expect(table).toEqual([{ dosageForm: 'suspension', route: 'oral', strengths: ['120 mg/5 ml', '250 mg/5 ml'], products: 2 }])
+  })
+
+  it('keeps a form with no route apart when its known routes are two, or its label would change', () => {
+    const twoRoutes = formsTable([
+      brand(1, 'A', pres('PH', '1% Cream', 'cream', 'topical', '1%')),
+      brand(2, 'B', pres('PH', '1% Vaginal Cream', 'cream', 'vaginal', '1%')),
+      brand(3, 'C', pres('PH', '2% Cream', 'cream', null, '2%')),
+    ], 'PH')
+    expect(twoRoutes).toHaveLength(3)
+    const injection = formsTable([
+      brand(1, 'A', pres('PH', '10 mg/mL Injection', 'solution', 'parenteral', '10 mg/ml')),
+      brand(2, 'B', pres('PH', '5 mg/5 mL Solution', 'solution', null, '5 mg/5 ml')),
+    ], 'PH')
+    expect(injection).toHaveLength(2) // a solution is not known to be an injection
+  })
+
   it('sorts numbers as numbers, and puts an unknown form last', () => {
     const table = formsTable([brand(1, 'X', pres('PH', '5 mg Tab', 'tablet', 'oral', '5 mg'), pres('PH', '10 mg Tab', 'tablet', 'oral', '10 mg'),
       pres('PH', '100 mg Tab', 'tablet', 'oral', '100 mg'), pres('PH', 'Something', null, null, null))], 'PH')

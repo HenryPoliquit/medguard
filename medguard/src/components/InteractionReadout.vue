@@ -7,7 +7,7 @@
     <div class="print-only print-meta">
       <h2 class="print-title"><BrandMark :size="24" />MedGuard — interaction check</h2>
       <p class="print-line">
-        Produced {{ printedAt }}<span v-if="subjectCount"> · {{ subjectCount }} medicines</span>
+        Produced {{ printedAt }}<span v-if="subjectCount"> · {{ subjectCount }} {{ subjectCount === 1 ? 'medicine' : 'medicines' }}</span>
       </p>
       <p class="print-line">
         Source: DDInter 2.0. Every severity is a fixed lookup against that published data,
@@ -116,7 +116,7 @@
         <v-icon size="30" color="success" aria-hidden="true">{{ mdiCheckDecagram }}</v-icon>
         <div>
           <div class="cleared-title">{{ words.clearedTitle }}</div>
-          <div class="cleared-sub">{{ words.clearedBody(subjectCount) }}</div>
+          <div class="cleared-sub">{{ lone ? words.clearedAlone(entries[0].ingredients.length) : words.clearedBody(subjectCount) }}</div>
         </div>
       </div>
 
@@ -185,7 +185,7 @@ import MedicineLink from '@/components/MedicineLink.vue'
 import SeverityBlock from '@/components/SeverityBlock.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
 import {
-  freshPairs, insideGroups, insideOnly, joinAnd, levelRank, pairKey, severityDisplay, severityRank, severitySummary,
+  freshPairs, insideGroups, insideOnly, joinAnd, levelRank, loneCombination, pairKey, severityDisplay, severityRank, severitySummary,
 } from '@/config/severity'
 
 // One readout for both surfaces that show interaction findings: the pharmacist's /check
@@ -204,6 +204,7 @@ const TONE = {
     clearedTitle: 'No interactions found.',
     clearedBody: (n) =>
       `No recorded interaction among these ${n} medicines in the reference data.`,
+    clearedAlone: (k) => `No recorded interaction between its ${k} ingredients in the reference data.`,
     duplication:
       'These medicines share a classification. That is not an interaction and it is not '
       + 'graded. Several are entirely normal in practice; it is shown so the overlap is visible.',
@@ -224,6 +225,10 @@ const TONE = {
     clearedTitle: 'No interaction recorded.',
     clearedBody: () =>
       'No interaction is recorded between the medicines on your list. That is a finding from '
+      + 'the data, not a clearance — it does not account for your doses, your conditions, or '
+      + 'anything you take that is not listed here.',
+    clearedAlone: () =>
+      'No interaction is recorded between the ingredients of this medicine. That is a finding from '
       + 'the data, not a clearance — it does not account for your doses, your conditions, or '
       + 'anything you take that is not listed here.',
     duplication:
@@ -298,6 +303,8 @@ const printedAt = new Date().toLocaleString('en-GB', {
 })
 
 const words = computed(() => TONE[props.tone] || TONE.pharmacist)
+// One combination checked on its own: the all-clear speaks of its ingredients.
+const lone = computed(() => loneCombination(props.entries))
 const summary = computed(() => severitySummary(listed.value))
 // The fold's label in the badges' own words. Never "non-critical": an ungraded pair is not
 // known to be (owner, 2026-10-26).

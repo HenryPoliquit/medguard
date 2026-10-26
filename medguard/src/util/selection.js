@@ -93,7 +93,10 @@ export function readBack(text, rows = []) {
   const spans = []
   for (const r of [...rows].sort((a, b) => b.matched_text.length - a.matched_text.length)) {
     const words = r.matched_text.split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    const re = new RegExp(`(?<![${WORD}])${words.join(`[^${WORD}]+`)}(?![${WORD}])`, 'giu')
+    // A name ending in a word of four letters or more may run straight into digits, as the parser
+    // reads "Paracetamol500mg"; any other name ends where letters, digits and hyphens do.
+    const after = /^\p{L}{4,}$/u.test(words.at(-1)) ? '(?![\\p{L}-])' : `(?![${WORD}])`
+    const re = new RegExp(`(?<![${WORD}])${words.join(`[^${WORD}]+`)}${after}`, 'giu')
     for (const m of text.matchAll(re)) {
       const span = { start: m.index, end: m.index + m[0].length, kind: r.kind === 'ambiguous' ? 'pick' : 'read' }
       if (!spans.some((s) => span.start < s.end && s.start < span.end)) spans.push(span)

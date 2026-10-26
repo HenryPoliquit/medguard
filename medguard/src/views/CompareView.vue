@@ -182,20 +182,22 @@ const {
 // A product token is picked under its brand (the field shows the brand, as a pick from the
 // list does); a plain name is typed as it is. A product that is not found leaves the field empty.
 const route = useRoute()
-async function preselect(token, set) {
+// The brand arrives after a request; a reader who typed or picked in the meantime keeps it.
+async function preselect(token, field) {
   if (typeof token !== 'string' || !token.trim()) return
   const id = productIdOf(token)
-  if (id === null) { set(token.trim()); return }
+  if (id === null) { field.value = token.trim(); return }
+  const before = field.value
   try {
     const { data } = await api.get(`/api/public/products/${id}`)
-    set({ title: data.brand ?? token, value: token })
+    if (field.value === before) field.value = { title: data.brand ?? token, value: token }
   } catch { /* not found: leave the pick empty */ }
 }
 // Watched, not read once: the page is kept alive between visits, so a second Compare link from
 // a medicine page reuses it with a new address (review, 2026-10-27).
 watch(() => [route.query.a, route.query.b], ([a, b]) => {
-  preselect(a, (v) => { nameA.value = v })
-  preselect(b, (v) => { nameB.value = v })
+  preselect(a, nameA)
+  preselect(b, nameB)
 }, { immediate: true })
 
 // Hide the medicine chosen in the other field so the same one can't be picked twice.

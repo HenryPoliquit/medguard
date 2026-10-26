@@ -71,25 +71,29 @@
               <div v-if="e.brands.length" class="med-brands">
                 <span class="ingredient-label mono-line">{{ brandHeading(country) }}</span>
                 <input
-                  v-if="e.brands.length > PAGE" v-model="filter" type="search" class="brand-filter"
+                  v-if="e.brands.length > PAGE" v-model="filters[keyOf(s)]" type="search" class="brand-filter"
                   aria-label="Filter brands by name" placeholder="Filter brands"
                 >
+                <p v-if="filters[keyOf(s)]?.trim() && !matching(e.brands, s).length" class="brand-none">
+                  No brand matches “{{ filters[keyOf(s)].trim() }}”.
+                </p>
                 <ul class="brand-list">
-                  <li v-for="b in shown(matching(e.brands, 'brand'), 'brands')" :key="b.product_id" class="brand-row">
+                  <li v-for="b in shown(matching(e.brands, s), `${keyOf(s)}|brands`)" :key="b.product_id" class="brand-row">
                     <span class="brand-name">{{ b.brand }}</span>
                     <span class="brand-forms">{{ formsLine(forCountry(b), { brand: b.brand }) }}</span>
                     <RouterLink :to="`/compare?a=${productToken(b.product_id)}`" class="brand-compare">Compare</RouterLink>
                   </li>
                 </ul>
-                <button v-if="more(matching(e.brands, 'brand'), 'brands')" type="button" class="brand-more" @click="all.brands = true">
-                  Show all {{ matching(e.brands, 'brand').length }}
-                </button>
+                <button
+                  v-if="more(matching(e.brands, s), `${keyOf(s)}|brands`)" type="button" class="brand-more"
+                  @click="all[`${keyOf(s)}|brands`] = true"
+                >Show all {{ matching(e.brands, s).length }}</button>
               </div>
 
               <div v-if="e.combos.length" class="med-combos">
                 <span class="ingredient-label mono-line">Combinations containing it</span>
                 <ul class="brand-list">
-                  <li v-for="c in shown(matching(e.combos, 'brand'), 'combos')" :key="c.product_id" class="combo-row">
+                  <li v-for="c in shown(e.combos, `${keyOf(s)}|combos`)" :key="c.product_id" class="combo-row">
                     <span class="brand-name">{{ c.brand }}</span>
                     <span class="brand-forms">with
                       <template v-for="(o, i) in c.others" :key="o">
@@ -98,9 +102,10 @@
                     </span>
                   </li>
                 </ul>
-                <button v-if="more(matching(e.combos, 'brand'), 'combos')" type="button" class="brand-more" @click="all.combos = true">
-                  Show all {{ matching(e.combos, 'brand').length }}
-                </button>
+                <button
+                  v-if="more(e.combos, `${keyOf(s)}|combos`)" type="button" class="brand-more"
+                  @click="all[`${keyOf(s)}|combos`] = true"
+                >Show all {{ e.combos.length }}</button>
               </div>
             </template>
           </template>
@@ -109,7 +114,7 @@
         <footer class="med-foot">
           <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" />
           <p v-if="auth.isAuthenticated && !auth.isPharmacist" class="med-patient">
-            <RouterLink to="/dashboard">My medicines</RouterLink> checks your own list.
+            <RouterLink to="/dashboard">My list</RouterLink> checks the medicines you take.
           </p>
           <p class="med-sources mono-line">
             Names and classes: DDInter 2.0, RxNorm and RxClass. Products: the US from RxNorm, Singapore from the
@@ -123,7 +128,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { PUBLIC_DISCLAIMER, countryLabel, countryName, defaultMarket, site } from '@/config/site'
 import { brandHeading, supplyLabel } from '@/composables/usePublicDrugProfile'
@@ -162,8 +167,10 @@ const loading = ref(false)
 const notFound = ref(false)
 const error = ref('')
 const country = ref(COUNTRIES[0])
-const filter = ref('')
-const all = reactive({ brands: false, combos: false })
+// Each section keeps its own brand filter and its own "Show all", for brands and combinations.
+const filters = reactive({})
+const all = reactive({})
+const keyOf = (s) => s.section ?? 'plain'
 let seq = 0
 
 const hasProducts = (c) => medicine.value.sections.some((s) => {
@@ -182,8 +189,13 @@ function openCountry() {
 // The newest address wins: an earlier medicine's answer that arrives last is dropped before it
 // touches the page or the address (review, 2026-10-27: Back before a page loaded could land on
 // the page left behind).
+// The router retitles the tab on every navigation; the page names the medicine again whenever
+// it is shown, including from the cache (review, 2026-10-27).
+const nameTab = () => { if (medicine.value) document.title = `${medicine.value.name} — ${site.name}` }
+onActivated(nameTab)
+
 async function load(key) {
-  if (medicine.value?.slug === key) return // the address was just made canonical
+  if (medicine.value?.slug === key) { nameTab(); return } // the address was just made canonical
   const mine = ++seq
   loading.value = true
   notFound.value = false
@@ -214,7 +226,11 @@ async function load(key) {
 
 watch(() => route.params.key, (key) => { if (key) load(key) }, { immediate: true })
 
-const pick = (c) => { country.value = c; filter.value = ''; all.brands = false; all.combos = false }
+function pick(c) {
+  country.value = c
+  for (const k of Object.keys(filters)) delete filters[k]
+  for (const k of Object.keys(all)) delete all[k]
+}
 
 // The plain section's own heading only when there are route sections beside it: its DDInter
 // name, which is the base medicine's.
@@ -237,9 +253,10 @@ const noneText = (c) => (c === 'US'
   ? `No products on file in ${countryName(c)}.`
   : `No registered products on file in ${countryName(c)}.`)
 
-const matching = (list, key) => {
-  const q = filter.value.trim().toLowerCase()
-  return q ? list.filter((x) => x[key].toLowerCase().includes(q)) : list
+// A section's brands under its own filter. Combinations are not filtered: the box says brands.
+const matching = (list, s) => {
+  const q = (filters[keyOf(s)] ?? '').trim().toLowerCase()
+  return q ? list.filter((x) => x.brand.toLowerCase().includes(q)) : list
 }
 const shown = (list, which) => (all[which] ? list : list.slice(0, PAGE))
 const more = (list, which) => !all[which] && list.length > PAGE
@@ -294,6 +311,7 @@ const more = (list, which) => !all[which] && list.length > PAGE
 .brand-forms { color: var(--ink-muted); font-size: 0.9rem; }
 .brand-forms a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .brand-compare { margin-left: auto; font-size: 0.84rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.brand-none { margin: 0 0 8px; font-size: 0.9rem; color: var(--ink-muted); }
 .brand-more {
   margin-top: 12px; background: none; border: 1px dashed var(--rule-strong); cursor: pointer;
   padding: 8px 16px; font-family: var(--font-body); font-size: 0.88rem; font-weight: 600; color: var(--brand);
