@@ -16,20 +16,6 @@
           <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="cmp-note" />
 
           <div class="cmp-field">
-            <label class="field-label" for="market-select">
-              Show brands from
-            </label>
-            <select id="market-select" v-model="market" class="market-select">
-              <option v-for="m in MARKETS" :key="m.code" :value="m.code">{{ m.label }}</option>
-              <option :value="ALL_MARKETS">All countries</option>
-            </select>
-            <p class="market-hint mono-line">
-              Brand names differ by country. You can still search for a brand from anywhere —
-              this only changes which names are shown.
-            </p>
-          </div>
-
-          <div class="cmp-field">
             <label class="field-label" for="compare-a">
               <span class="field-no">A</span> Brand or drug name
             </label>
@@ -91,16 +77,22 @@
               <div class="verdict-label">{{ verdict.label }}</div>
               <div class="verdict-detail">{{ verdict.detail }}</div>
               <div v-if="verdict.sources" class="verdict-sources">{{ verdict.sources }}</div>
+              <!-- What the two come as. Omitted when either was looked up by name: a drug
+                   has no forms of its own to compare. -->
+              <div v-if="strengthLine" class="verdict-detail strength-line">{{ strengthLine }}</div>
             </div>
           </div>
 
           <!-- Identity cards -->
-          <div v-if="profiles.length" class="cmp-results">
-            <article v-for="(p, i) in profiles" :key="i" class="med-card">
+          <div v-if="cards.length" class="cmp-results">
+            <article v-for="({ p, groups, mark }, i) in cards" :key="i" class="med-card">
               <div class="med-card-head">
                 <span class="label-eyebrow">You looked up</span>
                 <h2 class="med-name">{{ p.lookedUp || p.brand || p.drugName }}</h2>
                 <span v-if="p.className" class="class-badge mono-line">{{ p.className }}</span>
+                <p v-if="p.countryCodes?.length" class="med-registered mono-line">
+                  {{ p.countryCodes.map(registeredIn).join(' · ') }}
+                </p>
               </div>
 
               <!-- The answer: what this brand actually is. A combination lists each of its
@@ -126,47 +118,20 @@
                 </p>
               </div>
 
-              <!-- Brands for the country the reader chose. A brand is only a fact about a
-                   country, and the US list comes from RxNorm — showing it to a reader in
-                   Singapore names boxes they cannot buy. -->
-              <div class="med-brands">
-                <template v-if="marketsFor(p, market).length">
-                  <div v-for="m in marketsFor(p, market)" :key="m.country" class="market">
-                    <div class="market-head">
-                      <span class="brands-label mono-line">{{ brandHeading(m.country) }}</span>
-                      <span v-if="supplyLabel(m.country, m.legalStatuses)" class="supply-chip mono-line">
-                        {{ supplyLabel(m.country, m.legalStatuses) }}
-                      </span>
-                    </div>
-                    <div class="brand-list">
-                      <span v-for="b in m.brands.slice(0, BRAND_PREVIEW)" :key="b" class="brand-chip mono-line">{{ b }}</span>
-                      <span v-if="!m.brands.length" class="muted">No brands on record</span>
-                    </div>
-                    <!-- Philippine paracetamol has hundreds of registered brands; the rest
-                         wait behind a native fold so the card stays readable. -->
-                    <details v-if="m.brands.length > BRAND_PREVIEW" class="brand-more">
-                      <summary class="mono-line">All {{ m.brands.length }} brands</summary>
-                      <div class="brand-list">
-                        <span v-for="b in m.brands.slice(BRAND_PREVIEW)" :key="b" class="brand-chip mono-line">{{ b }}</span>
-                      </div>
-                    </details>
-                  </div>
-                </template>
-
-                <!-- Naming the country matters: "no brands here" is a statement about our
-                     data, not about the medicine. -->
-                <template v-else>
-                  <span class="brands-label mono-line">
-                    {{ market === ALL_MARKETS ? 'Brands in any country we cover' : brandHeading(market) }}
-                  </span>
-                  <div class="brand-list">
-                    <span class="muted">
-                      {{ market === ALL_MARKETS
-                        ? 'No brands recorded for this medicine.'
-                        : `No brands recorded in ${countryName(market)} for this medicine.` }}
-                    </span>
-                  </div>
-                </template>
+              <!-- What this product comes as, by country then form. "In both" is the
+                   strength match's own finding, never a comparison of the two cards' text. -->
+              <div v-if="groups.length" class="med-forms">
+                <span class="ingredient-label mono-line">Forms and strengths</span>
+                <div v-for="g in groups" :key="g.country" class="forms-country">
+                  <span v-if="groups.length > 1" class="forms-country-name">{{ countryName(g.country) }}</span>
+                  <ul class="form-list">
+                    <li v-for="f in g.forms" :key="`${f.dosageForm}|${f.route}`" class="form-row">
+                      <span class="form-name">{{ formLabel(f.dosageForm, f.route) }}</span>
+                      <span v-for="s in f.strengths" :key="s" class="form-strength">{{ s }} <span
+                        v-if="mark(f, s)" class="in-both">in both</span></span>
+                    </li>
+                  </ul>
+                </div>
               </div>
             </article>
           </div>
@@ -174,7 +139,7 @@
           <!-- Placeholder so the readout reads as a waiting specimen tray, not dead space -->
           <EditorialEmptyState v-else stamp="No medicine yet">
             Enter a medicine on the left to see its <em>active ingredient</em>,
-            its drug class, and the other brands it goes by.
+            its drug class, and the forms it comes in.
           </EditorialEmptyState>
         </div>
       </div>
@@ -183,45 +148,16 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { PUBLIC_DISCLAIMER, MARKETS, ALL_MARKETS, defaultMarket } from '@/config/site'
+import { computed } from 'vue'
+import { PUBLIC_DISCLAIMER } from '@/config/site'
 import {
-  usePublicDrugProfile, nameOf, verdictFor, countryName, supplyLabel, brandHeading, marketsFor,
+  usePublicDrugProfile, nameOf, verdictFor, countryName, registeredIn,
 } from '@/composables/usePublicDrugProfile'
+import { formLabel, groupForms, inBoth, strengthMatch } from '@/util/presentation'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
 import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
-
-// Chips shown before the rest of a country's brands fold away.
-const BRAND_PREVIEW = 24
-
-// Which country's brands to show. Remembered per browser, because a reader's country
-// does not change between visits and asking again every time is noise.
-//
-// localStorage can throw (private mode, blocked site data), and a remembered value can
-// name a country that has since been removed from MARKETS, so both are handled: fall back
-// to the default rather than rendering a filter that matches nothing.
-const STORAGE_KEY = 'medguard.market'
-const isValid = (v) => v === ALL_MARKETS || MARKETS.some((m) => m.code === v)
-
-function storedMarket() {
-  try {
-    const v = localStorage.getItem(STORAGE_KEY)
-    return isValid(v) ? v : defaultMarket()
-  } catch {
-    return defaultMarket()
-  }
-}
-const market = ref(storedMarket())
-watch(market, (v) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, v)
-  } catch {
-    // Remembering is a convenience, not a requirement. A browser that refuses to store
-    // it still filters correctly for this visit.
-  }
-})
 
 const {
   value: nameA, profile: profileA, loading: loadingA, error: errorA,
@@ -247,11 +183,19 @@ function tryExample(name) {
   nameA.value = name
 }
 
-const profiles = computed(() => [profileA.value, profileB.value].filter(Boolean))
+// One card per loaded pick: its forms by country, and which of them the other pick also
+// comes as (none while only one is loaded).
+const cards = computed(() => {
+  const both = [profileA.value, profileB.value]
+  return both.flatMap((p, i) => (p
+    ? [{ p, groups: groupForms(p.presentations), mark: inBoth(p, both[1 - i]) }]
+    : []))
+})
 
 // Same active ingredient = same medicine; else same class = related; else different.
 // The decision itself lives in verdictFor (pure, unit-tested); this only reacts to it.
 const verdict = computed(() => verdictFor(profileA.value, profileB.value))
+const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.value, profileB.value).line : null))
 </script>
 
 <style scoped>
@@ -271,28 +215,6 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 .cmp-bench { display: flex; flex-direction: column; }
 .cmp-note { margin-bottom: 28px; }
 .cmp-field { margin-bottom: 4px; }
-/* Plain <select>: the platform already ships a country picker that is keyboard
-   accessible, screen-reader correct and native on mobile. Styled to the editorial rule,
-   not replaced. */
-.market-select {
-  width: 100%;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--ink);
-  border-radius: 0;
-  padding: 10px 2px;
-  cursor: pointer;
-}
-.market-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.market-hint {
-  font-size: 0.72rem;
-  color: var(--ink-muted);
-  margin: 6px 0 0;
-  line-height: 1.45;
-}
 
 .cmp-vs {
   display: flex;
@@ -345,6 +267,7 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 }
 .verdict-detail { color: var(--ink-muted); font-size: 0.95rem; margin-top: 2px; }
 .verdict-sources { color: var(--ink); font-size: 0.95rem; font-weight: 700; margin-top: 6px; }
+.strength-line { margin-top: 6px; }
 /* The verdict is about identity, not safety, so it never borrows a severity colour.
    The = / ∩ / ≈ / ≠ glyph and the label carry it. */
 .verdict.v-same,
@@ -377,6 +300,7 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   margin-bottom: 18px;
 }
 .med-card-head .label-eyebrow { flex-basis: 100%; }
+.med-registered { flex-basis: 100%; margin: 0; color: var(--ink-muted); }
 .med-name {
   font-family: var(--font-body);
   font-size: 1.6rem;
@@ -401,34 +325,7 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 
 /* The active ingredient is the answer, so it reads as the card's hero. */
 .med-ingredient { margin-bottom: 18px; }
-/* One block per country. The rule between them keeps two markets from reading as one
-   long list of brands, which is exactly the confusion this feature exists to remove. */
-.market + .market {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
-}
-.market-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-/* Supply status is a fact about availability, not a severity — deliberately quiet, and
-   never coloured like a warning. */
-.supply-chip {
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-  border: 1px solid var(--rule);
-  padding: 1px 7px;
-  white-space: nowrap;
-  margin-bottom: 6px;
-}
-.ingredient-label,
-.brands-label {
+.ingredient-label {
   display: block;
   font-family: var(--font-body);
   font-size: 0.68rem;
@@ -455,33 +352,40 @@ const verdict = computed(() => verdictFor(profileA.value, profileB.value))
   line-height: 1.15;
   color: var(--ink);
 }
-/* A fact about a government list, not about safety: quiet, like the supply chip. */
+/* A fact about a government list, not about safety: quiet. */
 .formulary-line {
   margin: 8px 0 0;
   font-size: 0.85rem;
   color: var(--ink-muted);
 }
-.brand-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.brand-chip {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  border: 1px solid var(--ink-muted);
-  padding: 2px 8px;
-  color: var(--ink-muted);
+
+/* Forms and strengths: one block per country, a line per form. */
+.forms-country + .forms-country {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
 }
-.brand-more { margin-top: 8px; }
-.brand-more summary {
-  cursor: pointer;
+.forms-country-name {
+  display: block;
   font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
-.brand-more summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.brand-list .muted {
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  color: var(--ink-muted);
+.form-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.92rem; color: var(--ink); }
+.form-name { display: inline-block; font-weight: 700; }
+.form-name::first-letter { text-transform: uppercase; }
+.form-strength + .form-strength::before { content: "· "; color: var(--ink-muted); }
+/* Identity, not safety: the brand's own tint, like the class badge, never a severity colour. */
+.in-both {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--brand-strong);
+  border: 1px solid var(--brand);
+  background: var(--brand-tint);
+  padding: 0 6px;
+  white-space: nowrap;
 }
 
 .examples {

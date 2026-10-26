@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formLabel, formsLine, groupForms, isModifiedRelease, strengthMatch } from './presentation'
+import { formLabel, formsLine, groupForms, inBoth, isModifiedRelease, strengthMatch } from './presentation'
 
 // A presentation as the public API serves it.
 const pres = (label, dosage_form, route, country, strengths) => ({ label, dosage_form, route, country, strengths })
@@ -297,6 +297,42 @@ describe('strengthMatch', () => {
     expect(line({ brand: 'Biogesic', lookedUp: 'x', drugName: 'y', presentations: BIOGESIC })).toMatch(/^Biogesic is /)
     expect(line({ lookedUp: 'Paracetamol', drugName: 'y', presentations: BIOGESIC })).toMatch(/^Paracetamol is /)
     expect(line({ drugName: 'Acetaminophen', presentations: BIOGESIC })).toMatch(/^Acetaminophen is /)
+  })
+})
+
+describe('inBoth', () => {
+  const biogesic = { presentations: BIOGESIC }
+  const panadol = { presentations: PANADOL }
+
+  it("marks a card's groupForms strengths that strengthMatch shares, on each card", () => {
+    const onPanadol = inBoth(panadol, biogesic)
+    expect(onPanadol({ dosageForm: 'tablet', route: 'oral' }, '500 mg')).toBe(true)
+    expect(onPanadol({ dosageForm: 'solution', route: 'oral' }, '32 mg/mL')).toBe(false)
+    const onBiogesic = inBoth(biogesic, panadol)
+    expect(onBiogesic({ dosageForm: 'tablet', route: 'oral' }, '500 mg')).toBe(true)
+    expect(onBiogesic({ dosageForm: 'syrup', route: 'oral' }, '120 mg/5 mL')).toBe(false)
+  })
+
+  it('marks a combination on both cards when the other register lists its ingredients in another order', () => {
+    const reversed = [pres('325 mg/200 mg Tablet', 'tablet', 'oral', 'SG', [...ALAXAN[0].strengths].reverse())]
+    const a = { presentations: ALAXAN }
+    const b = { presentations: reversed }
+    const [formA] = groupForms(ALAXAN)[0].forms
+    const [formB] = groupForms(reversed)[0].forms
+    expect(inBoth(a, b)(formA, formA.strengths[0])).toBe(true)
+    expect(inBoth(b, a)(formB, formB.strengths[0])).toBe(true)
+  })
+
+  it('never marks a modified release or a label shown as written', () => {
+    const plain = { presentations: [pres('650 mg Tablet', 'tablet', 'oral', 'PH', one('650 mg'))] }
+    const tylenol = { presentations: TYLENOL }
+    const [form] = groupForms(TYLENOL)[0].forms
+    expect(inBoth(tylenol, plain)(form, form.strengths[0])).toBe(false)
+  })
+
+  it('marks nothing when the other side has no presentations', () => {
+    expect(inBoth(biogesic, {})({ dosageForm: 'tablet', route: 'oral' }, '500 mg')).toBe(false)
+    expect(inBoth(undefined, biogesic)({ dosageForm: 'tablet', route: 'oral' }, '500 mg')).toBe(false)
   })
 })
 

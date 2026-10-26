@@ -75,28 +75,32 @@ const withArticle = (s) => {
 // differ never read the same.
 const phrase = (p) => (plain(p) ? `${strengthText(p)} ${formLabel(p.dosage_form, p.route)}` : p.label)
 
-// Which forms two medicines share, and a sentence saying so (spec §5.1). Takes the two
-// profiles, each { presentations?, lookedUp?, brand?, drugName? }.
-//
 // Two presentations match when their form and route are known and equal, their paired
 // strengths are the same set of ingredient=strength, and neither is a modified release.
-// One that is not paired never matches: nothing is guessed. `line` is null when either side
-// has no presentations (nothing was compared); when nothing matches it says what each side
-// is instead, so the reader sees why.
+// One that is not paired never matches: nothing is guessed. The set is sorted, so a
+// combination matches whichever order each register lists its ingredients in.
+const ps = (side) => side?.presentations ?? []
+const matchable = (p) => plain(p) && Boolean(p.route)
+const keyOf = (p) => [
+  p.dosage_form, p.route, p.strengths.map((s) => `${s.ingredient}=${s.strength}`).sort().join('|'),
+].join('/')
+// This side's presentations that the other side also comes as.
+const matching = (side, other) => {
+  const theirs = new Set(ps(other).filter(matchable).map(keyOf))
+  return ps(side).filter((p) => matchable(p) && theirs.has(keyOf(p)))
+}
+
+// Which forms two medicines share, and a sentence saying so (spec §5.1). Takes the two
+// profiles, each { presentations?, lookedUp?, brand?, drugName? }. `line` is null when
+// either side has no presentations (nothing was compared); when nothing matches it says
+// what each side is instead, so the reader sees why.
 export function strengthMatch(a, b) {
-  const ps = (side) => side?.presentations ?? []
   if (!ps(a).length || !ps(b).length) return { shared: [], line: null }
 
-  const matchable = (p) => plain(p) && Boolean(p.route)
-  const keyOf = (p) => [
-    p.dosage_form, p.route, p.strengths.map((s) => `${s.ingredient}=${s.strength}`).sort().join('|'),
-  ].join('/')
-  const inB = new Set(ps(b).filter(matchable).map(keyOf))
-
   const shared = new Map()
-  for (const p of ps(a).filter(matchable)) {
+  for (const p of matching(a, b)) {
     const key = keyOf(p)
-    if (inB.has(key) && !shared.has(key)) {
+    if (!shared.has(key)) {
       shared.set(key, { dosageForm: p.dosage_form, route: p.route, strength: strengthText(p) })
     }
   }
@@ -107,6 +111,15 @@ export function strengthMatch(a, b) {
 
   const nameOf = (side) => side.brand || side.lookedUp || side.drugName
   return { shared: [], line: `${nameOf(a)} is ${comesAs(ps(a))}; ${nameOf(b)} is ${comesAs(ps(b))}.` }
+}
+
+// The "in both" mark on one card: a predicate over that card's groupForms entries,
+// (form, strength) => whether the other side also comes as it. It is strengthMatch's own
+// match, read back in this card's text, so a combination the other register lists in
+// another order is still marked, and nothing is compared across the two cards as text.
+export function inBoth(side, other) {
+  const marked = new Set(matching(side, other).map((p) => `${p.dosage_form}|${p.route}|${strengthText(p)}`))
+  return (form, strength) => marked.has(`${form.dosageForm}|${form.route}|${strength}`)
 }
 
 // A side's first two distinct forms, "a 500 mg tablet or a 120 mg/5 mL syrup", and how many
