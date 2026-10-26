@@ -61,23 +61,34 @@ describe('suggestion shape', () => {
 
   it('a product row names its countries, ingredients and forms', async () => {
     const [item] = await load([voltarenPH])
-    expect(item.detail).toBe('Philippines · Diclofenac · tablet 25 mg · injection 25 mg/mL')
-    expect(item.subtitle).toBe('Brand: Voltaren · Philippines · tablet 25 mg · injection 25 mg/mL')
+    expect(item.detail).toBe('Philippines · Diclofenac · tablet 25 mg, injection 25 mg/mL')
+    expect(item.subtitle).toBe('Brand: Voltaren · Philippines · tablet 25 mg, injection 25 mg/mL')
     expect(item.heading).toBe('Diclofenac')
     expect(item.title).toBe('Voltaren')
   })
 
-  it('three Voltarens read as three different rows', async () => {
-    const items = await load([
-      voltarenPH,
-      { kind: 'product', product_id: 2, brand: 'Voltaren', country_codes: ['SG'], ingredients: ['Diclofenac'],
-        presentations: [pres('100 mg suppository', 'suppository', 'rectal', 'SG', '100 mg')] },
+  // The real shape: search returns one row per brand and ingredient set, so Voltaren's
+  // Philippine and Singapore products are one row, and the US gel (a different ingredient) is
+  // another. A form only one country registers is listed under that country, never beside both.
+  it('a brand on record in two countries lists each country with its own forms', async () => {
+    const [both, us] = await load([
+      { ...voltarenPH, country_codes: ['PH', 'SG'], presentations: [
+        ...voltarenPH.presentations,
+        pres('12.5 mg suppository', 'suppository', 'rectal', 'SG', '12.5 mg'),
+      ] },
       { kind: 'product', product_id: 3, brand: 'Voltaren', country_codes: ['US'], ingredients: ['Diclofenac (topical)'],
         presentations: [pres('diclofenac sodium 10 MG/ML Topical Gel', 'gel', 'topical', 'US', '10 mg/mL')] },
     ])
-    expect(new Set(items.map((i) => i.subtitle)).size).toBe(3)
-    expect(items[2].subtitle).toContain('gel')
-    expect(items[2].subtitle).toContain('US')
+    expect(both.detail).toBe(
+      'Diclofenac · Philippines: tablet 25 mg, injection 25 mg/mL · Singapore: suppository 12.5 mg')
+    expect(both.subtitle).toBe(
+      'Brand: Voltaren · Philippines: tablet 25 mg, injection 25 mg/mL · Singapore: suppository 12.5 mg')
+    expect(us.subtitle).toBe('Brand: Voltaren · US · gel 10 mg/mL')
+  })
+
+  it('a country with nothing on record is still named', async () => {
+    const [item] = await load([{ ...voltarenPH, country_codes: ['PH', 'SG'] }])
+    expect(item.detail).toBe('Diclofenac · Philippines: tablet 25 mg, injection 25 mg/mL · Singapore')
   })
 
   it('a product with no presentations still reads', async () => {

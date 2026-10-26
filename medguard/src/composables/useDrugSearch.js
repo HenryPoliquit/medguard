@@ -5,15 +5,26 @@ import { productToken } from '@/util/selection'
 import { formsLine } from '@/util/presentation'
 import { countryLabel } from '@/composables/usePublicDrugProfile'
 
-const formsOf = (row) => formsLine(row.presentations, { brand: row.brand })
+// Where a product is on record and what it comes as. In one country: "Philippines" and its
+// forms, as two parts. In several, each country with its own forms ("Philippines: tablet
+// 25 mg · Singapore: suppository 12.5 mg"), since a brand is national and a form one country
+// registers must never read as the other's.
+function whereAndForms(row) {
+  const codes = row.country_codes || []
+  const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand })
+  if (codes.length < 2) return [codes.map(countryLabel).join(''), forms()]
+  return codes.map((c) => [countryLabel(c), forms(c)].filter(Boolean).join(': '))
+}
 
 // A product's line beneath its name: its countries, ingredients and forms, each part only
 // when there is one.
-export const productDetail = (row) => [
-  (row.country_codes || []).map(countryLabel).join(', '),
-  (row.ingredients || []).join(' + '),
-  formsOf(row),
-].filter(Boolean).join(' · ')
+export const productDetail = (row) => {
+  const [first, ...rest] = whereAndForms(row)
+  const ingredients = (row.ingredients || []).join(' + ')
+  // One country reads "Philippines · Diclofenac · forms"; several lead with the ingredients.
+  const parts = (row.country_codes || []).length < 2 ? [first, ingredients, ...rest] : [ingredients, first, ...rest]
+  return parts.filter(Boolean).join(' · ')
+}
 
 // Debounced, self-contained drug typeahead. Call once per input — each call keeps
 // its own `items` list, so several dropdowns never share results. Point it at the
@@ -49,7 +60,7 @@ export function useDrugSearch({
         const contains = (d.ingredients || []).join(' + ')
         const detail = productDetail(d)
         if ((d.ingredients || []).length > 1) return { title: d.brand, heading: d.brand, value, subtitle: detail, detail }
-        const where = [(d.country_codes || []).map(countryLabel).join(', '), formsOf(d)].filter(Boolean)
+        const where = whereAndForms(d).filter(Boolean)
         return { title: d.brand, heading: contains || d.brand, value, subtitle: [`Brand: ${d.brand}`, ...where].join(' · '), detail: detail || null }
       }
       // The API keeps alias and brand apart so neither is ever described as the other.

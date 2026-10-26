@@ -177,14 +177,18 @@ function comesAs(side) {
   return more ? `${shown.join(', ')} or ${more} more` : shown.join(' or ')
 }
 
-// A compact list for a chooser: "tablet 25 mg · injection 25 mg/mL", each distinct form and
-// strength once whichever country lists it, the first `max` and then "+ N more". A
-// presentation that is not plain (see above, `brand` included) is its label as written.
+// A compact list for a chooser: "tablet 25 mg, injection 25 mg/mL", each distinct form and
+// strength once whichever country lists it, the first `max` and then "+ N more". Tablets and
+// capsules come first, since the register's alphabetical order would push the form most people
+// mean (Biogesic's 500 mg tablet) behind its suspensions. A presentation that is not plain
+// (see above, `brand` included) is its label as written.
+const SOLID = new Set(['tablet', 'capsule'])
 export function formsLine(presentations, { max = 3, brand } = {}) {
   const mr = isModifiedRelease(brand)
-  const all = [...new Set((presentations ?? []).map((p) => (plain(p, mr)
+  const ordered = [...(presentations ?? [])].sort((a, b) => SOLID.has(b.dosage_form) - SOLID.has(a.dosage_form))
+  const all = [...new Set(ordered.map((p) => (plain(p, mr)
     ? `${formLabel(p.dosage_form, p.route)} ${strengthText(p, mr)}`
     : p.label)))]
   const rest = all.length - max
-  return all.slice(0, max).join(' · ') + (rest > 0 ? ` + ${rest} more` : '')
+  return all.slice(0, max).join(', ') + (rest > 0 ? ` + ${rest} more` : '')
 }

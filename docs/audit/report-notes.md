@@ -345,11 +345,14 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 ### Check: what was entered (2026-10-26)
 
 - **What changed.** Every product a pharmacist picks or pastes on Check now says where it is on
-  record and what it comes as: "Philippines · Diclofenac · tablet 25 mg · injection 25 mg/mL".
-  The search list does the same on every product row, so a brand registered as different
-  medicines in different countries (Voltaren: diclofenac tablets in the Philippines and
-  Singapore, a topical gel in the US) reads as separate choices. The shelf and Compare share the
-  list, so they get the same rows.
+  record and what it comes as: "Philippines · Diclofenac · tablet 25 mg, injection 25 mg/mL".
+  The search list does the same on every product row, so a brand that is different medicines in
+  different countries reads as separate choices: Voltaren is diclofenac in the Philippines
+  (tablets, injection) and Singapore (suppositories), one row with each country's own forms, and
+  topical diclofenac in the US (a gel), another row. A brand on record in several countries lists
+  each country with its own forms, so a form only one country registers never reads as the
+  other's; tablets and capsules come first, and the row wraps rather than being cut off. The
+  shelf and Compare share the list, so they get the same rows.
 - **What did not change, by design.** The check itself: severities, the three negatives, the
   attribution lines, the "only inside one product" fold and printing. Check never shows another
   product's grade (the owner skipped the "second lookup" option, spec §6).
