@@ -2,6 +2,18 @@ import { ref } from 'vue'
 import { api } from '@/util/api'
 import { debounce } from '@/util/debounce'
 import { productToken } from '@/util/selection'
+import { formsLine } from '@/util/presentation'
+import { countryLabel } from '@/composables/usePublicDrugProfile'
+
+const formsOf = (row) => formsLine(row.presentations, { brand: row.brand })
+
+// A product's line beneath its name: its countries, ingredients and forms, each part only
+// when there is one.
+export const productDetail = (row) => [
+  (row.country_codes || []).map(countryLabel).join(', '),
+  (row.ingredients || []).join(' + '),
+  formsOf(row),
+].filter(Boolean).join(' · ')
 
 // Debounced, self-contained drug typeahead. Call once per input — each call keeps
 // its own `items` list, so several dropdowns never share results. Point it at the
@@ -25,15 +37,20 @@ export function useDrugSearch({
   // id (`product:<id>`), since one brand can be several products. subtitle is the brand
   // or what a combination contains (never the list headline), else the active ingredient
   // to tell look-alike names apart — omitted when it would just repeat the heading.
+  //
+  // A product says where it is on record and what it comes as (spec §6), so one brand in three
+  // countries reads as three choices: the detail is "Philippines · Diclofenac · tablet 25 mg",
+  // and a single product's row keeps its brand in front of it, since its heading is the ingredient.
   function toItems(rows, q = '') {
     const typed = q.toLowerCase()
     return rows.map((d) => {
       if (d.kind === 'product') {
         const value = productToken(d.product_id)
         const contains = (d.ingredients || []).join(' + ')
-        return (d.ingredients || []).length > 1
-          ? { title: d.brand, heading: d.brand, value, subtitle: contains, detail: contains }
-          : { title: d.brand, heading: contains || d.brand, value, subtitle: `Brand: ${d.brand}`, detail: contains || null }
+        const detail = productDetail(d)
+        if ((d.ingredients || []).length > 1) return { title: d.brand, heading: d.brand, value, subtitle: detail, detail }
+        const where = [(d.country_codes || []).map(countryLabel).join(', '), formsOf(d)].filter(Boolean)
+        return { title: d.brand, heading: contains || d.brand, value, subtitle: [`Brand: ${d.brand}`, ...where].join(' · '), detail: detail || null }
       }
       // The API keeps alias and brand apart so neither is ever described as the other.
       const heading = d.matched_alias || d.drug_name

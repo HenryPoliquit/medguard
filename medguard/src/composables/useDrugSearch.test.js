@@ -25,11 +25,11 @@ describe('suggestion shape', () => {
     ])
     // The list row leads with the generic and demotes the brand to the subtitle...
     expect(item.heading).toBe('Acetaminophen')
-    expect(item.subtitle).toBe('Brand: Panadol')
-    // ...and the field, once it is picked, shows the name the user typed, with the
-    // ingredient beneath. The value is the product: one brand can be several.
+    expect(item.subtitle).toBe('Brand: Panadol · Singapore')
+    // ...and the field, once it is picked, shows the name the user typed, with where it is
+    // on record and what it contains beneath. The value is the product: one brand can be several.
     expect(item.title).toBe('Panadol')
-    expect(item.detail).toBe('Acetaminophen')
+    expect(item.detail).toBe('Singapore · Acetaminophen')
     expect(item.value).toBe('product:7')
   })
 
@@ -40,9 +40,63 @@ describe('suggestion shape', () => {
     }])
     expect(item.heading).toBe('Neozep')
     expect(item.title).toBe('Neozep')
-    expect(item.subtitle).toBe('Acetaminophen + Chlorpheniramine + Phenylephrine')
-    expect(item.detail).toBe('Acetaminophen + Chlorpheniramine + Phenylephrine')
+    expect(item.subtitle).toBe('Singapore · Acetaminophen + Chlorpheniramine + Phenylephrine')
+    expect(item.detail).toBe('Singapore · Acetaminophen + Chlorpheniramine + Phenylephrine')
     expect(item.value).toBe('product:9')
+  })
+
+  // Spec §6: every product row and picked slot says its country, ingredients and forms, so the
+  // three Voltarens read as three plain choices. A single product's row keeps its brand, since
+  // its heading is the ingredient.
+  const pres = (label, dosage_form, route, country, strength, ingredient = 'diclofenac') => ({
+    label, dosage_form, route, country, strengths: strength ? [{ ingredient, strength }] : null,
+  })
+  const voltarenPH = {
+    kind: 'product', product_id: 30344, brand: 'Voltaren', country_codes: ['PH'], ingredients: ['Diclofenac'],
+    presentations: [
+      pres('25 mg Tablet', 'tablet', 'oral', 'PH', '25 mg'),
+      pres('25 mg/mL Solution for Injection (IM/IV)', 'solution', 'parenteral', 'PH', '25 mg/mL'),
+    ],
+  }
+
+  it('a product row names its countries, ingredients and forms', async () => {
+    const [item] = await load([voltarenPH])
+    expect(item.detail).toBe('Philippines · Diclofenac · tablet 25 mg · injection 25 mg/mL')
+    expect(item.subtitle).toBe('Brand: Voltaren · Philippines · tablet 25 mg · injection 25 mg/mL')
+    expect(item.heading).toBe('Diclofenac')
+    expect(item.title).toBe('Voltaren')
+  })
+
+  it('three Voltarens read as three different rows', async () => {
+    const items = await load([
+      voltarenPH,
+      { kind: 'product', product_id: 2, brand: 'Voltaren', country_codes: ['SG'], ingredients: ['Diclofenac'],
+        presentations: [pres('100 mg suppository', 'suppository', 'rectal', 'SG', '100 mg')] },
+      { kind: 'product', product_id: 3, brand: 'Voltaren', country_codes: ['US'], ingredients: ['Diclofenac (topical)'],
+        presentations: [pres('diclofenac sodium 10 MG/ML Topical Gel', 'gel', 'topical', 'US', '10 mg/mL')] },
+    ])
+    expect(new Set(items.map((i) => i.subtitle)).size).toBe(3)
+    expect(items[2].subtitle).toContain('gel')
+    expect(items[2].subtitle).toContain('US')
+  })
+
+  it('a product with no presentations still reads', async () => {
+    const [item] = await load([{ ...voltarenPH, presentations: [] }])
+    expect(item.detail).toBe('Philippines · Diclofenac')
+    expect(item.subtitle).toBe('Brand: Voltaren · Philippines')
+  })
+
+  it('a long form list is cut short', async () => {
+    const presentations = Array.from({ length: 9 }, (_, i) => pres(`${i + 1}00 mg Tablet`, 'tablet', 'oral', 'PH', `${i + 1}00 mg`))
+    const [item] = await load([{ ...voltarenPH, presentations }])
+    expect(item.subtitle.endsWith('+ 6 more')).toBe(true)
+  })
+
+  it('a release named only in the brand shows as written', async () => {
+    const [item] = await load([{ kind: 'product', product_id: 4, brand: 'Tegretol CR 200', country_codes: ['SG'],
+      ingredients: ['Carbamazepine'],
+      presentations: [pres('200 mg tablet, film coated', 'tablet', 'oral', 'SG', '200 mg', 'carbamazepine')] }])
+    expect(item.detail).toBe('Singapore · Carbamazepine · 200 mg tablet, film coated')
   })
 
   it('keeps the alias the user typed as the title', async () => {
@@ -106,7 +160,7 @@ describe('suggestion shape', () => {
     const search = useDrugSearch()
     await search.loadInitial()
     expect(search.labelFor('product:7')).toBe('Panadol')
-    expect(search.detailFor('product:7')).toBe('Acetaminophen')
+    expect(search.detailFor('product:7')).toBe('Singapore · Acetaminophen')
     expect(search.labelFor('Warfarin')).toBeNull()
     expect(search.detailFor('Warfarin')).toBeNull()
   })

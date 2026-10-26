@@ -82,6 +82,8 @@ const COUNTRY_NAMES = {
   US: 'the US',
 }
 export const countryName = (code) => COUNTRY_NAMES[code] || code
+// The name alone, for a list line: "Philippines · Diclofenac", not "the Philippines".
+export const countryLabel = (code) => countryName(code).replace(/^the /, '')
 
 // How a set of legal supply statuses reads to a member of the public.
 //
