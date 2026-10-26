@@ -188,7 +188,7 @@ function tryExample(name) {
 const cards = computed(() => {
   const both = [profileA.value, profileB.value]
   return both.flatMap((p, i) => (p
-    ? [{ p, groups: groupForms(p.presentations), mark: inBoth(p, both[1 - i]) }]
+    ? [{ p, groups: groupForms(p.presentations, { brand: p.brand }), mark: inBoth(p, both[1 - i]) }]
     : []))
 })
 

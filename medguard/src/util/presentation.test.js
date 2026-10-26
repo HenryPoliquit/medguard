@@ -47,6 +47,16 @@ describe('isModifiedRelease', () => {
     ]) expect(isModifiedRelease(label), label).toBe(true)
   })
 
+  it('spots the brand-style marks, as whole words', () => {
+    for (const text of [
+      'Tegretol CR 200', 'Xanax XR Extended-Release', 'Nifecard XL', 'Adalat LA 30', 'Ritalin LA',
+      'Aspec-EC', 'Nexium Mups', 'Losec MUPS', 'MST Continus', 'Doxyline Enteric', 'Penrazol Enteric',
+    ]) expect(isModifiedRelease(text), text).toBe(true)
+    for (const text of ['Xlax', 'Lamictal', 'Ecotrin', 'Continuum', 'Tegretol', 'Xanax']) {
+      expect(isModifiedRelease(text), text).toBe(false)
+    }
+  })
+
   it('leaves coatings and forms that are not a release alone', () => {
     for (const label of [
       '500 mg Film-Coated Tablet', '160 MG Chewable Tablet', '1000 mg Effervescent Tablet',
@@ -56,9 +66,38 @@ describe('isModifiedRelease', () => {
 })
 
 describe('formLabel', () => {
-  it('names an injectable solution or suspension an injection', () => {
+  it('names an injectable solution or suspension an injection, and a powder for injection', () => {
     expect(formLabel('solution', 'parenteral')).toBe('injection')
     expect(formLabel('suspension', 'parenteral')).toBe('injection')
+    expect(formLabel('powder', 'parenteral')).toBe('powder for injection')
+    expect(formLabel('emulsion', 'parenteral')).toBe('emulsion for injection')
+  })
+
+  it('names an ophthalmic, otic, nasal, inhaled, vaginal or rectal form by where it goes', () => {
+    expect(formLabel('solution', 'ophthalmic')).toBe('eye solution')
+    expect(formLabel('ointment', 'ophthalmic')).toBe('eye ointment')
+    expect(formLabel('suspension', 'otic')).toBe('ear suspension')
+    expect(formLabel('spray', 'nasal')).toBe('nasal spray')
+    expect(formLabel('solution', 'nasal')).toBe('nasal solution')
+    expect(formLabel('powder', 'inhalation')).toBe('inhaled powder')
+    expect(formLabel('solution', 'inhalation')).toBe('inhaled solution')
+    expect(formLabel('tablet', 'vaginal')).toBe('vaginal tablet')
+    expect(formLabel('cream', 'vaginal')).toBe('vaginal cream')
+    expect(formLabel('cream', 'rectal')).toBe('rectal cream')
+  })
+
+  it('adds nothing where the form already says its route, or the route is oral, topical or transdermal', () => {
+    expect(formLabel('injection', 'parenteral')).toBe('injection')
+    expect(formLabel('infusion', 'parenteral')).toBe('infusion')
+    expect(formLabel('inhaler', 'inhalation')).toBe('inhaler')
+    expect(formLabel('suppository', 'rectal')).toBe('suppository')
+    expect(formLabel('enema', 'rectal')).toBe('enema')
+    expect(formLabel('pessary', 'vaginal')).toBe('pessary')
+    expect(formLabel('suppository', 'vaginal')).toBe('vaginal suppository')
+    expect(formLabel('cream', 'topical')).toBe('cream')
+    expect(formLabel('patch', 'transdermal')).toBe('patch')
+    expect(formLabel('powder', 'oral')).toBe('powder')
+    expect(formLabel('solution', null)).toBe('solution')
   })
 
   it('says where drops go', () => {
@@ -251,6 +290,45 @@ describe('strengthMatch', () => {
     expect(shared).toEqual([])
   })
 
+  it('does not match a release named only in the brand: Tegretol CR against Tegretol', () => {
+    // Singapore's label is the strength and form; the release is in the brand.
+    const cr = { brand: 'Tegretol CR 200', presentations: [pres('200 mg tablet, film coated', 'tablet', 'oral', 'SG', one('200 mg', 'carbamazepine'))] }
+    const tegretol = { brand: 'Tegretol', presentations: [pres('200 mg Tablet', 'tablet', 'oral', 'PH', one('200 mg', 'carbamazepine'))] }
+    for (const [a, b] of [[cr, tegretol], [tegretol, cr]]) {
+      const { shared, line } = strengthMatch(a, b)
+      expect(shared).toEqual([])
+      expect(line).not.toMatch(/^Both come as/)
+    }
+    // The brand's side is stated in its own words.
+    expect(strengthMatch(cr, tegretol).line).toBe('Tegretol CR 200 is a 200 mg tablet, film coated; Tegretol is a 200 mg tablet.')
+  })
+
+  it('does not match Xanax XR against Xanax', () => {
+    const xr = { brand: 'Xanax XR Extended-Release', presentations: [
+      pres('0.5 mg tablet, sugar coated', 'tablet', 'oral', 'SG', one('0.5 mg', 'alprazolam')),
+      pres('1 mg tablet', 'tablet', 'oral', 'SG', one('1 mg', 'alprazolam')),
+    ] }
+    const xanax = { brand: 'Xanax', presentations: [
+      pres('0.5 mg Tablet', 'tablet', 'oral', 'PH', one('0.5 mg', 'alprazolam')),
+      pres('1 mg Tablet', 'tablet', 'oral', 'PH', one('1 mg', 'alprazolam')),
+    ] }
+    expect(strengthMatch(xr, xanax).shared).toEqual([])
+    expect(strengthMatch(xr, xanax).line).not.toMatch(/^Both come as/)
+    expect(strengthMatch(xanax, xr).shared).toEqual([])
+  })
+
+  it('says a powder for injection and an eye solution in the sentence, with the article', () => {
+    const iv = [pres('1 g Powder for Injection (IV)', 'powder', 'parenteral', 'PH', one('1 g', 'ceftriaxone'))]
+    expect(strengthMatch({ presentations: iv }, { presentations: iv }).line).toBe('Both come as a 1 g powder for injection.')
+    const eye = [pres('0.5% Ophthalmic Solution', 'solution', 'ophthalmic', 'PH', one('0.5%', 'timolol'))]
+    const oral = [pres('0.5% Oral Solution', 'solution', 'oral', 'PH', one('0.5%', 'timolol'))]
+    expect(strengthMatch({ presentations: eye }, { presentations: eye }).line).toBe('Both come as a 0.5% eye solution.')
+    expect(strengthMatch({ brand: 'A', presentations: eye }, { brand: 'B', presentations: oral }).line)
+      .toBe('A is a 0.5% eye solution; B is a 0.5% solution.')
+    const ear = [pres('5 mg/mL Ear Drops', 'drops', 'otic', 'PH', one('5 mg/mL', 'x'))]
+    expect(strengthMatch({ presentations: ear }, { presentations: ear }).line).toBe('Both come as 5 mg/mL ear drops.')
+  })
+
   it('does not match two modified releases either', () => {
     expect(strengthMatch({ presentations: TYLENOL }, { presentations: TYLENOL }).shared).toEqual([])
   })
@@ -368,6 +446,20 @@ describe('inBoth', () => {
     const tylenol = { presentations: TYLENOL }
     const [form] = groupForms(TYLENOL)[0].forms
     expect(inBoth(tylenol, plain)(form, form.strengths[0])).toBe(false)
+    // Nor the plain side's matching strength.
+    const [plainForm] = groupForms(plain.presentations)[0].forms
+    expect(inBoth(plain, tylenol)(plainForm, plainForm.strengths[0])).toBe(false)
+  })
+
+  it('never marks either card when the release is named only in a brand', () => {
+    const cr = { brand: 'Tegretol CR 200', presentations: [pres('200 mg tablet, film coated', 'tablet', 'oral', 'SG', one('200 mg', 'carbamazepine'))] }
+    const tegretol = { brand: 'Tegretol', presentations: [pres('200 mg Tablet', 'tablet', 'oral', 'PH', one('200 mg', 'carbamazepine'))] }
+    const [crForm] = groupForms(cr.presentations, { brand: cr.brand })[0].forms
+    const [form] = groupForms(tegretol.presentations, { brand: tegretol.brand })[0].forms
+    expect(crForm.strengths).toEqual(['200 mg tablet, film coated'])
+    expect(form.strengths).toEqual(['200 mg'])
+    expect(inBoth(cr, tegretol)(crForm, crForm.strengths[0])).toBe(false)
+    expect(inBoth(tegretol, cr)(form, form.strengths[0])).toBe(false)
   })
 
   it('marks nothing when the other side has no presentations', () => {
@@ -379,6 +471,19 @@ describe('inBoth', () => {
 describe('formsLine', () => {
   it('reads Voltaren as its enteric-coated tablet, by its label, and an injection', () => {
     expect(formsLine(VOLTAREN)).toBe('25 mg Enteric Coated Tablet · injection 25 mg/mL')
+  })
+
+  it('names the route of an eye solution and a powder for injection', () => {
+    expect(formsLine([
+      pres('0.5% Ophthalmic Solution', 'solution', 'ophthalmic', 'PH', one('0.5%', 'timolol')),
+      pres('1 g Powder for Injection', 'powder', 'parenteral', 'PH', one('1 g', 'x')),
+    ])).toBe('eye solution 0.5% · powder for injection 1 g')
+  })
+
+  it('reads every form of a brand that names a release by its label', () => {
+    const cr = [pres('200 mg tablet, film coated', 'tablet', 'oral', 'SG', one('200 mg', 'carbamazepine'))]
+    expect(formsLine(cr, { brand: 'Tegretol CR 200' })).toBe('200 mg tablet, film coated')
+    expect(formsLine(cr, { brand: 'Tegretol' })).toBe('tablet 200 mg')
   })
 
   it('keeps an extended-release and a plain tablet of one strength apart', () => {
