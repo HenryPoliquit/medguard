@@ -168,6 +168,18 @@ describe('Compare, forms and strengths', () => {
     expect(bio.findAll('.in-both')).toHaveLength(1)
   })
 
+  it('names the country of its forms whenever the product is on record in more than one', async () => {
+    // Registered in Singapore too, with no presentation there: the forms are still the Philippines'.
+    const w = await lookUp({ ...biogesic, countryCodes: ['PH', 'SG'] })
+    expect(w.find('.med-registered').text()).toBe('Registered in the Philippines and Singapore')
+    expect(w.findAll('.forms-country-name').map((n) => n.text())).toEqual(['the Philippines'])
+  })
+
+  it('names no country beside the forms of a product on record in one', async () => {
+    const w = await lookUp(biogesic)
+    expect(w.find('.forms-country-name').exists()).toBe(false)
+  })
+
   it('a drug looked up by name shows no strength line', async () => {
     const w = await compare({ Warfarin: warfarin, Biogesic: biogesic })
     expect(w.find('.verdict').exists()).toBe(true)

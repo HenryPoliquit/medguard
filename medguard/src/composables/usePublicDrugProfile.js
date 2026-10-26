@@ -112,9 +112,16 @@ export function supplyLabel(country, statuses) {
 // there is registered, which does not mean it is on a shelf today; the US list is
 // RxNorm's record of products sold (spec §5.6).
 const BRAND_VERBS = { PH: 'Registered in', SG: 'Registered in', US: 'Sold in' }
-// Where a product is on record, in the same words: Compare's card heading.
-export const registeredIn = (country) => `${BRAND_VERBS[country] || 'Registered in'} ${countryName(country)}`
-export const brandHeading = (country) => `${registeredIn(country)} as`
+const verbOf = (country) => BRAND_VERBS[country] || 'Registered in'
+export const brandHeading = (country) => `${verbOf(country)} ${countryName(country)} as`
+
+// Where a product is on record, in the same words, each verb once: Compare's card heading,
+// "Registered in the Philippines and Singapore · Sold in the US".
+export function registeredIn(codes) {
+  const byVerb = new Map()
+  for (const c of codes) byVerb.set(verbOf(c), [...(byVerb.get(verbOf(c)) ?? []), countryName(c)])
+  return [...byVerb].map(([verb, names]) => `${verb} ${joinAnd(names)}`).join(' · ')
+}
 
 // One public "Compare medicines" field: the drug-name typeahead (public endpoint)
 // plus the resolved identity profile. The lookup is debounced off the typed/selected

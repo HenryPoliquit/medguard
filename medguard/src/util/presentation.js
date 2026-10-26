@@ -48,12 +48,30 @@ const strengthText = (p) => {
 // A medicine's forms by country (codes sorted), then by form and route, each with its
 // distinct strengths in first-seen order. An unknown form has no usable route either, so
 // every one of a country's falls into a single "other" group.
+//
+// For display only, a form with no route joins its country's one entry of that form whose
+// known route gives the same label: Biogesic's strawberry suspension (no route) is listed with
+// its oral one. Two known routes, or a label the route would change (a solution is not known
+// to be an injection), keep it apart. Matching still needs a known route (strengthMatch).
 export function groupForms(presentations) {
+  const all = presentations ?? []
+  const knownRoutes = new Map()
+  for (const p of all.filter((x) => x.dosage_form && x.route)) {
+    const k = `${p.country}|${p.dosage_form}`
+    knownRoutes.set(k, (knownRoutes.get(k) ?? new Set()).add(p.route))
+  }
+  const routeOf = (p) => {
+    if (!p.dosage_form) return null
+    if (p.route) return p.route
+    const [only, ...more] = knownRoutes.get(`${p.country}|${p.dosage_form}`) ?? []
+    return only && !more.length && formLabel(p.dosage_form, only) === formLabel(p.dosage_form, null) ? only : null
+  }
+
   const countries = new Map()
-  for (const p of presentations ?? []) {
+  for (const p of all) {
     if (!countries.has(p.country)) countries.set(p.country, new Map())
     const groups = countries.get(p.country)
-    const route = p.dosage_form ? p.route : null
+    const route = routeOf(p)
     const key = `${p.dosage_form}|${route}`
     if (!groups.has(key)) groups.set(key, { dosageForm: p.dosage_form, route, strengths: new Set() })
     groups.get(key).strengths.add(strengthText(p))

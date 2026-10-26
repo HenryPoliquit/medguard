@@ -227,9 +227,15 @@ describe('brandHeading', () => {
 
 describe('registeredIn', () => {
   it("names where a product is on record, in brandHeading's words without the brands", () => {
-    expect(registeredIn('PH')).toBe('Registered in the Philippines')
-    expect(registeredIn('SG')).toBe('Registered in Singapore')
-    expect(registeredIn('US')).toBe('Sold in the US')
+    expect(registeredIn(['PH'])).toBe('Registered in the Philippines')
+    expect(registeredIn(['SG'])).toBe('Registered in Singapore')
+    expect(registeredIn(['US'])).toBe('Sold in the US')
+  })
+
+  it('says each verb once, for the countries that share it', () => {
+    expect(registeredIn(['PH', 'SG'])).toBe('Registered in the Philippines and Singapore')
+    expect(registeredIn(['PH', 'SG', 'US'])).toBe('Registered in the Philippines and Singapore · Sold in the US')
+    expect(registeredIn(['SG', 'US'])).toBe('Registered in Singapore · Sold in the US')
   })
 })
 

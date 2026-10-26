@@ -148,6 +148,35 @@ describe('groupForms', () => {
     ])
   })
 
+  it('folds a form with no route into the one entry of that form with a known route', () => {
+    // Biogesic: the oral drops suspension is stored oral, the strawberry one with no route.
+    const suspensions = [
+      pres('100 mg/mL Suspension (Oral Drops)', 'suspension', 'oral', 'PH', one('100 mg/mL')),
+      pres('120 mg/5 mL Suspension (Strawberry Flavor)', 'suspension', null, 'PH', one('120 mg/5 mL')),
+    ]
+    expect(groupForms(suspensions)).toEqual([
+      { country: 'PH', forms: [{ dosageForm: 'suspension', route: 'oral', strengths: ['100 mg/mL', '120 mg/5 mL'] }] },
+    ])
+    // Whichever comes first.
+    expect(groupForms([...suspensions].reverse())[0].forms)
+      .toEqual([{ dosageForm: 'suspension', route: 'oral', strengths: ['120 mg/5 mL', '100 mg/mL'] }])
+  })
+
+  it('keeps a form with no route apart when the label would differ or two known routes compete', () => {
+    // A solution with no route is not known to be an injection.
+    const solutions = [
+      pres('25 mg/mL Injection', 'solution', 'parenteral', 'PH', one('25 mg/mL')),
+      pres('5 mg/mL Solution', 'solution', null, 'PH', one('5 mg/mL')),
+    ]
+    expect(groupForms(solutions)[0].forms.map((f) => f.route)).toEqual(['parenteral', null])
+    const creams = [
+      pres('1% Cream', 'cream', 'topical', 'PH', one('1%')),
+      pres('2% Cream', 'cream', 'vaginal', 'PH', one('2%')),
+      pres('3% Cream', 'cream', null, 'PH', one('3%')),
+    ]
+    expect(groupForms(creams)[0].forms.map((f) => f.route)).toEqual(['topical', 'vaginal', null])
+  })
+
   it('shows a paired strength with an unknown form by its label as written', () => {
     const odd = [pres('500 mg Kit', null, 'oral', 'PH', one('500 mg'))]
     expect(groupForms(odd)).toEqual([
@@ -321,6 +350,17 @@ describe('inBoth', () => {
     const [formB] = groupForms(reversed)[0].forms
     expect(inBoth(a, b)(formA, formA.strengths[0])).toBe(true)
     expect(inBoth(b, a)(formB, formB.strengths[0])).toBe(true)
+  })
+
+  it('marks the right strength after a form with no route is folded in', () => {
+    const side = { presentations: [
+      pres('120 mg/5 mL Suspension (Strawberry Flavor)', 'suspension', null, 'PH', one('120 mg/5 mL')),
+      pres('100 mg/mL Suspension (Oral Drops)', 'suspension', 'oral', 'PH', one('100 mg/mL')),
+    ] }
+    const other = { presentations: [pres('100 mg/mL Oral Suspension', 'suspension', 'oral', 'SG', one('100 mg/mL'))] }
+    const [form] = groupForms(side.presentations)[0].forms
+    const mark = inBoth(side, other)
+    expect(form.strengths.map((s) => [s, mark(form, s)])).toEqual([['120 mg/5 mL', false], ['100 mg/mL', true]])
   })
 
   it('never marks a modified release or a label shown as written', () => {

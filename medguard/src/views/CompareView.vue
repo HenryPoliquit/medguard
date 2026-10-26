@@ -91,7 +91,7 @@
                 <h2 class="med-name">{{ p.lookedUp || p.brand || p.drugName }}</h2>
                 <span v-if="p.className" class="class-badge mono-line">{{ p.className }}</span>
                 <p v-if="p.countryCodes?.length" class="med-registered mono-line">
-                  {{ p.countryCodes.map(registeredIn).join(' · ') }}
+                  {{ registeredIn(p.countryCodes) }}
                 </p>
               </div>
 
@@ -123,7 +123,7 @@
               <div v-if="groups.length" class="med-forms">
                 <span class="ingredient-label mono-line">Forms and strengths</span>
                 <div v-for="g in groups" :key="g.country" class="forms-country">
-                  <span v-if="groups.length > 1" class="forms-country-name">{{ countryName(g.country) }}</span>
+                  <span v-if="p.countryCodes?.length > 1" class="forms-country-name">{{ countryName(g.country) }}</span>
                   <ul class="form-list">
                     <li v-for="f in g.forms" :key="`${f.dosageForm}|${f.route}`" class="form-row">
                       <span class="form-name">{{ formLabel(f.dosageForm, f.route) }}</span>
@@ -139,7 +139,7 @@
           <!-- Placeholder so the readout reads as a waiting specimen tray, not dead space -->
           <EditorialEmptyState v-else stamp="No medicine yet">
             Enter a medicine on the left to see its <em>active ingredient</em>,
-            its drug class, and the forms it comes in.
+            its drug class and, for a brand, the forms it comes in.
           </EditorialEmptyState>
         </div>
       </div>
@@ -372,6 +372,7 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   color: var(--ink-muted);
   margin-bottom: 4px;
 }
+.forms-country-name::first-letter { text-transform: uppercase; }
 .form-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.92rem; color: var(--ink); }
 .form-name { display: inline-block; font-weight: 700; }
