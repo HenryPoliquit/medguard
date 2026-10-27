@@ -70,6 +70,13 @@
                             "string"
                           ]
                         },
+                        "decisionReason": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Why an application was not approved, when the administrator gave a reason"
+                        },
                         "isAdmin": {
                           "type": "boolean",
                           "description": "The site administrator: offers the admin page"
