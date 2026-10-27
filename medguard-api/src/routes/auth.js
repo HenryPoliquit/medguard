@@ -26,6 +26,7 @@ async function routes(fastify) {
                 name: nullableString,
                 role: { type: 'string', enum: ['patient', 'pharmacist'] },
                 pharmacistStatus: nullableString,
+                isAdmin: { type: 'boolean', description: 'The site administrator: offers the admin page' },
               },
             },
           },
@@ -50,6 +51,7 @@ async function routes(fastify) {
         name: name || null,
         role: request.appUser.role,
         pharmacistStatus: application ? application.status : null,
+        isAdmin: request.isAdmin === true,
       },
     };
   });

@@ -677,3 +677,13 @@ test('the medicines routes allow 120 requests a minute, each under its own limit
   assert.equal((await app.inject({ url: '/api/public/medicines/warfarin' })).statusCode, 200);
   await app.close();
 });
+
+// The website learns whether to offer the admin page from /api/auth/me; the API still refuses
+// every admin route to anyone else (authenticateAdmin).
+test('auth/me says whether the caller is the admin', async () => {
+  const query = async () => ({ rows: [], rowCount: 0 });
+  const me = async (app) => JSON.parse((await app.inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
+  assert.equal((await me(buildApp(query, {}, 'patient', 'password', { admin: true }))).isAdmin, true);
+  assert.equal((await me(buildApp(query, {}, 'pharmacist'))).isAdmin, false);
+  assert.equal((await me(buildApp(query, {}, 'patient', 'google.com', { admin: true }))).isAdmin, false);
+});
