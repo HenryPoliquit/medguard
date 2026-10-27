@@ -157,7 +157,7 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
   };
   const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names: [name] });
   if (ambiguous.length) return { ...none, ambiguous };
-  const combo = entries.find((e) => e.kind === 'product' && e.ingredients.length > 1);
+  const combo = entries.find((e) => e.ingredients.length > 1); // a combination product or name
   if (combo) {
     return { ...none, combination: { name: combo.name, ingredients: combo.ingredients.map((i) => i.drugName) } };
   }

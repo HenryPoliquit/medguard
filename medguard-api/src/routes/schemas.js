@@ -326,7 +326,7 @@ const checkExtras = {
       type: 'object',
       properties: {
         name: { type: 'string' },
-        kind: { type: 'string', enum: ['drug', 'product'] },
+        kind: { type: 'string', enum: ['drug', 'product', 'combination'] },
         productId: { type: ['integer', 'null'] },
         ingredients: { type: 'array', items: { type: 'string' } },
       },

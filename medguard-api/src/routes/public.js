@@ -39,9 +39,11 @@ const publicProfile = {
   properties: {
     kind: {
       type: 'string',
-      enum: ['drug', 'product'],
-      description: 'A drug (or a one-ingredient product, which is that drug), or a combination product',
+      enum: ['drug', 'product', 'combination'],
+      description: 'A drug (or a one-ingredient product, which is that drug), a combination product, '
+        + 'or a combination name (co-amoxiclav): its ingredients, whoever makes them',
     },
+    name: { type: 'string', description: 'A combination name: the approved name, e.g. Co-amoxiclav' },
     brand: { type: 'string', description: 'A product looked up as itself (a combination or not): its brand' },
     ingredients: {
       type: 'array',

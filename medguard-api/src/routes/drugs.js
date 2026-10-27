@@ -7,11 +7,13 @@ import {
 
 // Full profile from GET /api/drugs/:name — everything the drugs table holds for one
 // drug, plus its class tags. Pharmacist-facing; the public equivalent in public.js
-// deliberately exposes less. A combination is kind 'product', its drugs in `ingredients`.
+// deliberately exposes less. A combination brand is kind 'product' and a combination name
+// (co-amoxiclav) kind 'combination', each with its drugs in `ingredients`.
 const drugProfile = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['drug', 'product'] },
+    kind: { type: 'string', enum: ['drug', 'product', 'combination'] },
+    name: { type: 'string', description: 'A combination name: the approved name, e.g. Co-amoxiclav' },
     product_id: { type: 'integer' },
     brand: { type: 'string' },
     country_codes: { type: 'array', items: { type: 'string' } },

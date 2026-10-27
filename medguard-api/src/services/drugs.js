@@ -166,16 +166,19 @@ async function drugProfile(pg, drugId) {
 }
 
 // Full profile by any name: { kind: 'drug', ... } for a drug or a single-ingredient
-// product (the drug it contains); { kind: 'product', ... } for a combination, with each
-// ingredient's identity and class; { kind: 'ambiguous', candidates } for a brand with
-// several ingredient sets, reported rather than guessed. Null if not found.
+// product (the drug it contains); { kind: 'product', ... } for a combination brand, with each
+// ingredient's identity and class; { kind: 'combination', name, ... } for a combination name
+// (co-amoxiclav), with the countries that have any live product of its set;
+// { kind: 'ambiguous', candidates } for a brand with several ingredient sets, reported rather
+// than guessed. Null if not found.
 async function getDrug(pg, name) {
   const { entries, ambiguous } = await resolveEntries(pg, { names: [name] });
   if (ambiguous.length) return { kind: 'ambiguous', candidates: ambiguous[0].candidates };
   const [entry] = entries;
   if (!entry) return null;
-  if (entry.kind === 'product' && entry.ingredients.length > 1) {
+  if (entry.ingredients.length > 1) {
     const ids = entry.ingredients.map((i) => i.drugId);
+    const named = entry.kind === 'combination';
     const [ingredients, countries] = await Promise.all([
       pg.query(
         `SELECT drug_name, generic_name, class_atc, class_name
@@ -185,10 +188,13 @@ async function getDrug(pg, name) {
       pg.query(
         `SELECT array_agg(DISTINCT country_code::text ORDER BY country_code::text) AS codes
            FROM medguard.products
-          WHERE lower(brand) = lower($1) AND ingredient_key = $2 AND retired_at IS NULL`,
-        [entry.name, keyOf(ids)]
+          WHERE ($1::text IS NULL OR lower(brand) = lower($1)) AND ingredient_key = $2 AND retired_at IS NULL`,
+        [named ? null : entry.name, keyOf(ids)]
       ),
     ]);
+    if (named) {
+      return { kind: 'combination', name: entry.name, country_codes: countries.rows[0]?.codes ?? [], ingredients: ingredients.rows };
+    }
     return {
       kind: 'product',
       product_id: entry.productId,
@@ -327,9 +333,15 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
   if (ambiguous.length) return { kind: 'ambiguous', candidates: ambiguous[0].candidates };
   const [entry] = entries;
   if (!entry) return null;
-  const profile = entry.kind === 'product' && entry.ingredients.length > 1
+  const profile = entry.ingredients.length > 1
     ? await combinationProfile(pg, entry)
     : await publicDrugProfile(pg, entry.ingredients[0].drugId);
+  // A combination name (co-amoxiclav) is its ingredients, whoever makes them: no brand, no
+  // countries of its own and no forms, since no one product's forms are the name's.
+  if (entry.kind === 'combination') {
+    const { brand, ...rest } = profile;
+    return { ...rest, kind: 'combination', name: brand };
+  }
   // A product looked up as itself speaks for its brand: the countries that register it with
   // these ingredients, and what it comes as in each, whichever country's product was picked.
   if (profile && entry.kind === 'product') {
