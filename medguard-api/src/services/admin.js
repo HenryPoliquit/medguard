@@ -36,21 +36,35 @@ const STATUS = { approve: 'approved', reject: 'rejected', revoke: 'rejected' };
 // (a revoke is a rejection of someone approved) keep the account a patient, tell them the reason
 // if one is given, and block domain approval by the email's fingerprint, which outlives the
 // account. Every decision records who and when. A row that no longer exists answers null.
+//
+// The decision and its block are one transaction: a revoke never commits without its block
+// (security review, 2026-10-27). `pg` is fastify.pg ({ query, pool }) or a node-postgres Pool,
+// as the fallback script passes.
 export async function decide(pg, { userId, decision, reason = null, adminUid }) {
   const status = STATUS[decision];
   if (!status) throw new Error(`Unknown decision: ${decision}`);
-  const { rows } = await pg.query(
-    `UPDATE medguard.pharmacists ph
-        SET status = $2, decision_reason = $3, decided_by = $4, decided_at = NOW()
-       FROM medguard.app_users u
-      WHERE ph.user_id = $1 AND u.user_id = ph.user_id
-  RETURNING ${ROW}`,
-    [userId, status, status === 'approved' ? null : (reason?.trim() || null), adminUid]
-  );
-  const row = rows[0] ?? null;
-  if (row && status === 'approved') await unblockDomainApproval(pg, row.email);
-  else if (row) await blockDomainApproval(pg, row.email, adminUid);
-  return row;
+  const client = await (pg.pool ?? pg).connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `UPDATE medguard.pharmacists ph
+          SET status = $2, decision_reason = $3, decided_by = $4, decided_at = NOW()
+         FROM medguard.app_users u
+        WHERE ph.user_id = $1 AND u.user_id = ph.user_id
+    RETURNING ${ROW}`,
+      [userId, status, status === 'approved' ? null : (reason?.trim() || null), adminUid]
+    );
+    const row = rows[0] ?? null;
+    if (row && status === 'approved') await unblockDomainApproval(client, row.email);
+    else if (row) await blockDomainApproval(client, row.email, adminUid);
+    await client.query('COMMIT');
+    return row;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export async function listDomains(pg) {

@@ -710,7 +710,9 @@ test('a decision answers with the row, strips what the page does not need, and c
     decision_reason: 'No', firebase_uid: 'secret-uid',
   };
   const query = async (text) => (/UPDATE medguard\.pharmacists/.test(text) ? { rows: [row], rowCount: 1 } : { rows: [], rowCount: 0 });
-  const app = buildApp(query, {}, 'patient', 'password', { admin: true });
+  // A decision is a transaction: the fake pool hands out a client that answers like `query`.
+  const pool = (q) => ({ connect: async () => ({ query: q, release() {} }) });
+  const app = buildApp(query, pool(query), 'patient', 'password', { admin: true });
   const res = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'No' } });
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
@@ -718,7 +720,8 @@ test('a decision answers with the row, strips what the page does not need, and c
   assert.equal('firebase_uid' in body.data, false);
   const long = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'x'.repeat(201) } });
   assert.equal(long.statusCode, 400);
-  const missing = buildApp(async () => ({ rows: [], rowCount: 0 }), {}, 'patient', 'password', { admin: true });
+  const none = async () => ({ rows: [], rowCount: 0 });
+  const missing = buildApp(none, pool(none), 'patient', 'password', { admin: true });
   const gone = await missing.inject({ method: 'POST', url: '/api/admin/applications/99/approve', headers: AUTH, payload: {} });
   assert.equal(gone.statusCode, 404);
   assert.deepEqual(JSON.parse(gone.payload), { success: false, error: 'Application not found' });
