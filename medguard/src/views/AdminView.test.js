@@ -78,6 +78,20 @@ describe('Admin page', () => {
     expect(w.findAll('.app-row.is-approved')).toHaveLength(0)
   })
 
+  // Final review, 2026-10-27: someone refused or revoked who applies again must not look new.
+  it('shows a waiting application that was decided before, with the earlier reason', async () => {
+    const again = row({ user_id: 7, decided_at: at, decided_by: 'uid', decision_reason: 'Licence suspended by PRC' })
+    const w = await open({ ...DATA, pending: [again] })
+    const text = w.find('.app-row.is-pending').text()
+    expect(text).toContain('Applied again after not being approved on')
+    expect(text).toContain('Licence suspended by PRC')
+  })
+
+  it('says nothing of an earlier decision for a first application', async () => {
+    const w = await open()
+    expect(w.find('.app-row.is-pending').text()).not.toContain('Applied again')
+  })
+
   it('shows a reason with markup as text', async () => {
     const w = await open({ ...DATA, rejected: [row({ user_id: 9, status: 'rejected', decision_reason: '<b>x</b>' })] })
     expect(w.find('.app-row.is-rejected').text()).toContain('<b>x</b>')

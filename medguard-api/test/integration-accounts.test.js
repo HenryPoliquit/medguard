@@ -695,7 +695,9 @@ describe('applications and decisions', () => {
       await applyForPharmacist(db, user.user_id, { fullName: 'Dr Re Apply', licenceNo: '0011224', profession: 'doctor' }),
       'pending');
     app = await getPharmacistApplication(db, user.user_id);
-    assert.deepStrictEqual([app.status, app.decision_reason, app.licence_no], ['pending', null, '0011224']);
+    // Final review, 2026-10-27: re-applying keeps the earlier reason, so the administrator sees why
+    // they said no before; the applicant is not shown it while pending (/api/auth/me).
+    assert.deepStrictEqual([app.status, app.decision_reason, app.licence_no], ['pending', 'Licence number not on the PRC register', '0011224']);
   });
 
   test('a profession outside the three is refused by the database', async (t) => {

@@ -315,8 +315,10 @@ async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution
                 licence_no = EXCLUDED.licence_no,
                 institution = EXCLUDED.institution,
                 profession = EXCLUDED.profession,
-                status = 'pending',
-                decision_reason = NULL
+                status = 'pending'
+                -- decided_by, decided_at and decision_reason are kept: the administrator
+                -- sees the earlier decision beside the new application (final review,
+                -- 2026-10-27), and /api/auth/me shows the reason only while rejected.
           WHERE medguard.pharmacists.status <> 'approved'
       RETURNING status`,
     [userId, fullName, licenceNo, institution, profession]

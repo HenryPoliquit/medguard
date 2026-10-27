@@ -28,6 +28,9 @@
                 <div v-if="a.institution"><dt>Workplace</dt><dd>{{ a.institution }}</dd></div>
                 <div><dt>Applied</dt><dd>{{ dateOf(a.created_at) }}</dd></div>
               </dl>
+              <p v-if="a.decided_at" class="app-before">
+                Applied again after not being approved on {{ dateOf(a.decided_at) }}<template v-if="a.decision_reason">: {{ a.decision_reason }}</template>
+              </p>
               <div class="app-actions">
                 <a :href="PRC_LOOKUP" target="_blank" rel="noopener" class="prc-link">Look up on the PRC site</a>
                 <button type="button" class="btn-ink btn-small approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
@@ -176,6 +179,7 @@ async function act(a, decision) {
 .app-facts { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 8px 0 0; }
 .app-facts dt { font-size: 0.74rem; color: var(--ink-muted); }
 .app-facts dd { margin: 0; font-size: 0.92rem; color: var(--ink); overflow-wrap: anywhere; }
+.app-before { margin: 10px 0 0; padding: 6px 10px; background: var(--surface-panel); border-left: 3px solid var(--rule-strong); font-size: 0.88rem; color: var(--ink); }
 .app-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .prc-link { color: var(--brand); font-size: 0.88rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; margin-right: auto; }
 .app-reason { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: 12px; }
