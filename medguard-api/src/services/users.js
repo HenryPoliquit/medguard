@@ -338,10 +338,14 @@ async function deleteAccount(pg, userId) {
   return res.rowCount > 0;
 }
 
-// The fingerprint a domain block is kept by: SHA-256 of the trimmed, lowered email, never the
-// address itself.
-const emailFingerprint = (email) =>
-  crypto.createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex');
+// The fingerprint a domain block is kept by: SHA-256 of the trimmed, lowered email with any +tag
+// dropped from the mailbox (name+x@domain is name@domain to most mail systems, so a block on one
+// covers the other: security review, 2026-10-27), never the address itself.
+const emailFingerprint = (email) => {
+  const [local, ...rest] = String(email).trim().toLowerCase().split('@');
+  const mailbox = `${local.split('+')[0]}@${rest.join('@')}`;
+  return crypto.createHash('sha256').update(mailbox).digest('hex');
+};
 
 // Written by the administrator's reject or revoke, removed by their approval (services/admin.js).
 async function blockDomainApproval(pg, email, decidedBy = null) {

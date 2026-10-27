@@ -649,6 +649,20 @@ describe('applications and decisions', () => {
     assert.strictEqual(rows[0].n, 0, 'the block holds a fingerprint, never the address');
   });
 
+  // Security review, 2026-10-27: a block on name@domain did not cover name+anything@domain, the same
+  // mailbox to most mail systems, which the domain would still approve. The fingerprint drops a
+  // +tag. A different mailbox on the domain is one the institution issued, which is what the
+  // allowlist trusts.
+  test('A BLOCK COVERS THE SAME MAILBOX WRITTEN WITH A +TAG', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    await blockDomainApproval(db, `tagged@${ITEST_DOMAIN}`, 'admin-uid');
+    const tagged = await getOrProvisionUser(db, { ...onDomain('tagged'), email: `Tagged+again@${ITEST_DOMAIN}` });
+    assert.strictEqual(tagged.role, 'patient');
+    const other = await getOrProvisionUser(db, onDomain('untagged-colleague'));
+    assert.strictEqual(other.role, 'pharmacist');
+  });
+
   test('an undecided applicant on an allowlisted domain is still approved by it', async (t) => {
     if (!guard(t)) return;
     await allowDomain();
