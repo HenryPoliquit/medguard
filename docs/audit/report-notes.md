@@ -417,3 +417,23 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   correlated query.
 - **Not done, by decision.** Per-medicine pages are not in the sitemap (about 2,000 static lines
   for a demo); they are crawlable from the browse page.
+
+### Follow-ups to the Medicines release (2026-10-27)
+
+- **Renamed.** The patient's own list is "My list", so it never reads as part of the public
+  Medicines section beside it in the menu.
+- **Paste.** A dose stuck to a name ("Paracetamol500mg") is read: the parser tries a word's
+  letters alone, but only after the whole word, because 26 registered brands end in digits
+  (Para500, Atorvax20) and must stay themselves. The box now says, before a paste, that any
+  layout works and that abbreviations such as PCM are not read.
+- **One combination on its own is checked.** Alaxan alone used to check nothing, though its maker
+  combined two ingredients. A lone single medicine is still not checked.
+- **A false all-clear caught before it shipped.** The patient list's check route answered nothing
+  for fewer than two medicines, on the server; with the website now showing a lone combination's
+  findings, Alaxan alone would have read "No interaction is recorded between the ingredients of
+  this medicine" for pairs nobody looked up. Found while planning the next feature, fixed with a
+  test that failed first, and released together with the change that exposed it.
+- **Emulgel.** The importer reads "Emulgel" as a gel for the skin; a plain gel stays route-unknown
+  (cervical, oral and lubricating gels exist). A diff of all 26,029 products before and after the
+  rebuild changed exactly one: the Philippine Voltaren Emulgel, from plain to topical diclofenac.
+  Cloud SQL then matched local on every reference table.
