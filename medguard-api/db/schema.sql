@@ -459,6 +459,21 @@ ALTER TABLE IF EXISTS medguard.patient_medications OWNER TO postgres;
 -- every row of health data in MedGuard describes the person holding the account that
 -- created it (docs/audit/2026-08-31-patient-data-boundary.md). A count is a fact about the
 -- pharmacist's own use of the tool and says nothing whatever about anyone else.
+-- ---------- domain_blocks ----------
+-- The administrator's rejection or revoke, kept apart from the account so it survives the
+-- account's deletion: without it, a revoked professional on an allowlisted work-email domain could
+-- delete the account and sign up again into the domain's approval (security review, 2026-10-27).
+-- It holds a SHA-256 fingerprint of the lowered email, never the address, and who decided when.
+-- Removed when the administrator approves that person again.
+CREATE TABLE IF NOT EXISTS medguard.domain_blocks (
+  email_sha256 CHAR(64) NOT NULL,
+  decided_by   VARCHAR(128),
+  decided_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT domain_blocks_pkey PRIMARY KEY (email_sha256),
+  CONSTRAINT domain_blocks_hex_chk CHECK (email_sha256 ~ '^[0-9a-f]{64}$')
+);
+ALTER TABLE IF EXISTS medguard.domain_blocks OWNER TO postgres;
+
 CREATE TABLE IF NOT EXISTS medguard.chat_usage (
   user_id INTEGER NOT NULL,
   day     DATE    NOT NULL,

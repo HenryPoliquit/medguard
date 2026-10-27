@@ -31,6 +31,8 @@ import {
   addMedication,
   removeMedication,
   deleteAccount,
+  blockDomainApproval,
+  unblockDomainApproval,
 } from '../src/services/users.js';
 import { reserveChatTurn } from '../src/services/chat.js';
 
@@ -604,6 +606,45 @@ describe('applications and decisions', () => {
     }
     const { rows: [row] } = await pool.query('SELECT status FROM medguard.pharmacists WHERE user_id = $1', [first.user_id]);
     assert.strictEqual(row.status, 'rejected');
+  });
+
+  // Security review, 2026-10-27: re-applying cleared the decision, so the domain re-approved a
+  // revoked person on their next visit. A decided row stays decided until the administrator acts.
+  test('A REVOKED PROFESSIONAL WHO APPLIES AGAIN IS NOT RE-APPROVED BY THE DOMAIN', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const first = await getOrProvisionUser(db, onDomain('reapplied'));
+    assert.strictEqual(first.role, 'pharmacist');
+    await pool.query(
+      `UPDATE medguard.pharmacists SET status = 'rejected', decided_at = NOW(), decided_by = 'admin-uid',
+              decision_reason = 'Revoked' WHERE user_id = $1`, [first.user_id]);
+    assert.strictEqual(
+      await applyForPharmacist(db, first.user_id, { fullName: 'Re Applied', licenceNo: '5550001', profession: 'nurse' }),
+      'pending');
+    for (let i = 0; i < 2; i++) {
+      assert.strictEqual((await getOrProvisionUser(db, onDomain('reapplied'))).role, 'patient');
+    }
+    const { rows: [row] } = await pool.query(
+      'SELECT status, decided_at IS NOT NULL AS decided FROM medguard.pharmacists WHERE user_id = $1', [first.user_id]);
+    assert.deepStrictEqual([row.status, row.decided], ['pending', true]);
+  });
+
+  // Security review, 2026-10-27: deleting the account erased the decision, so signing up again with
+  // the same work email was approved by the domain. A decision's block on domain approval is kept
+  // apart from the account, as a fingerprint of the email, and survives its deletion.
+  test('A REVOKED PROFESSIONAL WHO DELETES THE ACCOUNT AND SIGNS UP AGAIN STAYS OUT', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const first = await getOrProvisionUser(db, onDomain('returning'));
+    assert.strictEqual(first.role, 'pharmacist');
+    await blockDomainApproval(db, `returning@${ITEST_DOMAIN}`, 'admin-uid');
+    await deleteAccount(db, first.user_id);
+    const again = await getOrProvisionUser(db, { ...onDomain('returning'), uid: `${ITEST_PREFIX}returning-2` });
+    assert.strictEqual(again.role, 'patient');
+    await unblockDomainApproval(db, `RETURNING@${ITEST_DOMAIN}`);
+    assert.strictEqual((await getOrProvisionUser(db, { ...onDomain('returning'), uid: `${ITEST_PREFIX}returning-2` })).role, 'pharmacist');
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM medguard.domain_blocks WHERE email_sha256 LIKE '%@%'");
+    assert.strictEqual(rows[0].n, 0, 'the block holds a fingerprint, never the address');
   });
 
   test('an undecided applicant on an allowlisted domain is still approved by it', async (t) => {
