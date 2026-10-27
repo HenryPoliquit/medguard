@@ -620,7 +620,7 @@ describe('applications and decisions', () => {
   test('an application records its profession, and a rejected applicant may apply again', async (t) => {
     if (!guard(t)) return;
     const user = await getOrProvisionUser(db, {
-      uid: `${ITEST_PREFIX}reapply`, email: 'reapply@gmail.com', emailVerified: true, signInProvider: 'password',
+      uid: `${ITEST_PREFIX}apply-again`, email: 'apply-again@gmail.com', emailVerified: true, signInProvider: 'password',
     });
     assert.strictEqual(
       await applyForPharmacist(db, user.user_id, { fullName: 'Dr Re Apply', licenceNo: '0011223', profession: 'doctor' }),
