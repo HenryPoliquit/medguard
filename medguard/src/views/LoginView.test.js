@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 
 vi.mock('@/stores/store', () => ({ useAuthStore: () => ({ isPharmacist: false }) }))
 vi.mock('@/util/firebase', () => ({ POPUP_CANCELLED: new Set() }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), RouterLink: { template: '<a><slot /></a>' } }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }))
 
 import LoginView from './LoginView.vue'
 
@@ -12,7 +12,7 @@ const stubs = {
   'v-text-field': true,
   'v-icon': true,
   'v-btn': { template: '<button><slot /></button>' },
-  'router-link': { template: '<a><slot /></a>' },
+  'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' },
   BrandMark: true,
 }
 
@@ -24,5 +24,16 @@ describe('Sign in', () => {
     const w = mount(LoginView, { global: { stubs } })
     expect(w.text()).toContain('Sign in')
     expect(w.text()).not.toMatch(/google/i)
+  })
+})
+
+describe('Sign in, for someone without an account', () => {
+  // Owner, 2026-10-27: patients create their own account. A new account is always a patient;
+  // the pharmacist tier still needs an approved PRC licence.
+  it('offers to create an account, not to request access', () => {
+    const w = mount(LoginView, { global: { stubs } })
+    const link = w.findAll('a').find((a) => a.attributes('href') === '/signup')
+    expect(link?.text()).toBe('Create an account')
+    expect(w.text()).not.toContain('Request access')
   })
 })
