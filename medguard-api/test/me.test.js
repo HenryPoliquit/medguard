@@ -217,6 +217,29 @@ describe('the medicine shelf', () => {
     await app.close();
   });
 
+  // A combination on its own is still checked: its maker combined its ingredients. Answered
+  // empty, the website would show an all-clear for pairs nobody looked up (2026-10-27).
+  test('a shelf of one combination is checked, never answered empty', async () => {
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['FROM medguard.patient_medications', () => ({
+        rows: [{ product_id: 4, brand: 'Alaxan', ingredients: ['Acetaminophen', 'Ibuprofen'] }], rowCount: 1,
+      })],
+      ['FROM medguard.products WHERE product_id = ANY', () => ({
+        rows: [{ product_id: 4, brand: 'Alaxan', country_code: 'PH', ingredient_key: '1+2' }], rowCount: 1,
+      })],
+      ['FROM medguard.product_ingredients pi', () => ({
+        rows: [{ product_id: 4, drug_id: 1, drug_name: 'Acetaminophen' }, { product_id: 4, drug_id: 2, drug_name: 'Ibuprofen' }],
+        rowCount: 2,
+      })],
+    ]), {}, 'patient');
+    const res = await app.inject({ method: 'GET', url: '/api/me/medications/check', headers: AUTH });
+    const body = JSON.parse(res.payload);
+    assert.strictEqual(res.statusCode, 200);
+    assert.deepStrictEqual(body.entries.map((e) => [e.name, e.ingredients]), [['Alaxan', ['Acetaminophen', 'Ibuprofen']]]);
+    await app.close();
+  });
+
   test('deleting the account reports success', async () => {
     const app = buildApp(mockQuery([
       ['DELETE FROM medguard.app_users', () => ({ rows: [{ user_id: 1 }], rowCount: 1 })],
