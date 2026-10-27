@@ -351,14 +351,76 @@ describe('the medicine shelf', () => {
   });
 
   // Products on the shelf (docs/audit/2026-10-21-combination-products-spec.md §6.3).
+  // As GET /api/me/medications/check composes it: drugs and combination names by name,
+  // products by id.
   const checkShelf = async (patientId) => {
     const meds = await listMedications(db, patientId);
     return checkInteractions(
       db,
-      meds.filter((m) => m.kind === 'drug').map((m) => m.drug_name),
+      meds.filter((m) => m.kind !== 'product').map((m) => (m.kind === 'combination' ? m.name : m.drug_name)),
       meds.filter((m) => m.kind === 'product').map((m) => m.product_id)
     );
   };
+
+  // Combination names (docs/audit/2026-10-27-combination-names-spec.md §6.1): a third kind of
+  // shelf row, by its name, never free text.
+  test('the shelf holds a combination name as one row with its ingredients', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-shelf`);
+    const { added } = await addMedication(db, patientId, { drug: 'co amoxiclav' });
+    assert.deepStrictEqual([added.kind, added.name], ['combination', 'Co-amoxiclav']);
+    const meds = await listMedications(db, patientId);
+    assert.strictEqual(meds.length, 1);
+    assert.deepStrictEqual([meds[0].kind, meds[0].name, meds[0].label], ['combination', 'Co-amoxiclav', 'Co-amoxiclav']);
+    assert.deepStrictEqual(meds[0].ingredients, ['Amoxicillin', 'Clavulanic acid']);
+    const bad = await addMedication(db, patientId, { drug: 'Co-amoxiclav', label: 'Augmentin' });
+    assert.strictEqual(bad.badLabel, 'Augmentin');
+    assert.strictEqual((await listMedications(db, patientId)).length, 1);
+    assert.strictEqual(await removeMedication(db, patientId, { combinationName: 'CO-AMOXICLAV' }), true);
+    assert.strictEqual(await removeMedication(db, patientId, { combinationName: 'Co-amoxiclav' }), false);
+  });
+
+  test('a shelf row is exactly one of a drug, a product and a combination name', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-kind`);
+    await assert.rejects(
+      pool.query(
+        `INSERT INTO medguard.patient_medications (patient_id, drug_id, combination_name)
+              VALUES ($1, (SELECT drug_id FROM medguard.drugs WHERE drug_name = 'Warfarin'), 'Co-amoxiclav')`,
+        [patientId]
+      ),
+      /patient_medications_one_kind_chk/
+    );
+  });
+
+  test('a combination name on the shelf with a brand of one of its ingredients is the same ingredient', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-same`);
+    await addMedication(db, patientId, { drug: 'Co-amoxiclav' });
+    await addMedication(db, patientId, { drug: 'Amoxil' });
+    const { sameIngredient, unresolved } = await checkShelf(patientId);
+    assert.deepStrictEqual(unresolved, []);
+    const amox = sameIngredient.find((s) => s.drug === 'Amoxicillin');
+    assert.deepStrictEqual([...amox.entries].sort(), ['Amoxil', 'Co-amoxiclav']);
+  });
+
+  test('a combination name that leaves the list stays on the shelf as not in the reference data', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-gone`);
+    await addMedication(db, patientId, { drug: 'Co-trimoxazole' });
+    await addMedication(db, patientId, { drug: 'Warfarin' });
+    const { rows: [kept] } = await admin.query("SELECT * FROM medguard.combination_names WHERE name = 'Co-trimoxazole'");
+    await admin.query("DELETE FROM medguard.combination_names WHERE name = 'Co-trimoxazole'");
+    try {
+      const [gone] = (await listMedications(db, patientId)).filter((m) => m.kind === 'combination');
+      assert.deepStrictEqual([gone.name, gone.ingredients], ['Co-trimoxazole', []]);
+      const { unresolved, interactions } = await checkShelf(patientId);
+      assert.deepStrictEqual(unresolved, ['Co-trimoxazole']);
+      assert.deepStrictEqual(interactions, []);
+    } finally {
+      await admin.query('INSERT INTO medguard.combination_names (name, ingredient_key) VALUES ($1, $2)', [kept.name, kept.ingredient_key]);
+    }
+  });
 
   test('two products sharing an ingredient can both be on a shelf, and the check flags it', async (t) => {
     if (!guard(t)) return;

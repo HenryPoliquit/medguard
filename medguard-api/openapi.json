@@ -3402,8 +3402,16 @@
                             "type": "string",
                             "enum": [
                               "drug",
-                              "product"
+                              "product",
+                              "combination"
                             ]
+                          },
+                          "name": {
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "description": "A combination name: the approved name, e.g. Co-amoxiclav"
                           },
                           "drug_id": {
                             "type": [
@@ -3603,8 +3611,13 @@
                           "type": "string",
                           "enum": [
                             "drug",
-                            "product"
+                            "product",
+                            "combination"
                           ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "A combination name"
                         },
                         "drug_id": {
                           "type": "integer"
@@ -3930,6 +3943,136 @@
             },
             "in": "path",
             "name": "productId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a patient account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a patient account"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not on this shelf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not on this shelf"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/medications/combinations/{name}": {
+      "delete": {
+        "summary": "Remove a combination name (co-amoxiclav) from my shelf",
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "in": "path",
+            "name": "name",
             "required": true
           }
         ],

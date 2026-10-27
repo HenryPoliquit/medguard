@@ -435,6 +435,11 @@ ALTER TABLE medguard.patient_medications ADD COLUMN IF NOT EXISTS label VARCHAR(
 -- rather than delete a patient's medicine under them.
 ALTER TABLE medguard.patient_medications ADD COLUMN IF NOT EXISTS product_id INTEGER;
 ALTER TABLE medguard.patient_medications ALTER COLUMN drug_id DROP NOT NULL;
+-- Or a COMBINATION NAME (co-amoxiclav: its ingredients, whoever makes them;
+-- docs/audit/2026-10-27-combination-names-spec.md §6.1), by the name itself. No foreign key on
+-- purpose: combination_names is replaced wholesale on every seeding, and a name that leaves the
+-- file must stay on the shelf, where its check reports it as not in the reference data.
+ALTER TABLE medguard.patient_medications ADD COLUMN IF NOT EXISTS combination_name VARCHAR(100);
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_pm_product') THEN
@@ -442,11 +447,13 @@ BEGIN
       ADD CONSTRAINT fk_pm_product FOREIGN KEY (product_id)
       REFERENCES medguard.products(product_id) ON DELETE RESTRICT;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'patient_medications_one_kind_chk') THEN
-    ALTER TABLE medguard.patient_medications
-      ADD CONSTRAINT patient_medications_one_kind_chk CHECK ((drug_id IS NULL) <> (product_id IS NULL));
-  END IF;
 END $$;
+-- Exactly one of the three, restated so a database made before combination names accepts them.
+ALTER TABLE medguard.patient_medications DROP CONSTRAINT IF EXISTS patient_medications_one_kind_chk;
+ALTER TABLE medguard.patient_medications
+  ADD CONSTRAINT patient_medications_one_kind_chk CHECK (num_nonnulls(drug_id, product_id, combination_name) = 1);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_patient_medications_combination
+  ON medguard.patient_medications(patient_id, lower(combination_name));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_patient_medications_product
   ON medguard.patient_medications(patient_id, product_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_patient_medications_pair
