@@ -687,3 +687,46 @@ test('auth/me says whether the caller is the admin', async () => {
   assert.equal((await me(buildApp(query, {}, 'pharmacist'))).isAdmin, false);
   assert.equal((await me(buildApp(query, {}, 'patient', 'google.com', { admin: true }))).isAdmin, false);
 });
+
+// The admin routes: only the administrator, and the response schema is the boundary of what leaves.
+test('every admin route refuses anyone but the administrator', async () => {
+  const query = async () => ({ rows: [], rowCount: 0 });
+  for (const role of ['patient', 'pharmacist']) {
+    const app = buildApp(query, {}, role);
+    for (const [method, url] of [
+      ['GET', '/api/admin/applications'], ['GET', '/api/admin/domains'],
+      ['POST', '/api/admin/applications/5/approve'], ['POST', '/api/admin/applications/5/reject'],
+      ['POST', '/api/admin/applications/5/revoke'],
+    ]) {
+      assert.equal((await app.inject({ method, url, headers: AUTH, payload: {} })).statusCode, 403, `${role} ${method} ${url}`);
+    }
+  }
+});
+
+test('a decision answers with the row, strips what the page does not need, and checks its reason', async () => {
+  const row = {
+    user_id: 5, email: 'a@b.ph', full_name: 'Dr A', licence_no: '123', profession: 'doctor', institution: null,
+    status: 'rejected', created_at: new Date().toISOString(), decided_by: 'uid', decided_at: new Date().toISOString(),
+    decision_reason: 'No', firebase_uid: 'secret-uid',
+  };
+  const query = async (text) => (/UPDATE medguard\.pharmacists/.test(text) ? { rows: [row], rowCount: 1 } : { rows: [], rowCount: 0 });
+  const app = buildApp(query, {}, 'patient', 'password', { admin: true });
+  const res = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'No' } });
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.payload);
+  assert.equal(body.data.status, 'rejected');
+  assert.equal('firebase_uid' in body.data, false);
+  const long = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'x'.repeat(201) } });
+  assert.equal(long.statusCode, 400);
+  const missing = buildApp(async () => ({ rows: [], rowCount: 0 }), {}, 'patient', 'password', { admin: true });
+  const gone = await missing.inject({ method: 'POST', url: '/api/admin/applications/99/approve', headers: AUTH, payload: {} });
+  assert.equal(gone.statusCode, 404);
+  assert.deepEqual(JSON.parse(gone.payload), { success: false, error: 'Application not found' });
+});
+
+test('auth/me gives the administrator the count of waiting applications, and no one else', async () => {
+  const query = async (text) => (/count\(\*\)/.test(text) && /pending/.test(text) ? { rows: [{ n: 3 }], rowCount: 1 } : { rows: [], rowCount: 0 });
+  const me = async (app) => JSON.parse((await app.inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
+  assert.equal((await me(buildApp(query, {}, 'patient', 'password', { admin: true }))).pendingApplications, 3);
+  assert.equal('pendingApplications' in (await me(buildApp(query, {}, 'pharmacist'))), false);
+});

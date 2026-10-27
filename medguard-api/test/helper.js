@@ -8,6 +8,7 @@ import classesRoutes from '../src/routes/classes.js';
 import chatRoutes from '../src/routes/chat.js';
 import publicRoutes from '../src/routes/public.js';
 import meRoutes from '../src/routes/me.js';
+import adminRoutes from '../src/routes/admin.js';
 import { isAdmin } from '../src/config/admin.js';
 
 // Fake auth plugin: same shape as the real Firebase plugin (401 without a Bearer
@@ -81,6 +82,7 @@ function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'passw
   app.register(chatRoutes);
   app.register(publicRoutes);
   app.register(meRoutes);
+  app.register(adminRoutes);
   return app;
 }
 

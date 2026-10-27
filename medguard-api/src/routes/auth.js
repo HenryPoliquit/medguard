@@ -1,6 +1,7 @@
 // Login/logout are handled by Firebase Auth on the client; the server only
 // verifies ID tokens. This route echoes the decoded token for the current user.
 import { getPharmacistApplication } from '../services/users.js';
+import { countPending } from '../services/admin.js';
 import { commonErrors, nullableString } from './schemas.js';
 
 async function routes(fastify) {
@@ -27,6 +28,7 @@ async function routes(fastify) {
                 role: { type: 'string', enum: ['patient', 'pharmacist'] },
                 pharmacistStatus: nullableString,
                 isAdmin: { type: 'boolean', description: 'The site administrator: offers the admin page' },
+                pendingApplications: { type: 'integer', description: 'The administrator only: applications waiting' },
               },
             },
           },
@@ -52,6 +54,7 @@ async function routes(fastify) {
         role: request.appUser.role,
         pharmacistStatus: application ? application.status : null,
         isAdmin: request.isAdmin === true,
+        ...(request.isAdmin === true ? { pendingApplications: await countPending(fastify.pg) } : {}),
       },
     };
   });

@@ -35,6 +35,8 @@ import {
   unblockDomainApproval,
 } from '../src/services/users.js';
 import { reserveChatTurn } from '../src/services/chat.js';
+import { listApplications, decide, listDomains } from '../src/services/admin.js';
+import { spawnSync } from 'node:child_process';
 
 const { Pool } = pg;
 const ITEST_PREFIX = 'itest-accounts-';
@@ -690,5 +692,95 @@ describe('applications and decisions', () => {
     await assert.rejects(
       () => applyForPharmacist(db, user.user_id, { fullName: 'D Entist', licenceNo: '7654321', profession: 'dentist' }),
       /pharmacists_profession_chk/);
+  });
+});
+
+// The administrator's decisions (professional-access spec §6): approve, reject with a reason the
+// applicant sees, revoke; each records who decided and when, and takes effect on the next request.
+describe('the administrator', () => {
+  const ADMIN = 'admin-uid-itest';
+  const applicant = async (name, profession = 'doctor') => {
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}${name}`, email: `${name}@gmail.com`, emailVerified: true, signInProvider: 'password',
+    });
+    await applyForPharmacist(db, user.user_id, { fullName: `Dr ${name}`, licenceNo: '1112223', profession });
+    return user;
+  };
+  const roleOf = async (name) => (await getOrProvisionUser(db, {
+    uid: `${ITEST_PREFIX}${name}`, email: `${name}@gmail.com`, emailVerified: true, signInProvider: 'password',
+  })).role;
+
+  test('approving an applicant makes them a professional on their next request', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-approve');
+    const row = await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    assert.deepStrictEqual([row.status, row.decided_by, row.profession], ['approved', ADMIN, 'doctor']);
+    assert.ok(row.decided_at);
+    assert.strictEqual(await roleOf('adm-approve'), 'pharmacist');
+  });
+
+  test('a rejection keeps the applicant a patient, and they are told why', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-reject', 'nurse');
+    await decide(db, { userId: user.user_id, decision: 'reject', reason: 'Licence number not on the PRC register', adminUid: ADMIN });
+    assert.strictEqual(await roleOf('adm-reject'), 'patient');
+    const app = await getPharmacistApplication(db, user.user_id);
+    assert.deepStrictEqual([app.status, app.decision_reason], ['rejected', 'Licence number not on the PRC register']);
+  });
+
+  test('approve then revoke leaves the later decision, its time and its decider', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-revoke');
+    const approved = await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    const revoked = await decide(db, { userId: user.user_id, decision: 'revoke', reason: 'Licence lapsed', adminUid: 'admin-2' });
+    assert.deepStrictEqual([revoked.status, revoked.decided_by, revoked.decision_reason], ['rejected', 'admin-2', 'Licence lapsed']);
+    assert.ok(new Date(revoked.decided_at) >= new Date(approved.decided_at));
+    assert.strictEqual(await roleOf('adm-revoke'), 'patient');
+  });
+
+  test('a decision on an account deleted meanwhile changes nothing', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-gone');
+    await deleteAccount(db, user.user_id);
+    assert.strictEqual(await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN }), null);
+    const { rows } = await pool.query('SELECT count(*)::int AS n FROM medguard.pharmacists WHERE user_id = $1', [user.user_id]);
+    assert.strictEqual(rows[0].n, 0);
+  });
+
+  test('a revoke blocks the domain even after the account is deleted, and an approval lifts it', async (t) => {
+    if (!guard(t)) return;
+    await admin.query(`INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]);
+    const claims = { uid: `${ITEST_PREFIX}adm-domain`, email: `adm-domain@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password' };
+    const first = await getOrProvisionUser(db, claims);
+    assert.strictEqual(first.role, 'pharmacist');
+    await decide(db, { userId: first.user_id, decision: 'revoke', reason: null, adminUid: ADMIN });
+    await deleteAccount(db, first.user_id);
+    const again = await getOrProvisionUser(db, { ...claims, uid: `${ITEST_PREFIX}adm-domain-2` });
+    assert.strictEqual(again.role, 'patient');
+    await applyForPharmacist(db, again.user_id, { fullName: 'Dr Back', licenceNo: '9990001', profession: 'doctor' });
+    await decide(db, { userId: again.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    assert.strictEqual((await getOrProvisionUser(db, { ...claims, uid: `${ITEST_PREFIX}adm-domain-2` })).role, 'pharmacist');
+  });
+
+  test('the lists and the count agree, and the domains are listed', async (t) => {
+    if (!guard(t)) return;
+    await applicant('adm-list');
+    const { pending, approved, rejected, counts } = await listApplications(db);
+    assert.strictEqual(counts.pending, pending.length);
+    assert.ok(pending.some((r) => r.email === 'adm-list@gmail.com' && r.profession === 'doctor' && r.licence_no === '1112223'));
+    assert.ok(Array.isArray(approved) && Array.isArray(rejected));
+    assert.ok(pending.every((r, i) => i === 0 || new Date(pending[i - 1].created_at) <= new Date(r.created_at)));
+    assert.ok((await listDomains(db)).every((d) => typeof d.domain === 'string'));
+  });
+
+  test('the fallback script revokes to rejected, as the page does', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-script');
+    await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    const run = spawnSync(process.execPath, ['db/approve-pharmacist.js', 'adm-script@gmail.com', '--revoke'], { encoding: 'utf8' });
+    assert.strictEqual(run.status, 0, run.stderr);
+    const app = await getPharmacistApplication(db, user.user_id);
+    assert.strictEqual(app.status, 'rejected');
+    assert.strictEqual(await roleOf('adm-script'), 'patient');
   });
 });
