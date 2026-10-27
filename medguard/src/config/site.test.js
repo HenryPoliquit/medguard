@@ -40,6 +40,15 @@ describe('the menu', () => {
   })
 })
 
+describe('the admin link', () => {
+  // Shown only to the site administrator (NavBar reads `admin`); the API refuses everyone else.
+  it('is marked for the administrator, not for a tier', () => {
+    const link = navLinks.find((l) => l.to === '/admin')
+    expect(link).toMatchObject({ label: 'Admin', admin: true, auth: true })
+    expect('role' in link).toBe(false)
+  })
+})
+
 // medguard.app is another product's domain, not MedGuard's: mail sent there, data requests
 // from the Privacy page included, would never reach the owner (2026-10-26).
 describe('where the site sends people', () => {

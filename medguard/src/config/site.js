@@ -112,6 +112,8 @@ export const navLinks = [
   { label: 'My list', to: '/dashboard', auth: true, role: 'patient' },
   { label: 'Check', to: '/check', auth: true, role: 'pharmacist' },
   { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist' },
+  // The site administrator only (`admin`: NavBar reads authStore.isAdmin), whatever the tier.
+  { label: 'Admin', to: '/admin', auth: true, admin: true },
   { label: 'Sign in', to: '/login', auth: false },
   { label: 'Sign out', action: 'logout', auth: true },
 ]

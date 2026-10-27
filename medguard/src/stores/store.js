@@ -19,6 +19,10 @@ export const useAuthStore = defineStore('auth', () => {
   // null = never applied, 'pending' = waiting on a human, 'approved' = tier granted.
   const pharmacistStatus = ref(null)
   const isPharmacist = computed(() => role.value === 'pharmacist')
+  // The site administrator, and the applications waiting for them, from /api/auth/me. Only
+  // decides what the website offers; the API refuses the admin routes to anyone else.
+  const isAdmin = ref(false)
+  const pendingApplications = ref(0)
   // The pharmacist tier requires an email/password account; Google sign-in is the
   // general-public route. Read from Firebase rather than the API because the client
   // already has it, and it only decides what the dashboard offers — the API enforces.
@@ -32,6 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
     if (!u) {
       role.value = null
       pharmacistStatus.value = null
+      isAdmin.value = false
+      pendingApplications.value = 0
     }
   }
 
@@ -47,16 +53,22 @@ export const useAuthStore = defineStore('auth', () => {
     if (!isAuthenticated.value) {
       role.value = null
       pharmacistStatus.value = null
+      isAdmin.value = false
+      pendingApplications.value = 0
       return null
     }
     try {
       const res = await api.get('/api/auth/me')
       role.value = res.user?.role || null
       pharmacistStatus.value = res.user?.pharmacistStatus || null
+      isAdmin.value = res.user?.isAdmin === true
+      pendingApplications.value = res.user?.pendingApplications ?? 0
       return res.user
     } catch {
       role.value = null
       pharmacistStatus.value = null
+      isAdmin.value = false
+      pendingApplications.value = 0
       return null
     }
   }
@@ -129,7 +141,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount,
+    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications,
     init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout, deleteAccount,
   }
 })
