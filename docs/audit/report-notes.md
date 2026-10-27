@@ -437,3 +437,19 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   (cervical, oral and lubricating gels exist). A diff of all 26,029 products before and after the
   rebuild changed exactly one: the Philippine Voltaren Emulgel, from plain to topical diclofenac.
   Cloud SQL then matched local on every reference table.
+
+### Professional access and the admin page (2026-10-27)
+
+- **Wider, by the owner's decision.** Doctors and nurses check interactions before prescribing or
+  giving medicines, so the professional tier is open to doctors, nurses and pharmacists, each by
+  PRC licence. The report stays pharmacist-focused; the internal name `pharmacist` is kept.
+- **Verification by hand, made fast.** No public PRC API exists, so a person still checks each
+  licence, now on an admin page only the owner can open (the API's 403 is the control, the menu
+  a courtesy): pending applications with a link to the PRC's register, approve, reject with a
+  reason the applicant sees, revoke. A count of waiting applications sits in the menu.
+- **A decision outranks a work-email domain, for good.** Two security reviews during the build
+  found ways round a revoke: applying again cleared the decision, and deleting the account and
+  signing up again reopened domain approval. Both were fixed with tests that failed first; the
+  second needed a small table of one-way email fingerprints (+tag aliases included) that outlives
+  the account, which the privacy notice now states. A third finding made a decision and its block
+  one transaction.

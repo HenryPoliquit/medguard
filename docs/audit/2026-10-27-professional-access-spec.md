@@ -138,6 +138,10 @@ shows them read-only. The test stays as it is.
   deleting the account still cascades.
 - Privacy notice: "applications are reviewed by the site's administrator against the PRC's
   public register".
+- **Added in the build (security review, 2026-10-27):** a reject or revoke writes `domain_blocks`,
+  a SHA-256 fingerprint of the lowered email with any `+tag` dropped, never the address. It
+  outlives account deletion, since otherwise deleting the account and signing up again on an
+  allowlisted domain would undo a revoke; an approval removes it. The privacy notice says so.
 
 ## 11. Decided by the owner (2026-10-27)
 
