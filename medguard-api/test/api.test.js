@@ -48,6 +48,7 @@ function interactionsMock(rows, resolvable, { tally = null } = {}) {
       return { rows: hits, rowCount: hits.length };
     }
     if (text.includes('JOIN medguard.products p')) return { rows: [], rowCount: 0 };
+    if (text.includes('medguard.combination_names')) return { rows: [], rowCount: 0 };
     if (text.includes('medguard.held_back_products')) return { rows: [], rowCount: 0 };
     // listForDrug runs a severity tally before fetching the page; branch on it so a
     // test can make `total` differ from the rows returned.
