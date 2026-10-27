@@ -99,7 +99,7 @@ async function authPlugin(fastify) {
     if (request.appUser?.role !== 'pharmacist') {
       return reply.code(403).send({
         success: false,
-        error: 'This endpoint is for verified pharmacist accounts.',
+        error: 'This endpoint is for verified healthcare professional accounts.',
       });
     }
   });

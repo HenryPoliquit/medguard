@@ -4,7 +4,7 @@ import { mdiEmailOutline, mdiGithub, mdiLinkedin } from '@mdi/js'
 
 export const site = {
   name: 'MedGuard',
-  tagline: 'A pharmacist-facing drug-interaction reference tool.',
+  tagline: 'A drug-interaction reference for healthcare professionals.',
   establishedYear: 2026,
   legalEntity: 'MedGuard',
   // Change this in one place; the Contact page and footer both read it. Never medguard.app,
@@ -16,7 +16,7 @@ export const site = {
 // it here means every surface quotes the same wording. See ReferenceNote.vue.
 export const DISCLAIMER =
   'Every severity value is a fixed lookup against published DDInter 2.0 data, not '
-  + 'generated clinical advice. The pharmacist remains responsible for every decision.'
+  + 'generated clinical advice. The healthcare professional remains responsible for every decision.'
 
 // Shown on the patient dashboard, which is the one surface where a non-clinician sees
 // severity values. Firmer than PUBLIC_DISCLAIMER because it appears beside real

@@ -7,7 +7,7 @@
           <span class="brand-word footer-mark">{{ site.name }}</span>
         </div>
         <div class="mono-line mt-2">
-          A drug-interaction reference for pharmacists · Est. {{ site.establishedYear }}
+          A drug-interaction reference for healthcare professionals · Est. {{ site.establishedYear }}
         </div>
       </div>
 

@@ -28,10 +28,15 @@
           profile of you.
         </p>
         <p>
-          MedGuard holds <strong>no</strong> name, date of birth, address, contact number,
-          national ID, dose, frequency, prescriber or diagnosis. It does not ask for them and
-          has nowhere to put them. A pharmacist using the interaction checker types medicines
-          into a lookup that runs and is not stored.
+          Against your medicine list, MedGuard holds <strong>no</strong> name, date of birth,
+          address, contact number, national ID, dose, frequency, prescriber or diagnosis. It
+          does not ask for them and has nowhere to put them. A healthcare professional using
+          the interaction checker types medicines into a lookup that runs and is not stored.
+        </p>
+        <p>
+          If you apply for professional access, MedGuard keeps the name, PRC licence number,
+          profession and workplace you give, so the administrator can check the licence on the
+          PRC's register, and the decision made on it, with any reason given.
         </p>
 
         <h2>Lawful basis and minimisation</h2>
@@ -63,11 +68,18 @@
           single medicine deletes that row outright rather than marking it hidden — MedGuard
           keeps no soft-deleted copies and no history of what your list used to contain.
         </p>
+        <p>
+          Deleting your account also erases any application for professional access. One thing
+          outlives it: if an application was not approved, or access was withdrawn, MedGuard keeps
+          a one-way fingerprint of the email address, never the address itself, so that a
+          work-email domain cannot grant the access again to the same mailbox. It is removed if
+          access is later approved.
+        </p>
 
         <h2>Consent and responsibility</h2>
         <p>
-          MedGuard supports a pharmacist’s judgement; it does not replace it. The pharmacist
-          remains responsible for obtaining any consent the law requires and for every clinical
+          MedGuard supports a healthcare professional’s judgement; it does not replace it. The
+          professional remains responsible for obtaining any consent the law requires and for every clinical
           decision. Severity values are a fixed lookup against published data, never generated
           advice.
         </p>

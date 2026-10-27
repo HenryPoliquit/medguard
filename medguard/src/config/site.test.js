@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { marketForTimeZone, ALL_MARKETS, site, socials, navLinks, footerLinks } from './site'
+import { marketForTimeZone, ALL_MARKETS, site, socials, navLinks, footerLinks, DISCLAIMER } from './site'
 
 describe('marketForTimeZone', () => {
   it('opens on the country a reader is in, when MedGuard covers it', () => {
@@ -63,5 +63,12 @@ describe('where the site sends people', () => {
     for (const s of socials.filter((x) => x.href.startsWith('http'))) {
       expect(new URL(s.href).pathname.replace(/\/$/, '')).not.toBe('')
     }
+  })
+})
+
+describe('words for healthcare professionals', () => {
+  it('makes the healthcare professional responsible, in the disclaimer and the tagline', () => {
+    expect(DISCLAIMER.endsWith('The healthcare professional remains responsible for every decision.')).toBe(true)
+    expect(site.tagline).toBe('A drug-interaction reference for healthcare professionals.')
   })
 })

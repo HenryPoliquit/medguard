@@ -57,11 +57,12 @@
           </li>
         </ul>
 
-        <!-- Pharmacist access. Most pharmacists have no institutional email, so the
-             licence number and a human check are the route in; an allowlisted domain
-             would already have granted the tier before this card ever rendered. -->
+        <!-- Professional access, for doctors, nurses and pharmacists. Most have no
+             institutional email, so the PRC licence number and the administrator's check
+             are the route in; an allowlisted domain would already have granted the tier
+             before this card ever rendered. -->
         <div class="access-block paper-card">
-          <span class="label-eyebrow">Pharmacist access</span>
+          <span class="label-eyebrow">Professional access</span>
 
           <template v-if="authStore.pharmacistStatus === 'pending'">
             <p class="editorial-prose">
@@ -73,16 +74,24 @@
 
           <template v-else-if="!authStore.isPasswordAccount">
             <p class="editorial-prose">
-              Pharmacist access needs an account with an email address and password.
+              Professional access needs an account with an email address and password.
               You are signed in with Google, which is the general-public route. Create
               an email and password account and apply from there.
             </p>
           </template>
 
+          <template v-else-if="authStore.pharmacistStatus === 'rejected' && !applyOpen">
+            <p class="editorial-prose">Your application was not approved.</p>
+            <p v-if="authStore.decisionReason" class="editorial-prose decision-reason">{{ authStore.decisionReason }}</p>
+            <v-btn class="btn-ghost mt-3" size="large" block @click="applyOpen = true">
+              Apply again
+            </v-btn>
+          </template>
+
           <template v-else-if="!applyOpen">
             <p class="editorial-prose">
-              Practising pharmacist? Apply for the interaction checker and the enquiry
-              tools. You will need your PRC licence number.
+              Doctor, nurse or pharmacist? Apply for the interaction checker and the
+              enquiry tools. You will need your PRC licence number.
             </p>
             <v-btn class="btn-ghost mt-3" size="large" block @click="applyOpen = true">
               Apply for access
@@ -91,7 +100,16 @@
 
           <template v-else>
             <div class="field-block mt-3">
-              <label class="field-label" for="apply-name">Full name, as registered</label>
+              <label class="field-label" for="apply-profession">Profession</label>
+              <select id="apply-profession" v-model="applyProfession" class="apply-select">
+                <option value="" disabled>Choose one</option>
+                <option value="doctor">Doctor</option>
+                <option value="nurse">Nurse</option>
+                <option value="pharmacist">Pharmacist</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label class="field-label" for="apply-name">Name, exactly as on your PRC licence</label>
               <v-text-field id="apply-name" v-model="applyName" hide-details
                             class="editorial-input" placeholder="Juan dela Cruz" />
             </div>
@@ -103,13 +121,13 @@
             <div class="field-block">
               <label class="field-label" for="apply-inst">Workplace (optional)</label>
               <v-text-field id="apply-inst" v-model="applyInstitution" hide-details
-                            class="editorial-input" placeholder="Pharmacy or hospital" />
+                            class="editorial-input" placeholder="Hospital, clinic or pharmacy" />
             </div>
             <p v-if="applyError" class="error-strip">{{ applyError }}</p>
             <div class="apply-actions">
               <v-btn class="btn-ghost" @click="applyOpen = false">Cancel</v-btn>
               <v-btn class="btn-ink" :loading="applying"
-                     :disabled="!applyName || !applyLicence" @click="submitApplication">
+                     :disabled="!applyProfession || !applyName || !applyLicence" @click="submitApplication">
                 Submit
               </v-btn>
             </div>
@@ -250,6 +268,7 @@ const applyOpen = ref(false)
 const applyName = ref('')
 const applyLicence = ref('')
 const applyInstitution = ref('')
+const applyProfession = ref('')
 const applying = ref(false)
 const applyError = ref('')
 
@@ -261,6 +280,7 @@ async function submitApplication() {
       fullName: applyName.value,
       licenceNo: applyLicence.value,
       institution: applyInstitution.value || undefined,
+      profession: applyProfession.value,
     })
     applyOpen.value = false
   } catch (e) {
@@ -312,6 +332,8 @@ onMounted(() => store.load().catch(() => {}))
 </script>
 
 <style scoped>
+.apply-select { width: 100%; padding: 10px 12px; border: 1px solid var(--rule-strong); background: var(--surface-card); color: var(--ink); font-family: var(--font-body); font-size: 1rem; }
+.decision-reason { color: var(--ink-muted); }
 /* Same worktable proportions and breakpoint as /check and /compare — three views
    sharing one shape rather than three near-misses. */
 .dash-worktable {

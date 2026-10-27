@@ -733,3 +733,12 @@ test('auth/me gives the administrator the count of waiting applications, and no 
   assert.equal((await me(buildApp(query, {}, 'patient', 'password', { admin: true }))).pendingApplications, 3);
   assert.equal('pendingApplications' in (await me(buildApp(query, {}, 'pharmacist'))), false);
 });
+
+test('auth/me tells a rejected applicant the reason, and no one else gets one', async () => {
+  const reply = (status, reason) => async (text) => (/FROM medguard\.pharmacists/.test(text)
+    ? { rows: [{ status, decision_reason: reason }], rowCount: 1 } : { rows: [], rowCount: 0 });
+  const me = async (app) => JSON.parse((await app.inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
+  const rejected = await me(buildApp(reply('rejected', 'Not on the PRC register'), {}, 'patient'));
+  assert.deepEqual([rejected.pharmacistStatus, rejected.decisionReason], ['rejected', 'Not on the PRC register']);
+  assert.equal((await me(buildApp(reply('pending', null), {}, 'patient'))).decisionReason, null);
+});

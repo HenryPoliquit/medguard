@@ -21,6 +21,8 @@ export const useAuthStore = defineStore('auth', () => {
   const isPharmacist = computed(() => role.value === 'pharmacist')
   // The site administrator, and the applications waiting for them, from /api/auth/me. Only
   // decides what the website offers; the API refuses the admin routes to anyone else.
+  // The administrator's reason, when an application was not approved.
+  const decisionReason = ref(null)
   const isAdmin = ref(false)
   const pendingApplications = ref(0)
   // The pharmacist tier requires an email/password account; Google sign-in is the
@@ -61,6 +63,7 @@ export const useAuthStore = defineStore('auth', () => {
       const res = await api.get('/api/auth/me')
       role.value = res.user?.role || null
       pharmacistStatus.value = res.user?.pharmacistStatus || null
+      decisionReason.value = res.user?.decisionReason ?? null
       isAdmin.value = res.user?.isAdmin === true
       pendingApplications.value = res.user?.pendingApplications ?? 0
       return res.user
@@ -105,8 +108,8 @@ export const useAuthStore = defineStore('auth', () => {
   // Apply for the pharmacist tier. This can only ever produce a PENDING application —
   // approval is a human checking the PRC licence number, and no client call can grant
   // it. Reloads the profile so the UI reflects the new status.
-  async function applyForPharmacist({ fullName, licenceNo, institution }) {
-    const res = await api.post('/api/me/pharmacist-application', { fullName, licenceNo, institution })
+  async function applyForPharmacist({ fullName, licenceNo, institution, profession }) {
+    const res = await api.post('/api/me/pharmacist-application', { fullName, licenceNo, institution, profession })
     await loadProfile()
     return res.status
   }
@@ -141,7 +144,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications,
+    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications, decisionReason,
     init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout, deleteAccount,
   }
 })
