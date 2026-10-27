@@ -1,0 +1,35 @@
+import { describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+
+const { auth } = vi.hoisted(() => ({
+  auth: { isAuthenticated: true, role: 'pharmacist', isAdmin: false, pendingApplications: 0, logout: async () => {} },
+}))
+vi.mock('@/stores/store', () => ({ useAuthStore: () => auth }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+
+import NavBar from './NavBar.vue'
+
+const stubs = {
+  'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' },
+  'v-navigation-drawer': { template: '<div class="drawer"><slot /></div>' },
+  'v-app-bar-nav-icon': true, 'v-icon': true, 'v-list': { template: '<div><slot /></div>' },
+  'v-list-item': { props: ['to', 'title'], template: '<a :href="to">{{ title }}<slot /></a>' },
+  BrandMark: true,
+}
+const adminLinks = (w) => w.findAll('a').filter((a) => a.attributes('href') === '/admin')
+
+describe('the menu and the admin link', () => {
+  it('never shows the admin link to anyone but the administrator', () => {
+    auth.isAdmin = false
+    expect(adminLinks(mount(NavBar, { global: { stubs } }))).toHaveLength(0)
+  })
+
+  it('shows the administrator the link, with how many applications wait', () => {
+    auth.isAdmin = true
+    auth.pendingApplications = 3
+    const links = adminLinks(mount(NavBar, { global: { stubs } }))
+    expect(links.length).toBeGreaterThan(0)
+    expect(links[0].text()).toContain('Admin')
+    expect(links[0].text()).toContain('3')
+  })
+})

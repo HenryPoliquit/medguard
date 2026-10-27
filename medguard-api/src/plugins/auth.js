@@ -3,6 +3,8 @@ import fastifyPlugin from 'fastify-plugin';
 import { initializeApp, getApps, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getOrProvisionUser } from '../services/users.js';
+import config from '../config/index.js';
+import { isAdmin } from '../config/admin.js';
 
 // Constant-time compare of two strings. timingSafeEqual throws on a length
 // mismatch, so length is checked first — that leaks only the length, not the
@@ -66,6 +68,23 @@ async function authPlugin(fastify) {
       // 'password' or 'google.com'. The pharmacist tier requires the former.
       signInProvider: request.user.firebase?.sign_in_provider || null,
     });
+    // The site administrator (src/config/admin.js): a listed UID, a password sign-in and a
+    // verified email. Read by authenticateAdmin and echoed by /api/auth/me.
+    request.isAdmin = isAdmin({
+      uid: request.user.uid,
+      signInProvider: request.user.firebase?.sign_in_provider || null,
+      emailVerified: request.user.email_verified === true,
+    }, config.admin.uids);
+  });
+
+  // preHandler for the admin routes: only the site administrator. Anyone else, including an
+  // approved professional, gets 403. No route can make an account the admin.
+  fastify.decorate('authenticateAdmin', async function (request, reply) {
+    const done = await fastify.authenticate.call(this, request, reply);
+    if (reply.sent) return done;
+    if (request.isAdmin !== true) {
+      return reply.code(403).send({ success: false, error: 'This page is for the site administrator.' });
+    }
   });
 
   // preHandler for the routes only a pharmacist may reach: the interaction data and
@@ -80,7 +99,7 @@ async function authPlugin(fastify) {
     if (request.appUser?.role !== 'pharmacist') {
       return reply.code(403).send({
         success: false,
-        error: 'This endpoint is for verified pharmacist accounts.',
+        error: 'This endpoint is for verified healthcare professional accounts.',
       });
     }
   });

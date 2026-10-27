@@ -4,7 +4,7 @@
       <!-- Left: identity panel -->
       <aside class="login-aside">
         <div class="aside-top">
-          <span class="label-eyebrow">Pharmacist access</span>
+          <span class="label-eyebrow">For healthcare professionals and patients</span>
         </div>
 
         <div class="aside-mark">
@@ -15,7 +15,7 @@
 
         <div class="aside-quote">
           <p class="quote-text">
-            <span class="quote-mark">“</span>The pharmacist's first duty is attention.
+            <span class="quote-mark">“</span>The first duty is attention.
             The second, memory.<span class="quote-mark">”</span>
           </p>
         </div>
@@ -27,8 +27,8 @@
           <span class="label-eyebrow">Sign in</span>
         </div>
 
-        <h1 class="form-title">Welcome back, <em>Pharmacist.</em></h1>
-        <p class="form-sub">Sign in to open the interaction checker.</p>
+        <h1 class="form-title">Welcome <em>back.</em></h1>
+        <p class="form-sub">Sign in to your medicine list, or to the interaction checker.</p>
 
         <v-form @submit.prevent="login" ref="form" class="mt-8">
           <div class="field-block">

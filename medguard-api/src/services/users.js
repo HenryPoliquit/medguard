@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { drugNameMatches } from './nameMatch.js';
 import { resolveEntries } from './resolve.js';
 
@@ -57,18 +58,30 @@ async function roleFor(pg, { uid, email, emailVerified, signInProvider }) {
 
   // An approved record wins outright, and is checked first so that a later email
   // change can never quietly revoke a decision someone made about a named licence.
-  const approved = await pg.query(
-    `SELECT ph.institution
+  const decided = await pg.query(
+    `SELECT ph.institution, ph.status, ph.decided_at
        FROM medguard.pharmacists ph
        JOIN medguard.app_users u ON u.user_id = ph.user_id
-      WHERE u.firebase_uid = $1 AND ph.status = 'approved'`,
+      WHERE u.firebase_uid = $1`,
     [uid]
   );
-  if (approved.rows.length) {
-    return { role: 'pharmacist', institution: approved.rows[0].institution, autoApproved: false };
+  const row = decided.rows[0];
+  if (row?.status === 'approved') {
+    return { role: 'pharmacist', institution: row.institution, autoApproved: false };
+  }
+  // The administrator's decision outranks a work-email domain (owner, 2026-10-27), and stays
+  // theirs: a rejected or revoked row, and one the administrator decided and its owner has since
+  // re-applied with (decided_at survives a re-application), is read before the domain check, so
+  // the domain approves only people nobody has decided about (security review, 2026-10-27).
+  if (row && (row.status === 'rejected' || row.decided_at != null)) {
+    return { role: 'patient', institution: null, autoApproved: false };
   }
 
   if (!emailVerified || !email) return { role: 'patient', institution: null, autoApproved: false };
+  // A person the administrator rejected or revoked stays blocked from domain approval even after
+  // deleting the account and signing up again (domain_blocks, kept apart from the account).
+  const blocked = await pg.query('SELECT 1 FROM medguard.domain_blocks WHERE email_sha256 = $1', [emailFingerprint(email)]);
+  if (blocked.rows.length) return { role: 'patient', institution: null, autoApproved: false };
   const domain = String(email).toLowerCase().split('@').pop();
   if (!domain) return { role: 'patient', institution: null, autoApproved: false };
   const res = await pg.query(
@@ -126,7 +139,8 @@ async function getOrProvisionUser(pg, claims) {
               VALUES ($1, $2, 'approved')
          ON CONFLICT (user_id) DO UPDATE
                 SET institution = COALESCE(EXCLUDED.institution, medguard.pharmacists.institution),
-                    status = 'approved'`,
+                    status = 'approved'
+              WHERE medguard.pharmacists.status <> 'rejected' AND medguard.pharmacists.decided_at IS NULL`,
         [user.user_id, institution]
       );
     } else {
@@ -271,7 +285,7 @@ async function removeMedication(pg, patientId, { drugId = null, productId = null
 // tier is granted.
 async function getPharmacistApplication(pg, userId) {
   const res = await pg.query(
-    `SELECT full_name, licence_no, institution, status, created_at
+    `SELECT full_name, licence_no, institution, status, created_at, profession, decision_reason
        FROM medguard.pharmacists
       WHERE user_id = $1`,
     [userId]
@@ -288,17 +302,26 @@ async function getPharmacistApplication(pg, userId) {
 //
 // Re-applying updates the details rather than creating a second record, and an
 // already-approved account is left alone.
-async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution = null }) {
+// A rejected applicant may apply again: the new details replace the old, and the application is
+// pending once more, its reason cleared. The record that the administrator decided (decided_by,
+// decided_at) is kept: a decided person is the administrator's to approve, never a domain's
+// (security review, 2026-10-27: clearing it let a revoked person re-apply into the domain path).
+async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution = null, profession }) {
   const res = await pg.query(
-    `INSERT INTO medguard.pharmacists (user_id, full_name, licence_no, institution, status)
-          VALUES ($1, $2, $3, $4, 'pending')
+    `INSERT INTO medguard.pharmacists (user_id, full_name, licence_no, institution, profession, status)
+          VALUES ($1, $2, $3, $4, $5, 'pending')
      ON CONFLICT (user_id) DO UPDATE
             SET full_name = EXCLUDED.full_name,
                 licence_no = EXCLUDED.licence_no,
-                institution = EXCLUDED.institution
+                institution = EXCLUDED.institution,
+                profession = EXCLUDED.profession,
+                status = 'pending'
+                -- decided_by, decided_at and decision_reason are kept: the administrator
+                -- sees the earlier decision beside the new application (final review,
+                -- 2026-10-27), and /api/auth/me shows the reason only while rejected.
           WHERE medguard.pharmacists.status <> 'approved'
       RETURNING status`,
-    [userId, fullName, licenceNo, institution]
+    [userId, fullName, licenceNo, institution, profession]
   );
   // No row back means the WHERE blocked it: already approved, nothing to do.
   return res.rows.length ? res.rows[0].status : 'approved';
@@ -317,8 +340,34 @@ async function deleteAccount(pg, userId) {
   return res.rowCount > 0;
 }
 
+// The fingerprint a domain block is kept by: SHA-256 of the trimmed, lowered email with any +tag
+// dropped from the mailbox (name+x@domain is name@domain to most mail systems, so a block on one
+// covers the other: security review, 2026-10-27), never the address itself.
+const emailFingerprint = (email) => {
+  const [local, ...rest] = String(email).trim().toLowerCase().split('@');
+  const mailbox = `${local.split('+')[0]}@${rest.join('@')}`;
+  return crypto.createHash('sha256').update(mailbox).digest('hex');
+};
+
+// Written by the administrator's reject or revoke, removed by their approval (services/admin.js).
+async function blockDomainApproval(pg, email, decidedBy = null) {
+  if (!email) return;
+  await pg.query(
+    `INSERT INTO medguard.domain_blocks (email_sha256, decided_by) VALUES ($1, $2)
+     ON CONFLICT (email_sha256) DO NOTHING`,
+    [emailFingerprint(email), decidedBy]
+  );
+}
+
+async function unblockDomainApproval(pg, email) {
+  if (!email) return;
+  await pg.query('DELETE FROM medguard.domain_blocks WHERE email_sha256 = $1', [emailFingerprint(email)]);
+}
+
 export {
   MAX_SHELF,
+  blockDomainApproval,
+  unblockDomainApproval,
   getOrProvisionUser,
   getPatientId,
   getPharmacistApplication,

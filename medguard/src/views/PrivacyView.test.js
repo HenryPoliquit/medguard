@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import PrivacyView from './PrivacyView.vue'
+
+// The notice must say what a professional application keeps, including the email
+// fingerprint that outlives a deleted account (professional-access spec §10).
+describe('Privacy notice', () => {
+  const text = () => mount(PrivacyView, { global: { stubs: { EditorialHeader: true, 'router-link': true, RouterLink: true } } }).text()
+
+  it('says what an application for professional access keeps', () => {
+    expect(text()).toContain('the name, PRC licence number, profession and workplace you give')
+  })
+
+  it('says a refused email is kept only as a one-way fingerprint, and why', () => {
+    expect(text()).toContain('a one-way fingerprint of the email address, never the address itself')
+  })
+})

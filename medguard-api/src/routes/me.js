@@ -304,11 +304,12 @@ async function routes(fastify) {
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
-        required: ['fullName', 'licenceNo'],
+        required: ['fullName', 'licenceNo', 'profession'],
         properties: {
           fullName: { type: 'string', minLength: 1, maxLength: 120 },
           licenceNo: { type: 'string', minLength: 1, maxLength: 20 },
           institution: { type: 'string', maxLength: 160 },
+          profession: { type: 'string', enum: ['doctor', 'nurse', 'pharmacist'] },
         },
       },
       response: {

@@ -341,11 +341,23 @@ ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS licence_no V
 ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'pending';
 -- ADD CONSTRAINT has no IF NOT EXISTS; swallowing duplicate_object keeps this file
 -- re-runnable, which every other statement here already is.
-DO $$ BEGIN
-  ALTER TABLE medguard.pharmacists
-    ADD CONSTRAINT pharmacists_status_chk CHECK (status IN ('pending', 'approved'));
-EXCEPTION WHEN duplicate_object THEN NULL;
-END $$;
+-- Professional access (docs/audit/2026-10-27-professional-access-spec.md): doctors, nurses and
+-- pharmacists apply, saying which; the site administrator approves or rejects, and a decision
+-- records who made it, when and, for a rejection, why the applicant is told. A revoke is a
+-- rejection. NULL profession is a row a work-email domain approved, with no application behind it.
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS profession VARCHAR(20);
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS decided_by VARCHAR(128);
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS decision_reason VARCHAR(200);
+UPDATE medguard.pharmacists SET profession = 'pharmacist' WHERE profession IS NULL AND licence_no IS NOT NULL;
+-- Restated, not added: the status list grew 'rejected'.
+ALTER TABLE medguard.pharmacists DROP CONSTRAINT IF EXISTS pharmacists_status_chk;
+ALTER TABLE medguard.pharmacists
+  ADD CONSTRAINT pharmacists_status_chk CHECK (status IN ('pending', 'approved', 'rejected'));
+ALTER TABLE medguard.pharmacists DROP CONSTRAINT IF EXISTS pharmacists_profession_chk;
+ALTER TABLE medguard.pharmacists
+  ADD CONSTRAINT pharmacists_profession_chk
+  CHECK (profession IS NULL OR profession IN ('doctor', 'nurse', 'pharmacist'));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_pharmacists_user_id ON medguard.pharmacists(user_id);
 ALTER TABLE IF EXISTS medguard.pharmacists OWNER TO postgres;
 
@@ -447,6 +459,21 @@ ALTER TABLE IF EXISTS medguard.patient_medications OWNER TO postgres;
 -- every row of health data in MedGuard describes the person holding the account that
 -- created it (docs/audit/2026-08-31-patient-data-boundary.md). A count is a fact about the
 -- pharmacist's own use of the tool and says nothing whatever about anyone else.
+-- ---------- domain_blocks ----------
+-- The administrator's rejection or revoke, kept apart from the account so it survives the
+-- account's deletion: without it, a revoked professional on an allowlisted work-email domain could
+-- delete the account and sign up again into the domain's approval (security review, 2026-10-27).
+-- It holds a SHA-256 fingerprint of the lowered email, never the address, and who decided when.
+-- Removed when the administrator approves that person again.
+CREATE TABLE IF NOT EXISTS medguard.domain_blocks (
+  email_sha256 CHAR(64) NOT NULL,
+  decided_by   VARCHAR(128),
+  decided_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT domain_blocks_pkey PRIMARY KEY (email_sha256),
+  CONSTRAINT domain_blocks_hex_chk CHECK (email_sha256 ~ '^[0-9a-f]{64}$')
+);
+ALTER TABLE IF EXISTS medguard.domain_blocks OWNER TO postgres;
+
 CREATE TABLE IF NOT EXISTS medguard.chat_usage (
   user_id INTEGER NOT NULL,
   day     DATE    NOT NULL,
