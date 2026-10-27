@@ -24,8 +24,8 @@ test('auth/me echoes the decoded Firebase user', async () => {
 
 test('drugs search passes through service rows', async () => {
   const rows = [{ drug_id: 1, drug_name: 'Warfarin', generic_name: 'warfarin' }];
-  // The drug query answers; the product-brand query that follows it finds nothing.
-  const app = buildApp(async (text) => (text.includes('FROM medguard.products p')
+  // The drug query answers; the combination-name and product-brand queries that follow find nothing.
+  const app = buildApp(async (text) => (text.includes('FROM medguard.products p') || text.includes('medguard.combination_names')
     ? { rows: [], rowCount: 0 } : { rows, rowCount: rows.length }));
   const res = await app.inject({ method: 'GET', url: '/api/drugs?q=warf', headers: AUTH });
   assert.equal(res.statusCode, 200);
