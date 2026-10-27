@@ -246,6 +246,17 @@ CREATE TABLE IF NOT EXISTS medguard.formulary_combinations (
 );
 ALTER TABLE IF EXISTS medguard.formulary_combinations OWNER TO postgres;
 
+-- ---------- combination_names ----------
+-- Approved generic names for fixed combinations (co-amoxiclav), by the set of DDInter drugs
+-- they name, in products.ingredient_key's format. Not a brand: no maker, no country. Seeded
+-- by db/seed-aliases.js from db/data/combination-names.json, replaced wholesale.
+CREATE TABLE IF NOT EXISTS medguard.combination_names (
+  name           VARCHAR(100) PRIMARY KEY,
+  ingredient_key TEXT NOT NULL,
+  CONSTRAINT combination_names_key_chk CHECK (ingredient_key ~ '^[0-9]+(\+[0-9]+)+$')
+);
+ALTER TABLE IF EXISTS medguard.combination_names OWNER TO postgres;
+
 -- ---------- drug_classes ----------
 -- Best-effort drug -> class tags (ATC / therapeutic class) from RxClass.
 -- A drug may map to several classes, hence a separate table.

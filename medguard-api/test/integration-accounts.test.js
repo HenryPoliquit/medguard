@@ -574,6 +574,19 @@ describe('least privilege', () => {
     }
   });
 
+  test('the API cannot write combination names', async (t) => {
+    if (!guard(t)) return;
+    if (!separateLogins()) { t.skip('API and admin share a login'); return; }
+    await pool.query('SELECT 1 FROM medguard.combination_names LIMIT 1');
+    for (const sql of [
+      "INSERT INTO medguard.combination_names (name, ingredient_key) VALUES ('Co-test', '1+2')",
+      'UPDATE medguard.combination_names SET name = name WHERE false',
+      'DELETE FROM medguard.combination_names WHERE false',
+    ]) {
+      await assert.rejects(pool.query(sql), /permission denied/, sql);
+    }
+  });
+
   test('every table has a privilege decision for the API login', async (t) => {
     // A table added to schema.sql but not to grants.sql would only surface as a 500 on
     // the first request that touched it.

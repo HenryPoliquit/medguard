@@ -1,0 +1,14 @@
+{
+  "_comment": "Approved combination names (British Approved Names for fixed combinations, as listed in the BNF), each with its ingredients by DDInter drug name; every ingredient also checked against RxNorm's ingredient concepts. Seeded by db/seed-aliases.js into medguard.combination_names by ingredient set. A name is listed only when every ingredient is exactly one DDInter drug: Co-beneldopa (no benserazide), Co-fluampicil (no flucloxacillin), Co-magaldrox (no aluminium hydroxide) and Co-phenotrope (atropine is two DDInter drugs) are left out. Spec: docs/audit/2026-10-27-combination-names-spec.md.",
+  "Co-amoxiclav": ["Amoxicillin", "Clavulanic acid"],
+  "Co-trimoxazole": ["Sulfamethoxazole", "Trimethoprim"],
+  "Co-careldopa": ["Carbidopa", "Levodopa"],
+  "Co-codamol": ["Codeine", "Acetaminophen"],
+  "Co-triamterzide": ["Triamterene", "Hydrochlorothiazide"],
+  "Co-amilozide": ["Amiloride", "Hydrochlorothiazide"],
+  "Co-tenidone": ["Atenolol", "Chlorthalidone"],
+  "Co-dydramol": ["Dihydrocodeine", "Acetaminophen"],
+  "Co-amilofruse": ["Amiloride", "Furosemide"],
+  "Co-codaprin": ["Codeine", "Acetylsalicylic acid"],
+  "Co-zidocapt": ["Captopril", "Hydrochlorothiazide"]
+}

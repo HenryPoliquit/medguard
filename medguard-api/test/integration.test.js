@@ -1714,3 +1714,19 @@ test('a pasted name with its dose stuck to it is read, and a brand ending in dig
   const both = await drugs.parsePrescription(pg, 'Warfarin5mg OD, Losartan50mg OD');
   assert.deepStrictEqual(both.map((r) => r.drug_name), ['Warfarin', 'Losartan']);
 });
+
+
+// Combination names (docs/audit/2026-10-27-combination-names-spec.md §3): the eleven approved
+// names, each stored with the ingredient set of its DDInter drugs, in the products' own key.
+test('every combination name is stored, with its ingredients', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query('SELECT name, ingredient_key FROM medguard.combination_names ORDER BY name');
+  assert.deepStrictEqual(rows.map((r) => r.name), [
+    'Co-amilofruse', 'Co-amilozide', 'Co-amoxiclav', 'Co-careldopa', 'Co-codamol', 'Co-codaprin',
+    'Co-dydramol', 'Co-tenidone', 'Co-triamterzide', 'Co-trimoxazole', 'Co-zidocapt',
+  ]);
+  const { rows: ids } = await pool.query(
+    `SELECT drug_id FROM medguard.drugs WHERE drug_name IN ('Amoxicillin', 'Clavulanic acid') ORDER BY drug_id`);
+  assert.strictEqual(ids.length, 2);
+  assert.strictEqual(rows.find((r) => r.name === 'Co-amoxiclav').ingredient_key, ids.map((r) => r.drug_id).join('+'));
+});
