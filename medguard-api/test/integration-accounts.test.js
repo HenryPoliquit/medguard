@@ -31,8 +31,12 @@ import {
   addMedication,
   removeMedication,
   deleteAccount,
+  blockDomainApproval,
+  unblockDomainApproval,
 } from '../src/services/users.js';
 import { reserveChatTurn } from '../src/services/chat.js';
+import { listApplications, decide, listDomains } from '../src/services/admin.js';
+import { spawnSync } from 'node:child_process';
 
 const { Pool } = pg;
 const ITEST_PREFIX = 'itest-accounts-';
@@ -580,5 +584,219 @@ describe('least privilege', () => {
           AND NOT has_table_privilege(current_user, c.oid, 'SELECT')`
     );
     assert.deepStrictEqual(rows.map((r) => r.relname), [], 'add these tables to db/grants.sql');
+  });
+});
+
+// Professional access (docs/audit/2026-10-27-professional-access-spec.md): doctors, nurses and
+// pharmacists apply with their profession, and the owner's decision outranks a domain.
+describe('applications and decisions', () => {
+  const onDomain = (name) => ({
+    uid: `${ITEST_PREFIX}${name}`, email: `${name}@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password',
+  });
+  const allowDomain = () => admin.query(
+    `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]);
+
+  test('A REVOKED PROFESSIONAL STAYS OUT, EVEN ON AN ALLOWLISTED DOMAIN', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const first = await getOrProvisionUser(db, onDomain('revoked'));
+    assert.strictEqual(first.role, 'pharmacist');
+    await pool.query(
+      `UPDATE medguard.pharmacists SET status = 'rejected', decided_at = NOW() WHERE user_id = $1`, [first.user_id]);
+    for (let i = 0; i < 2; i++) {
+      assert.strictEqual((await getOrProvisionUser(db, onDomain('revoked'))).role, 'patient');
+    }
+    const { rows: [row] } = await pool.query('SELECT status FROM medguard.pharmacists WHERE user_id = $1', [first.user_id]);
+    assert.strictEqual(row.status, 'rejected');
+  });
+
+  // Security review, 2026-10-27: re-applying cleared the decision, so the domain re-approved a
+  // revoked person on their next visit. A decided row stays decided until the administrator acts.
+  test('A REVOKED PROFESSIONAL WHO APPLIES AGAIN IS NOT RE-APPROVED BY THE DOMAIN', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const first = await getOrProvisionUser(db, onDomain('reapplied'));
+    assert.strictEqual(first.role, 'pharmacist');
+    await pool.query(
+      `UPDATE medguard.pharmacists SET status = 'rejected', decided_at = NOW(), decided_by = 'admin-uid',
+              decision_reason = 'Revoked' WHERE user_id = $1`, [first.user_id]);
+    assert.strictEqual(
+      await applyForPharmacist(db, first.user_id, { fullName: 'Re Applied', licenceNo: '5550001', profession: 'nurse' }),
+      'pending');
+    for (let i = 0; i < 2; i++) {
+      assert.strictEqual((await getOrProvisionUser(db, onDomain('reapplied'))).role, 'patient');
+    }
+    const { rows: [row] } = await pool.query(
+      'SELECT status, decided_at IS NOT NULL AS decided FROM medguard.pharmacists WHERE user_id = $1', [first.user_id]);
+    assert.deepStrictEqual([row.status, row.decided], ['pending', true]);
+  });
+
+  // Security review, 2026-10-27: deleting the account erased the decision, so signing up again with
+  // the same work email was approved by the domain. A decision's block on domain approval is kept
+  // apart from the account, as a fingerprint of the email, and survives its deletion.
+  test('A REVOKED PROFESSIONAL WHO DELETES THE ACCOUNT AND SIGNS UP AGAIN STAYS OUT', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const first = await getOrProvisionUser(db, onDomain('returning'));
+    assert.strictEqual(first.role, 'pharmacist');
+    await blockDomainApproval(db, `returning@${ITEST_DOMAIN}`, 'admin-uid');
+    await deleteAccount(db, first.user_id);
+    const again = await getOrProvisionUser(db, { ...onDomain('returning'), uid: `${ITEST_PREFIX}returning-2` });
+    assert.strictEqual(again.role, 'patient');
+    await unblockDomainApproval(db, `RETURNING@${ITEST_DOMAIN}`);
+    assert.strictEqual((await getOrProvisionUser(db, { ...onDomain('returning'), uid: `${ITEST_PREFIX}returning-2` })).role, 'pharmacist');
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM medguard.domain_blocks WHERE email_sha256 LIKE '%@%'");
+    assert.strictEqual(rows[0].n, 0, 'the block holds a fingerprint, never the address');
+  });
+
+  // Security review, 2026-10-27: a block on name@domain did not cover name+anything@domain, the same
+  // mailbox to most mail systems, which the domain would still approve. The fingerprint drops a
+  // +tag. A different mailbox on the domain is one the institution issued, which is what the
+  // allowlist trusts.
+  test('A BLOCK COVERS THE SAME MAILBOX WRITTEN WITH A +TAG', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    await blockDomainApproval(db, `tagged@${ITEST_DOMAIN}`, 'admin-uid');
+    const tagged = await getOrProvisionUser(db, { ...onDomain('tagged'), email: `Tagged+again@${ITEST_DOMAIN}` });
+    assert.strictEqual(tagged.role, 'patient');
+    const other = await getOrProvisionUser(db, onDomain('untagged-colleague'));
+    assert.strictEqual(other.role, 'pharmacist');
+  });
+
+  test('an undecided applicant on an allowlisted domain is still approved by it', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const asPatient = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}undecided`, email: 'undecided@gmail.com', emailVerified: true, signInProvider: 'password',
+    });
+    await applyForPharmacist(db, asPatient.user_id, { fullName: 'Una Decided', licenceNo: '1234567', profession: 'nurse' });
+    const onIt = await getOrProvisionUser(db, onDomain('undecided'));
+    assert.strictEqual(onIt.role, 'pharmacist');
+  });
+
+  test('an application records its profession, and a rejected applicant may apply again', async (t) => {
+    if (!guard(t)) return;
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}apply-again`, email: 'apply-again@gmail.com', emailVerified: true, signInProvider: 'password',
+    });
+    assert.strictEqual(
+      await applyForPharmacist(db, user.user_id, { fullName: 'Dr Re Apply', licenceNo: '0011223', profession: 'doctor' }),
+      'pending');
+    let app = await getPharmacistApplication(db, user.user_id);
+    assert.strictEqual(app.profession, 'doctor');
+    assert.strictEqual(app.decision_reason, null);
+    await pool.query(
+      `UPDATE medguard.pharmacists SET status = 'rejected', decision_reason = 'Licence number not on the PRC register',
+              decided_at = NOW(), decided_by = 'admin-uid' WHERE user_id = $1`, [user.user_id]);
+    app = await getPharmacistApplication(db, user.user_id);
+    assert.strictEqual(app.status, 'rejected');
+    assert.strictEqual(app.decision_reason, 'Licence number not on the PRC register');
+    assert.strictEqual(
+      await applyForPharmacist(db, user.user_id, { fullName: 'Dr Re Apply', licenceNo: '0011224', profession: 'doctor' }),
+      'pending');
+    app = await getPharmacistApplication(db, user.user_id);
+    // Final review, 2026-10-27: re-applying keeps the earlier reason, so the administrator sees why
+    // they said no before; the applicant is not shown it while pending (/api/auth/me).
+    assert.deepStrictEqual([app.status, app.decision_reason, app.licence_no], ['pending', 'Licence number not on the PRC register', '0011224']);
+  });
+
+  test('a profession outside the three is refused by the database', async (t) => {
+    if (!guard(t)) return;
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}dentist`, email: 'dentist@gmail.com', emailVerified: true, signInProvider: 'password',
+    });
+    await assert.rejects(
+      () => applyForPharmacist(db, user.user_id, { fullName: 'D Entist', licenceNo: '7654321', profession: 'dentist' }),
+      /pharmacists_profession_chk/);
+  });
+});
+
+// The administrator's decisions (professional-access spec §6): approve, reject with a reason the
+// applicant sees, revoke; each records who decided and when, and takes effect on the next request.
+describe('the administrator', () => {
+  const ADMIN = 'admin-uid-itest';
+  const applicant = async (name, profession = 'doctor') => {
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}${name}`, email: `${name}@gmail.com`, emailVerified: true, signInProvider: 'password',
+    });
+    await applyForPharmacist(db, user.user_id, { fullName: `Dr ${name}`, licenceNo: '1112223', profession });
+    return user;
+  };
+  const roleOf = async (name) => (await getOrProvisionUser(db, {
+    uid: `${ITEST_PREFIX}${name}`, email: `${name}@gmail.com`, emailVerified: true, signInProvider: 'password',
+  })).role;
+
+  test('approving an applicant makes them a professional on their next request', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-approve');
+    const row = await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    assert.deepStrictEqual([row.status, row.decided_by, row.profession], ['approved', ADMIN, 'doctor']);
+    assert.ok(row.decided_at);
+    assert.strictEqual(await roleOf('adm-approve'), 'pharmacist');
+  });
+
+  test('a rejection keeps the applicant a patient, and they are told why', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-reject', 'nurse');
+    await decide(db, { userId: user.user_id, decision: 'reject', reason: 'Licence number not on the PRC register', adminUid: ADMIN });
+    assert.strictEqual(await roleOf('adm-reject'), 'patient');
+    const app = await getPharmacistApplication(db, user.user_id);
+    assert.deepStrictEqual([app.status, app.decision_reason], ['rejected', 'Licence number not on the PRC register']);
+  });
+
+  test('approve then revoke leaves the later decision, its time and its decider', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-revoke');
+    const approved = await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    const revoked = await decide(db, { userId: user.user_id, decision: 'revoke', reason: 'Licence lapsed', adminUid: 'admin-2' });
+    assert.deepStrictEqual([revoked.status, revoked.decided_by, revoked.decision_reason], ['rejected', 'admin-2', 'Licence lapsed']);
+    assert.ok(new Date(revoked.decided_at) >= new Date(approved.decided_at));
+    assert.strictEqual(await roleOf('adm-revoke'), 'patient');
+  });
+
+  test('a decision on an account deleted meanwhile changes nothing', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-gone');
+    await deleteAccount(db, user.user_id);
+    assert.strictEqual(await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN }), null);
+    const { rows } = await pool.query('SELECT count(*)::int AS n FROM medguard.pharmacists WHERE user_id = $1', [user.user_id]);
+    assert.strictEqual(rows[0].n, 0);
+  });
+
+  test('a revoke blocks the domain even after the account is deleted, and an approval lifts it', async (t) => {
+    if (!guard(t)) return;
+    await admin.query(`INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]);
+    const claims = { uid: `${ITEST_PREFIX}adm-domain`, email: `adm-domain@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password' };
+    const first = await getOrProvisionUser(db, claims);
+    assert.strictEqual(first.role, 'pharmacist');
+    await decide(db, { userId: first.user_id, decision: 'revoke', reason: null, adminUid: ADMIN });
+    await deleteAccount(db, first.user_id);
+    const again = await getOrProvisionUser(db, { ...claims, uid: `${ITEST_PREFIX}adm-domain-2` });
+    assert.strictEqual(again.role, 'patient');
+    await applyForPharmacist(db, again.user_id, { fullName: 'Dr Back', licenceNo: '9990001', profession: 'doctor' });
+    await decide(db, { userId: again.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    assert.strictEqual((await getOrProvisionUser(db, { ...claims, uid: `${ITEST_PREFIX}adm-domain-2` })).role, 'pharmacist');
+  });
+
+  test('the lists and the count agree, and the domains are listed', async (t) => {
+    if (!guard(t)) return;
+    await applicant('adm-list');
+    const { pending, approved, rejected, counts } = await listApplications(db);
+    assert.strictEqual(counts.pending, pending.length);
+    assert.ok(pending.some((r) => r.email === 'adm-list@gmail.com' && r.profession === 'doctor' && r.licence_no === '1112223'));
+    assert.ok(Array.isArray(approved) && Array.isArray(rejected));
+    assert.ok(pending.every((r, i) => i === 0 || new Date(pending[i - 1].created_at) <= new Date(r.created_at)));
+    assert.ok((await listDomains(db)).every((d) => typeof d.domain === 'string'));
+  });
+
+  test('the fallback script revokes to rejected, as the page does', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-script');
+    await decide(db, { userId: user.user_id, decision: 'approve', reason: null, adminUid: ADMIN });
+    const run = spawnSync(process.execPath, ['db/approve-pharmacist.js', 'adm-script@gmail.com', '--revoke'], { encoding: 'utf8' });
+    assert.strictEqual(run.status, 0, run.stderr);
+    const app = await getPharmacistApplication(db, user.user_id);
+    assert.strictEqual(app.status, 'rejected');
+    assert.strictEqual(await roleOf('adm-script'), 'patient');
   });
 });

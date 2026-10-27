@@ -14,12 +14,13 @@
 // Usage:
 //   node db/approve-pharmacist.js                    # list pending applications
 //   node db/approve-pharmacist.js <email>            # approve that account
-//   node db/approve-pharmacist.js <email> --revoke   # demote back to pending
+//   node db/approve-pharmacist.js <email> --revoke   # revoke: rejected, as the admin page does
 //
 // Reads DB_* from .env (shell env wins).
 import '../src/config/env.js';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
+import { decide } from '../src/services/admin.js';
 
 const { Pool } = pg;
 const [email, flag] = process.argv.slice(2);
@@ -49,15 +50,16 @@ async function listPending() {
   console.log('Approve with:  node db/approve-pharmacist.js <email>');
 }
 
-async function setStatus(target, status) {
-  const { rows } = await pool.query(
-    `UPDATE medguard.pharmacists ph
-        SET status = $2
-       FROM medguard.app_users u
-      WHERE u.user_id = ph.user_id AND lower(u.email) = lower($1)
-  RETURNING u.email, ph.full_name, ph.licence_no`,
-    [target, status]
+// The same decision the admin page makes (src/services/admin.js): a revoke is a rejection, with
+// the domain block that outlives the account, and every decision records its decider ('cli').
+async function setStatus(target, decision) {
+  const { rows: [found] } = await pool.query(
+    `SELECT ph.user_id FROM medguard.pharmacists ph JOIN medguard.app_users u ON u.user_id = ph.user_id
+      WHERE lower(u.email) = lower($1)`,
+    [target]
   );
+  const decided = found ? await decide(pool, { userId: found.user_id, decision, reason: null, adminUid: 'cli' }) : null;
+  const rows = decided ? [decided] : [];
   if (!rows.length) {
     // Reported, never silent: a typo in an email would otherwise look like success
     // and leave someone waiting for access that was never granted.
@@ -67,13 +69,13 @@ async function setStatus(target, status) {
     return;
   }
   const r = rows[0];
-  console.log(`${status === 'approved' ? 'Approved' : 'Revoked'}: ${r.email} (${r.full_name || 'no name'}, licence ${r.licence_no || 'none'})`);
+  console.log(`${decision === 'approve' ? 'Approved' : 'Revoked'}: ${r.email} (${r.full_name || 'no name'}, licence ${r.licence_no || 'none'})`);
   console.log('Takes effect on their next request — the role is recomputed per request.');
 }
 
 try {
   if (!email) await listPending();
-  else await setStatus(email, revoking ? 'pending' : 'approved');
+  else await setStatus(email, revoking ? 'revoke' : 'approve');
 } finally {
   await pool.end();
 }

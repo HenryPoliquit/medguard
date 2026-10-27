@@ -37,3 +37,11 @@ describe('Sign in, for someone without an account', () => {
     expect(w.text()).not.toContain('Request access')
   })
 })
+
+describe('Sign in, for everyone', () => {
+  // Patients and doctors, nurses and pharmacists all sign in here (professional-access spec §9).
+  it('greets no one as a pharmacist', () => {
+    const w = mount(LoginView, { global: { stubs } })
+    expect(w.text()).not.toMatch(/pharmacist/i)
+  })
+})

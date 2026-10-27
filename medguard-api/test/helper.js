@@ -8,6 +8,8 @@ import classesRoutes from '../src/routes/classes.js';
 import chatRoutes from '../src/routes/chat.js';
 import publicRoutes from '../src/routes/public.js';
 import meRoutes from '../src/routes/me.js';
+import adminRoutes from '../src/routes/admin.js';
+import { isAdmin } from '../src/config/admin.js';
 
 // Fake auth plugin: same shape as the real Firebase plugin (401 without a Bearer
 // token, otherwise attaches request.user) but without contacting Firebase, so
@@ -17,7 +19,9 @@ import meRoutes from '../src/routes/me.js';
 // row on every authenticated request and the routes read the tier off it. The tier
 // is controlled per-test with the `role` argument to buildApp: pass 'patient' to
 // exercise the 403 paths without needing a database.
-function makeFakeAuth(role, signInProvider) {
+// `admin` lists the fake user's UID as the site administrator; isAdmin still applies its own
+// rule, so a Google sign-in is never the admin here either.
+function makeFakeAuth(role, signInProvider, admin) {
   return fp(async function (app) {
     app.decorate('authenticate', async function (request, reply) {
       const header = request.headers.authorization || '';
@@ -30,6 +34,16 @@ function makeFakeAuth(role, signInProvider) {
         firebase: { sign_in_provider: signInProvider },
       };
       request.appUser = { user_id: 1, firebase_uid: 'test-uid', email: 'pharmacist@example.com', role };
+      request.isAdmin = isAdmin(
+        { uid: 'test-uid', signInProvider, emailVerified: true }, new Set(admin ? ['test-uid'] : []),
+      );
+    });
+    app.decorate('authenticateAdmin', async function (request, reply) {
+      const done = await app.authenticate.call(this, request, reply);
+      if (reply.sent) return done;
+      if (request.isAdmin !== true) {
+        return reply.code(403).send({ success: false, error: 'This page is for the site administrator.' });
+      }
     });
     // Valid credential, wrong tier is a 403 — distinct from 401, because retrying
     // with a fresher token will not help.
@@ -39,7 +53,7 @@ function makeFakeAuth(role, signInProvider) {
       if (request.appUser?.role !== 'pharmacist') {
         return reply.code(403).send({
           success: false,
-          error: 'This endpoint is for verified pharmacist accounts.',
+          error: 'This endpoint is for verified healthcare professional accounts.',
         });
       }
     });
@@ -56,11 +70,11 @@ function makeFakeAuth(role, signInProvider) {
 // live database. `query` is an async (text, params) => { rows, rowCount }.
 // `role` sets the authenticated account's tier, `signInProvider` how it signed in,
 // and `pool` backs the transaction path.
-function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'password') {
+function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'password', { admin = false } = {}) {
   const app = Fastify();
   app.decorate('pg', { query, pool });
   app.register(errorHandler);
-  app.register(makeFakeAuth(role, signInProvider));
+  app.register(makeFakeAuth(role, signInProvider, admin));
   app.register(authRoutes);
   app.register(drugsRoutes);
   app.register(interactionsRoutes);
@@ -68,6 +82,7 @@ function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'passw
   app.register(chatRoutes);
   app.register(publicRoutes);
   app.register(meRoutes);
+  app.register(adminRoutes);
   return app;
 }
 

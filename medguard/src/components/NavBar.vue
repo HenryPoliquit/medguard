@@ -22,7 +22,7 @@
           {{ link.label }}
         </button>
         <router-link v-else :to="link.to" class="nav-link">
-          {{ link.label }}
+          {{ link.label }}<span v-if="link.admin && authStore.pendingApplications" class="nav-count">{{ authStore.pendingApplications }}</span>
         </router-link>
       </template>
     </nav>
@@ -47,7 +47,7 @@
         <v-list-item
           v-else
           :to="link.to"
-          :title="link.label"
+          :title="titleOf(link)"
           class="font-display text-h5"
         ></v-list-item>
       </template>
@@ -75,9 +75,15 @@ const visibleLinks = computed(() =>
     // call lands, so an unknown tier shows neither set rather than flashing the
     // pharmacist links at a patient.
     if (l.role !== undefined && l.role !== authStore.role) return false
+    // The admin link only for the site administrator (from /api/auth/me); the API refuses
+    // the admin routes to anyone else whatever the menu shows.
+    if (l.admin && !authStore.isAdmin) return false
     return true
   }),
 )
+
+// The drawer's title for a link: the admin link says how many applications wait.
+const titleOf = (l) => (l.admin && authStore.pendingApplications ? `${l.label} (${authStore.pendingApplications} waiting)` : l.label)
 
 const handleLogout = async () => {
   await authStore.logout()
@@ -87,6 +93,7 @@ const handleLogout = async () => {
 </script>
 
 <style scoped>
+.nav-count { margin-left: 6px; display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--brand-tint); color: var(--brand); font-size: 0.72rem; text-align: center; }
 .nav-bar {
   border-bottom: 1px solid var(--ink);
   backdrop-filter: blur(4px);

@@ -68,6 +68,14 @@ const router = createRouter({
       component: () => import('../views/MedicineView.vue'),
       meta: { title: `Medicine — ${site.name}` },
     },
+    // The site administrator's page (no menu entry for anyone else); the API refuses its routes
+    // to everyone else, so this guard is a courtesy.
+    {
+      path: '/admin',
+      name: 'admin',
+      component: () => import('../views/AdminView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, title: `Admin — ${site.name}` },
+    },
     // Public content pages — lazy-loaded (low traffic, keeps the initial bundle small).
     {
       path: '/about',
@@ -109,6 +117,8 @@ router.beforeEach((to, from, next) => {
     // they are already past. This is a courtesy, not the control: the API refuses
     // the same request with 403 whatever the client does.
     next({ name: 'dashboard' })
+  } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    next({ path: '/' })
   } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
     next({ name: 'home' })
   } else {

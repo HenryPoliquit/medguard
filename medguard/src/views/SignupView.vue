@@ -30,8 +30,8 @@
         <template v-if="!sent">
           <h1 class="form-title">Start with an <em>account.</em></h1>
           <p class="form-sub">
-            Practising pharmacists: sign up with your institutional address to reach the
-            interaction checker. Everyone else gets a personal medicine list.
+            Doctors, nurses and pharmacists: create an account, then apply with your PRC licence.
+            Everyone else gets a personal medicine list.
           </p>
 
           <v-form @submit.prevent="signup" ref="form" class="mt-8">

@@ -240,6 +240,15 @@ describe('the medicine shelf', () => {
     await app.close();
   });
 
+  // Doctors, nurses and pharmacists apply, each saying which (professional-access spec §4).
+  test('an application must name its profession, one of the three', async () => {
+    const app = buildApp(mockQuery([]), {}, 'patient');
+    const post = (payload) => app.inject({ method: 'POST', url: '/api/me/pharmacist-application', headers: AUTH, payload });
+    assert.strictEqual((await post({ fullName: 'A B', licenceNo: '123' })).statusCode, 400);
+    assert.strictEqual((await post({ fullName: 'A B', licenceNo: '123', profession: 'dentist' })).statusCode, 400);
+    await app.close();
+  });
+
   test('deleting the account reports success', async () => {
     const app = buildApp(mockQuery([
       ['DELETE FROM medguard.app_users', () => ({ rows: [{ user_id: 1 }], rowCount: 1 })],
@@ -257,7 +266,7 @@ describe('the medicine shelf', () => {
     const app = buildApp(mockQuery([]), {}, 'patient', 'google.com');
     const res = await app.inject({
       method: 'POST', url: '/api/me/pharmacist-application', headers: AUTH,
-      payload: { fullName: 'A B', licenceNo: '123' },
+      payload: { fullName: 'A B', licenceNo: '123', profession: 'pharmacist' },
     });
     assert.strictEqual(res.statusCode, 403);
     assert.match(JSON.parse(res.payload).error, /email address and password/i);
@@ -270,7 +279,7 @@ describe('the medicine shelf', () => {
     ]), {}, 'patient', 'password');
     const res = await app.inject({
       method: 'POST', url: '/api/me/pharmacist-application', headers: AUTH,
-      payload: { fullName: 'A B', licenceNo: '123' },
+      payload: { fullName: 'A B', licenceNo: '123', profession: 'pharmacist' },
     });
     assert.strictEqual(res.statusCode, 200);
     assert.strictEqual(JSON.parse(res.payload).status, 'pending');

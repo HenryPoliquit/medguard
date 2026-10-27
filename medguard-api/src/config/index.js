@@ -1,4 +1,5 @@
 import './env.js';
+import { parseAdminUids } from './admin.js';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -31,6 +32,10 @@ export default {
     // layer is not deployed, and the route says so with a 501 rather than pretending.
     url: process.env.MEDGUARD_AGENT_URL || null,
     timeoutMs: Number(process.env.MEDGUARD_AGENT_TIMEOUT_MS || 60000)
+  },
+  // The site administrator's Firebase UIDs (src/config/admin.js); empty means nobody.
+  admin: {
+    uids: parseAdminUids(process.env.ADMIN_UIDS)
   },
   chat: {
     // Two different limits, because they defend against two different things. dailyMax
