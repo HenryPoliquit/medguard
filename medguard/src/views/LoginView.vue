@@ -92,14 +92,12 @@
                a Google-branded button that cannot work, on a free Firebase address, got
                this page flagged as phishing by Safe Browsing. The store keeps
                loginWithGoogle, so bringing it back is this template and its handler. -->
-          <!-- Not a sign-up link, deliberately: MedGuard is invite-only, and client
-               self-signup is disabled at the Firebase project level, so a "create an
-               account" form here can only ever fail with admin-restricted-operation.
-               Account creation IS the access-control boundary; accounts are provisioned
-               with the Admin SDK. -->
+          <!-- Patients create their own account (owner, 2026-10-27). A new account is always a
+               patient: the API provisions it so, and the pharmacist tier needs an approved PRC
+               licence, so sign-up opens My list, never Check or Ask. -->
           <div class="form-foot mt-6">
             <span class="mono-line">No account?</span>
-            <RouterLink to="/contact" class="form-link">Request access</RouterLink>
+            <RouterLink to="/signup" class="form-link">Create an account</RouterLink>
           </div>
         </v-form>
       </section>
