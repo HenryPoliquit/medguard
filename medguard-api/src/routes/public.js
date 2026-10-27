@@ -22,7 +22,8 @@ const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
 const publicSearchRow = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['drug', 'product'] },
+    kind: { type: 'string', enum: ['drug', 'combination', 'product'] },
+    name: { type: 'string', description: 'A combination row: the approved combination name, e.g. Co-amoxiclav' },
     drug_name: { type: 'string' },
     generic_name: nullableString,
     matched_alias: nullableString,
@@ -150,7 +151,9 @@ async function routes(fastify) {
   }, async (request) => {
     const { q, limit } = request.query;
     const rows = await searchDrugs(fastify.pg, q, limit);
-    const data = rows.map((r) => (r.kind === 'product'
+    const data = rows.map((r) => (r.kind === 'combination'
+      ? { kind: 'combination', name: r.name, ingredients: r.ingredients, country_codes: r.country_codes }
+      : r.kind === 'product'
       ? {
         kind: 'product', product_id: r.product_id, brand: r.brand, country_codes: r.country_codes, ingredients: r.ingredients,
         presentations: r.presentations,

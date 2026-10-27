@@ -189,8 +189,13 @@
                             "type": "string",
                             "enum": [
                               "drug",
+                              "combination",
                               "product"
                             ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A combination row: the approved combination name, e.g. Co-amoxiclav"
                           },
                           "drug_name": {
                             "type": "string"
@@ -1721,8 +1726,13 @@
                             "type": "string",
                             "enum": [
                               "drug",
+                              "combination",
                               "product"
                             ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A combination row: the approved combination name, e.g. Co-amoxiclav"
                           },
                           "drug_id": {
                             "type": "integer"
@@ -1756,14 +1766,14 @@
                             "items": {
                               "type": "string"
                             },
-                            "description": "A product row: the countries listing this brand with these ingredients"
+                            "description": "A product row: the countries listing this brand with these ingredients. A combination row: the countries with any product of its set"
                           },
                           "ingredients": {
                             "type": "array",
                             "items": {
                               "type": "string"
                             },
-                            "description": "A product row: the drugs it contains"
+                            "description": "A product or combination row: the drugs it contains"
                           },
                           "presentations": {
                             "type": "array",
@@ -2282,6 +2292,7 @@
                             "type": "string",
                             "enum": [
                               "drug",
+                              "combination",
                               "product",
                               "ambiguous"
                             ]
@@ -2289,6 +2300,10 @@
                           "drug_name": {
                             "type": "string",
                             "description": "A drug: its canonical name, ready for the check"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A combination name: the name to check it by, e.g. Co-amoxiclav"
                           },
                           "product_id": {
                             "type": "integer",

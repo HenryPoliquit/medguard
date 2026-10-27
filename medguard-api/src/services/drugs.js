@@ -22,6 +22,12 @@ const keyOf = (drugIds) => [...drugIds].sort((a, b) => a - b).join('+');
 // above Simvastatin. A brand hit is a product row now, and every drug row precedes every
 // product row.
 //
+// Combination-name rows, { kind: 'combination', name, ingredients, country_codes }, come between
+// the two (docs/audit/2026-10-27-combination-names-spec.md): an approved name for a fixed set
+// ("Co-amoxiclav"), matched without its spaces and hyphens, exact first. country_codes are the
+// countries with a live product of that set, [] when none: the name is its ingredients,
+// whoever makes them.
+//
 // Product rows, { kind: 'product', product_id, brand, country_codes, ingredients }: one per
 // brand and ingredient set, whichever countries list it, ranked exact, prefix, substring.
 // An EXACT drug hit drops products whose brand merely contains the query. Real registry
@@ -61,8 +67,25 @@ async function searchDrugs(pg, q, limit = 50) {
     [like, `${term}%`, limit, low]
   );
   const drugRows = drugRes.rows.map(({ exact, ...r }) => ({ kind: 'drug', ...r }));
-  const room = limit - drugRows.length;
-  if (room <= 0) return drugRows;
+  if (drugRows.length >= limit) return drugRows;
+
+  const squeezed = low.replace(/[\s-]/g, '');
+  const comboRes = squeezed ? await pg.query(
+    `SELECT c.name, c.ingredient_key,
+            (SELECT array_agg(d.drug_name ORDER BY d.drug_name) FROM medguard.drugs d
+              WHERE d.drug_id = ANY(string_to_array(c.ingredient_key, '+')::int[])) AS ingredients
+       FROM medguard.combination_names c
+      WHERE regexp_replace(lower(c.name), '[[:space:]-]', '', 'g') LIKE $1
+      ORDER BY (regexp_replace(lower(c.name), '[[:space:]-]', '', 'g') = $2) DESC, c.name
+      LIMIT $3`,
+    [`%${squeezed}%`, squeezed, limit - drugRows.length]
+  ) : { rows: [] };
+  const countries = await countriesOfKeys(pg, comboRes.rows.map((r) => r.ingredient_key));
+  const comboRows = comboRes.rows.map((r) => ({
+    kind: 'combination', name: r.name, ingredients: r.ingredients, country_codes: countries.get(r.ingredient_key) ?? [],
+  }));
+  const room = limit - drugRows.length - comboRows.length;
+  if (room <= 0) return [...drugRows, ...comboRows];
 
   const exactDrug = drugRes.rows.some((r) => r.exact);
   const productRes = await pg.query(
@@ -83,7 +106,22 @@ async function searchDrugs(pg, q, limit = 50) {
       LIMIT $4`,
     [like, `${low}%`, low, room]
   );
-  return [...drugRows, ...productRes.rows.map((r) => ({ kind: 'product', ...r }))];
+  return [...drugRows, ...comboRows, ...productRes.rows.map((r) => ({ kind: 'product', ...r }))];
+}
+
+// The countries with a live product of each ingredient key: a combination name's "where it is
+// made", [] for none.
+async function countriesOfKeys(pg, keys) {
+  const out = new Map();
+  if (!keys.length) return out;
+  const { rows } = await pg.query(
+    `SELECT ingredient_key, array_agg(DISTINCT country_code::text ORDER BY country_code::text) AS codes
+       FROM medguard.products WHERE ingredient_key = ANY($1) AND retired_at IS NULL
+      GROUP BY ingredient_key`,
+    [keys]
+  );
+  for (const r of rows) out.set(r.ingredient_key, r.codes);
+  return out;
 }
 
 // The presentations of the products in an int[] expression, as [{ label, dosage_form, route,
@@ -407,7 +445,7 @@ async function parsePrescription(pg, text) {
   if (!candidates.size) return [];
 
   const grams = [...candidates.keys()];
-  const { drugHits, groups, ingredients } = await lookupNames(pg, grams);
+  const { drugHits, comboHits, groups, ingredients } = await lookupNames(pg, grams);
   const namesOf = (productId) => (ingredients.get(productId) ?? []).map((i) => i.drugName);
   const matches = [];
   for (const gram of grams) {
@@ -416,6 +454,15 @@ async function parsePrescription(pg, text) {
       for (const d of drugHits.get(gram)) {
         matches.push({ ...span, key: `drug:${d.drug_id}`, row: { kind: 'drug', drug_name: d.drug_name, matched_text: gram } });
       }
+    } else if (comboHits.has(gram)) {
+      // A combination name is one entry: a dose beside it picks nothing, since no products
+      // stand behind it to choose between.
+      const c = comboHits.get(gram);
+      matches.push({
+        ...span,
+        key: `combination:${c.key}`,
+        row: { kind: 'combination', name: c.name, ingredients: c.ingredients.map((i) => i.drugName), matched_text: gram, _key: c.key },
+      });
     } else if (groups.has(gram)) {
       const sets = groups.get(gram);
       if (sets.length === 1) {
@@ -472,6 +519,11 @@ async function parsePrescription(pg, text) {
     );
     return { codes: g.codes ?? [], presentations: g.p };
   };
+  const comboCountries = await countriesOfKeys(pg, rows.filter((r) => r.kind === 'combination').map((r) => r._key));
+  for (const r of rows.filter((x) => x.kind === 'combination')) {
+    r.country_codes = comboCountries.get(r._key) ?? [];
+    delete r._key;
+  }
   await Promise.all(rows.flatMap((r) => {
     if (r.kind === 'product') {
       return [formsOf(r.brand, r.product_id).then((f) => { r.country_codes = f.codes; r.presentations = f.presentations; })];

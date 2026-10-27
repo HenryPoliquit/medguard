@@ -145,8 +145,9 @@ async function routes(fastify) {
         200: listResponse({
           type: 'object',
           properties: {
-            kind: { type: 'string', enum: ['drug', 'product', 'ambiguous'] },
+            kind: { type: 'string', enum: ['drug', 'combination', 'product', 'ambiguous'] },
             drug_name: { type: 'string', description: 'A drug: its canonical name, ready for the check' },
+            name: { type: 'string', description: 'A combination name: the name to check it by, e.g. Co-amoxiclav' },
             product_id: { type: 'integer', description: 'A product: the id to check it by' },
             brand: { type: 'string' },
             ingredients: { type: 'array', items: { type: 'string' } },

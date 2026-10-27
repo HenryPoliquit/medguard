@@ -1792,3 +1792,42 @@ test('the profile routes and the check say a combination name is one, by its nam
   const entry = check.entries.find((e) => e.name === 'Co-amoxiclav');
   assert.deepStrictEqual([entry.kind, entry.productId, entry.ingredients.sort()], ['combination', null, ['Amoxicillin', 'Clavulanic acid']]);
 });
+
+test('search finds a combination name after the drugs and before the products, with its countries', async (t) => {
+  if (!guard(t)) return;
+  const rows = await drugs.searchDrugs(pg, 'co-amox');
+  const at = rows.findIndex((r) => r.kind === 'combination');
+  assert.ok(at >= 0, JSON.stringify(rows.slice(0, 3)));
+  const firstProduct = rows.findIndex((r) => r.kind === 'product');
+  assert.ok(firstProduct === -1 || at < firstProduct);
+  assert.ok(rows.slice(0, at).every((r) => r.kind === 'drug'));
+  assert.deepStrictEqual(rows[at], {
+    kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'], country_codes: ['PH', 'US'],
+  });
+  const none = (await drugs.searchDrugs(pg, 'co dydramol')).find((r) => r.kind === 'combination');
+  assert.deepStrictEqual([none.name, none.country_codes], ['Co-dydramol', []]);
+});
+
+test('a pasted combination name is read as one entry; the dose beside it picks nothing', async (t) => {
+  if (!guard(t)) return;
+  const rows = await drugs.parsePrescription(pg, 'Co-amoxiclav 625mg TID');
+  assert.deepStrictEqual(rows, [{
+    kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'],
+    country_codes: ['PH', 'US'], matched_text: 'co-amoxiclav',
+  }]);
+});
+
+test('the search and paste routes carry a combination row whole', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const pub = JSON.parse((await app.inject({ url: '/api/public/drugs?q=co-trimox' })).payload).data;
+  const priv = JSON.parse((await app.inject({ url: '/api/drugs?q=co-trimox', headers: AUTH })).payload).data;
+  const parsed = JSON.parse((await app.inject({
+    method: 'POST', url: '/api/drugs/parse', headers: AUTH, payload: { text: 'Co-trimoxazole 960mg BD' },
+  })).payload).data;
+  await app.close();
+  const want = { kind: 'combination', name: 'Co-trimoxazole', ingredients: ['Sulfamethoxazole', 'Trimethoprim'], country_codes: ['SG', 'US'] };
+  assert.deepStrictEqual(pub.find((r) => r.kind === 'combination'), want);
+  assert.deepStrictEqual(priv.find((r) => r.kind === 'combination'), want);
+  assert.deepStrictEqual(parsed, [{ ...want, matched_text: 'co-trimoxazole' }]);
+});

@@ -126,15 +126,16 @@ const presentations = {
 const drugSearchRow = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['drug', 'product'] },
+    kind: { type: 'string', enum: ['drug', 'combination', 'product'] },
+    name: { type: 'string', description: 'A combination row: the approved combination name, e.g. Co-amoxiclav' },
     drug_id: { type: 'integer' },
     drug_name: { type: 'string' },
     generic_name: nullableString,
     matched_alias: { ...nullableString, description: 'The alternative name (INN/BAN) the query hit, e.g. Paracetamol for Acetaminophen. Not a brand.' },
     product_id: { type: 'integer', description: 'A product row: the id to check or profile it by' },
     brand: { type: 'string', description: 'A product row: the brand the query hit' },
-    country_codes: { type: 'array', items: { type: 'string' }, description: 'A product row: the countries listing this brand with these ingredients' },
-    ingredients: { type: 'array', items: { type: 'string' }, description: 'A product row: the drugs it contains' },
+    country_codes: { type: 'array', items: { type: 'string' }, description: 'A product row: the countries listing this brand with these ingredients. A combination row: the countries with any product of its set' },
+    ingredients: { type: 'array', items: { type: 'string' }, description: 'A product or combination row: the drugs it contains' },
     presentations,
   },
 };
