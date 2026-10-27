@@ -341,11 +341,23 @@ ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS licence_no V
 ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'pending';
 -- ADD CONSTRAINT has no IF NOT EXISTS; swallowing duplicate_object keeps this file
 -- re-runnable, which every other statement here already is.
-DO $$ BEGIN
-  ALTER TABLE medguard.pharmacists
-    ADD CONSTRAINT pharmacists_status_chk CHECK (status IN ('pending', 'approved'));
-EXCEPTION WHEN duplicate_object THEN NULL;
-END $$;
+-- Professional access (docs/audit/2026-10-27-professional-access-spec.md): doctors, nurses and
+-- pharmacists apply, saying which; the site administrator approves or rejects, and a decision
+-- records who made it, when and, for a rejection, why the applicant is told. A revoke is a
+-- rejection. NULL profession is a row a work-email domain approved, with no application behind it.
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS profession VARCHAR(20);
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS decided_by VARCHAR(128);
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
+ALTER TABLE IF EXISTS medguard.pharmacists ADD COLUMN IF NOT EXISTS decision_reason VARCHAR(200);
+UPDATE medguard.pharmacists SET profession = 'pharmacist' WHERE profession IS NULL AND licence_no IS NOT NULL;
+-- Restated, not added: the status list grew 'rejected'.
+ALTER TABLE medguard.pharmacists DROP CONSTRAINT IF EXISTS pharmacists_status_chk;
+ALTER TABLE medguard.pharmacists
+  ADD CONSTRAINT pharmacists_status_chk CHECK (status IN ('pending', 'approved', 'rejected'));
+ALTER TABLE medguard.pharmacists DROP CONSTRAINT IF EXISTS pharmacists_profession_chk;
+ALTER TABLE medguard.pharmacists
+  ADD CONSTRAINT pharmacists_profession_chk
+  CHECK (profession IS NULL OR profession IN ('doctor', 'nurse', 'pharmacist'));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_pharmacists_user_id ON medguard.pharmacists(user_id);
 ALTER TABLE IF EXISTS medguard.pharmacists OWNER TO postgres;
 

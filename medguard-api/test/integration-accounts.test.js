@@ -582,3 +582,72 @@ describe('least privilege', () => {
     assert.deepStrictEqual(rows.map((r) => r.relname), [], 'add these tables to db/grants.sql');
   });
 });
+
+// Professional access (docs/audit/2026-10-27-professional-access-spec.md): doctors, nurses and
+// pharmacists apply with their profession, and the owner's decision outranks a domain.
+describe('applications and decisions', () => {
+  const onDomain = (name) => ({
+    uid: `${ITEST_PREFIX}${name}`, email: `${name}@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password',
+  });
+  const allowDomain = () => admin.query(
+    `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]);
+
+  test('A REVOKED PROFESSIONAL STAYS OUT, EVEN ON AN ALLOWLISTED DOMAIN', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const first = await getOrProvisionUser(db, onDomain('revoked'));
+    assert.strictEqual(first.role, 'pharmacist');
+    await pool.query(
+      `UPDATE medguard.pharmacists SET status = 'rejected', decided_at = NOW() WHERE user_id = $1`, [first.user_id]);
+    for (let i = 0; i < 2; i++) {
+      assert.strictEqual((await getOrProvisionUser(db, onDomain('revoked'))).role, 'patient');
+    }
+    const { rows: [row] } = await pool.query('SELECT status FROM medguard.pharmacists WHERE user_id = $1', [first.user_id]);
+    assert.strictEqual(row.status, 'rejected');
+  });
+
+  test('an undecided applicant on an allowlisted domain is still approved by it', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const asPatient = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}undecided`, email: 'undecided@gmail.com', emailVerified: true, signInProvider: 'password',
+    });
+    await applyForPharmacist(db, asPatient.user_id, { fullName: 'Una Decided', licenceNo: '1234567', profession: 'nurse' });
+    const onIt = await getOrProvisionUser(db, onDomain('undecided'));
+    assert.strictEqual(onIt.role, 'pharmacist');
+  });
+
+  test('an application records its profession, and a rejected applicant may apply again', async (t) => {
+    if (!guard(t)) return;
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}reapply`, email: 'reapply@gmail.com', emailVerified: true, signInProvider: 'password',
+    });
+    assert.strictEqual(
+      await applyForPharmacist(db, user.user_id, { fullName: 'Dr Re Apply', licenceNo: '0011223', profession: 'doctor' }),
+      'pending');
+    let app = await getPharmacistApplication(db, user.user_id);
+    assert.strictEqual(app.profession, 'doctor');
+    assert.strictEqual(app.decision_reason, null);
+    await pool.query(
+      `UPDATE medguard.pharmacists SET status = 'rejected', decision_reason = 'Licence number not on the PRC register',
+              decided_at = NOW(), decided_by = 'admin-uid' WHERE user_id = $1`, [user.user_id]);
+    app = await getPharmacistApplication(db, user.user_id);
+    assert.strictEqual(app.status, 'rejected');
+    assert.strictEqual(app.decision_reason, 'Licence number not on the PRC register');
+    assert.strictEqual(
+      await applyForPharmacist(db, user.user_id, { fullName: 'Dr Re Apply', licenceNo: '0011224', profession: 'doctor' }),
+      'pending');
+    app = await getPharmacistApplication(db, user.user_id);
+    assert.deepStrictEqual([app.status, app.decision_reason, app.licence_no], ['pending', null, '0011224']);
+  });
+
+  test('a profession outside the three is refused by the database', async (t) => {
+    if (!guard(t)) return;
+    const user = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}dentist`, email: 'dentist@gmail.com', emailVerified: true, signInProvider: 'password',
+    });
+    await assert.rejects(
+      () => applyForPharmacist(db, user.user_id, { fullName: 'D Entist', licenceNo: '7654321', profession: 'dentist' }),
+      /pharmacists_profession_chk/);
+  });
+});

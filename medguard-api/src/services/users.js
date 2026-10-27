@@ -57,16 +57,19 @@ async function roleFor(pg, { uid, email, emailVerified, signInProvider }) {
 
   // An approved record wins outright, and is checked first so that a later email
   // change can never quietly revoke a decision someone made about a named licence.
-  const approved = await pg.query(
-    `SELECT ph.institution
+  const decided = await pg.query(
+    `SELECT ph.institution, ph.status
        FROM medguard.pharmacists ph
        JOIN medguard.app_users u ON u.user_id = ph.user_id
-      WHERE u.firebase_uid = $1 AND ph.status = 'approved'`,
+      WHERE u.firebase_uid = $1 AND ph.status IN ('approved', 'rejected')`,
     [uid]
   );
-  if (approved.rows.length) {
-    return { role: 'pharmacist', institution: approved.rows[0].institution, autoApproved: false };
+  if (decided.rows[0]?.status === 'approved') {
+    return { role: 'pharmacist', institution: decided.rows[0].institution, autoApproved: false };
   }
+  // The administrator's rejection or revoke outranks a work-email domain (owner, 2026-10-27):
+  // read before the domain check, so the domain approves only people nobody has decided about.
+  if (decided.rows[0]?.status === 'rejected') return { role: 'patient', institution: null, autoApproved: false };
 
   if (!emailVerified || !email) return { role: 'patient', institution: null, autoApproved: false };
   const domain = String(email).toLowerCase().split('@').pop();
@@ -126,7 +129,8 @@ async function getOrProvisionUser(pg, claims) {
               VALUES ($1, $2, 'approved')
          ON CONFLICT (user_id) DO UPDATE
                 SET institution = COALESCE(EXCLUDED.institution, medguard.pharmacists.institution),
-                    status = 'approved'`,
+                    status = 'approved'
+              WHERE medguard.pharmacists.status <> 'rejected'`,
         [user.user_id, institution]
       );
     } else {
@@ -271,7 +275,7 @@ async function removeMedication(pg, patientId, { drugId = null, productId = null
 // tier is granted.
 async function getPharmacistApplication(pg, userId) {
   const res = await pg.query(
-    `SELECT full_name, licence_no, institution, status, created_at
+    `SELECT full_name, licence_no, institution, status, created_at, profession, decision_reason
        FROM medguard.pharmacists
       WHERE user_id = $1`,
     [userId]
@@ -288,17 +292,24 @@ async function getPharmacistApplication(pg, userId) {
 //
 // Re-applying updates the details rather than creating a second record, and an
 // already-approved account is left alone.
-async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution = null }) {
+// A rejected applicant may apply again: the new details replace the old, and the application is
+// pending once more, with the last decision and its reason cleared.
+async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution = null, profession }) {
   const res = await pg.query(
-    `INSERT INTO medguard.pharmacists (user_id, full_name, licence_no, institution, status)
-          VALUES ($1, $2, $3, $4, 'pending')
+    `INSERT INTO medguard.pharmacists (user_id, full_name, licence_no, institution, profession, status)
+          VALUES ($1, $2, $3, $4, $5, 'pending')
      ON CONFLICT (user_id) DO UPDATE
             SET full_name = EXCLUDED.full_name,
                 licence_no = EXCLUDED.licence_no,
-                institution = EXCLUDED.institution
+                institution = EXCLUDED.institution,
+                profession = EXCLUDED.profession,
+                status = 'pending',
+                decided_by = NULL,
+                decided_at = NULL,
+                decision_reason = NULL
           WHERE medguard.pharmacists.status <> 'approved'
       RETURNING status`,
-    [userId, fullName, licenceNo, institution]
+    [userId, fullName, licenceNo, institution, profession]
   );
   // No row back means the WHERE blocked it: already approved, nothing to do.
   return res.rows.length ? res.rows[0].status : 'approved';
