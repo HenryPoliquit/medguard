@@ -115,6 +115,8 @@ export const navLinks = [
   // The site administrator only (`admin`: NavBar reads authStore.isAdmin), whatever the tier.
   { label: 'Admin', to: '/admin', auth: true, admin: true },
   { label: 'Sign in', to: '/login', auth: false },
+  // Every signed-in account: professional access and deleting the account (owner, 2026-10-28).
+  { label: 'Account', to: '/account', auth: true },
   { label: 'Sign out', action: 'logout', auth: true },
 ]
 

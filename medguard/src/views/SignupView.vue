@@ -82,7 +82,7 @@
 
             <p class="consent-note">
               MedGuard stores your email address, and — if you add any — the medicines you
-              record. Nothing else. You can delete the lot at any time from your dashboard.
+              record. Nothing else. You can delete the lot at any time from your Account page.
               See the <RouterLink to="/privacy" class="form-link">privacy notice</RouterLink>.
             </p>
 

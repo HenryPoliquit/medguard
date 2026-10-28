@@ -28,6 +28,13 @@ const router = createRouter({
       component: () => import('../views/DashboardView.vue'),
       meta: { requiresAuth: true, title: `My list — ${site.name}` },
     },
+    // Any signed-in account: professional access and deleting the account.
+    {
+      path: '/account',
+      name: 'account',
+      component: () => import('../views/AccountView.vue'),
+      meta: { requiresAuth: true, title: `Account — ${site.name}` },
+    },
     {
       path: '/signup',
       name: 'signup',
