@@ -1,5 +1,11 @@
 {
-  "_comment": "Approved combination names (British Approved Names for fixed combinations, as listed in the BNF), each with its ingredients by DDInter drug name; every ingredient also checked against RxNorm's ingredient concepts. Seeded by db/seed-aliases.js into medguard.combination_names by ingredient set. A name is listed only when every ingredient is exactly one DDInter drug: Co-beneldopa (no benserazide), Co-fluampicil (no flucloxacillin), Co-magaldrox (no aluminium hydroxide) and Co-phenotrope (atropine is two DDInter drugs) are left out. Spec: docs/audit/2026-10-27-combination-names-spec.md.",
+  "_comment": "Approved combination names (British Approved Names for fixed combinations, as listed in the BNF), each with its ingredients by DDInter drug name; every ingredient also checked against RxNorm's ingredient concepts. Seeded by db/seed-aliases.js into medguard.combination_names by ingredient set. A name is listed only when every ingredient is exactly one DDInter drug; the names left out, and why, are in _excluded, which the seeder reports on every run. Spec: docs/audit/2026-10-27-combination-names-spec.md.",
+  "_excluded": {
+    "Co-beneldopa": "no benserazide in DDInter",
+    "Co-fluampicil": "no flucloxacillin in DDInter",
+    "Co-magaldrox": "no aluminium hydroxide in DDInter",
+    "Co-phenotrope": "atropine is two DDInter drugs, and a combination name is never a guess"
+  },
   "Co-amoxiclav": ["Amoxicillin", "Clavulanic acid"],
   "Co-trimoxazole": ["Sulfamethoxazole", "Trimethoprim"],
   "Co-careldopa": ["Carbidopa", "Levodopa"],

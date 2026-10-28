@@ -931,3 +931,19 @@ describe('combination names', () => {
     }
   });
 });
+
+// Spec §3: the names left out are reported with the reason, not only kept in a file comment.
+test('seeding reports each combination name it leaves out, with the reason, and seeds the eleven', async (t) => {
+  if (!guard(t)) return;
+  const run = spawnSync(process.execPath, ['db/seed-aliases.js'], { encoding: 'utf8' });
+  assert.strictEqual(run.status, 0, run.stderr);
+  for (const line of [
+    'Co-beneldopa: no benserazide in DDInter',
+    'Co-fluampicil: no flucloxacillin in DDInter',
+    'Co-magaldrox: no aluminium hydroxide in DDInter',
+    'Co-phenotrope: atropine is two DDInter drugs, and a combination name is never a guess',
+  ]) assert.ok(run.stdout.includes(line), `${line}\n---\n${run.stdout}`);
+  assert.match(run.stdout, /Combination names seeded: 11\./);
+  const { rows } = await admin.query('SELECT count(*)::int AS n FROM medguard.combination_names');
+  assert.strictEqual(rows[0].n, 11);
+});
