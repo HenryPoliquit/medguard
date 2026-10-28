@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth'
 import { auth, googleProvider } from '@/util/firebase'
 import { api } from '@/util/api'
-import { productIdOf, splitSelection } from '@/util/selection'
+import { combinationNameOf, productIdOf, splitSelection } from '@/util/selection'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -286,14 +286,15 @@ export const useMedicationsStore = defineStore('medications', () => {
 
   // Returns the error message rather than throwing, because "that medicine is not in
   // the reference data" is an ordinary answer the form shows inline, not a failure.
-  // `value` is what was picked: a drug name, or product:<id> for a product, which is saved
-  // by its id. `label` is the name it was picked by (Panadol), the shelf's headline.
+  // `value` is what was picked: a drug name, product:<id> for a product, which is saved
+  // by its id, or combination:<name> for a combination name, saved by its name. `label` is the
+  // name it was picked by (Panadol), the shelf's headline.
   async function add(value, label) {
     error.value = null
     const productId = productIdOf(value)
     try {
       await api.post('/api/me/medications', {
-        ...(productId === null ? { drug: value } : { product_id: productId }),
+        ...(productId === null ? { drug: combinationNameOf(value) ?? value } : { product_id: productId }),
         ...(label ? { label } : {}),
       })
       await load()
@@ -304,13 +305,15 @@ export const useMedicationsStore = defineStore('medications', () => {
     }
   }
 
-  // A shelf row: a product goes by its own route, a drug by its id.
+  // A shelf row: a product and a combination name go by their own routes, a drug by its id.
   async function remove(m) {
     error.value = null
     try {
       await api.del(m.kind === 'product'
         ? `/api/me/medications/products/${m.product_id}`
-        : `/api/me/medications/${m.drug_id}`)
+        : m.kind === 'combination'
+          ? `/api/me/medications/combinations/${encodeURIComponent(m.name)}`
+          : `/api/me/medications/${m.drug_id}`)
       await load()
     } catch (e) {
       error.value = e.message

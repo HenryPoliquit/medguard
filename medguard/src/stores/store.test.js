@@ -382,6 +382,18 @@ describe('medications store', () => {
     expect(api.del).toHaveBeenLastCalledWith('/api/me/medications/3')
   })
 
+  // A combination name (Co-amoxiclav) is saved by its name, under that name, and removed by it.
+  it('saves a combination name by its name, and removes it through its own route', async () => {
+    api.post.mockResolvedValue({ success: true })
+    api.del.mockResolvedValue({ success: true })
+    api.get.mockResolvedValue({ data: [] })
+    const store = useMedicationsStore()
+    await store.add('combination:Co-amoxiclav', 'Co-amoxiclav')
+    expect(api.post).toHaveBeenCalledWith('/api/me/medications', { drug: 'Co-amoxiclav', label: 'Co-amoxiclav' })
+    await store.remove({ kind: 'combination', name: 'Co-amoxiclav', drug_id: null, product_id: null })
+    expect(api.del).toHaveBeenLastCalledWith('/api/me/medications/combinations/Co-amoxiclav')
+  })
+
   it('keeps the same-ingredient finding and the entries from the shelf check', async () => {
     api.get.mockImplementation((path) => Promise.resolve(path === '/api/me/medications'
       ? { data: [{ kind: 'product', product_id: 1, brand: 'Biogesic' }, { kind: 'product', product_id: 2, brand: 'Panadol' }] }

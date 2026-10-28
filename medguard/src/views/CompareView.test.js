@@ -331,3 +331,33 @@ describe('Compare, picks from the address', () => {
     expect(w.vm.nameB).toBeNull()
   })
 })
+
+// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): picked from the list as
+// `combination:<name>`, looked up by the name, shown by its ingredients with no countries or forms.
+describe('Compare, for a combination name', () => {
+  it('shows a combination name by its ingredients, with no countries and no forms', async () => {
+    const codydramol = {
+      kind: 'combination', name: 'Co-dydramol', markets: [], formularies: [],
+      ingredients: [
+        { drugName: 'Acetaminophen', genericName: 'acetaminophen', className: 'Anilides', classAtc: 'N02BE' },
+        { drugName: 'Dihydrocodeine', genericName: 'dihydrocodeine', className: 'Natural opium alkaloids', classAtc: 'N02AA' },
+      ],
+    }
+    vi.useFakeTimers()
+    try {
+      api.get.mockImplementation((path) => Promise.resolve(
+        path === '/api/public/drugs/Co-dydramol' ? { data: codydramol } : Promise.reject(Object.assign(new Error('nf'), { status: 404 }))))
+      const w = mount(CompareView, { global: { stubs } })
+      w.vm.nameA = { title: 'Co-dydramol', value: 'combination:Co-dydramol' }
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      const card = w.find('.med-card')
+      expect(card.find('.med-name').text()).toBe('Co-dydramol')
+      expect(card.findAll('.ingredient-part').map((p) => p.text())).toEqual(['acetaminophen', 'dihydrocodeine'])
+      expect(card.find('.med-registered').exists()).toBe(false)
+      expect(card.find('.med-forms').exists()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
