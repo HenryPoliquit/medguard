@@ -51,7 +51,8 @@ REVOKE ALL ON medguard.app_users, medguard.patients, medguard.pharmacists,
 -- the admin routes (authenticateAdmin) and read by the role rule. No UPDATE: a block is
 -- added or removed, never edited.
 REVOKE ALL ON medguard.domain_blocks FROM medguard_app;
-GRANT SELECT, INSERT, DELETE ON medguard.domain_blocks TO medguard_app;
+-- UPDATE so a repeated block records its latest decider and date (it can already delete one).
+GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.domain_blocks TO medguard_app;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON medguard.app_users, medguard.patients, medguard.pharmacists,
      medguard.patient_medications, medguard.chat_usage

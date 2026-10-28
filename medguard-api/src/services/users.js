@@ -385,7 +385,7 @@ async function blockDomainApproval(pg, email, decidedBy = null) {
   if (!email) return;
   await pg.query(
     `INSERT INTO medguard.domain_blocks (email_sha256, decided_by) VALUES ($1, $2)
-     ON CONFLICT (email_sha256) DO NOTHING`,
+     ON CONFLICT (email_sha256) DO UPDATE SET decided_by = EXCLUDED.decided_by, decided_at = NOW()`,
     [emailFingerprint(email), decidedBy]
   );
 }
