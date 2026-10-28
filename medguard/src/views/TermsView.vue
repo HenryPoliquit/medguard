@@ -3,45 +3,43 @@
     <div class="editorial-container editorial-container--narrow">
       <EditorialHeader
         eyebrow="Terms"
-        :meta="`Last revised ${today}`"
+        meta="Last revised 28 October 2026"
         title="Terms of use."
         size="display"
         rule
-        lede="The terms below set out what MedGuard is for, and, just as important, what it
-              is not for."
+        lede="What MedGuard is for, and what it is not for."
       />
 
-      <div class="editorial-prose mt-10">
+      <div class="editorial-prose mt-12">
         <h2>A reference tool, not a decision-maker</h2>
         <p>
           MedGuard reports drug-interaction information from a published dataset. It does not
-          diagnose, prescribe, or decide. Every clinical decision stays with a qualified
-          pharmacist or physician, who is responsible for weighing the reference against the
-          patient in front of them.
+          diagnose, prescribe or decide. Every clinical decision stays with a qualified
+          pharmacist, doctor or nurse, who weighs the reference against the patient in front of
+          them.
         </p>
 
         <h2>Professional responsibility</h2>
         <p>
-          MedGuard is intended for use by pharmacists and other qualified professionals bound by
-          their own standards of practice. In the Philippines, those are set by the PRC Board of
-          Pharmacy. A result read out of that professional context can mislead; the tool is not
-          built for self-diagnosis by the public.
+          The interaction checker is for pharmacists, doctors and nurses, who work to their own
+          professional standards. In the Philippines, the PRC's professional boards set those
+          standards. Read outside that context, a result can mislead. MedGuard is not built for
+          the public to diagnose themselves.
         </p>
 
         <h2>What the data means</h2>
         <p>
           Interaction data comes from <strong>DDInter 2.0</strong>, enriched with
-          <strong>RxNorm and RxClass</strong>. Coverage is finite and reported honestly: an
-          absence of results means no interaction was found in that dataset, not a guarantee
-          that none exists. Where a drug name doesn’t resolve, MedGuard says so.
+          <strong>RxNorm and RxClass</strong>. The dataset does not cover everything. No result
+          means DDInter records no interaction, not that none exists. When MedGuard does not
+          recognise a drug name, it says so.
         </p>
 
         <h2>No warranty</h2>
         <p>
-          MedGuard is provided as-is, without warranty of any kind. It comes with no promise
-          that the reference data is complete or current for a given clinical situation. To the
-          extent the law allows, the project and its authors are not liable for decisions made
-          using the tool.
+          MedGuard is provided as is, without warranty of any kind. Nothing promises that the
+          reference data is complete or current for a particular clinical situation. As far as
+          the law allows, the project and its authors are not liable for decisions made with it.
         </p>
 
         <h2>Acceptable use</h2>
@@ -58,8 +56,8 @@
         </p>
 
         <p class="prose-note">
-          MedGuard is a student project positioned deliberately outside medical-device
-          regulation. It is a reference, and it is documented as one.
+          MedGuard is a student project. It is a reference tool, documented as one, and is not
+          a regulated medical device.
         </p>
       </div>
     </div>
@@ -69,7 +67,4 @@
 <script setup>
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import { site } from '@/config/site'
-import { useEditorialDate } from '@/composables/useEditorialDate'
-
-const { long: today } = useEditorialDate()
 </script>

@@ -20,5 +20,5 @@ const summary = computed(() => severitySummary(props.interactions))
 </script>
 
 <style scoped>
-.sev-counts { display: flex; gap: 8px; flex-wrap: wrap; }
+.sev-counts { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 </style>

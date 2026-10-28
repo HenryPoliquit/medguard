@@ -15,8 +15,8 @@
 
         <div class="aside-quote">
           <p class="quote-text">
-            <span class="quote-mark">“</span>The first duty is attention.
-            The second, memory.<span class="quote-mark">”</span>
+            Every severity comes from DDInter 2.0, looked up and shown as published.
+            None is generated.
           </p>
         </div>
       </aside>
@@ -137,6 +137,17 @@ onMounted(() => {
   errorMessage.value = ''
 })
 
+// Firebase's own messages ("Firebase: Error (auth/invalid-credential).") are not for readers.
+const LOGIN_ERRORS = {
+  'auth/invalid-credential': 'That email and password do not match an account.',
+  'auth/wrong-password': 'That email and password do not match an account.',
+  'auth/user-not-found': 'That email and password do not match an account.',
+  'auth/invalid-email': 'That does not look like an email address.',
+  'auth/user-disabled': 'This account has been switched off.',
+  'auth/too-many-requests': 'Too many attempts. Wait a few minutes, then try again.',
+  'auth/network-request-failed': 'MedGuard could not reach the sign-in service. Check your connection.',
+}
+
 const login = async () => {
   errorMessage.value = ''
   const isValid = await form.value?.validate()
@@ -147,7 +158,7 @@ const login = async () => {
     await authStore.login({ email: email.value, password: password.value })
     router.push(landing())
   } catch (error) {
-    errorMessage.value = error.message || 'Invalid email or password.'
+    errorMessage.value = LOGIN_ERRORS[error.code] || 'Sign-in did not work. Try again.'
   } finally {
     loading.value = false
   }
@@ -159,7 +170,7 @@ const login = async () => {
   min-height: calc(100vh - 168px);
   display: grid;
   place-items: center;
-  padding: 48px 24px;
+  padding: var(--space-7) var(--space-5);
 }
 .login-card {
   width: 100%;
@@ -177,7 +188,7 @@ const login = async () => {
 .login-aside {
   background: var(--ink);
   color: var(--surface-page);
-  padding: 32px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -196,7 +207,7 @@ const login = async () => {
   margin: auto 0;
   text-align: center;
 }
-.aside-logo { margin: 0 auto 18px; }
+.aside-logo { margin: 0 auto var(--space-4); }
 .aside-name { font-size: 3rem; color: var(--surface-page); }
 .aside-sub {
   font-family: var(--font-display);
@@ -207,8 +218,8 @@ const login = async () => {
 }
 .aside-quote {
   border-top: 1px solid rgba(250,251,254,0.25);
-  padding-top: 16px;
-  margin-top: 24px;
+  padding-top: var(--space-4);
+  margin-top: var(--space-5);
 }
 .quote-text {
   font-family: var(--font-display);
@@ -218,18 +229,17 @@ const login = async () => {
   color: var(--on-ink-muted);
   margin: 0;
 }
-.quote-mark { color: var(--surface-page); }
 
 /* Form */
 .login-form-panel {
-  padding: 48px 44px;
+  padding: var(--space-7) var(--space-7);
   display: flex;
   flex-direction: column;
 }
 .form-meta {
   display: flex; justify-content: space-between; align-items: baseline;
   border-bottom: 1px solid var(--ink);
-  padding-bottom: 12px;
+  padding-bottom: var(--space-3);
 }
 .form-title {
   font-family: var(--font-display);
@@ -238,7 +248,7 @@ const login = async () => {
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 1.05;
-  margin: 28px 0 12px;
+  margin: var(--space-6) 0 var(--space-3);
   color: var(--ink);
 }
 .form-title em {
@@ -254,7 +264,7 @@ const login = async () => {
   margin: 0;
 }
 
-.field-block { margin-bottom: 28px; }
+.field-block { margin-bottom: var(--space-6); }
 .reveal {
   margin-left: auto;
   font-family: var(--font-body);
@@ -270,7 +280,7 @@ const login = async () => {
 
 .form-foot {
   display: flex; justify-content: space-between; align-items: center;
-  border-top: 1px solid var(--rule); padding-top: 14px;
+  border-top: 1px solid var(--rule); padding-top: var(--space-4);
 }
 .form-link {
   font-family: var(--font-display);

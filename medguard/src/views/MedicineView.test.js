@@ -203,12 +203,12 @@ describe('Medicine page', () => {
   // The router sets the tab's title from the route when it replaces the address; the medicine's
   // name must be what is left.
   it('names the tab for the medicine, after the address is replaced', async () => {
-    router.replace.mockImplementation(async () => { document.title = 'Medicine — MedGuard' })
+    router.replace.mockImplementation(async () => { document.title = 'Medicine · MedGuard' })
     await show(hydrocortisone, 'Hydrocortisone (topical)')
-    expect(document.title).toBe('Hydrocortisone — MedGuard')
+    expect(document.title).toBe('Hydrocortisone · MedGuard')
     router.replace.mockReset()
     await show(acetaminophen)
-    expect(document.title).toBe('Acetaminophen — MedGuard')
+    expect(document.title).toBe('Acetaminophen · MedGuard')
   })
 
   it('does not move the address when it is already the medicine\'s own', async () => {
@@ -314,12 +314,12 @@ describe('Medicine page', () => {
     }
     const w = mount(Host, { global: { stubs } })
     await flushPromises()
-    expect(document.title).toBe('Acetaminophen — MedGuard')
+    expect(document.title).toBe('Acetaminophen · MedGuard')
     w.vm.on = false
     await flushPromises()
-    document.title = 'Medicine — MedGuard'
+    document.title = 'Medicine · MedGuard'
     w.vm.on = true
     await flushPromises()
-    expect(document.title).toBe('Acetaminophen — MedGuard')
+    expect(document.title).toBe('Acetaminophen · MedGuard')
   })
 })

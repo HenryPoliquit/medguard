@@ -188,7 +188,7 @@ describe('Medicines browse page', () => {
     market.value = 'ALL'
     total = 2
     const w = await open()
-    expect(w.text()).toContain('registered or sold')
+    expect(w.text()).toContain('its brands in each country')
     api.get.mockImplementation((path) => Promise.resolve(path.startsWith('/api/public/medicines')
       ? { data: [{ ...diclofenac, singles: 0, combinations: 0 }], total: 1, counts: COUNTS } : { data: [] }))
     await w.findAll('.letter').find((l) => l.text() === 'D').trigger('click')

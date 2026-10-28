@@ -15,8 +15,8 @@
 
         <div class="aside-quote">
           <p class="quote-text">
-            <span class="quote-mark">“</span>Know the medicine before you
-            know the patient.<span class="quote-mark">”</span>
+            Patients get a list of their own medicines. Professionals also get the
+            interaction checker.
           </p>
         </div>
       </aside>
@@ -81,8 +81,9 @@
             </v-alert>
 
             <p class="consent-note">
-              MedGuard stores your email address, and — if you add any — the medicines you
-              record. Nothing else. You can delete the lot at any time from your Account page.
+              MedGuard stores your email address and any medicines you add to your list. If you
+              apply for professional access, it also keeps your application. You can delete all
+              of it at any time from your Account page.
               See the <RouterLink to="/privacy" class="form-link">privacy notice</RouterLink>.
             </p>
 
@@ -108,8 +109,8 @@
           <div class="verify-note paper-card">
             <p class="editorial-prose">
               Open it, then sign in. If your address belongs to a registered institution,
-              confirming it is what grants the pharmacist tools — an unconfirmed address
-              stays a personal account no matter what domain it uses.
+              confirming it gives you the professional tools. Until you confirm it, the account
+              stays a personal one, whatever its domain.
             </p>
           </div>
           <div class="form-foot mt-6">
@@ -146,7 +147,7 @@ const rules = {
 const SIGNUP_ERRORS = {
   'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
   'auth/invalid-email': 'That does not look like an email address.',
-  'auth/weak-password': 'Pick a longer password — at least six characters.',
+  'auth/weak-password': 'Pick a longer password, of at least six characters.',
   'auth/operation-not-allowed': 'Sign-up is not enabled for this project yet.',
 }
 
@@ -180,7 +181,7 @@ const signup = async () => {
   min-height: calc(100vh - 168px);
   display: grid;
   place-items: center;
-  padding: 48px 24px;
+  padding: var(--space-7) var(--space-5);
 }
 .login-card {
   width: 100%;
@@ -197,7 +198,7 @@ const signup = async () => {
 .login-aside {
   background: var(--ink);
   color: var(--surface-page);
-  padding: 32px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -208,7 +209,7 @@ const signup = async () => {
 .aside-top { display: flex; justify-content: space-between; color: var(--on-ink-muted); }
 .aside-top .label-eyebrow { color: var(--on-ink-muted); }
 .aside-mark { margin: auto 0; text-align: center; }
-.aside-logo { margin: 0 auto 18px; }
+.aside-logo { margin: 0 auto var(--space-4); }
 .aside-name { font-size: 3rem; color: var(--surface-page); }
 .aside-sub {
   font-family: var(--font-display);
@@ -219,8 +220,8 @@ const signup = async () => {
 }
 .aside-quote {
   border-top: 1px solid rgba(250,251,254,0.25);
-  padding-top: 16px;
-  margin-top: 24px;
+  padding-top: var(--space-4);
+  margin-top: var(--space-5);
 }
 .quote-text {
   font-family: var(--font-display);
@@ -230,13 +231,12 @@ const signup = async () => {
   color: var(--on-ink-muted);
   margin: 0;
 }
-.quote-mark { color: var(--surface-page); }
 
-.login-form-panel { padding: 48px 44px; display: flex; flex-direction: column; }
+.login-form-panel { padding: var(--space-7) var(--space-7); display: flex; flex-direction: column; }
 .form-meta {
   display: flex; justify-content: space-between; align-items: baseline;
   border-bottom: 1px solid var(--ink);
-  padding-bottom: 12px;
+  padding-bottom: var(--space-3);
 }
 .form-title {
   font-family: var(--font-display);
@@ -245,7 +245,7 @@ const signup = async () => {
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 1.05;
-  margin: 28px 0 12px;
+  margin: var(--space-6) 0 var(--space-3);
   color: var(--ink);
 }
 .form-title em {
@@ -260,7 +260,7 @@ const signup = async () => {
   font-size: 1.05rem;
   margin: 0;
 }
-.field-block { margin-bottom: 28px; }
+.field-block { margin-bottom: var(--space-6); }
 .reveal {
   margin-left: auto;
   font-family: var(--font-body);
@@ -276,13 +276,13 @@ const signup = async () => {
   font-size: var(--step-small);
   color: var(--ink-muted);
   line-height: 1.5;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
-.verify-note { padding: 18px 20px; margin-top: 24px; }
+.verify-note { padding: var(--space-4) var(--space-5); margin-top: var(--space-5); }
 .verify-note .editorial-prose { margin: 0; }
 .form-foot {
   display: flex; justify-content: space-between; align-items: center;
-  border-top: 1px solid var(--rule); padding-top: 14px;
+  border-top: 1px solid var(--rule); padding-top: var(--space-4);
 }
 .form-link {
   font-family: var(--font-display);

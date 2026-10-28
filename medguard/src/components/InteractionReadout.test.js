@@ -63,12 +63,12 @@ describe('the two negatives stay distinct', () => {
 describe('wording is a prop, rules are not', () => {
   it('never tells a patient an unresolved name is safe', () => {
     const w = readout({ interactions: [], unresolved: ['Blorbovir'], tone: 'patient' })
-    expect(w.text()).toMatch(/not a finding that it is safe/i)
+    expect(w.text()).toMatch(/does not mean it is safe/i)
   })
 
   it('uses the pharmacist wording by default and for an unknown tone', () => {
-    expect(readout({ unresolved: ['X'] }).text()).toMatch(/cross-checked/i)
-    expect(readout({ unresolved: ['X'], tone: 'nonsense' }).text()).toMatch(/cross-checked/i)
+    expect(readout({ unresolved: ['X'] }).text()).toMatch(/not the same as being safe/i)
+    expect(readout({ unresolved: ['X'], tone: 'nonsense' }).text()).toMatch(/not the same as being safe/i)
   })
 })
 
@@ -144,7 +144,7 @@ describe('the third negative: absence that carries no information', () => {
 
   it('says DDInter holds nothing for the drugs, in its files or on its website', () => {
     const text = readout({ interactions: [], unpublished: gap }).find('.gap-panel').text()
-    expect(text).toMatch(/neither in its files nor on its website/)
+    expect(text).toMatch(/in its files or on its website/)
   })
 
   it('never calls the gap compatible, safe, or a severity', () => {

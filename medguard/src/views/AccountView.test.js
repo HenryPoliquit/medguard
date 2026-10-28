@@ -93,7 +93,7 @@ describe('Deleting the account', () => {
     const dialog = { props: ['modelValue'], template: '<div v-if="modelValue" class="dialog"><slot /></div>' }
     const w = mount(AccountView, { global: { stubs: { ...stubs, 'v-dialog': dialog } } })
     await flushPromises()
-    await w.find('.delete-link').trigger('click')
+    await w.find('.delete-trigger').trigger('click')
     await w.find('#delete-password').setValue('secret')
     await w.findAll('.dialog button').find((b) => b.text() === 'Delete it all').trigger('click')
     await flushPromises()
