@@ -514,3 +514,7 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   C05BA, R01A). Dexamethasone was shown as a haemorrhoid preparation and diltiazem as a muscle
   relaxant; 14 drugs changed class once the rule read the shared, completed list.
 - **A medicine page is found by any of its names** (/medicines/paracetamol is Acetaminophen).
+- **Live 2026-10-29.** Cloud SQL rebuilt and fingerprinted equal to local, then API
+  `medguard-api-00019-b9h`, then the website. Checked live: Compare says Dexamethasone and
+  Prednisolone are "both in Glucocorticoids", /medicines/paracetamol opens Acetaminophen, and
+  Privacy reads "Last revised 28 October 2026".
