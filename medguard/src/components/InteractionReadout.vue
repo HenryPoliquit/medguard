@@ -217,7 +217,7 @@ const TONE = {
     ambiguous: (n) =>
       `Matches several products: ${n.join(', ')}. ${n.length === 1 ? 'It was' : 'They were'} not `
       + 'cross-checked. Pick the product you mean from the list.',
-    inside: 'Pairs within a single product, as its maker combined them.',
+    inside: 'Pairs within a single combination, as its maker combined them.',
   },
   patient: {
     unresolved: (n) =>
