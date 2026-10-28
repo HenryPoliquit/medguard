@@ -901,7 +901,7 @@ describe('the administrator', () => {
 // word: a brand "Co-Trimoxazole" of another ingredient set, or an alias that drops trimethoprim.
 // So nothing may share a combination name's spelling (spaces and hyphens aside) unless it means
 // the same ingredients.
-const SQUEEZE = (col) => `regexp_replace(lower(${col}), '[[:space:]-]', '', 'g')`;
+const SQUEEZE = (col) => `regexp_replace(lower(${col}), '[[:space:]–—-]', '', 'g')`;
 const COLLISIONS = `
   WITH c AS (SELECT name, ingredient_key, ${SQUEEZE('name')} AS sq FROM medguard.combination_names)
   SELECT c.name, 'brand ' || p.brand AS what

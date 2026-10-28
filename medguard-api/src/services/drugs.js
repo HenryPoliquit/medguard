@@ -24,7 +24,7 @@ const keyOf = (drugIds) => [...drugIds].sort((a, b) => a - b).join('+');
 //
 // Combination-name rows, { kind: 'combination', name, ingredients, country_codes }, come between
 // the two (docs/audit/2026-10-27-combination-names-spec.md): an approved name for a fixed set
-// ("Co-amoxiclav"), matched without its spaces and hyphens, exact first. country_codes are the
+// ("Co-amoxiclav"), matched without its spaces, hyphens and dashes, exact first. country_codes are the
 // countries with a live product of that set, [] when none: the name is its ingredients,
 // whoever makes them.
 //
@@ -69,14 +69,14 @@ async function searchDrugs(pg, q, limit = 50) {
   const drugRows = drugRes.rows.map(({ exact, ...r }) => ({ kind: 'drug', ...r }));
   if (drugRows.length >= limit) return drugRows;
 
-  const squeezed = low.replace(/[\s-]/g, '');
+  const squeezed = low.replace(/[\s–—-]/g, '');
   const comboRes = squeezed ? await pg.query(
     `SELECT c.name, c.ingredient_key,
             (SELECT array_agg(d.drug_name ORDER BY d.drug_name) FROM medguard.drugs d
               WHERE d.drug_id = ANY(string_to_array(c.ingredient_key, '+')::int[])) AS ingredients
        FROM medguard.combination_names c
-      WHERE regexp_replace(lower(c.name), '[[:space:]-]', '', 'g') LIKE $1
-      ORDER BY (regexp_replace(lower(c.name), '[[:space:]-]', '', 'g') = $2) DESC, c.name
+      WHERE regexp_replace(lower(c.name), '[[:space:]–—-]', '', 'g') LIKE $1
+      ORDER BY (regexp_replace(lower(c.name), '[[:space:]–—-]', '', 'g') = $2) DESC, c.name
       LIMIT $3`,
     [`%${squeezed}%`, squeezed, limit - drugRows.length]
   ) : { rows: [] };

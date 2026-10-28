@@ -1831,3 +1831,14 @@ test('the search and paste routes carry a combination row whole', async (t) => {
   assert.deepStrictEqual(priv.find((r) => r.kind === 'combination'), want);
   assert.deepStrictEqual(parsed, [{ ...want, matched_text: 'co-trimoxazole' }]);
 });
+
+// Owner, 2026-10-28: text copied from the BNF writes the name with an en dash.
+test('a combination name typed with an en or em dash resolves and is found', async (t) => {
+  if (!guard(t)) return;
+  for (const spelt of ['Co–amoxiclav', 'Co—amoxiclav']) {
+    const { entries, unresolved } = await resolveEntries(pg, { names: [spelt] });
+    assert.deepStrictEqual([unresolved, entries.map((e) => e.name)], [[], ['Co-amoxiclav']], spelt);
+  }
+  const rows = await drugs.searchDrugs(pg, 'co–amox');
+  assert.ok(rows.some((r) => r.kind === 'combination' && r.name === 'Co-amoxiclav'), JSON.stringify(rows.slice(0, 3)));
+});
