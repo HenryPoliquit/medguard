@@ -147,13 +147,14 @@
         </div>
       </div>
 
-      <!-- Pairs only inside one product: its maker combined them, so they are shown, by
-           product, but never mixed into or counted with what the reader combined. Last,
+      <!-- Pairs only inside one combination (a combination brand, or a combination name such
+           as Co-amoxiclav): its maker combined them, so they are shown, by combination, but
+           never mixed into or counted with what the reader combined. Last,
            below everything that was not looked up, and open when nothing else leads. -->
       <details v-if="groups.length" class="inside-fold" :open="!listed.length">
         <summary class="caution-summary">
           <span class="fold-mark" aria-hidden="true">▸</span>
-          Only inside one product
+          Only inside one combination
         </summary>
         <p class="panel-lede">{{ words.inside }}</p>
         <div v-for="g in groups" :key="g.product" class="inside-group">

@@ -363,7 +363,7 @@ describe('products: Biogesic, Neozep and Medicol', () => {
   it('keeps a pair only one product holds in its own fold, never among the findings', () => {
     const w = checked()
     const fold = w.find('.inside-fold')
-    expect(fold.find('summary').text()).toContain('Only inside one product')
+    expect(fold.find('summary').text()).toContain('Only inside one combination')
     expect(fold.text()).toContain('Neozep')
     // No DDInter row: no known interaction, in the outlined form.
     expect(fold.text()).toContain('Chlorpheniramine + Phenylephrine')
