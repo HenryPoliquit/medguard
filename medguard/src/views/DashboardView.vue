@@ -317,6 +317,8 @@ async function deleteAccount() {
   deleteError.value = ''
   try {
     await authStore.deleteAccount(deletePassword.value)
+    // The page is kept alive, so an open dialog would follow the reader home.
+    confirmDelete.value = false
     store.clear()
     router.push('/')
   } catch (e) {
