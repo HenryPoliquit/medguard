@@ -222,7 +222,8 @@ checked against RxNorm, and each misspelling against WHO's ATC index (names spec
   C01DA. 28004 is isosorbide mononitrate; RxNorm resolves "isosorbide" itself to 6057. If
   DDInter's Isosorbide is the osmotic diuretic, Compare shows it under the wrong class. This
   belongs with the enrichment identity work (names spec §6). Until it is fixed, "Isosorbide
-  (as 5-Mononitrate)" stays unmatched, because two drugs claim its concept.
+  (as 5-Mononitrate)" stays unmatched, because two drugs claim its concept. Resolved 2026-10-28:
+  DDInter's Isosorbide is the nitrate, so the class stands; its rxcui is now 6057 (names spec §6).
 - `test/integration.test.js` still says "C, J, M or N" in the comment above the not-checkable
   tests; the code and the test pin six letters.
 - The About page's coverage note quotes 96.4% generic and 72.0% brand; `CLAUDE.md` has 98.6% and

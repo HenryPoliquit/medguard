@@ -219,6 +219,12 @@ under the wrong class. Because Isosorbide and Isosorbide mononitrate now share a
 correctly calls "Isosorbide 5-Mononitrate" ambiguous, so that generic stays unmatched until this
 is fixed. It belongs with the enrichment identity work, not here.
 
+**Resolved 2026-10-28.** DDInter's own page for Isosorbide (DDInter988) calls it an organic
+nitrate, the oral osmotic form being discontinued, and its Major rows are with sildenafil,
+tadalafil, vardenafil, avanafil and riociguat, so C01DA is right. Only the rxcui was wrong: the
+cache entry now holds 6057, what the current resolver returns, and "Isosorbide 5-Mononitrate"
+lists Isosorbide mononitrate.
+
 ## 7. Tests
 
 **Unit**, in `test/pndf-normalise.test.js`:
