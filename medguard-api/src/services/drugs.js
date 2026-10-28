@@ -1,4 +1,5 @@
 import { resolveEntries, lookupNames } from './resolve.js';
+import { ROUTE_ATC } from './classes.js';
 
 // Drug lookups. Single source of truth for drug data; REST routes, MCP tools,
 // and the chat endpoint all call these — they never write their own SQL.
@@ -319,6 +320,9 @@ async function publicDrugProfile(pg, drugId) {
     brandNames: drug.brand_names || [],
     className: drug.class_name,
     classAtc: drug.class_atc,
+    // Every therapeutic class, for Compare's "same drug class": the one above is for display only.
+    classes: drug.classes.filter((c) => !new RegExp(ROUTE_ATC).test(c.atc_code))
+      .map((c) => ({ atc: c.atc_code, name: c.class_name })),
     markets,
     formularies: formularies.rows.map((r) => r.source),
     ingredients: [{ drugName: drug.drug_name, genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],

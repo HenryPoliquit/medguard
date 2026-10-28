@@ -68,6 +68,12 @@ const publicProfile = {
     },
     className: nullableString,
     classAtc: nullableString,
+    classes: {
+      type: 'array',
+      description: 'Every therapeutic ATC class of a drug, route groups (topical, eye, vaginal) left out. '
+        + 'className is the one shown; this is what "same drug class" compares.',
+      items: { type: 'object', properties: { atc: { type: 'string' }, name: nullableString } },
+    },
     markets: {
       type: 'array',
       description:

@@ -590,6 +590,24 @@
                             "string"
                           ]
                         },
+                        "classes": {
+                          "type": "array",
+                          "description": "Every therapeutic ATC class of a drug, route groups (topical, eye, vaginal) left out. className is the one shown; this is what \"same drug class\" compares.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "atc": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              }
+                            }
+                          }
+                        },
                         "markets": {
                           "type": "array",
                           "description": "Brands and legal supply status per country. A brand is only a fact about a country: the US names come from RxNorm, so presenting them to a reader elsewhere would name boxes they cannot buy.",
@@ -943,6 +961,24 @@
                             "null",
                             "string"
                           ]
+                        },
+                        "classes": {
+                          "type": "array",
+                          "description": "Every therapeutic ATC class of a drug, route groups (topical, eye, vaginal) left out. className is the one shown; this is what \"same drug class\" compares.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "atc": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              }
+                            }
+                          }
                         },
                         "markets": {
                           "type": "array",
