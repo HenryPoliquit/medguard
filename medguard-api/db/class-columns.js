@@ -2,6 +2,8 @@
 // that adds class rows (db:enrich, db:pndf) so a drug's display class follows one rule
 // whichever source classed it.
 
+import { ROUTE_ATC } from '../src/services/classes.js';
+
 // The one class a drug is SHOWN under: Compare, the class tags on /check, the shelf.
 // drug_classes keeps every class, and nothing that decides anything reads this one.
 // It was whichever sorted first, so the public Compare page called ibuprofen "Other
@@ -26,11 +28,11 @@ export const SET_DISPLAY_CLASS = `
                     CASE lower(substring(x.drug_name from '\\(([^()]*)\\)\\s*$'))
                       WHEN 'topical'    THEN c.atc_code !~ '^(D|M02)'
                       WHEN 'ophthalmic' THEN c.atc_code !~ '^S01'
-                      WHEN 'nasal'      THEN c.atc_code !~ '^R01'
+                      WHEN 'nasal'      THEN c.atc_code !~ '^R01A'
                       WHEN 'otic'       THEN c.atc_code !~ '^S02'
                       ELSE false
                     END,
-                    c.atc_code ~ '^(D|S|M02|G02C|R02|A01)',
+                    c.atc_code ~ '${ROUTE_ATC}',
                     c.class_name ~ '^(Other|Various) ' AND c.atc_code !~ '^V',
                     c.atc_code) p
    WHERE p.drug_id = d.drug_id

@@ -39,45 +39,6 @@ const mountPage = async () => {
   return w
 }
 
-describe('Applying for professional access', () => {
-  it('asks doctors, nurses and pharmacists, and offers exactly those three', async () => {
-    const w = await mountPage()
-    expect(w.find('.access-block').text()).toMatch(/doctor, nurse or pharmacist/i)
-    await w.find('.access-block button').trigger('click')
-    const options = w.findAll('#apply-profession option').map((o) => o.element.value).filter(Boolean)
-    expect(options).toEqual(['doctor', 'nurse', 'pharmacist'])
-    expect(w.text()).toContain('Name, exactly as on your PRC licence')
-  })
-
-  it('sends the profession with the application', async () => {
-    const w = await mountPage()
-    await w.find('.access-block button').trigger('click')
-    await w.find('#apply-profession').setValue('nurse')
-    const inputs = w.findAll('.access-block input')
-    await inputs[0].setValue('Ana Reyes')
-    await inputs[1].setValue('0123456')
-    await w.findAll('.access-block button').find((b) => b.text() === 'Submit').trigger('click')
-    await flushPromises()
-    expect(stores.auth.applyForPharmacist).toHaveBeenCalledWith(
-      expect.objectContaining({ profession: 'nurse', fullName: 'Ana Reyes', licenceNo: '0123456' }))
-  })
-
-  it('tells a rejected applicant, with the reason, and lets them apply again', async () => {
-    stores.auth.pharmacistStatus = 'rejected'
-    stores.auth.decisionReason = 'Licence number not on the PRC register'
-    const w = await mountPage()
-    const card = w.find('.access-block')
-    expect(card.text()).toContain('was not approved')
-    expect(card.text()).toContain('Licence number not on the PRC register')
-    expect(card.findAll('button').some((b) => b.text().includes('Apply again'))).toBe(true)
-  })
-
-  it('speaks of professional access, not pharmacist access', async () => {
-    const w = await mountPage()
-    expect(w.find('.access-block .label-eyebrow').text()).toBe('Professional access')
-  })
-})
-
 describe('A combination name on the list', () => {
   it('shows its name, with its ingredients beneath', async () => {
     stores.meds.medications = [

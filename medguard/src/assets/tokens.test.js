@@ -38,6 +38,7 @@ const TEXT = [
   ['sev-ok-text', 'surface-card'], ['sev-ok-text', 'sev-ok-tint'],
   ['ink', 'sev-gap-stripe'],
   ['error', 'surface-card'], ['error', 'error-tint'],
+  ['surface-card', 'error'], ['surface-card', 'error-strong'],
   ['surface-page', 'ink'], ['on-ink-muted', 'ink'],
 ]
 

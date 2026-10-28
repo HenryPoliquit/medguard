@@ -72,16 +72,16 @@ const year = new Date().getFullYear()
 .footer-row {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
-  gap: 32px;
+  gap: var(--space-6);
   width: 100%;
 }
 @media (max-width: 860px) {
-  .footer-row { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .footer-row { grid-template-columns: 1fr 1fr; gap: var(--space-6); }
 }
 @media (max-width: 520px) {
-  .footer-row { grid-template-columns: 1fr; gap: 24px; }
+  .footer-row { grid-template-columns: 1fr; gap: var(--space-5); }
 }
-.footer-brand { display: flex; align-items: center; gap: 12px; }
+.footer-brand { display: flex; align-items: center; gap: var(--space-3); }
 .footer-mark { font-size: 1.8rem; color: var(--surface-page); }
 .mono-line {
   font-family: var(--font-body);
@@ -89,7 +89,7 @@ const year = new Date().getFullYear()
   color: var(--on-ink-muted);
   letter-spacing: 0.01em;
 }
-.footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
 .footer-link {
   font-family: var(--font-body);
   font-size: 0.9rem;
@@ -116,11 +116,11 @@ const year = new Date().getFullYear()
 .footer-icon:hover { background: var(--surface-page); color: var(--ink); border-color: var(--surface-page); }
 .footer-rule {
   border-top: 1px solid rgba(250, 251, 254, 0.2);
-  margin-top: 24px;
+  margin-top: var(--space-5);
   width: 100%;
 }
 .footer-bottom {
-  display: flex; justify-content: space-between; margin-top: 14px; width: 100%;
-  gap: 16px; flex-wrap: wrap;
+  display: flex; justify-content: space-between; margin-top: var(--space-4); width: 100%;
+  gap: var(--space-4); flex-wrap: wrap;
 }
 </style>

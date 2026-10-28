@@ -191,7 +191,7 @@ function openCountry() {
 // the page left behind).
 // The router retitles the tab on every navigation; the page names the medicine again whenever
 // it is shown, including from the cache (review, 2026-10-27).
-const nameTab = () => { if (medicine.value) document.title = `${medicine.value.name} — ${site.name}` }
+const nameTab = () => { if (medicine.value) document.title = `${medicine.value.name} · ${site.name}` }
 onActivated(nameTab)
 
 async function load(key) {
@@ -210,7 +210,7 @@ async function load(key) {
       await router.replace({ path: `/medicines/${data.slug}`, hash: data.requested ? `#${data.requested}` : route.hash })
     }
     // After the replace: the router sets the title from the route whenever it navigates.
-    document.title = `${data.name} — ${site.name}`
+    document.title = `${data.name} · ${site.name}`
   } catch (e) {
     if (mine !== seq) return
     if (e.status === 404) notFound.value = true
@@ -263,61 +263,63 @@ const more = (list, which) => !all[which] && list.length > PAGE
 </script>
 
 <style scoped>
-.med-page { padding-bottom: 56px; }
-.med-crumb { margin: 28px 0 14px; font-size: 0.86rem; }
+.med-page { padding-bottom: var(--space-8); }
+.med-crumb { margin: var(--space-6) 0 var(--space-4); font-size: 0.86rem; }
+.med-missing { padding: var(--space-5); }
+.med-missing .editorial-prose { margin: 0 0 var(--space-2); }
 .med-crumb a, .med-missing a, .med-patient a, .med-sources a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 
-.med-identity { margin: 18px 0 8px; display: grid; gap: 8px; }
+.med-identity { margin: var(--space-4) 0 var(--space-2); display: grid; gap: var(--space-2); }
 .med-aka { margin: 0; font-size: 1.02rem; color: var(--ink); }
 .med-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.95rem; color: var(--ink-muted); }
 .class-code { margin-left: 6px; font-size: 0.78rem; white-space: nowrap; }
 .formulary-line { margin: 0; font-size: 0.92rem; color: var(--ink); }
 
-.med-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--rule); margin: 28px 0 8px; }
+.med-tabs { display: flex; gap: var(--space-5); border-bottom: 1px solid var(--rule); margin: var(--space-6) 0 var(--space-2); }
 .med-tabs .country-tab {
   background: none; border: none; cursor: pointer;
   font-family: var(--font-body); font-size: 0.92rem; font-weight: 600; color: var(--ink-muted);
-  padding: 0 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent;
+  padding: 0 0 var(--space-3); margin-bottom: -1px; border-bottom: 2px solid transparent;
   transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 .med-tabs .country-tab:hover { color: var(--ink); }
 .med-tabs .country-tab[aria-pressed="true"] { color: var(--brand); border-bottom-color: var(--brand); }
-.med-supply { margin: 14px 0 0; font-size: 0.95rem; color: var(--ink); }
+.med-supply { margin: var(--space-4) 0 0; font-size: 0.95rem; color: var(--ink); }
 
-.med-section { padding: 22px 0 6px; scroll-margin-top: 100px; }
+.med-section { padding: var(--space-5) 0 6px; scroll-margin-top: 100px; }
 .med-section + .med-section { border-top: 1px solid var(--rule); }
-.section-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; margin: 0 0 10px; color: var(--ink); }
+.section-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; margin: 0 0 var(--space-3); color: var(--ink); }
 .med-none { margin: 6px 0; color: var(--ink-muted); }
 
-.med-counts { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 6px 0 18px; }
+.med-counts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 6px 0 var(--space-4); }
 .med-counts dt { font-size: 0.78rem; color: var(--ink-muted); }
 .med-counts dd { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--ink); }
 
-.ingredient-label { display: block; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
+.ingredient-label { display: block; margin: var(--space-4) 0 var(--space-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
 .form-list, .brand-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 0.95rem; color: var(--ink); }
+.form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); font-size: 0.95rem; color: var(--ink); }
 .form-name { font-weight: 700; }
 .form-name::first-letter { text-transform: uppercase; }
 .form-strength + .form-strength::before { content: "· "; color: var(--ink-muted); }
 .form-count { margin-left: auto; font-size: 0.8rem; color: var(--ink-muted); }
 
 .brand-filter {
-  width: 100%; max-width: 320px; margin: 0 0 12px; padding: 8px 10px;
+  width: 100%; max-width: 320px; margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3);
   border: 1px solid var(--rule-strong); background: var(--surface-card);
   font-family: var(--font-body); font-size: 0.92rem; color: var(--ink);
 }
-.brand-row, .combo-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 0.95rem; }
+.brand-row, .combo-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 0.95rem; }
 .brand-name { font-weight: 600; color: var(--ink); }
 .brand-forms { color: var(--ink-muted); font-size: 0.9rem; }
 .brand-forms a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .brand-compare { margin-left: auto; font-size: 0.84rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-.brand-none { margin: 0 0 8px; font-size: 0.9rem; color: var(--ink-muted); }
+.brand-none { margin: 0 0 var(--space-2); font-size: 0.9rem; color: var(--ink-muted); }
 .brand-more {
-  margin-top: 12px; background: none; border: 1px dashed var(--rule-strong); cursor: pointer;
-  padding: 8px 16px; font-family: var(--font-body); font-size: 0.88rem; font-weight: 600; color: var(--brand);
+  margin-top: var(--space-3); background: none; border: 1px dashed var(--rule-strong); cursor: pointer;
+  padding: var(--space-2) var(--space-4); font-family: var(--font-body); font-size: 0.88rem; font-weight: 600; color: var(--brand);
 }
 
-.med-foot { margin-top: 44px; display: grid; gap: 14px; }
+.med-foot { margin-top: var(--space-7); display: grid; gap: var(--space-4); }
 .med-patient { margin: 0; font-size: 0.92rem; }
 .med-sources { margin: 0; line-height: 1.6; }
 </style>

@@ -77,6 +77,13 @@
                           ],
                           "description": "Why an application was not approved, when the administrator gave a reason"
                         },
+                        "profession": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "doctor, nurse or pharmacist, once an application is approved; null for access by work-email domain"
+                        },
                         "isAdmin": {
                           "type": "boolean",
                           "description": "The site administrator: offers the admin page"

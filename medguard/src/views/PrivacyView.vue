@@ -3,93 +3,91 @@
     <div class="editorial-container editorial-container--narrow">
       <EditorialHeader
         eyebrow="Privacy"
-        :meta="`Last revised ${today}`"
+        meta="Last revised 28 October 2026"
         title="How MedGuard handles data."
         size="display"
         rule
-        lede="MedGuard now holds a small amount of health data: the medicines a signed-in
-              user records. This page sets out exactly what is stored, why, and how to erase
-              it, under the Data Privacy Act of 2012 (Republic Act No. 10173)."
+        lede="MedGuard holds a small amount of health data: the medicines a signed-in user
+              records. This page explains what is stored, why, and how to erase it, under the
+              Data Privacy Act of 2012 (Republic Act No. 10173)."
       />
 
-      <div class="editorial-prose mt-10">
+      <div class="editorial-prose mt-12">
         <h2>What is stored</h2>
         <p>
-          Two things, and nothing else. Your <strong>account</strong>: the email address you
-          signed in with, managed by Firebase Authentication, and which tier that address
-          holds. And, if you add any, <strong>the medicines you record</strong> on your
-          dashboard — stored as references to entries in the public drug list, with the
-          name you picked each one by, never as free text you typed.
+          Your <strong>account</strong>: the email address you signed in with, managed by
+          Firebase Authentication, and whether the account has professional access. If you add
+          any, <strong>the medicines you record</strong> on My list. Each one is stored as a
+          link to an entry in the public drug list, with the name you picked it by, never as
+          text you typed. A professional who uses Ask also has a count of questions asked each
+          day, and nothing about what was asked.
         </p>
         <p>
-          A list of the medicines a named person takes is health data, and is treated as
-          sensitive personal information under RA 10173. It is stored so that your list is
-          there when you return; it is never sold, never shared, and never used to build a
-          profile of you.
+          A list of the medicines a person takes is health data, which RA 10173 treats as
+          sensitive personal information. MedGuard stores it so your list is there when you
+          come back. It is never sold or shared, and never used to build a profile of you.
         </p>
         <p>
-          Against your medicine list, MedGuard holds <strong>no</strong> name, date of birth,
+          With your medicine list, MedGuard holds <strong>no</strong> name, date of birth,
           address, contact number, national ID, dose, frequency, prescriber or diagnosis. It
-          does not ask for them and has nowhere to put them. A healthcare professional using
-          the interaction checker types medicines into a lookup that runs and is not stored.
+          does not ask for them and has nowhere to put them. When a healthcare professional uses
+          the interaction checker, the medicines they enter are checked and then forgotten.
         </p>
         <p>
           If you apply for professional access, MedGuard keeps the name, PRC licence number,
-          profession and workplace you give, so the administrator can check the licence on the
-          PRC's register, and the decision made on it, with any reason given.
+          profession and workplace you give, so the administrator can check the licence against
+          the PRC's register. It also keeps the decision, and the reason if one was given.
         </p>
 
         <h2>Lawful basis and minimisation</h2>
         <p>
-          Your medicine list is stored on the basis of your consent, given by choosing to add
-          a medicine, and withdrawable at any time by removing it or deleting your account.
-          Everything else is the minimum needed to run: an account for access control, and the
-          public reference dataset, which carries no personal information at all.
+          Your medicine list is stored because you consent to it when you add a medicine. You
+          can withdraw that consent at any time by removing the medicine or deleting your
+          account. Everything else is the minimum MedGuard needs to run: an account to control
+          access, and the public reference data, which contains no personal information.
         </p>
 
         <h2>Security</h2>
         <ul>
-          <li>Every data API route requires a verified sign-in; unauthenticated requests are refused.</li>
-          <li>Traffic runs over HTTPS, with standard security headers and request rate limiting.</li>
-          <li>Database credentials are rotated before any shared or deployed environment.</li>
-          <li>Interaction and drug data is read-only public reference data; it holds no personal information.</li>
-          <li>Your medicine list is reachable only by your own signed-in account. No route accepts another user’s identifier, so there is nothing to alter in a request to see someone else’s list.</li>
+          <li>Interaction data needs a signed-in professional account. The public pages show only what a medicine is: its names, classes, brands and forms.</li>
+          <li>Traffic runs over HTTPS, with standard security headers and limits on how many requests one client can make.</li>
+          <li>The database login MedGuard runs on can read the reference data but cannot change it.</li>
+          <li>The drug and interaction data is public reference data. It holds no personal information.</li>
+          <li>Only your own signed-in account can reach your medicine list. No request names another user, so there is no way to ask for someone else’s list.</li>
         </ul>
 
         <h2>Retention and erasure</h2>
         <p>
-          Your data is kept until you delete it. There is no separate retention clock, because
-          there is no reason to keep a medicine list you no longer want stored.
+          Your data is kept until you delete it. There is no fixed retention period, because
+          there is no reason to keep a medicine list you no longer want.
         </p>
         <p>
-          <strong>Delete my account and data</strong> on your dashboard erases your account
-          row, every medicine recorded against it and the sign-in itself, immediately and
-          irreversibly. Removing a
-          single medicine deletes that row outright rather than marking it hidden — MedGuard
-          keeps no soft-deleted copies and no history of what your list used to contain.
+          <strong>Delete my account and data</strong> on your Account page erases your account,
+          every medicine on your list and the sign-in itself, straight away and for good.
+          Removing one medicine deletes it outright. MedGuard keeps no hidden copies and no
+          history of what your list used to contain.
         </p>
         <p>
-          Deleting your account also erases any application for professional access. One thing
-          outlives it: if an application was not approved, or access was withdrawn, MedGuard keeps
-          a one-way fingerprint of the email address, never the address itself, so that a
-          work-email domain cannot grant the access again to the same mailbox. It is removed if
-          access is later approved.
+          Deleting your account also erases any application for professional access, with one
+          exception. If an application was not approved, or access was withdrawn, MedGuard keeps
+          a one-way fingerprint of the email address (never the address itself), so a work email
+          domain cannot grant access again to the same mailbox. The fingerprint is removed if
+          access is approved later.
         </p>
 
         <h2>Consent and responsibility</h2>
         <p>
-          MedGuard supports a healthcare professional’s judgement; it does not replace it. The
-          professional remains responsible for obtaining any consent the law requires and for every clinical
-          decision. Severity values are a fixed lookup against published data, never generated
-          advice.
+          MedGuard supports a healthcare professional’s judgement and does not replace it. The
+          professional is responsible for getting any consent the law requires, and for every
+          clinical decision. Severity values are looked up in published data. They are never
+          generated advice.
         </p>
 
         <h2>Your rights</h2>
         <p>
-          Under RA 10173, a data subject has the right to be informed, to access and correct
-          their data, to object to processing, and to lodge a complaint with the National
-          Privacy Commission. Requests about data held in a MedGuard deployment go to the
-          operator of that deployment.
+          Under RA 10173 you have the right to be informed, to see and correct your data, to
+          object to how it is used, and to complain to the National Privacy Commission. Send
+          requests about your data to the address below.
         </p>
 
         <h2>Contact</h2>
@@ -99,9 +97,9 @@
         </p>
 
         <p class="prose-note">
-          This notice describes MedGuard as a project. A live clinical deployment would be
-          accompanied by the operating institution’s own privacy notice, which governs in case
-          of any conflict.
+          This notice describes MedGuard as a project. If an institution runs MedGuard in
+          clinical use, its own privacy notice applies, and takes precedence where the two
+          differ.
         </p>
       </div>
     </div>
@@ -111,7 +109,4 @@
 <script setup>
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import { site } from '@/config/site'
-import { useEditorialDate } from '@/composables/useEditorialDate'
-
-const { long: today } = useEditorialDate()
 </script>

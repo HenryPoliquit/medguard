@@ -6,8 +6,8 @@
         title="Medicines"
         size="display"
         rule
-        lede="Every medicine MedGuard holds: the forms it comes in, the brands registered or sold for it in
-              each country, and its supply class."
+        lede="Every medicine MedGuard holds, with the forms it comes in, its brands in each country,
+              and its supply class."
       />
 
       <div class="meds-worktable">
@@ -283,56 +283,56 @@ watch(query, (v) => {
 </script>
 
 <style scoped>
-.meds-page { padding-bottom: 56px; }
+.meds-page { padding-bottom: var(--space-8); }
 .meds-worktable {
-  display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 48px;
-  margin-top: 36px; align-items: start;
+  display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: var(--space-7);
+  margin-top: var(--space-6); align-items: start;
 }
-@media (max-width: 900px) { .meds-worktable { grid-template-columns: 1fr; gap: 28px; margin-top: 28px; } }
+@media (max-width: 900px) { .meds-worktable { grid-template-columns: 1fr; gap: var(--space-6); margin-top: var(--space-6); } }
 
-.meds-filters { display: grid; gap: 22px; }
+.meds-filters { display: grid; gap: var(--space-5); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .country-chip, .letter, .group {
   font-family: var(--font-body); font-size: 0.86rem; color: var(--ink);
   background: var(--surface-card); border: 1px solid var(--rule-strong); cursor: pointer;
-  padding: 5px 10px;
+  padding: 5px var(--space-3);
   transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 .country-chip:hover, .letter:hover, .group:hover { border-color: var(--brand); }
 .country-chip[aria-pressed="true"], .letter[aria-pressed="true"], .group[aria-pressed="true"] {
   background: var(--brand); border-color: var(--brand); color: var(--surface-card);
 }
-.chip-count { margin-left: 4px; font-size: 0.78rem; opacity: 0.85; }
+.chip-count { margin-left: var(--space-1); font-size: 0.78rem; opacity: 0.85; }
 .letters .letter { min-width: 32px; text-align: center; padding: 5px 0; }
-.group-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.group-list { display: flex; flex-direction: column; gap: var(--space-1); margin-top: 6px; }
 .group { text-align: left; border-color: var(--rule); }
 
-.meds-note { margin-bottom: 22px; }
+.meds-note { margin-bottom: var(--space-5); }
 .meds-search {
-  width: 100%; margin: 6px 0 22px; padding: 10px 12px;
+  width: 100%; margin: 6px 0 var(--space-5); padding: var(--space-3) var(--space-3);
   border: 1px solid var(--rule-strong); background: var(--surface-card);
   font-family: var(--font-body); font-size: 1rem; color: var(--ink);
 }
-.meds-total { margin: 0 0 10px; font-size: 0.86rem; color: var(--ink-muted); }
+.meds-total { margin: 0 0 var(--space-3); font-size: 0.86rem; color: var(--ink-muted); }
 .meds-none { color: var(--ink-muted); }
 
 .med-list, .hit-list { list-style: none; margin: 0; padding: 0; }
-.med-row, .hit { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.med-row, .hit { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
 .med-row p { margin: 2px 0 0; }
-.med-row-head { display: flex; align-items: baseline; gap: 10px; }
+.med-row-head { display: flex; align-items: baseline; gap: var(--space-3); }
 .med-name, .hit-name { font-size: 1.05rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .hit.is-held .hit-name { color: var(--ink); text-decoration: none; }
 .pndf-mark { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-muted); border: 1px solid var(--rule-strong); padding: 0 5px; }
 .med-aka, .med-class, .med-counts, .hit-sub { font-size: 0.9rem; color: var(--ink-muted); }
-.hit-sub { margin-left: 10px; }
+.hit-sub { margin-left: var(--space-3); }
 .class-code { margin-left: 6px; font-size: 0.76rem; white-space: nowrap; }
 .med-counts { color: var(--ink); }
-.held-tag { margin-left: 10px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); border: 1px dashed var(--ink-muted); padding: 0 6px; }
-.held-reasons { margin: 6px 0 0; padding-left: 18px; font-size: 0.9rem; color: var(--ink-muted); }
+.held-tag { margin-left: var(--space-3); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); border: 1px dashed var(--ink-muted); padding: 0 6px; }
+.held-reasons { margin: 6px 0 0; padding-left: var(--space-4); font-size: 0.9rem; color: var(--ink-muted); }
 
-.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 22px; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--space-5); }
 .page-item, .page-step {
-  min-width: 36px; padding: 6px 10px; cursor: pointer;
+  min-width: 36px; padding: 6px var(--space-3); cursor: pointer;
   font-family: var(--font-body); font-size: 0.88rem; color: var(--ink);
   background: var(--surface-card); border: 1px solid var(--rule-strong);
 }

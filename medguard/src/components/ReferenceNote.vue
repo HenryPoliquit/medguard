@@ -26,16 +26,16 @@ defineProps({
   font-size: 0.66rem;
   letter-spacing: 0.06em;
   color: var(--ink-muted);
-  margin: 10px 0 0;
+  margin: var(--space-3) 0 0;
   line-height: 1.5;
 }
 .reference-block {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: flex-start;
   border-left: 3px solid var(--brand);
   background: var(--brand-tint);
-  padding: 14px 18px;
+  padding: var(--space-4) var(--space-4);
 }
 .reference-block p {
   margin: 0;

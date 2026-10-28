@@ -959,6 +959,12 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
     'Timolol (ophthalmic)': 'S01ED', // was C07AA, the systemic beta blockers
     'Chloramphenicol (ophthalmic)': 'S01AA', // was G01AA, the gynaecological antibiotics
     'Budesonide (nasal)': 'R01AD', // was A07EA, intestinal corticosteroids
+    // WHO's other "for topical use" groups are route groups too (2026-10-28).
+    Dexamethasone: 'H02AB', // was C05AA, haemorrhoid preparations
+    Diltiazem: 'C08DB', // was C05AE, a haemorrhoid muscle relaxant
+    Procaine: 'N01BA', // was C05AD
+    // A nasal variant keeps its nasal class, not the systemic decongestants' R01B.
+    'Phenylephrine (nasal)': 'R01AA',
     // Not a catch-all to skip: the other class, V10XA, is iodine-131's.
     'Iobenguane (I-123)': 'V09IX',
   };
@@ -1669,6 +1675,12 @@ test('a medicine with no product anywhere still has a page, every country empty'
   assert.deepStrictEqual(m.sections[0].countries.map((c) => [c.country, c.singles, c.combinations]),
     [['PH', 0, 0], ['SG', 0, 0], ['US', 0, 0]]);
   assert.strictEqual((await getMedicine(pg, 'typhoid-vaccine-live')).name, 'Typhoid vaccine (live)');
+});
+
+test('a medicine page is found by its other names', async (t) => {
+  if (!guard(t)) return;
+  assert.strictEqual((await getMedicine(pg, 'paracetamol')).name, 'Acetaminophen');
+  assert.strictEqual((await getMedicine(pg, 'Paracetamol')).name, 'Acetaminophen');
 });
 
 test('an unknown medicine is null', async (t) => {

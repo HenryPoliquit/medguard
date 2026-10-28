@@ -743,3 +743,14 @@ test('auth/me tells a rejected applicant the reason, and no one else gets one', 
   assert.deepEqual([rejected.pharmacistStatus, rejected.decisionReason], ['rejected', 'Not on the PRC register']);
   assert.equal((await me(buildApp(reply('pending', null), {}, 'patient'))).decisionReason, null);
 });
+
+test('auth/me names the profession once approved, and only then', async () => {
+  const reply = (status) => async (text) => (/FROM medguard\.pharmacists/.test(text)
+    ? { rows: [{ status, profession: 'nurse' }], rowCount: 1 } : { rows: [], rowCount: 0 });
+  const none = async () => ({ rows: [], rowCount: 0 });
+  const me = async (app) => JSON.parse((await app.inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
+  assert.equal((await me(buildApp(reply('approved'), {}, 'pharmacist'))).profession, 'nurse');
+  assert.equal((await me(buildApp(reply('pending'), {}, 'patient'))).profession, null);
+  // Access by work-email domain has no application, so no profession.
+  assert.equal((await me(buildApp(none, {}, 'pharmacist'))).profession, null);
+});

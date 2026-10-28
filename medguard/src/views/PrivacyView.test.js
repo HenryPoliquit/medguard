@@ -12,6 +12,6 @@ describe('Privacy notice', () => {
   })
 
   it('says a refused email is kept only as a one-way fingerprint, and why', () => {
-    expect(text()).toContain('a one-way fingerprint of the email address, never the address itself')
+    expect(text()).toContain('a one-way fingerprint of the email address (never the address itself)')
   })
 })

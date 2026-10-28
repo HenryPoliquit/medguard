@@ -23,6 +23,8 @@ export const useAuthStore = defineStore('auth', () => {
   // decides what the website offers; the API refuses the admin routes to anyone else.
   // The administrator's reason, when an application was not approved.
   const decisionReason = ref(null)
+  // doctor, nurse or pharmacist, once approved; null for access by work-email domain.
+  const profession = ref(null)
   const isAdmin = ref(false)
   const pendingApplications = ref(0)
   // The pharmacist tier requires an email/password account; Google sign-in is the
@@ -41,6 +43,7 @@ export const useAuthStore = defineStore('auth', () => {
       isAdmin.value = false
       pendingApplications.value = 0
       decisionReason.value = null
+      profession.value = null
     }
   }
 
@@ -59,6 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
       isAdmin.value = false
       pendingApplications.value = 0
       decisionReason.value = null
+      profession.value = null
       return null
     }
     try {
@@ -66,6 +70,7 @@ export const useAuthStore = defineStore('auth', () => {
       role.value = res.user?.role || null
       pharmacistStatus.value = res.user?.pharmacistStatus || null
       decisionReason.value = res.user?.decisionReason ?? null
+      profession.value = res.user?.profession ?? null
       isAdmin.value = res.user?.isAdmin === true
       pendingApplications.value = res.user?.pendingApplications ?? 0
       return res.user
@@ -75,6 +80,7 @@ export const useAuthStore = defineStore('auth', () => {
       isAdmin.value = false
       pendingApplications.value = 0
       decisionReason.value = null
+      profession.value = null
       return null
     }
   }
@@ -147,7 +153,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications, decisionReason,
+    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications, decisionReason, profession,
     init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout, deleteAccount,
   }
 })

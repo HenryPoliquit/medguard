@@ -101,8 +101,8 @@ const via = computed(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  padding: 10px 14px;
+  gap: 6px var(--space-3);
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
   list-style: none;
 }
@@ -125,10 +125,10 @@ const via = computed(() => {
 .fold-mark { color: var(--ink-muted); transition: transform var(--dur-base) var(--ease-out); }
 .sev-row[open] .fold-mark { transform: rotate(90deg); }
 
-.sev-row-body { padding: 0 14px 12px; }
-.sev-note { font-size: 0.9rem; line-height: 1.5; color: var(--ink-muted); margin: 0 0 8px; }
+.sev-row-body { padding: 0 var(--space-4) var(--space-3); }
+.sev-note { font-size: 0.9rem; line-height: 1.5; color: var(--ink-muted); margin: 0 0 var(--space-2); }
 .class-list {
-  display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px;
+  display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4);
   margin: 0; font-size: 0.9rem; line-height: 1.45;
 }
 .class-list dt { font-weight: 600; color: var(--ink); }

@@ -12,9 +12,9 @@
       <div class="masthead-rule"></div>
 
       <p class="masthead-tagline">
-        A quiet, careful instrument for those who dispense.<br />
-        Drug-interaction lookups, brand and generic resolution, and grounded enquiry,
-        kept like specimens and read like a journal.
+        A drug-interaction reference for the people who dispense.<br />
+        Check medicines against each other, find a medicine by any of its names,
+        and ask questions answered only from the reference data.
       </p>
     </header>
 
@@ -22,17 +22,17 @@
     <section class="hero">
       <div class="label-eyebrow mb-3">Premise</div>
       <p class="hero-lead">
-        MedGuard is the careful pharmacist's second set of eyes.
-        Built for clinics, retail counters, and after-hours dispensing: quiet enough
-        to disappear, precise enough to catch what mustn't be missed.
+        MedGuard is a second set of eyes for pharmacists, doctors and nurses. It is built
+        for clinics and pharmacy counters, where a busy shift makes an interaction easy
+        to miss.
       </p>
 
       <div class="hero-cta-row mt-8">
         <v-btn class="btn-ink" size="x-large" @click="handleGetStarted">
-          {{ authStore.isAuthenticated ? 'Open the checker →' : 'Sign in to begin →' }}
+          {{ cta.label }}
         </v-btn>
         <span class="hero-cta-meta">
-          <span class="dot"></span>{{ authStore.isAuthenticated ? 'Authenticated' : 'Restricted access' }}
+          <span class="dot"></span>{{ cta.meta }}
         </span>
       </div>
     </section>
@@ -58,7 +58,7 @@ let momentPlayed = false
 </script>
 
 <script setup>
-import { onDeactivated, ref } from 'vue'
+import { computed, onDeactivated, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
 import BrandMark from '@/components/BrandMark.vue'
@@ -78,32 +78,39 @@ const columns = [
   {
     tag: 'On interactions',
     title: 'The pairs that matter.',
-    body: 'Add the medicines in hand and MedGuard cross-references them against published data, surfacing the contraindications, toxicities, and quiet incompatibilities a busy counter might miss.',
-    foot: 'Cross-checked · Ranked · Cautious',
+    body: 'Add the medicines in hand and MedGuard checks every pair against published data. The most serious findings come first, down to the minor ones a busy counter might miss.',
+    foot: 'Every pair · Worst first',
   },
   {
     tag: 'On names',
     title: 'One medicine, every name.',
-    body: 'Brand or generic, MedGuard resolves them to the same record. Panadol and paracetamol, Advil and ibuprofen, all land on the interaction that counts, with the drug\'s class alongside.',
-    foot: 'Brand · Generic · Class',
+    body: 'A brand and its generic find the same drug. Panadol and paracetamol, or Advil and ibuprofen, give the same interactions, and each drug shows its class.',
+    foot: 'Brand or generic',
   },
   {
     tag: 'On evidence',
     title: 'Severity, never guessed.',
-    body: 'Every severity is a fixed lookup against published DDInter data, read back unchanged, never a figure a model invented. A returned value can always be traced to its source.',
-    foot: 'Fixed · Sourced · Auditable',
+    body: 'Every severity is looked up in published DDInter data and shown unchanged. No model makes one up, so you can always trace a result to its source.',
+    foot: 'From DDInter 2.0',
   },
 ]
 
+// Where the button goes depends on who is signed in: the checker is for professionals only.
+const cta = computed(() => {
+  if (authStore.isPharmacist) return { label: 'Open the checker →', meta: 'Signed in', to: '/check' }
+  if (authStore.isAuthenticated) return { label: 'Open My list →', meta: 'Signed in', to: '/dashboard' }
+  return { label: 'Sign in to begin →', meta: 'Checker for professionals only', to: '/login' }
+})
+
 function handleGetStarted() {
-  router.push(authStore.isAuthenticated ? '/check' : '/login')
+  router.push(cta.value.to)
 }
 </script>
 
 <style scoped>
 /* Masthead */
-.masthead { text-align: center; padding-bottom: 32px; }
-.masthead-kicker { display: block; margin-bottom: 24px; }
+.masthead { text-align: center; padding-bottom: var(--space-6); }
+.masthead-kicker { display: block; margin-bottom: var(--space-5); }
 .masthead-title {
   display: inline-flex;
   align-items: center;
@@ -120,7 +127,7 @@ function handleGetStarted() {
 .masthead-rule {
   width: 80%; max-width: 720px;
   height: 1px; background: var(--ink);
-  margin: 36px auto 24px;
+  margin: var(--space-6) auto var(--space-5);
   position: relative;
 }
 .masthead-rule::before, .masthead-rule::after {
@@ -141,8 +148,8 @@ function handleGetStarted() {
 
 /* Premise */
 .hero {
-  margin-top: 80px;
-  padding-top: 48px;
+  margin-top: var(--space-9);
+  padding-top: var(--space-7);
   border-top: 1px solid var(--ink);
 }
 .hero-lead {
@@ -154,13 +161,13 @@ function handleGetStarted() {
   margin: 0;
   max-width: 38ch;
 }
-.hero-cta-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.hero-cta-row { display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; }
 .hero-cta-meta {
   font-family: var(--font-body);
   font-size: 0.8rem;
   color: var(--ink-muted);
   letter-spacing: 0;
-  display: inline-flex; align-items: center; gap: 8px;
+  display: inline-flex; align-items: center; gap: var(--space-2);
 }
 .hero-cta-meta .dot {
   width: 7px; height: 7px; background: var(--brand); border-radius: 50%;
@@ -169,7 +176,7 @@ function handleGetStarted() {
 
 /* Columns */
 .columns {
-  margin-top: 80px;
+  margin-top: var(--space-9);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0;
@@ -178,7 +185,7 @@ function handleGetStarted() {
 }
 @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
 .column {
-  padding: 36px 32px;
+  padding: var(--space-6) var(--space-6);
   border-right: 1px solid var(--rule);
   position: relative;
   transition: background var(--dur-fast) var(--ease-out);
@@ -190,8 +197,8 @@ function handleGetStarted() {
   .column:last-child { border-bottom: none; }
 }
 .column-head {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
-  margin-bottom: 18px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 .column-head::before {
   content: "";
@@ -204,23 +211,23 @@ function handleGetStarted() {
   font-weight: 450;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-4);
   color: var(--ink);
 }
 .column-body {
   font-size: 0.96rem;
   line-height: 1.6;
   color: var(--ink-muted);
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4);
 }
 .column-foot {
   border-top: 1px solid var(--rule);
-  padding-top: 12px;
+  padding-top: var(--space-3);
 }
 
 /* Closing */
 .closing-row {
   display: flex; justify-content: space-between;
-  margin-top: 32px;
+  margin-top: var(--space-6);
 }
 </style>
