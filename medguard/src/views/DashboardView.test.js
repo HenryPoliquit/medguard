@@ -90,3 +90,20 @@ describe('A combination name on the list', () => {
     expect(combo.find('.shelf-generic').text()).toBe('Amoxicillin + Clavulanic acid')
   })
 })
+
+describe('Deleting the account', () => {
+  // The page is kept alive, so a dialog left open after the delete followed the reader home.
+  it('closes the confirmation once everything is deleted', async () => {
+    stores.auth.deleteAccount = vi.fn(async () => {})
+    stores.meds.clear = vi.fn()
+    const dialog = { props: ['modelValue'], template: '<div v-if="modelValue" class="dialog"><slot /></div>' }
+    const w = mount(DashboardView, { global: { stubs: { ...stubs, 'v-dialog': dialog } } })
+    await flushPromises()
+    await w.find('.delete-link').trigger('click')
+    await w.find('#delete-password').setValue('secret')
+    await w.findAll('.dialog button').find((b) => b.text() === 'Delete it all').trigger('click')
+    await flushPromises()
+    expect(stores.auth.deleteAccount).toHaveBeenCalledWith('secret')
+    expect(w.find('.dialog').exists()).toBe(false)
+  })
+})
