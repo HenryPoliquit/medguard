@@ -48,10 +48,10 @@ REVOKE ALL ON medguard.app_users, medguard.patients, medguard.pharmacists,
               medguard.patient_medications, medguard.chat_usage
   FROM medguard_app;
 -- The administrator's decisions block domain approval by email fingerprint; written only by
--- the admin routes (authenticateAdmin) and read by the role rule. No UPDATE: a block is
--- added or removed, never edited.
+-- the admin routes (authenticateAdmin) and read by the role rule. UPDATE only so a repeated
+-- block records its latest decider and date; the login can already add and delete one.
 REVOKE ALL ON medguard.domain_blocks FROM medguard_app;
-GRANT SELECT, INSERT, DELETE ON medguard.domain_blocks TO medguard_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.domain_blocks TO medguard_app;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON medguard.app_users, medguard.patients, medguard.pharmacists,
      medguard.patient_medications, medguard.chat_usage

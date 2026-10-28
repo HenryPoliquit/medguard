@@ -40,17 +40,26 @@ const FILES = ['inn-aliases.json', 'pndf-aliases.json'];
 
 // Replaces every combination name, each by the ingredient set of its DDInter drugs (the
 // products' key: sorted drug ids joined with '+'). Throws, so the caller rolls back, when an
-// ingredient is no drug or several.
+// ingredient is no drug or several. An ingredient is matched by DDInter's own name first, and
+// only failing that by a drug's other names, so the result is the same before enrichment
+// (db:rebuild seeds first) and after it (db:aliases on its own). Returns the names seeded and
+// the names the file leaves out, with why.
 async function seedCombinationNames(client) {
   const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'combination-names.json'), 'utf8'));
+  const excluded = Object.entries(raw._excluded ?? {});
   delete raw._comment;
+  delete raw._excluded;
   const rows = [];
   const problems = [];
   for (const [name, parts] of Object.entries(raw)) {
     const ids = [];
     for (const part of parts) {
-      const { rows: found } = await client.query(
-        `SELECT drug_id, drug_name FROM medguard.drugs d WHERE ${drugNameMatches('d', 'lower($1)')}`, [part]);
+      let { rows: found } = await client.query(
+        'SELECT drug_id, drug_name FROM medguard.drugs WHERE lower(drug_name) = lower($1)', [part]);
+      if (!found.length) {
+        ({ rows: found } = await client.query(
+          `SELECT drug_id, drug_name FROM medguard.drugs d WHERE ${drugNameMatches('d', 'lower($1)')}`, [part]));
+      }
       if (found.length === 1) ids.push(found[0].drug_id);
       else problems.push(`${name}: "${part}" matches ${found.length ? found.map((r) => r.drug_name).join(', ') : 'no drug'}`);
     }
@@ -61,7 +70,7 @@ async function seedCombinationNames(client) {
   for (const [name, key] of rows) {
     await client.query('INSERT INTO medguard.combination_names (name, ingredient_key) VALUES ($1, $2)', [name, key]);
   }
-  return rows.length;
+  return { seeded: rows.length, excluded };
 }
 
 async function run() {
@@ -85,7 +94,7 @@ async function run() {
   const unmatched = [];
   let applied = 0;
   let aliases = 0;
-  let combinations = 0;
+  let combinations = { seeded: 0, excluded: [] };
   try {
     await client.query('BEGIN');
     await client.query('UPDATE medguard.drugs SET alt_names = NULL WHERE alt_names IS NOT NULL');
@@ -112,7 +121,11 @@ async function run() {
   }
 
   console.log(`Aliases seeded: ${aliases} name(s) across ${applied} of ${merged.size} drugs.`);
-  console.log(`Combination names seeded: ${combinations}.`);
+  console.log(`Combination names seeded: ${combinations.seeded}.`);
+  if (combinations.excluded.length) {
+    console.log(`${combinations.excluded.length} approved name(s) left out, by db/data/combination-names.json:`);
+    for (const [name, why] of combinations.excluded) console.log(`  - ${name}: ${why}`);
+  }
   if (unmatched.length) {
     console.warn(`\n${unmatched.length} key(s) matched no drug and were NOT applied:`);
     for (const name of unmatched) console.warn(`  - ${name}`);

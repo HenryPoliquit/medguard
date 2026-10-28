@@ -482,7 +482,7 @@ test('pairs found only inside one product are reported apart, never among the fi
   const client = await connect(stubClient({ rows: [INSIDE_ROW], known: ['neozep', 'medicol'] }));
   const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Neozep', 'Medicol'] } });
   const text = res.content[0].text;
-  assert.match(text, /ONLY INSIDE ONE PRODUCT \(the maker combined these; not something to change at the counter\): Phenylephrine \+ Chlorpheniramine in Neozep \(DDInter level: Unknown\)\./);
+  assert.match(text, /ONLY INSIDE ONE COMBINATION \(the maker combined these; not something to change at the counter\): Phenylephrine \+ Chlorpheniramine in Neozep \(DDInter level: Unknown\)\./);
   assert.doesNotMatch(text, /CAUTION:/, 'a pair the maker combined is not listed as a finding between products');
   assert.doesNotMatch(text, /compatible/i);
   await client.close();

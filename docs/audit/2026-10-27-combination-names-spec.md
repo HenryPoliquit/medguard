@@ -46,7 +46,9 @@ exactly what MedGuard already uses to identify a combination product.
 
 - **Resolution order**: a drug's own names, then **combination names**, then product brands. A
   combination name is a generic name, so it ranks with generic names, above brands.
-- **An entry**: "Co-amoxiclav" becomes one entry of kind `combination`, named as typed, holding
+- **An entry**: "Co-amoxiclav" becomes one entry of kind `combination`, named by its approved name
+  (owner, 2026-10-28: "co amoxiclav" typed reads Co-amoxiclav, as a drug reads by its reference
+  name), holding
   its ingredients. It is checked as a combination product is: the pair inside it is attributed to
   it ("inside Co-amoxiclav"), and the same-ingredient finding works ("Amoxicillin is in
   Co-amoxiclav and Amoxil"). It is never two entries, and never a union of products.

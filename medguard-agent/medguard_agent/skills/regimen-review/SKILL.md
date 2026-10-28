@@ -43,7 +43,8 @@ the same ingredient taken twice, for instance two products that both contain
 acetaminophen. This is a **classification, not a severity and not an interaction**. Say
 which products contain the drug, and never give it a severity word.
 
-**Only inside one product** — pairs whose two drugs are both inside one product, and that
+**Only inside one combination** — pairs whose two drugs are both inside one combination (a
+combination brand, or a combination name such as Co-amoxiclav), and that
 no two of the entered medicines bring together. The maker combined them, and the
 pharmacist cannot separate them at the counter. Report them apart from the interactions,
 and never count them among the interactions.
@@ -66,7 +67,7 @@ class that comes back is one worth mentioning.
 4. Then, if any: names that were not checked, unresolved or ambiguous, said as "not
    checked", not as "clear".
 5. Then, if any: shared-class duplications, labelled as a class overlap.
-6. Then, if any: pairs only inside one product, kept apart from the interactions.
+6. Then, if any: pairs only inside one combination, kept apart from the interactions.
 7. If nothing was found and everything resolved, say so plainly — that is a real finding.
 
 Keep the whole answer short enough to read at a dispensing counter.

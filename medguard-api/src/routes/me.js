@@ -326,12 +326,13 @@ async function routes(fastify) {
   fastify.post('/api/me/pharmacist-application', {
     schema: {
       tags: ['Account'],
-      summary: 'Apply for the pharmacist tier',
+      summary: 'Apply for professional access (doctor, nurse or pharmacist)',
       description:
         'Records a PENDING application with the name and PRC licence number supplied. '
         + 'It CANNOT grant the tier: a licence number is a claim until a person checks it '
         + 'against the PRC roster, and a route that let applicants set their own status would '
-        + 'be self-assertion wearing a form. Approval is db/approve-pharmacist.js. An account '
+        + 'be self-assertion wearing a form. The site administrator decides on the admin page '
+        + '(or db/approve-pharmacist.js, the fallback). An account '
         + 'already approved is left untouched.',
       security: [{ bearerAuth: [] }],
       body: {
@@ -364,7 +365,7 @@ async function routes(fastify) {
     if (request.user.firebase?.sign_in_provider !== 'password') {
       return reply.code(403).send({
         success: false,
-        error: 'Pharmacist access needs an account with an email address and password. '
+        error: 'Professional access needs an account with an email address and password. '
           + 'Sign out and create one, then apply again.',
       });
     }
