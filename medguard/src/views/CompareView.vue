@@ -88,7 +88,7 @@
             <article v-for="({ p, groups, mark }, i) in cards" :key="i" class="med-card">
               <div class="med-card-head">
                 <span class="label-eyebrow">You looked up</span>
-                <h2 class="med-name">{{ p.lookedUp || p.brand || p.drugName }}</h2>
+                <h2 class="med-name">{{ p.lookedUp || p.brand || p.name || p.drugName }}</h2>
                 <span v-if="p.className" class="class-badge mono-line">{{ p.className }}</span>
                 <p v-if="p.countryCodes?.length" class="med-registered mono-line">
                   {{ registeredIn(p.countryCodes) }}
@@ -96,9 +96,10 @@
               </div>
 
               <!-- The answer: what this brand actually is. A combination lists each of its
-                   active ingredients, with the class each belongs to. -->
+                   active ingredients, with the class each belongs to; so does a combination
+                   name (Co-amoxiclav), which has no countries or forms of its own. -->
               <div class="med-ingredient">
-                <template v-if="p.kind === 'product'">
+                <template v-if="p.kind === 'product' || p.kind === 'combination'">
                   <span class="ingredient-label mono-line">Active ingredients</span>
                   <ul class="ingredient-list">
                     <li v-for="i in p.ingredients" :key="i.genericName" class="ingredient-item">

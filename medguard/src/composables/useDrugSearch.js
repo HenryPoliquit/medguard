@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { api } from '@/util/api'
 import { debounce } from '@/util/debounce'
-import { productToken } from '@/util/selection'
+import { combinationToken, productToken } from '@/util/selection'
 import { productDetail } from '@/util/presentation'
 
 // Debounced, self-contained drug typeahead. Call once per input — each call keeps
@@ -35,6 +35,12 @@ export function useDrugSearch({
       if (d.kind === 'product') {
         const detail = productDetail(d) || null
         return { title: d.brand, heading: d.brand, value: productToken(d.product_id), subtitle: detail, detail }
+      }
+      // A combination name (Co-amoxiclav) reads as a product does: where products of it are on
+      // record, then what it contains. Its value is the name: it means its ingredients.
+      if (d.kind === 'combination') {
+        const detail = productDetail(d) || null
+        return { title: d.name, heading: d.name, value: combinationToken(d.name), subtitle: detail, detail }
       }
       // The API keeps alias and brand apart so neither is ever described as the other.
       const heading = d.matched_alias || d.drug_name

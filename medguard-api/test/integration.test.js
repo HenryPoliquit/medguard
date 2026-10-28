@@ -1714,3 +1714,120 @@ test('a pasted name with its dose stuck to it is read, and a brand ending in dig
   const both = await drugs.parsePrescription(pg, 'Warfarin5mg OD, Losartan50mg OD');
   assert.deepStrictEqual(both.map((r) => r.drug_name), ['Warfarin', 'Losartan']);
 });
+
+
+// Combination names (docs/audit/2026-10-27-combination-names-spec.md §3): the eleven approved
+// names, each stored with the ingredient set of its DDInter drugs, in the products' own key.
+test('every combination name is stored, with its ingredients', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query('SELECT name, ingredient_key FROM medguard.combination_names ORDER BY name');
+  assert.deepStrictEqual(rows.map((r) => r.name), [
+    'Co-amilofruse', 'Co-amilozide', 'Co-amoxiclav', 'Co-careldopa', 'Co-codamol', 'Co-codaprin',
+    'Co-dydramol', 'Co-tenidone', 'Co-triamterzide', 'Co-trimoxazole', 'Co-zidocapt',
+  ]);
+  const { rows: ids } = await pool.query(
+    `SELECT drug_id FROM medguard.drugs WHERE drug_name IN ('Amoxicillin', 'Clavulanic acid') ORDER BY drug_id`);
+  assert.strictEqual(ids.length, 2);
+  assert.strictEqual(rows.find((r) => r.name === 'Co-amoxiclav').ingredient_key, ids.map((r) => r.drug_id).join('+'));
+});
+
+test('a combination name resolves to one entry holding its ingredients, however it is spelt', async (t) => {
+  if (!guard(t)) return;
+  for (const spelt of ['Co-amoxiclav', 'co amoxiclav', 'Coamoxiclav', 'CO-AMOXICLAV']) {
+    const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names: [spelt] });
+    assert.deepStrictEqual([unresolved, ambiguous], [[], []], spelt);
+    assert.strictEqual(entries.length, 1, spelt);
+    assert.deepStrictEqual([entries[0].kind, entries[0].name, entries[0].productId], ['combination', 'Co-amoxiclav', null], spelt);
+    assert.deepStrictEqual(entries[0].ingredients.map((i) => i.drugName).sort(), ['Amoxicillin', 'Clavulanic acid'], spelt);
+  }
+});
+
+test('a combination name with one of its own ingredients is the same ingredient twice, not doubled pairs', async (t) => {
+  if (!guard(t)) return;
+  const res = await interactions.checkInteractions(pg, ['Co-amoxiclav', 'Amoxicillin'], []);
+  assert.deepStrictEqual(res.unresolved, []);
+  assert.deepStrictEqual(res.sameIngredient, [{ drug: 'Amoxicillin', entries: ['Co-amoxiclav', 'Amoxicillin'] }]);
+  const keys = res.interactions.map((r) => [r.drug_1, r.drug_2].sort().join('+'));
+  assert.strictEqual(new Set(keys).size, keys.length, 'a pair listed twice');
+});
+
+test('a combination name with no product anywhere still resolves and checks', async (t) => {
+  if (!guard(t)) return;
+  const res = await interactions.checkInteractions(pg, ['Co-dydramol', 'Warfarin'], []);
+  assert.deepStrictEqual([res.unresolved, res.ambiguous], [[], []]);
+  assert.deepStrictEqual(res.entries.map((e) => e.name).sort(), ['Co-dydramol', 'Warfarin']);
+});
+
+test('a combination name asked about as one drug answers with its ingredients', async (t) => {
+  if (!guard(t)) return;
+  const res = await interactions.listForDrug(pg, 'Co-trimoxazole');
+  assert.deepStrictEqual(res.combination.ingredients.sort(), ['Sulfamethoxazole', 'Trimethoprim']);
+  assert.deepStrictEqual(res.interactions, []);
+});
+
+test('a combination name has a combination profile, public and private, with no forms', async (t) => {
+  if (!guard(t)) return;
+  const pub = await drugs.getPublicProfile(pg, { name: 'Co-amoxiclav' });
+  assert.strictEqual(pub.kind, 'combination');
+  assert.deepStrictEqual(pub.ingredients.map((i) => i.drugName).sort(), ['Amoxicillin', 'Clavulanic acid']);
+  assert.strictEqual('presentations' in pub, false);
+  assert.strictEqual('countryCodes' in pub, false);
+  const priv = await drugs.getDrug(pg, 'co-amoxiclav');
+  assert.deepStrictEqual([priv.kind, priv.name], ['combination', 'Co-amoxiclav']);
+  assert.deepStrictEqual(priv.ingredients.map((i) => i.drug_name).sort(), ['Amoxicillin', 'Clavulanic acid']);
+  assert.deepStrictEqual(priv.country_codes, ['PH', 'US']);
+});
+
+test('the profile routes and the check say a combination name is one, by its name', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const priv = JSON.parse((await app.inject({ url: '/api/drugs/Co-amoxiclav', headers: AUTH })).payload).data;
+  const pub = JSON.parse((await app.inject({ url: '/api/public/drugs/co-amoxiclav' })).payload).data;
+  const check = JSON.parse((await app.inject({
+    method: 'POST', url: '/api/interactions/check', headers: AUTH, payload: { drugs: ['Co-amoxiclav', 'Warfarin'] },
+  })).payload);
+  await app.close();
+  assert.deepStrictEqual([priv.kind, priv.name, priv.country_codes], ['combination', 'Co-amoxiclav', ['PH', 'US']]);
+  assert.deepStrictEqual([pub.kind, pub.name], ['combination', 'Co-amoxiclav']);
+  const entry = check.entries.find((e) => e.name === 'Co-amoxiclav');
+  assert.deepStrictEqual([entry.kind, entry.productId, entry.ingredients.sort()], ['combination', null, ['Amoxicillin', 'Clavulanic acid']]);
+});
+
+test('search finds a combination name after the drugs and before the products, with its countries', async (t) => {
+  if (!guard(t)) return;
+  const rows = await drugs.searchDrugs(pg, 'co-amox');
+  const at = rows.findIndex((r) => r.kind === 'combination');
+  assert.ok(at >= 0, JSON.stringify(rows.slice(0, 3)));
+  const firstProduct = rows.findIndex((r) => r.kind === 'product');
+  assert.ok(firstProduct === -1 || at < firstProduct);
+  assert.ok(rows.slice(0, at).every((r) => r.kind === 'drug'));
+  assert.deepStrictEqual(rows[at], {
+    kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'], country_codes: ['PH', 'US'],
+  });
+  const none = (await drugs.searchDrugs(pg, 'co dydramol')).find((r) => r.kind === 'combination');
+  assert.deepStrictEqual([none.name, none.country_codes], ['Co-dydramol', []]);
+});
+
+test('a pasted combination name is read as one entry; the dose beside it picks nothing', async (t) => {
+  if (!guard(t)) return;
+  const rows = await drugs.parsePrescription(pg, 'Co-amoxiclav 625mg TID');
+  assert.deepStrictEqual(rows, [{
+    kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'],
+    country_codes: ['PH', 'US'], matched_text: 'co-amoxiclav',
+  }]);
+});
+
+test('the search and paste routes carry a combination row whole', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const pub = JSON.parse((await app.inject({ url: '/api/public/drugs?q=co-trimox' })).payload).data;
+  const priv = JSON.parse((await app.inject({ url: '/api/drugs?q=co-trimox', headers: AUTH })).payload).data;
+  const parsed = JSON.parse((await app.inject({
+    method: 'POST', url: '/api/drugs/parse', headers: AUTH, payload: { text: 'Co-trimoxazole 960mg BD' },
+  })).payload).data;
+  await app.close();
+  const want = { kind: 'combination', name: 'Co-trimoxazole', ingredients: ['Sulfamethoxazole', 'Trimethoprim'], country_codes: ['SG', 'US'] };
+  assert.deepStrictEqual(pub.find((r) => r.kind === 'combination'), want);
+  assert.deepStrictEqual(priv.find((r) => r.kind === 'combination'), want);
+  assert.deepStrictEqual(parsed, [{ ...want, matched_text: 'co-trimoxazole' }]);
+});

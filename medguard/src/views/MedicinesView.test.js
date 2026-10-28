@@ -232,6 +232,19 @@ describe('Medicines search', () => {
     expect(w.find('.med-row').exists()).toBe(false) // the search replaces the list
   })
 
+  // A combination name (Co-trimoxazole) opens its first ingredient's page, as a combination brand does.
+  it("finds a combination name, opening its first ingredient's page", async () => {
+    answers.drugs = [
+      { kind: 'combination', name: 'Co-trimoxazole', ingredients: ['Sulfamethoxazole', 'Trimethoprim'], country_codes: ['SG', 'US'] },
+    ]
+    const w = await open()
+    await search(w, 'co-trim')
+    const [row] = w.findAll('.hit')
+    expect(row.find('a').attributes('href')).toBe('/medicines/Sulfamethoxazole')
+    expect(row.text()).toContain('Co-trimoxazole')
+    expect(row.text()).toContain('Sulfamethoxazole + Trimethoprim')
+  })
+
   // Owner, 2026-10-26: a held-back brand shows as held back, with its reason, not "no results".
   it('shows a held-back brand as held back, with its reason', async () => {
     answers.heldBack = [{

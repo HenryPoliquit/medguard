@@ -180,22 +180,32 @@ async function getPatientId(pg, userId) {
 // checkInteractions() takes, and what the UI shows.
 async function listMedications(pg, patientId) {
   const res = await pg.query(
-    `SELECT pm.drug_id, pm.product_id, d.drug_name, p.brand, pm.label,
+    `SELECT pm.drug_id, pm.product_id, d.drug_name, p.brand, pm.combination_name AS name, pm.label,
             d.generic_name, d.class_atc, d.class_name, pm.note, pm.added_at,
-            CASE WHEN pm.product_id IS NULL THEN ARRAY[d.drug_name::text]
-                 ELSE (SELECT array_agg(d2.drug_name::text ORDER BY d2.drug_name)
-                         FROM medguard.product_ingredients pi
-                         JOIN medguard.drugs d2 ON d2.drug_id = pi.drug_id
-                        WHERE pi.product_id = pm.product_id)
+            CASE WHEN pm.product_id IS NOT NULL
+                   THEN (SELECT array_agg(d2.drug_name::text ORDER BY d2.drug_name)
+                           FROM medguard.product_ingredients pi
+                           JOIN medguard.drugs d2 ON d2.drug_id = pi.drug_id
+                          WHERE pi.product_id = pm.product_id)
+                 -- A combination name's ingredients come through the list, and are none once
+                 -- the name has left it: its check then reports it not in the reference data.
+                 WHEN pm.combination_name IS NOT NULL
+                   THEN COALESCE((SELECT array_agg(d2.drug_name::text ORDER BY d2.drug_name)
+                                    FROM medguard.combination_names c
+                                    JOIN medguard.drugs d2
+                                      ON d2.drug_id = ANY(string_to_array(c.ingredient_key, '+')::int[])
+                                   WHERE c.name = pm.combination_name), '{}')
+                 ELSE ARRAY[d.drug_name::text]
             END AS ingredients
        FROM medguard.patient_medications pm
        LEFT JOIN medguard.drugs d ON d.drug_id = pm.drug_id
        LEFT JOIN medguard.products p ON p.product_id = pm.product_id
       WHERE pm.patient_id = $1
-      ORDER BY pm.added_at DESC, COALESCE(d.drug_name, p.brand)`,
+      ORDER BY pm.added_at DESC, COALESCE(d.drug_name, p.brand, pm.combination_name)`,
     [patientId]
   );
-  return res.rows.map((r) => ({ kind: r.product_id == null ? 'drug' : 'product', ...r }));
+  const kindOf = (r) => (r.product_id != null ? 'product' : r.name != null ? 'combination' : 'drug');
+  return res.rows.map((r) => ({ kind: kindOf(r), ...r }));
 }
 
 // Record a medicine, by name or by the product the patient picked.
@@ -211,7 +221,9 @@ async function listMedications(pg, patientId) {
 // - for a drug, it is stored only if it is one of that same drug's own names
 //   (drugNameMatches), so "Paracetamol" may label Acetaminophen;
 // - for a product, it must be the product's own brand, ignoring case, and the brand is what
-//   is stored.
+//   is stored;
+// - for a combination name (co-amoxiclav), it must be that name, and the name is what is
+//   stored.
 // Anything else is refused as `badLabel`, and nothing is stored.
 async function addMedication(pg, patientId, { drug = null, productId = null, label = null } = {}) {
   const name = String(drug ?? '').trim();
@@ -233,6 +245,22 @@ async function addMedication(pg, patientId, { drug = null, productId = null, lab
 
   // Adding the same medicine twice is not a failure: the shelf ends up in the state the
   // caller asked for, so a second add by another of its names renames it.
+  if (entry.kind === 'combination') {
+    if (asked && asked.toLowerCase() !== entry.name.toLowerCase()) {
+      return { added: null, unresolved: null, limit: null, badLabel: asked };
+    }
+    await pg.query(
+      `INSERT INTO medguard.patient_medications (patient_id, combination_name, label)
+            VALUES ($1, $2, $2)
+       ON CONFLICT (patient_id, lower(combination_name)) DO UPDATE SET label = EXCLUDED.label`,
+      [patientId, entry.name]
+    );
+    return {
+      added: { kind: 'combination', name: entry.name, ingredients: entry.ingredients.map((i) => i.drugName) },
+      unresolved: null,
+      limit: null,
+    };
+  }
   if (entry.kind === 'product') {
     if (asked && asked.toLowerCase() !== entry.name.toLowerCase()) {
       return { added: null, unresolved: null, limit: null, badLabel: asked };
@@ -270,12 +298,15 @@ async function addMedication(pg, patientId, { drug = null, productId = null, lab
   return { added: { kind: 'drug', drug_id: drugId, drug_name: entry.name }, unresolved: null, limit: null };
 }
 
-async function removeMedication(pg, patientId, { drugId = null, productId = null } = {}) {
+async function removeMedication(pg, patientId, { drugId = null, productId = null, combinationName = null } = {}) {
+  const [column, value] = combinationName != null
+    ? ['lower(combination_name)', String(combinationName).trim().toLowerCase()]
+    : productId != null ? ['product_id', productId] : ['drug_id', drugId];
   const res = await pg.query(
     `DELETE FROM medguard.patient_medications
-           WHERE patient_id = $1 AND ${productId != null ? 'product_id' : 'drug_id'} = $2
+           WHERE patient_id = $1 AND ${column} = $2
        RETURNING patient_medication_id`,
-    [patientId, productId ?? drugId]
+    [patientId, value]
   );
   return res.rowCount > 0;
 }
@@ -303,8 +334,8 @@ async function getPharmacistApplication(pg, userId) {
 // Re-applying updates the details rather than creating a second record, and an
 // already-approved account is left alone.
 // A rejected applicant may apply again: the new details replace the old, and the application is
-// pending once more, its reason cleared. The record that the administrator decided (decided_by,
-// decided_at) is kept: a decided person is the administrator's to approve, never a domain's
+// pending once more. The administrator's decision (decided_by, decided_at, decision_reason) is
+// kept: a decided person is the administrator's to approve, never a domain's
 // (security review, 2026-10-27: clearing it let a revoked person re-apply into the domain path).
 async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution = null, profession }) {
   const res = await pg.query(

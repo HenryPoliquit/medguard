@@ -13,9 +13,16 @@
 // ignored alias is indistinguishable from one that works, and these files decide whether
 // "Paracetamol" or "Calcium Folinate" resolves at all.
 //
+// Then, in the same transaction and after the aliases, medguard.combination_names from
+//   db/data/combination-names.json   curated: approved combination names (co-amoxiclav), each
+//                              with its ingredients by DDInter drug name. Each ingredient is
+//                              resolved by a drug's own three names (drugNameMatches); one that
+//                              matches no drug or several FAILS the run and writes nothing: a
+//                              combination name is never a guess.
+//
 // Usage:  node db/seed-aliases.js   (or npm run db:aliases)
-// Idempotent: every drug's alt_names is cleared and rebuilt from the two files in one
-// transaction, so a name taken out of a file leaves the database too.
+// Idempotent: every drug's alt_names and every combination name are cleared and rebuilt from
+// the files in one transaction, so a name taken out of a file leaves the database too.
 
 import path from 'node:path';
 import fs from 'node:fs';
@@ -23,12 +30,39 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
+import { drugNameMatches } from '../src/services/nameMatch.js';
 
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(__dirname, '..', '.env'));
 
 const FILES = ['inn-aliases.json', 'pndf-aliases.json'];
+
+// Replaces every combination name, each by the ingredient set of its DDInter drugs (the
+// products' key: sorted drug ids joined with '+'). Throws, so the caller rolls back, when an
+// ingredient is no drug or several.
+async function seedCombinationNames(client) {
+  const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'combination-names.json'), 'utf8'));
+  delete raw._comment;
+  const rows = [];
+  const problems = [];
+  for (const [name, parts] of Object.entries(raw)) {
+    const ids = [];
+    for (const part of parts) {
+      const { rows: found } = await client.query(
+        `SELECT drug_id, drug_name FROM medguard.drugs d WHERE ${drugNameMatches('d', 'lower($1)')}`, [part]);
+      if (found.length === 1) ids.push(found[0].drug_id);
+      else problems.push(`${name}: "${part}" matches ${found.length ? found.map((r) => r.drug_name).join(', ') : 'no drug'}`);
+    }
+    rows.push([name, [...new Set(ids)].sort((a, b) => a - b).join('+')]);
+  }
+  if (problems.length) throw new Error(`combination names not seeded:\n  ${problems.join('\n  ')}`);
+  await client.query('DELETE FROM medguard.combination_names');
+  for (const [name, key] of rows) {
+    await client.query('INSERT INTO medguard.combination_names (name, ingredient_key) VALUES ($1, $2)', [name, key]);
+  }
+  return rows.length;
+}
 
 async function run() {
   // drug_name -> { names, files }: the curated names first, a name repeated in any case once.
@@ -51,6 +85,7 @@ async function run() {
   const unmatched = [];
   let applied = 0;
   let aliases = 0;
+  let combinations = 0;
   try {
     await client.query('BEGIN');
     await client.query('UPDATE medguard.drugs SET alt_names = NULL WHERE alt_names IS NOT NULL');
@@ -66,6 +101,7 @@ async function run() {
         unmatched.push(`${drugName} (${files.join(', ')})`);
       }
     }
+    combinations = await seedCombinationNames(client);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
@@ -76,6 +112,7 @@ async function run() {
   }
 
   console.log(`Aliases seeded: ${aliases} name(s) across ${applied} of ${merged.size} drugs.`);
+  console.log(`Combination names seeded: ${combinations}.`);
   if (unmatched.length) {
     console.warn(`\n${unmatched.length} key(s) matched no drug and were NOT applied:`);
     for (const name of unmatched) console.warn(`  - ${name}`);

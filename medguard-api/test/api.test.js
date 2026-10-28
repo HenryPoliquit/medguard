@@ -24,8 +24,8 @@ test('auth/me echoes the decoded Firebase user', async () => {
 
 test('drugs search passes through service rows', async () => {
   const rows = [{ drug_id: 1, drug_name: 'Warfarin', generic_name: 'warfarin' }];
-  // The drug query answers; the product-brand query that follows it finds nothing.
-  const app = buildApp(async (text) => (text.includes('FROM medguard.products p')
+  // The drug query answers; the combination-name and product-brand queries that follow find nothing.
+  const app = buildApp(async (text) => (text.includes('FROM medguard.products p') || text.includes('medguard.combination_names')
     ? { rows: [], rowCount: 0 } : { rows, rowCount: rows.length }));
   const res = await app.inject({ method: 'GET', url: '/api/drugs?q=warf', headers: AUTH });
   assert.equal(res.statusCode, 200);
@@ -48,6 +48,7 @@ function interactionsMock(rows, resolvable, { tally = null } = {}) {
       return { rows: hits, rowCount: hits.length };
     }
     if (text.includes('JOIN medguard.products p')) return { rows: [], rowCount: 0 };
+    if (text.includes('medguard.combination_names')) return { rows: [], rowCount: 0 };
     if (text.includes('medguard.held_back_products')) return { rows: [], rowCount: 0 };
     // listForDrug runs a severity tally before fetching the page; branch on it so a
     // test can make `total` differ from the rows returned.

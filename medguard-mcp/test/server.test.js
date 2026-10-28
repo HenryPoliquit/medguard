@@ -670,3 +670,35 @@ test('an unmatched register text never claims the drug is missing from DDInter',
   assert.doesNotMatch(text, /no data for/);
   await client.close();
 });
+
+// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): a generic name for a
+// fixed set of ingredients, named as one, with the countries that have products of the set.
+test('searchDrugs names a combination name as one, with its ingredients and countries', async () => {
+  const searchRows = [
+    { kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'], country_codes: ['PH', 'US'] },
+    { kind: 'combination', name: 'Co-dydramol', ingredients: ['Acetaminophen', 'Dihydrocodeine'], country_codes: [] },
+  ];
+  const client = await connect(stubClient({ searchRows }));
+  const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'co' } });
+  const text = res.content[0].text;
+  assert.ok(text.includes('Co-amoxiclav (Amoxicillin + Clavulanic acid) [combination name; PH, US]'), text);
+  assert.ok(text.includes('Co-dydramol (Acetaminophen + Dihydrocodeine) [combination name; no product on file]'), text);
+  await client.close();
+});
+
+test('getDrugInfo describes a combination name by its ingredients, with no supply class', async () => {
+  const drug = {
+    kind: 'combination', name: 'Co-amoxiclav', country_codes: ['PH', 'US'],
+    ingredients: [
+      { drug_name: 'Amoxicillin', generic_name: 'amoxicillin', class_atc: 'J01CA', class_name: 'Penicillins with extended spectrum' },
+      { drug_name: 'Clavulanic acid', generic_name: 'clavulanic acid', class_atc: null, class_name: null },
+    ],
+  };
+  const client = await connect(stubClient({ drug }));
+  const res = await client.callTool({ name: 'getDrugInfo', arguments: { name: 'co-amoxiclav' } });
+  const text = res.content[0].text;
+  assert.ok(text.startsWith('Co-amoxiclav — a combination name for Amoxicillin (Penicillins with extended spectrum, J01CA) and Clavulanic acid (no class on file); products of it are on file in PH, US.'), text);
+  assert.match(text, /No supply class is on file for a combination/);
+  assert.doesNotMatch(text, /undefined/);
+  await client.close();
+});

@@ -165,3 +165,24 @@ describe('Check: one combination on its own', () => {
     expect(w.find('.empty').text()).toContain('One medicine')
   })
 })
+
+// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): "Co-amoxiclav 625mg TID"
+// fills one slot by the name, marked read, and on its own it is checked as a combination.
+describe('Check: a combination name', () => {
+  const store = useInteractionsStore()
+  const row = {
+    kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'],
+    country_codes: ['PH', 'US'], matched_text: 'co-amoxiclav',
+  }
+
+  it('fills one slot from a paste, with no note, marked read, and checks it on its own', async () => {
+    store.checkInteractions.mockClear()
+    api.post.mockResolvedValue({ data: [row] })
+    const w = mountView()
+    await paste(w, 'Co-amoxiclav 625mg TID')
+    expect(w.findAll('.slot-stub').map((s) => s.text())).toEqual(['Co-amoxiclav', ''])
+    const marks = w.findAll('.readback mark')
+    expect(marks.map((m) => [m.text(), m.classes().includes('is-pick')])).toEqual([['Co-amoxiclav', false]])
+    expect(store.checkInteractions).toHaveBeenCalledWith(['combination:Co-amoxiclav'])
+  })
+})

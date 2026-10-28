@@ -3,7 +3,7 @@ import { api } from '@/util/api'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import { joinAnd } from '@/config/severity'
 import { debounce } from '@/util/debounce'
-import { productIdOf } from '@/util/selection'
+import { combinationNameOf, productIdOf } from '@/util/selection'
 import { countryName } from '@/config/site'
 
 // The combobox model is a suggestion object when one is picked, or a plain string
@@ -135,14 +135,15 @@ export function usePublicDrugProfile() {
 
   // The label is captured with the request, so a heading always names the medicine whose
   // profile is beneath it, even while the next lookup is still in flight.
-  // A product picked from the list is loaded by its id; anything else by name.
+  // A product picked from the list is loaded by its id; anything else by name, a combination
+  // name (Co-amoxiclav) by the name its token carries.
   async function lookup(name, label) {
     const mine = ++seq
     loading.value = true
     try {
       const id = productIdOf(name)
       const { data } = await api.get(id === null
-        ? `/api/public/drugs/${encodeURIComponent(name)}`
+        ? `/api/public/drugs/${encodeURIComponent(combinationNameOf(name) ?? name)}`
         : `/api/public/products/${id}`)
       if (mine === seq) { profile.value = { ...data, lookedUp: label }; error.value = '' }
     } catch (e) {

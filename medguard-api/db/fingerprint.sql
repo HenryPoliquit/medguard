@@ -61,6 +61,12 @@ SELECT 'ref', t, n, h FROM (
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
                 FROM unnest(string_to_array(f.ingredient_key, '+')::int[]) k JOIN d ON d.drug_id = k)) AS x
       FROM medguard.formulary_combinations f) s
+  UNION ALL
+  SELECT 'combination_names', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
+    SELECT concat_ws('|', c.name,
+             (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
+                FROM unnest(string_to_array(c.ingredient_key, '+')::int[]) k JOIN d ON d.drug_id = k)) AS x
+      FROM medguard.combination_names c) s
 ) r
 UNION ALL
 SELECT 'acct', t, n, '' FROM (

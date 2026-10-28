@@ -240,6 +240,42 @@ describe('the medicine shelf', () => {
     await app.close();
   });
 
+  // A combination name on the shelf is checked by its name, alone too: it is a combination.
+  test('a shelf of one combination name is checked by its name', async () => {
+    const asked = [];
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['FROM medguard.patient_medications', () => ({
+        rows: [{ name: 'Co-amoxiclav', label: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'] }],
+        rowCount: 1,
+      })],
+      ['medguard.combination_names', (params) => {
+        asked.push(...params[0]);
+        return { rows: [{ asked: 'co-amoxiclav', name: 'Co-amoxiclav', ingredient_key: '1+2' }], rowCount: 1 };
+      }],
+      ['FROM medguard.drugs WHERE drug_id = ANY', () => ({
+        rows: [{ drug_id: 1, drug_name: 'Amoxicillin' }, { drug_id: 2, drug_name: 'Clavulanic acid' }], rowCount: 2,
+      })],
+    ]), {}, 'patient');
+    const res = await app.inject({ method: 'GET', url: '/api/me/medications/check', headers: AUTH });
+    const body = JSON.parse(res.payload);
+    assert.strictEqual(res.statusCode, 200);
+    assert.deepStrictEqual(asked, ['co-amoxiclav']);
+    assert.deepStrictEqual(body.entries.map((e) => [e.kind, e.name]), [['combination', 'Co-amoxiclav']]);
+    await app.close();
+  });
+
+  test('removing a combination name that is not on the shelf is a 404', async () => {
+    const app = buildApp(mockQuery([
+      ...PATIENT_ROW,
+      ['DELETE FROM medguard.patient_medications', () => ({ rows: [], rowCount: 0 })],
+    ]), {}, 'patient');
+    const res = await app.inject({ method: 'DELETE', url: '/api/me/medications/combinations/Co-amoxiclav', headers: AUTH });
+    assert.strictEqual(res.statusCode, 404);
+    assert.strictEqual(JSON.parse(res.payload).error, 'That medicine is not on your list.');
+    await app.close();
+  });
+
   // Doctors, nurses and pharmacists apply, each saying which (professional-access spec §4).
   test('an application must name its profession, one of the three', async () => {
     const app = buildApp(mockQuery([]), {}, 'patient');

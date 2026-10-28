@@ -170,7 +170,7 @@ import { DISCLAIMER } from '@/config/site'
 import { insideOnly, loneCombination } from '@/config/severity'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'
-import { pickByDose, productIdOf, readBack, slotFromParsed } from '@/util/selection'
+import { combinationNameOf, pickByDose, productIdOf, readBack, slotFromParsed } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import InteractionReadout from '@/components/InteractionReadout.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
@@ -276,9 +276,10 @@ const listed = computed(() => interactionsStore.interactions.filter((r) => !insi
 // Needs ≥2 drugs for a pair; errors surface inline via interactionsStore.error.
 // Join on a delimiter that can't appear in a drug name, so ['ab','c'] and
 // ['a','bc'] produce distinct keys and a re-check is never skipped.
-// One product is checked on its own too: a combination's maker combined its ingredients. One drug
-// is not; nothing can be checked against it alone.
-const lonePick = (list) => list.length === 1 && productIdOf(list[0]) !== null
+// One product is checked on its own too: a combination's maker combined its ingredients; so is
+// one combination name (Co-amoxiclav). One drug is not; nothing can be checked against it alone.
+const lonePick = (list) => list.length === 1
+  && (productIdOf(list[0]) !== null || combinationNameOf(list[0]) !== null)
 // The findings show for two or more medicines, or for one combination on its own.
 const showReadout = computed(() => drugs.value.length >= 2
   || (drugs.value.length === 1 && loneCombination(interactionsStore.entries)))
