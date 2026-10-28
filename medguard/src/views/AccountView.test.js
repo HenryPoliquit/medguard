@@ -80,6 +80,14 @@ describe('Applying for professional access', () => {
     expect(w.find('.access-block').text()).not.toMatch(/apply/i)
   })
 
+  it('names the profession, and leaves it out for access by work-email domain', async () => {
+    stores.auth.isPharmacist = true
+    stores.auth.profession = 'nurse'
+    expect((await mountPage()).find('.access-block').text()).toContain('You have professional access as a nurse:')
+    stores.auth.profession = null
+    expect((await mountPage()).find('.access-block').text()).toContain('You have professional access:')
+  })
+
   it('speaks of professional access, not pharmacist access', async () => {
     const w = await mountPage()
     expect(w.find('.access-block .label-eyebrow').text()).toBe('Professional access')

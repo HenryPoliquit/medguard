@@ -26,8 +26,11 @@ async function getClass(pg, atc) {
 }
 
 // ATC groups that name a route, not a therapeutic role (see findDuplications). Also left out of
-// the public profile's classes, so Compare never calls two medicines one class for a cream each.
-const ROUTE_ATC = '^(D|S|M02|G02C|R02|A01)';
+// the public profile's classes, so Compare never calls two medicines one class for a cream each,
+// and never the class a drug is shown under when it has another (db/class-columns.js). C05A,
+// C05BA and R01A are the groups WHO names "for topical use" outside those letters: without them
+// dexamethasone was shown as a haemorrhoid preparation (C05AA) and diltiazem as a muscle relaxant.
+const ROUTE_ATC = '^(D|S|M02|G02C|R02|A01|C05A|C05BA|R01A)';
 
 // Therapeutic duplication: two or more drugs in one regimen that share an ATC class.
 // Prescribing two members of the same class is a recognised source of avoidable harm

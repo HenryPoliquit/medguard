@@ -16,7 +16,8 @@
 
       <template v-if="authStore.isPharmacist">
         <p class="editorial-prose">
-          You have professional access: the interaction checker and Ask.
+          You have professional access{{ authStore.profession ? ` as a ${authStore.profession}` : '' }}:
+          the interaction checker and Ask.
         </p>
       </template>
 

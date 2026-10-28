@@ -492,3 +492,25 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Live the same day.** Main 10dcee3: Cloud SQL rebuilt and fingerprinted equal to local, then
   the website, then API `medguard-api-00018-bps`. Checked live: Dexamethasone and Prednisolone
   both carry H02AB, and Isosorbide mononitrate shows its formulary listing.
+
+### Account page, plain text, and one class rule (2026-10-28)
+
+- **Professionals could not delete their account.** Deletion lived on My list, which the menu
+  hides from professionals (so they are never invited to record a customer's medicines there).
+  Every signed-in account now has an Account page with professional access and deletion, and an
+  approved one is told so (with the profession) instead of being invited to apply again. Found
+  by the owner testing the approval flow, not by any test.
+- **The website's text was rewritten in plain words, and the rewrite found false statements.**
+  Privacy and Terms showed today's date as their revision date; About quoted coverage figures
+  from before the website's drugs were added (now 97.1% with a generic, 68.9% with a brand);
+  Privacy said every data route needs a sign-in, though Compare and Medicines are public; the
+  sign-up note said only an email is kept; Home sent a patient towards the checker; sign-in
+  showed Firebase's raw error codes. A worked case for the report: copy is a claim about the
+  system and needs checking against it like code.
+- **One spacing scale** (4 to 96px) replaced about 30 ad hoc values, and destructive actions
+  (deleting an account, rejecting or revoking access) got a red button.
+- **One route-group list.** The display-class rule kept its own copy of the ATC route groups
+  that the duplication check skips, and both lacked WHO's other "for topical use" groups (C05A,
+  C05BA, R01A). Dexamethasone was shown as a haemorrhoid preparation and diltiazem as a muscle
+  relaxant; 14 drugs changed class once the rule read the shared, completed list.
+- **A medicine page is found by any of its names** (/medicines/paracetamol is Acetaminophen).
