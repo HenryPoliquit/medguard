@@ -138,4 +138,4 @@
 
 - [ ] **Step 1:** Update CLAUDE.md (Stack: the table and the file; Architecture §3 resolution order and the entry kind; §4 the shelf's third kind; §5 the MCP rows; Commands: `db:aliases` seeds the names) and `docs/audit/report-notes.md` (an entry "Combination names").
 - [ ] **Step 2:** PR into `develop`, CI, merge.
-- [ ] **Step 3:** Ask the owner for the release. Cloud SQL needs a backup and a rebuild (new table and column), fingerprinted against local. Then deploy the API, then the MCP, then the website.
+- [ ] **Step 3:** Ask the owner for the release. Cloud SQL needs a backup and a rebuild (new table and column), fingerprinted against local (`db/fingerprint.sql` hashes `combination_names` since the final review). Then deploy the MCP and the website, then the API: clients first (final review, 2026-10-28). The deployed MCP and website have no combination branch, so a new API in front of them would print `undefined` for a combination row and hand the model a false identity; the new clients are harmless against the old API, which never sends one.

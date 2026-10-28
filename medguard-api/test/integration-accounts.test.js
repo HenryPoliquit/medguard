@@ -15,6 +15,7 @@
 import '../src/config/env.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert';
+import fs from 'node:fs';
 import pg from 'pg';
 import { poolConfig, adminPoolConfig } from '../src/config/db.js';
 import { checkInteractions } from '../src/services/interactions.js';
@@ -649,6 +650,25 @@ describe('least privilege', () => {
     }
   });
 
+  // Final review, 2026-10-28: combination_names was left out of db/fingerprint.sql, so the local
+  // against Cloud SQL comparison would have passed with it empty. Every table the API may only
+  // read is rebuilt from committed inputs, and the fingerprint must hash it.
+  test('the fingerprint hashes every table the API login may only read', async (t) => {
+    if (!guard(t)) return;
+    const { rows } = await admin.query(
+      `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'medguard' AND c.relkind = 'r'
+          AND has_table_privilege('medguard_app', c.oid, 'SELECT')
+          AND NOT has_table_privilege('medguard_app', c.oid, 'INSERT')`
+    );
+    const sql = fs.readFileSync(new URL('../db/fingerprint.sql', import.meta.url), 'utf8');
+    // product_ingredients is hashed inside products; pharmacist_domains is the operator's list,
+    // not rebuilt from committed inputs.
+    const exempt = new Set(['product_ingredients', 'pharmacist_domains']);
+    const missing = rows.map((r) => r.relname).filter((name) => !exempt.has(name) && !sql.includes(`'${name}'`));
+    assert.deepStrictEqual(missing, [], 'add these tables to db/fingerprint.sql');
+  });
+
   test('every table has a privilege decision for the API login', async (t) => {
     // A table added to schema.sql but not to grants.sql would only surface as a 500 on
     // the first request that touched it.
@@ -873,5 +893,41 @@ describe('the administrator', () => {
     const app = await getPharmacistApplication(db, user.user_id);
     assert.strictEqual(app.status, 'rejected');
     assert.strictEqual(await roleOf('adm-script'), 'patient');
+  });
+});
+
+// Final review, 2026-10-28: a combination name hides any brand spelt like it, and a drug name or
+// alias spelt like it hides the combination. Either would change what the name means without a
+// word: a brand "Co-Trimoxazole" of another ingredient set, or an alias that drops trimethoprim.
+// So nothing may share a combination name's spelling (spaces and hyphens aside) unless it means
+// the same ingredients.
+const SQUEEZE = (col) => `regexp_replace(lower(${col}), '[[:space:]-]', '', 'g')`;
+const COLLISIONS = `
+  WITH c AS (SELECT name, ingredient_key, ${SQUEEZE('name')} AS sq FROM medguard.combination_names)
+  SELECT c.name, 'brand ' || p.brand AS what
+    FROM c JOIN medguard.products p
+      ON ${SQUEEZE('p.brand')} = c.sq AND p.retired_at IS NULL AND p.ingredient_key <> c.ingredient_key
+  UNION ALL
+  SELECT c.name, 'drug ' || d.drug_name
+    FROM c JOIN medguard.drugs d
+      ON ${SQUEEZE('d.drug_name')} = c.sq OR ${SQUEEZE('d.generic_name')} = c.sq
+      OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE ${SQUEEZE('a')} = c.sq)
+   ORDER BY 1, 2`;
+
+describe('combination names', () => {
+  test('NO BRAND, DRUG NAME OR ALIAS IS SPELT LIKE A COMBINATION NAME AND MEANS SOMETHING ELSE', async (t) => {
+    if (!guard(t)) return;
+    assert.deepStrictEqual((await admin.query(COLLISIONS)).rows, []);
+    // The check catches one: an alias that would make Co-trimoxazole sulfamethoxazole alone.
+    const client = await admin.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        "UPDATE medguard.drugs SET alt_names = array_append(alt_names, 'Co-trimoxazole') WHERE drug_name = 'Sulfamethoxazole'");
+      assert.deepStrictEqual((await client.query(COLLISIONS)).rows, [{ name: 'Co-trimoxazole', what: 'drug Sulfamethoxazole' }]);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
   });
 });
