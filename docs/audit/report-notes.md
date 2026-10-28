@@ -453,3 +453,21 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   second needed a small table of one-way email fingerprints (+tag aliases included) that outlives
   the account, which the privacy notice now states. A third finding made a decision and its block
   one transaction.
+
+### Combination names (2026-10-28)
+
+- **Why.** A prescription says "Co-amoxiclav 625mg TID", and MedGuard read nothing: no drug or
+  brand is called that. The owner asked for combination names to work like a brand, since most
+  medicines patients take are combinations.
+- **What.** Eleven British Approved Names for fixed combinations (Co-amoxiclav, Co-trimoxazole,
+  Co-codamol and eight more), each stored as the set of DDInter drugs it names. A name resolves
+  after a drug's own names and before brands, as one entry holding its ingredients, so it is
+  checked exactly as a combination product is: "Amoxicillin + Warfarin, via Co-amoxiclav +
+  Warfarin", and the same-ingredient finding when Amoxil is entered beside it. Search, paste,
+  Check, Compare, the Medicines search, the patient's list and the MCP tools all know it.
+- **No guess.** A name is listed only when every ingredient is exactly one DDInter drug; four
+  were left out for that reason (Co-beneldopa, Co-fluampicil, Co-magaldrox, Co-phenotrope). The
+  import fails rather than store a name whose ingredient matches no drug or several.
+- **Personal data.** The patient's list gained a third kind of row, a combination name, with its
+  label still never free text. A name that later leaves the list stays on the shelf and its check
+  reports it as not in the reference data, never as an all-clear.
