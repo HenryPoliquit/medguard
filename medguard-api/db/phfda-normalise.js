@@ -110,7 +110,7 @@ function brandOf(row) {
 
 /**
  * True when another DDInter drug is a salt form of `name`: "isosorbide mononitrate" beside
- * Isosorbide, the osmotic diuretic. A route variant, "dexamethasone (nasal)", is not one.
+ * Isosorbide, the parent nitrate, a different DDInter drug. A route variant, "dexamethasone (nasal)", is not one.
  * The same rule as saltForms in db/pndf-normalise.js.
  */
 function saltStems(drugNames) {
