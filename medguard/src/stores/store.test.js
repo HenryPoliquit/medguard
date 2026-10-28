@@ -329,6 +329,23 @@ describe('pharmacist application', () => {
     expect(auth.isPasswordAccount).toBe(true)
   })
 
+  // The last account's rejection reason never shows for the next one, or after a failed call.
+  it('forgets the rejection reason on sign-out and when the profile cannot be read', async () => {
+    api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: 'rejected', decisionReason: 'Typo' } })
+    const auth = useAuthStore()
+    auth.isAuthenticated = true
+    await auth.loadProfile()
+    expect(auth.decisionReason).toBe('Typo')
+    await auth.logout()
+    expect(auth.decisionReason).toBeNull()
+    auth.isAuthenticated = true
+    await auth.loadProfile()
+    expect(auth.decisionReason).toBe('Typo')
+    api.get.mockRejectedValue(new Error('offline'))
+    await auth.loadProfile()
+    expect(auth.decisionReason).toBeNull()
+  })
+
   it('never applied reads as null, not pending', async () => {
     api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: null } })
     const auth = useAuthStore()

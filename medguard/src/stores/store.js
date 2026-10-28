@@ -40,6 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
       pharmacistStatus.value = null
       isAdmin.value = false
       pendingApplications.value = 0
+      decisionReason.value = null
     }
   }
 
@@ -57,6 +58,7 @@ export const useAuthStore = defineStore('auth', () => {
       pharmacistStatus.value = null
       isAdmin.value = false
       pendingApplications.value = 0
+      decisionReason.value = null
       return null
     }
     try {
@@ -72,6 +74,7 @@ export const useAuthStore = defineStore('auth', () => {
       pharmacistStatus.value = null
       isAdmin.value = false
       pendingApplications.value = 0
+      decisionReason.value = null
       return null
     }
   }
