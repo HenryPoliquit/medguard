@@ -489,3 +489,6 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   232 drugs (was 270 on 223), 479 formulary drugs (was 474), and two more Singapore products
   (Betadine, through "Povidone Iodine"). The provenance appendix's 2026-10-21 measurement stays as
   dated; re-run `db/pipeline-stats.js` before quoting current figures.
+- **Live the same day.** Main 10dcee3: Cloud SQL rebuilt and fingerprinted equal to local, then
+  the website, then API `medguard-api-00018-bps`. Checked live: Dexamethasone and Prednisolone
+  both carry H02AB, and Isosorbide mononitrate shows its formulary listing.
