@@ -135,7 +135,9 @@ export async function listMedicines(pg, { country = null, letter = null, group =
 }
 
 // The base medicine a key names: its slug, a DDInter drug name (case-insensitive: a route
-// entry also says which section it named), or a base name.
+// entry also says which section it named), a base name, or one of a drug's other names
+// (/medicines/paracetamol is Acetaminophen), as text or as a slug. An other name that two
+// medicines share names neither, so the page says it was not found rather than pick one.
 function findBase(bases, key) {
   const k = String(key).trim().toLowerCase();
   const bySlug = bases.find((b) => b.slug === k);
@@ -145,7 +147,10 @@ function findBase(bases, key) {
     if (e) return { base: b, requested: e.section };
   }
   const base = bases.find((b) => b.slug === slugOf(k));
-  return base ? { base, requested: null } : null;
+  if (base) return { base, requested: null };
+  const named = (a) => a.trim().toLowerCase() === k || slugOf(a) === slugOf(k);
+  const hits = bases.flatMap((b) => b.entries.filter((e) => e.alt_names.some(named)).map((e) => ({ base: b, requested: e.section })));
+  return new Set(hits.map((h) => h.base)).size === 1 ? hits[0] : null;
 }
 
 // One country of one section: its products alone and in combinations, its supply codes, and

@@ -346,6 +346,16 @@ describe('pharmacist application', () => {
     expect(auth.decisionReason).toBeNull()
   })
 
+  it('reads the profession once approved, and forgets it on sign-out', async () => {
+    api.get.mockResolvedValue({ user: { uid: 'u1', role: 'pharmacist', pharmacistStatus: 'approved', profession: 'nurse' } })
+    const auth = useAuthStore()
+    auth.isAuthenticated = true
+    await auth.loadProfile()
+    expect(auth.profession).toBe('nurse')
+    await auth.logout()
+    expect(auth.profession).toBeNull()
+  })
+
   it('never applied reads as null, not pending', async () => {
     api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: null } })
     const auth = useAuthStore()
