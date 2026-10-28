@@ -32,15 +32,15 @@ defineProps({
 <style scoped>
 .editorial-header.with-rule {
   border-bottom: 1px solid var(--ink);
-  padding-bottom: 18px;
+  padding-bottom: var(--space-4);
 }
 .eh-top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 16px;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 .eh-title {
   font-weight: 400;
@@ -64,6 +64,6 @@ defineProps({
   font-size: 1.05rem;
   line-height: 1.55;
   max-width: 60ch;
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
 }
 </style>

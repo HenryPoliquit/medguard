@@ -101,7 +101,7 @@ const handleLogout = async () => {
 }
 .nav-mark { color: var(--ink); }
 .nav-title { font-size: 1.5rem; }
-.nav-links { gap: 30px; }
+.nav-links { gap: var(--space-6); }
 .nav-link {
   font-family: var(--font-body);
   font-size: 0.95rem;

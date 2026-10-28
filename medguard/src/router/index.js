@@ -13,59 +13,59 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
-      meta: { title: `${site.name} — Drug-interaction reference` },
+      meta: { title: `${site.name} · Drug-interaction reference` },
     },
     {
       path: '/login',
       name: 'login',
       component: LoginView,
-      meta: { requiresGuest: true, title: `Sign in — ${site.name}` },
+      meta: { requiresGuest: true, title: `Sign in · ${site.name}` },
     },
     // Patient dashboard: any signed-in account. Lazy — a pharmacist never opens it.
     {
       path: '/dashboard',
       name: 'dashboard',
       component: () => import('../views/DashboardView.vue'),
-      meta: { requiresAuth: true, title: `My list — ${site.name}` },
+      meta: { requiresAuth: true, title: `My list · ${site.name}` },
     },
     // Any signed-in account: professional access and deleting the account.
     {
       path: '/account',
       name: 'account',
       component: () => import('../views/AccountView.vue'),
-      meta: { requiresAuth: true, title: `Account — ${site.name}` },
+      meta: { requiresAuth: true, title: `Account · ${site.name}` },
     },
     {
       path: '/signup',
       name: 'signup',
       component: () => import('../views/SignupView.vue'),
-      meta: { requiresGuest: true, title: `Create an account — ${site.name}` },
+      meta: { requiresGuest: true, title: `Create an account · ${site.name}` },
     },
     {
       path: '/check',
       name: 'check',
       component: InteractionsView,
-      meta: { requiresAuth: true, requiresPharmacist: true, title: `Interaction check — ${site.name}` },
+      meta: { requiresAuth: true, requiresPharmacist: true, title: `Interaction check · ${site.name}` },
     },
     {
       path: '/ask',
       name: 'ask',
       component: ChatView,
-      meta: { requiresAuth: true, requiresPharmacist: true, title: `Ask — ${site.name}` },
+      meta: { requiresAuth: true, requiresPharmacist: true, title: `Ask · ${site.name}` },
     },
     // Public general-public "Compare medicines" view (no auth).
     {
       path: '/compare',
       name: 'compare',
       component: () => import('../views/CompareView.vue'),
-      meta: { title: `Compare medicines — ${site.name}` },
+      meta: { title: `Compare medicines · ${site.name}` },
     },
     // Every medicine MedGuard holds, to browse or search (no auth).
     {
       path: '/medicines',
       name: 'medicines',
       component: () => import('../views/MedicinesView.vue'),
-      meta: { title: `Medicines — ${site.name}` },
+      meta: { title: `Medicines · ${site.name}` },
     },
     // One medicine's page (no auth). The key is a slug or a DDInter drug name; the page
     // replaces a route entry's address with its base medicine's, at the route's section.
@@ -73,7 +73,7 @@ const router = createRouter({
       path: '/medicines/:key',
       name: 'medicine',
       component: () => import('../views/MedicineView.vue'),
-      meta: { title: `Medicine — ${site.name}` },
+      meta: { title: `Medicine · ${site.name}` },
     },
     // The site administrator's page (no menu entry for anyone else); the API refuses its routes
     // to everyone else, so this guard is a courtesy.
@@ -81,32 +81,32 @@ const router = createRouter({
       path: '/admin',
       name: 'admin',
       component: () => import('../views/AdminView.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true, title: `Admin — ${site.name}` },
+      meta: { requiresAuth: true, requiresAdmin: true, title: `Admin · ${site.name}` },
     },
     // Public content pages — lazy-loaded (low traffic, keeps the initial bundle small).
     {
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
-      meta: { title: `About — ${site.name}` },
+      meta: { title: `About · ${site.name}` },
     },
     {
       path: '/contact',
       name: 'contact',
       component: () => import('../views/ContactView.vue'),
-      meta: { title: `Contact — ${site.name}` },
+      meta: { title: `Contact · ${site.name}` },
     },
     {
       path: '/privacy',
       name: 'privacy',
       component: () => import('../views/PrivacyView.vue'),
-      meta: { title: `Privacy — ${site.name}` },
+      meta: { title: `Privacy · ${site.name}` },
     },
     {
       path: '/terms',
       name: 'terms',
       component: () => import('../views/TermsView.vue'),
-      meta: { title: `Terms — ${site.name}` },
+      meta: { title: `Terms · ${site.name}` },
     },
     // Unknown paths fall back to the index.
     { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -135,7 +135,7 @@ router.beforeEach((to, from, next) => {
 
 // Keep the browser tab title in step with the route.
 router.afterEach((to) => {
-  document.title = to.meta.title || `${site.name} — ${site.tagline}`
+  document.title = to.meta.title || `${site.name} · ${site.tagline}`
 })
 
 export default router

@@ -53,7 +53,7 @@ const note = defineModel('note', { default: null })
 const props = defineProps({
   letter: { type: String, required: true },
   removable: { type: Boolean, default: false },
-  placeholder: { type: String, default: 'Click to browse, or type a drug, generic, or brand…' },
+  placeholder: { type: String, default: 'Click to browse, or type a generic or brand name…' },
   exclude: { type: Array, default: () => [] }, // drugs already chosen in other slots
   // Words to search for on arrival, so the list offers what they match: a pasted name
   // that matches several products, for the pharmacist to pick from.
@@ -102,7 +102,7 @@ const visibleItems = computed(() => {
   border: 1px solid var(--rule-strong);
   border-left: 3px solid var(--rule-strong);
   box-shadow: var(--shadow-soft);
-  padding: 12px 16px 6px;
+  padding: var(--space-3) var(--space-4) 6px;
   transition: border-color var(--dur-fast) var(--ease-out);
 }
 /* A chosen slot takes the brand on its left edge, so filled vs empty reads at a glance. */
@@ -114,7 +114,7 @@ const visibleItems = computed(() => {
 .med-slot:focus-within { border-left-color: var(--focus); box-shadow: var(--shadow-lift); }
 
 .slot-head {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: var(--space-3);
   margin-bottom: 6px;
 }
 .slot-letter {
@@ -144,13 +144,13 @@ const visibleItems = computed(() => {
 .slot-remove:hover { color: var(--error); }
 
 .slot-field {
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: var(--space-2);
   border-top: 1px solid var(--rule);
   padding-top: 2px;
 }
 .slot-icon { color: var(--ink-muted); flex: none; }
 /* Aligned with the field's text, past the search icon. */
-.slot-ref { margin: -4px 0 6px 32px; font-size: 0.8rem; color: var(--ink-muted); }
+.slot-ref { margin: -4px 0 6px var(--space-6); font-size: 0.8rem; color: var(--ink-muted); }
 .slot-input { flex: 1; }
 .slot-input :deep(.v-field) { border-bottom: none !important; padding-bottom: 0; }
 .slot-input :deep(.v-field__input) {

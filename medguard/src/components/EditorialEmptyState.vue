@@ -21,17 +21,17 @@ defineProps({
 .readout-empty {
   border: 1px dashed var(--rule-strong);
   background: var(--surface-card);
-  padding: 48px 32px;
+  padding: var(--space-7) var(--space-6);
   text-align: center;
   min-height: 280px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: var(--space-4);
   position: relative;
 }
-@media (max-width: 900px) { .readout-empty { min-height: 200px; padding: 36px 24px; } }
+@media (max-width: 900px) { .readout-empty { min-height: 200px; padding: var(--space-6) var(--space-5); } }
 .readout-stamp {
   position: absolute;
   top: 18px; left: 18px;

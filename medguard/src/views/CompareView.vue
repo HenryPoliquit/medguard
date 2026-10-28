@@ -237,26 +237,26 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 .cmp-worktable {
   display: grid;
   grid-template-columns: minmax(300px, 380px) 1fr;
-  gap: 56px;
-  margin-top: 40px;
+  gap: var(--space-8);
+  margin-top: var(--space-7);
   align-items: start;
 }
 @media (max-width: 900px) {
-  .cmp-worktable { grid-template-columns: 1fr; gap: 36px; margin-top: 32px; }
+  .cmp-worktable { grid-template-columns: 1fr; gap: var(--space-6); margin-top: var(--space-6); }
 }
 
 .cmp-bench { display: flex; flex-direction: column; }
-.cmp-note { margin-bottom: 28px; }
-.cmp-field { margin-bottom: 4px; }
+.cmp-note { margin-bottom: var(--space-6); }
+.cmp-field { margin-bottom: var(--space-1); }
 
 .cmp-vs {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
   font-family: var(--font-display);
   font-style: italic;
   color: var(--ink-muted);
-  margin: 18px 0;
+  margin: var(--space-4) 0;
 }
 .cmp-vs::before, .cmp-vs::after {
   content: "";
@@ -271,7 +271,7 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 .opt { color: var(--ink-muted); font-weight: 400; }
 
 .error-strip {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* Readout: keep the first finding flush with the top of the bench. */
@@ -281,10 +281,10 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 .verdict {
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-top: 28px;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
   border-left-width: 4px;
-  padding: 22px 26px;
+  padding: var(--space-5) var(--space-5);
 }
 .verdict-glyph {
   font-family: var(--font-display);
@@ -316,21 +316,21 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 .cmp-results {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
-  margin-top: 28px;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
 }
 .med-card {
   border: 1px solid var(--rule-strong);
   border-top: 3px solid var(--brand);
   background: var(--surface-card);
   box-shadow: var(--shadow-soft);
-  padding: 24px 26px 26px;
+  padding: var(--space-5) var(--space-5) var(--space-5);
 }
 .med-card-head {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--rule);
-  padding-bottom: 14px;
-  margin-bottom: 18px;
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 .med-card-head .label-eyebrow { flex-basis: 100%; }
 .med-registered { flex-basis: 100%; margin: 0; color: var(--ink-muted); }
@@ -340,7 +340,7 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.05;
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--ink);
 }
 /* Drug-class shown as a category badge, drug-reference style. */
@@ -352,12 +352,12 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   color: var(--brand-strong);
   border: 1px solid var(--brand);
   background: var(--brand-tint);
-  padding: 3px 10px;
+  padding: 3px var(--space-3);
   align-self: center;
 }
 
 /* The active ingredient is the answer, so it reads as the card's hero. */
-.med-ingredient { margin-bottom: 18px; }
+.med-ingredient { margin-bottom: var(--space-4); }
 .ingredient-label {
   display: block;
   font-family: var(--font-body);
@@ -376,8 +376,8 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   line-height: 1.1;
   color: var(--ink);
 }
-.ingredient-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ingredient-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ingredient-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.ingredient-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
 .ingredient-part {
   font-family: var(--font-body);
   font-size: 1.3rem;
@@ -387,15 +387,15 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 }
 /* A fact about a government list, not about safety: quiet. */
 .formulary-line {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: 0.85rem;
   color: var(--ink-muted);
 }
 
 /* Forms and strengths: one block per country, a line per form. */
 .forms-country + .forms-country {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--rule);
 }
 .forms-country-name {
@@ -403,11 +403,11 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--ink-muted);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 .forms-country-name::first-letter { text-transform: uppercase; }
-.form-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.92rem; color: var(--ink); }
+.form-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); font-size: 0.92rem; color: var(--ink); }
 .form-name { display: inline-block; font-weight: 700; }
 .form-name::first-letter { text-transform: uppercase; }
 .form-strength + .form-strength::before { content: "· "; color: var(--ink-muted); }
@@ -423,12 +423,12 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 }
 
 .examples {
-  margin-top: 28px;
+  margin-top: var(--space-6);
   border-top: 1px solid var(--rule);
-  padding-top: 18px;
+  padding-top: var(--space-4);
 }
-.examples-label { display: block; color: var(--ink-muted); font-size: 0.74rem; margin-bottom: 10px; }
-.example-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.examples-label { display: block; color: var(--ink-muted); font-size: 0.74rem; margin-bottom: var(--space-3); }
+.example-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .example-chip {
   font-family: var(--font-mono);
   font-size: 0.76rem;
@@ -436,7 +436,7 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   color: var(--ink);
   background: var(--surface-card);
   border: 1px solid var(--ink);
-  padding: 5px 12px;
+  padding: 5px var(--space-3);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }

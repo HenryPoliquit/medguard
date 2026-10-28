@@ -6,11 +6,11 @@
         title="Get in touch."
         size="display"
         rule
-        lede="Have a question about coverage, a drug that didn’t resolve, or how MedGuard fits
-              your counter? Send a note. It reaches a real inbox."
+        lede="Questions about coverage, a drug MedGuard couldn’t find, or how it fits your
+              counter? Send a note. A person reads every one."
       />
 
-      <div class="contact-grid mt-10">
+      <div class="contact-grid mt-12">
         <!-- Direct details -->
         <aside class="contact-aside">
           <div class="label-eyebrow mb-2">Email</div>
@@ -31,7 +31,7 @@
           </ul>
 
           <p class="contact-note mono-line mt-8">
-            MedGuard is a student project. Replies are best-effort, not a support guarantee.
+            MedGuard is a student project. I reply when I can, but cannot promise support.
           </p>
         </aside>
 
@@ -60,7 +60,7 @@
                 v-model="subject"
                 hide-details
                 class="editorial-input"
-                placeholder="e.g. A brand name that didn’t resolve"
+                placeholder="e.g. A brand name MedGuard couldn’t find"
               ></v-text-field>
             </div>
 
@@ -118,17 +118,17 @@ function send() {
 .contact-grid {
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
-  gap: 48px;
+  gap: var(--space-7);
   align-items: start;
 }
-@media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; gap: 36px; } }
+@media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; gap: var(--space-6); } }
 
 .contact-aside {
   border-right: 1px solid var(--rule);
-  padding-right: 32px;
+  padding-right: var(--space-6);
 }
 @media (max-width: 760px) {
-  .contact-aside { border-right: none; border-bottom: 1px solid var(--rule); padding-right: 0; padding-bottom: 28px; }
+  .contact-aside { border-right: none; border-bottom: 1px solid var(--rule); padding-right: 0; padding-bottom: var(--space-6); }
 }
 .contact-email {
   font-family: var(--font-mono);
@@ -137,7 +137,7 @@ function send() {
   text-decoration: none;
   border-bottom: 1px solid var(--brand);
 }
-.contact-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.contact-links { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); }
 .contact-links a {
   display: inline-flex;
   align-items: center;
@@ -149,6 +149,6 @@ function send() {
 .contact-links a:hover { color: var(--brand); }
 .contact-note { color: var(--ink-muted); font-size: 0.7rem; line-height: 1.5; }
 
-.field-block { margin-bottom: 26px; }
+.field-block { margin-bottom: var(--space-5); }
 .contact-hint { color: var(--ink-muted); font-size: 0.68rem; line-height: 1.5; }
 </style>

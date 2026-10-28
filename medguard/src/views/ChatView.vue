@@ -5,7 +5,7 @@
         eyebrow="Ask a question"
         title="Interaction enquiry."
         size="heading"
-        lede="Ask in plain language. Every answer is composed from MedGuard’s reference lookups."
+        lede="Ask in plain language. Every answer is built from MedGuard’s reference lookups."
       />
 
       <div class="ask-row mt-8">
@@ -44,7 +44,7 @@
       <!-- An answer with no lookup behind it is a caution about the answer; a request that
            did not work is a failure. Two states, two strips. -->
       <p v-if="unverified" class="warn-strip mt-6" role="status">
-        No reference lookup was performed for this answer. Treat it as unverified.
+        MedGuard looked nothing up for this answer. Treat it as unverified.
       </p>
       <p v-if="error" class="error-strip mt-6" role="alert">{{ error }}</p>
       <p v-if="remaining !== null" class="remaining mono-line">
@@ -93,10 +93,10 @@ async function ask() {
 .chat-page { min-height: calc(100vh - 84px); }
 .ask-row {
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: flex-end;
   border-bottom: 1px solid var(--ink);
-  padding-bottom: 8px;
+  padding-bottom: var(--space-2);
 }
 .ask-field { flex: 1; }
 
@@ -117,7 +117,7 @@ async function ask() {
 .ask-status { min-height: 1.4em; margin: 6px 0 0; color: var(--ink-muted); }
 
 .answer-block {
-  margin-top: 28px;
+  margin-top: var(--space-6);
   font-family: var(--font-body);
   font-size: 1.05rem;
   line-height: 1.6;
@@ -125,5 +125,5 @@ async function ask() {
 }
 /* Keep the answer's paragraphs and list items; one <p> otherwise runs them together. */
 .answer-block p { margin: 0; white-space: pre-line; }
-.remaining { margin-top: 14px; color: var(--ink-muted); }
+.remaining { margin-top: var(--space-4); color: var(--ink-muted); }
 </style>

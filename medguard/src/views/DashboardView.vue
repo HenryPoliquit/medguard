@@ -3,7 +3,6 @@
     <EditorialHeader
       eyebrow="My list"
       title="Your shelf"
-      :meta="`As of ${today}`"
       size="heading"
       rule
       lede="The medicines you take, and what the reference data records about them together."
@@ -114,7 +113,6 @@ import DrugSearchField from '@/components/DrugSearchField.vue'
 import InteractionReadout from '@/components/InteractionReadout.vue'
 import { useMedicationsStore } from '@/stores/store'
 import { useDrugSearch } from '@/composables/useDrugSearch'
-import { useEditorialDate } from '@/composables/useEditorialDate'
 import { PATIENT_DISCLAIMER } from '@/config/site'
 import { loneCombination } from '@/config/severity'
 
@@ -123,7 +121,6 @@ import { loneCombination } from '@/config/severity'
 const printSheet = () => window.print()
 
 const store = useMedicationsStore()
-const { long: today } = useEditorialDate()
 
 // The public endpoint, not /api/drugs: a patient account is refused there with 403.
 // Identity-only search is exactly what this field needs anyway.
@@ -175,22 +172,24 @@ onMounted(() => store.load().catch(() => {}))
 .dash-worktable {
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
-  gap: 40px;
-  margin-top: 40px;
+  gap: var(--space-7);
+  margin-top: var(--space-7);
 }
-@media (max-width: 900px) { .dash-worktable { grid-template-columns: 1fr; gap: 28px; } }
+@media (max-width: 900px) { .dash-worktable { grid-template-columns: 1fr; gap: var(--space-6); } }
 
-.add-block { margin-top: 24px; }
+.add-block { margin-top: var(--space-5); }
 
-.shelf { list-style: none; padding: 0; margin: 28px 0 0; }
+.shelf { list-style: none; padding: 0; margin: var(--space-6) 0 0; }
+.single-note { padding: var(--space-4) var(--space-5); }
+.single-note .editorial-prose { margin: 0; }
 .shelf-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
-  margin-bottom: 10px;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
 }
-.shelf-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.shelf-main { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 .shelf-name { font-family: var(--font-body); font-size: 1.05rem; font-weight: 600; color: var(--ink); }
 .shelf-generic { font-size: var(--step-small); color: var(--ink-muted); font-style: italic; }
 .shelf-class { font-size: var(--step-mono); color: var(--ink-muted); }

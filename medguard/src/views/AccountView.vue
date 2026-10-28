@@ -90,16 +90,22 @@
       </template>
     </div>
 
-    <div class="danger-zone">
-      <button class="delete-link" @click="deleteError = ''; confirmDelete = true">Delete my account and data</button>
-    </div>
+    <section class="danger-zone" aria-labelledby="delete-heading">
+      <h2 id="delete-heading" class="danger-title">Delete your account</h2>
+      <p class="editorial-prose">
+        This erases your account, your sign-in and every medicine on your list. It cannot be undone.
+      </p>
+      <v-btn class="btn-danger-ghost delete-trigger" size="large" @click="deleteError = ''; confirmDelete = true">
+        Delete my account and data
+      </v-btn>
+    </section>
 
     <v-dialog v-model="confirmDelete" max-width="520">
       <div class="paper-card confirm-card">
         <span class="label-eyebrow">Delete everything</span>
         <p class="editorial-prose">
-          This erases your account, your sign-in and every medicine you have recorded. It
-          cannot be undone.
+          This erases your account, your sign-in and every medicine on your list. It cannot be
+          undone.
         </p>
         <div v-if="authStore.isPasswordAccount" class="mt-4">
           <label class="field-label" for="delete-password">Your password, to confirm it is you</label>
@@ -110,7 +116,7 @@
         <p v-if="deleteError" class="error-strip mt-4">{{ deleteError }}</p>
         <div class="confirm-actions">
           <v-btn class="btn-ghost" @click="confirmDelete = false">Keep my account</v-btn>
-          <v-btn class="btn-ink" :loading="deleting"
+          <v-btn class="btn-danger" :loading="deleting"
                  :disabled="authStore.isPasswordAccount && !deletePassword"
                  @click="deleteAccount">Delete it all</v-btn>
         </div>
@@ -192,21 +198,18 @@ async function deleteAccount() {
 </script>
 
 <style scoped>
-.apply-select { width: 100%; padding: 10px 12px; border: 1px solid var(--rule-strong); background: var(--surface-card); color: var(--ink); font-family: var(--font-body); font-size: 1rem; }
+.apply-select { width: 100%; padding: var(--space-3) var(--space-3); border: 1px solid var(--rule-strong); background: var(--surface-card); color: var(--ink); font-family: var(--font-body); font-size: 1rem; }
 .decision-reason { color: var(--ink-muted); }
 
-.access-block { padding: 18px 20px; margin-top: 32px; }
-.access-block .editorial-prose { margin: 10px 0 0; font-size: var(--step-small); }
-.apply-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.access-block { padding: var(--space-4) var(--space-5); margin-top: var(--space-6); }
+.access-block .editorial-prose { margin: var(--space-3) 0 0; font-size: var(--step-small); }
+.apply-actions { display: flex; gap: var(--space-3); justify-content: flex-end; }
 
-.danger-zone { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 14px; }
-.delete-link {
-  background: none; border: none; padding: 0;
-  font-family: var(--font-body); font-size: var(--step-small);
-  color: var(--error); cursor: pointer;
-  text-decoration: underline; text-underline-offset: 3px;
-}
+.danger-zone { margin-top: var(--space-7); border-top: 1px solid var(--rule); padding-top: var(--space-5); }
+.danger-title { font-family: var(--font-body); font-size: var(--step-body); font-weight: 700; color: var(--error); margin: 0; }
+.danger-zone .editorial-prose { margin: var(--space-2) 0 var(--space-4); font-size: var(--step-small); }
 
-.confirm-card { padding: 24px 26px; }
-.confirm-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+.confirm-card { padding: var(--space-5); }
+.confirm-card .editorial-prose { margin: var(--space-3) 0 0; }
+.confirm-actions { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-5); }
 </style>

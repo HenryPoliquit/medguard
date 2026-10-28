@@ -15,24 +15,24 @@ export const site = {
 // The single framing sentence that must appear wherever severity is shown. Keeping
 // it here means every surface quotes the same wording. See ReferenceNote.vue.
 export const DISCLAIMER =
-  'Every severity value is a fixed lookup against published DDInter 2.0 data, not '
-  + 'generated clinical advice. The healthcare professional remains responsible for every decision.'
+  'Every severity is looked up in published DDInter 2.0 data. None is generated as clinical '
+  + 'advice. The healthcare professional remains responsible for every decision.'
 
 // Shown on the patient dashboard, which is the one surface where a non-clinician sees
 // severity values. Firmer than PUBLIC_DISCLAIMER because it appears beside real
 // findings about the reader's own medicines: it must not read as permission to act.
 export const PATIENT_DISCLAIMER =
-  'These are fixed lookups against published DDInter 2.0 data, shown for your '
-  + 'information. They are not advice about your treatment, they do not know your doses '
-  + 'or your conditions, and an empty result does not mean a combination is safe. Never '
-  + 'start, stop or change a medicine based on this page — talk to your pharmacist or doctor.'
+  'These results are looked up in published reference data and shown for your information. '
+  + 'They are not advice about your treatment. They do not know your doses or your health '
+  + 'conditions, and an empty result does not mean a combination is safe. Never start, stop '
+  + 'or change a medicine because of this page. Talk to your pharmacist or doctor first.'
 
 // Shown on the general-public "Compare medicines" view. That view is an identity
 // tool, not a safety checker, so the wording sends people to a pharmacist for
 // anything about taking medicines together.
 export const PUBLIC_DISCLAIMER =
   'This tells you what a medicine is and the forms it comes in. It does not tell you '
-  + 'whether two medicines are safe to take together; for that, ask a pharmacist or doctor.'
+  + 'whether two medicines are safe to take together. For that, ask a pharmacist or doctor.'
 
 // Countries MedGuard holds brand data for, in the order they are offered.
 //

@@ -5,13 +5,13 @@
          it was produced from, and what it is not. Screen readers see it too — it is
          hidden by CSS, not by aria-hidden, because none of it is decorative. -->
     <div class="print-only print-meta">
-      <h2 class="print-title"><BrandMark :size="24" />MedGuard — interaction check</h2>
+      <h2 class="print-title"><BrandMark :size="24" />MedGuard interaction check</h2>
       <p class="print-line">
         Produced {{ printedAt }}<span v-if="subjectCount"> · {{ subjectCount }} {{ subjectCount === 1 ? 'medicine' : 'medicines' }}</span>
       </p>
       <p class="print-line">
-        Source: DDInter 2.0. Every severity is a fixed lookup against that published data,
-        never generated advice.
+        Source: DDInter 2.0. Every severity is looked up in that published data. None is
+        generated advice.
       </p>
       <p v-if="disclaimer" class="print-disclaimer">{{ disclaimer }}</p>
     </div>
@@ -58,8 +58,8 @@
             Not graded: DDInter lists an interaction for the pair but gives it no severity grade.
           </p>
           <p class="summary-source mono-line">
-            Source: DDInter 2.0. Every severity is a fixed lookup against that published data,
-            never generated advice.
+            Source: DDInter 2.0. Every severity is looked up in that published data. None is
+            generated advice.
           </p>
         </div>
 
@@ -201,49 +201,48 @@ const TONE = {
   pharmacist: {
     unresolved: (n) =>
       `Not in the reference data: ${n.join(', ')}. ${n.length === 1 ? 'It was' : 'They were'} not `
-      + 'cross-checked, which is not the same as being safe. Check the spelling, or pick from the list.',
+      + 'checked, which is not the same as being safe. Check the spelling, or pick from the list.',
     clearedTitle: 'No interactions found.',
     clearedBody: (n) =>
       `No recorded interaction among these ${n} medicines in the reference data.`,
     clearedAlone: (k) => `No recorded interaction between its ${k} ingredients in the reference data.`,
     duplication:
-      'These medicines share a classification. That is not an interaction and it is not '
-      + 'graded. Several are entirely normal in practice; it is shown so the overlap is visible.',
+      'These medicines share a drug class. That is not an interaction, and it is not graded. '
+      + 'Many such pairs are normal in practice. It is shown so you can see the overlap.',
     gapTitle: 'Not checkable in this dataset',
     gap:
-      'DDInter holds no interaction data for the drugs in these pairs, neither in its files nor '
-      + 'on its website, so no lookup of them was possible. This is not a finding that they can '
-      + 'be given together — consult another reference for these.',
+      'DDInter holds no interaction data for the drugs in these pairs, in its files or on its '
+      + 'website, so they could not be looked up. This does not mean they can be given '
+      + 'together. Check another reference for these pairs.',
     ambiguous: (n) =>
       `Matches several products: ${n.join(', ')}. ${n.length === 1 ? 'It was' : 'They were'} not `
-      + 'cross-checked. Pick the product you mean from the list.',
-    inside: 'Pairs within a single combination, as its maker combined them.',
+      + 'checked. Pick the product you mean from the list.',
+    inside: 'Pairs inside a single combination product, put together by its maker.',
   },
   patient: {
     unresolved: (n) =>
       `Not checked, because ${n.length === 1 ? 'this is' : 'these are'} not in the reference `
-      + `data: ${n.join(', ')}. That is not a finding that ${n.length === 1 ? 'it is' : 'they are'} safe.`,
+      + `data: ${n.join(', ')}. That does not mean ${n.length === 1 ? 'it is' : 'they are'} safe.`,
     clearedTitle: 'No interaction recorded.',
     clearedBody: () =>
-      'No interaction is recorded between the medicines on your list. That is a finding from '
-      + 'the data, not a clearance — it does not account for your doses, your conditions, or '
-      + 'anything you take that is not listed here.',
+      'No interaction is recorded between the medicines on your list. That is what the data '
+      + 'says, not a clearance. It does not take into account your doses, your health '
+      + 'conditions, or anything you take that is not on this list.',
     clearedAlone: () =>
-      'No interaction is recorded between the ingredients of this medicine. That is a finding from '
-      + 'the data, not a clearance — it does not account for your doses, your conditions, or '
-      + 'anything you take that is not listed here.',
+      'No interaction is recorded between the ingredients of this medicine. That is what the '
+      + 'data says, not a clearance. It does not take into account your doses, your health '
+      + 'conditions, or anything you take that is not on this list.',
     duplication:
-      'Some of your medicines belong to the same class. This is not a severity and not a '
-      + 'warning — it is worth mentioning to your pharmacist.',
+      'Some of your medicines belong to the same drug class. This is not a warning and has no '
+      + 'severity, but it is worth mentioning to your pharmacist.',
     gapTitle: 'These pairs could not be checked',
     gap:
-      'The reference data does not cover these combinations at all, so nothing was looked up '
-      + 'for them. That is not a finding that they are safe together. Ask your pharmacist '
-      + 'about these specifically.',
+      'The reference data does not cover these combinations, so nothing was looked up for '
+      + 'them. That does not mean they are safe together. Ask your pharmacist about these.',
     ambiguous: (n) =>
       `Not checked, because ${n.length === 1 ? 'this matches' : 'these match'} several products: `
       + `${n.join(', ')}. Pick the one you take from the list.`,
-    inside: 'Pairs within one of your medicines, as its maker combined them.',
+    inside: 'Pairs inside one of your medicines, put together by its maker.',
   },
 }
 
@@ -364,28 +363,28 @@ onUnmounted(() => {
 .readout-body {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4);
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 .readout.is-updating .readout-body { opacity: 0.55; }
 
 /* Shown only by the @media print block in medguard.css. */
-.ungraded-note { margin: 8px 0 0; font-size: 0.82rem; color: var(--ink-muted); }
-.print-meta { border-bottom: 1px solid var(--ink); padding-bottom: 10px; margin-bottom: 6px; }
+.ungraded-note { margin: var(--space-2) 0 0; font-size: 0.82rem; color: var(--ink-muted); }
+.print-meta { border-bottom: 1px solid var(--ink); padding-bottom: var(--space-3); margin-bottom: 6px; }
 .print-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-family: var(--font-display);
   font-size: 1.3rem;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
 .print-line { font-size: 0.78rem; color: var(--ink-muted); margin: 0 0 2px; }
 .print-disclaimer {
   font-size: 0.76rem;
   line-height: 1.45;
-  margin: 8px 0 0;
-  padding: 6px 8px;
+  margin: var(--space-2) 0 0;
+  padding: 6px var(--space-2);
   border: 1px solid var(--ink);
 }
 
@@ -393,8 +392,8 @@ onUnmounted(() => {
 
 .summary-bar {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4);
   background: var(--surface-panel);
   border: 1px solid var(--rule);
 }
@@ -402,15 +401,15 @@ onUnmounted(() => {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 .summary-title { font-family: var(--font-body); font-size: 1.1rem; font-weight: 700; margin: 0; }
 .summary-source { margin: 0; }
 
-.row-group { display: flex; flex-direction: column; gap: 8px; }
+.row-group { display: flex; flex-direction: column; gap: var(--space-2); }
 
-.caution-fold { border-top: 1px solid var(--rule); padding-top: 12px; }
+.caution-fold { border-top: 1px solid var(--rule); padding-top: var(--space-3); }
 .caution-summary {
   cursor: pointer;
   font-family: var(--font-body);
@@ -418,7 +417,7 @@ onUnmounted(() => {
   font-weight: 600;
   color: var(--ink-muted);
   list-style: none;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 .caution-summary::-webkit-details-marker { display: none; }
 .fold-mark { display: inline-block; transition: transform var(--dur-base) var(--ease-out); margin-right: 6px; }
@@ -428,23 +427,23 @@ onUnmounted(() => {
 /* One ingredient taken twice: ink on the card surface, set apart by an ink rule. Never a
    severity colour, because it is not a severity. */
 .same-strip {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   background: var(--surface-card);
   border: 1px solid var(--rule);
   border-left: 4px solid var(--ink);
 }
 .same-line { margin: 0; line-height: 1.5; }
-.same-line + .same-line { margin-top: 4px; }
+.same-line + .same-line { margin-top: var(--space-1); }
 
-.inside-fold { border-top: 1px solid var(--rule); padding-top: 12px; }
-.inside-group + .inside-group { margin-top: 14px; }
-.inside-product { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; margin: 0 0 8px; }
+.inside-fold { border-top: 1px solid var(--rule); padding-top: var(--space-3); }
+.inside-group + .inside-group { margin-top: var(--space-4); }
+.inside-product { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; margin: 0 0 var(--space-2); }
 
 .cleared-panel {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4);
   background: var(--sev-ok-tint);
   border: 1px solid var(--sev-ok-text);
 }
@@ -452,15 +451,15 @@ onUnmounted(() => {
 .cleared-sub { color: var(--ink-muted); font-size: 0.9rem; margin-top: 2px; }
 
 .gap-panel,
-.dup-panel { padding: 14px 16px; background: var(--surface-card); border: 1px solid var(--rule); }
+.dup-panel { padding: var(--space-4) var(--space-4); background: var(--surface-card); border: 1px solid var(--rule); }
 .gap-panel { border-left: 4px solid var(--sev-gap); }
 .dup-panel { border-left: 4px solid var(--rule); }
 .panel-title { font-family: var(--font-body); font-size: 1rem; font-weight: 700; margin: 0 0 6px; }
-.panel-lede { color: var(--ink-muted); font-size: 0.88rem; margin: 0 0 10px; line-height: 1.5; }
+.panel-lede { color: var(--ink-muted); font-size: 0.88rem; margin: 0 0 var(--space-3); line-height: 1.5; }
 .panel-row {
   display: flex;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
   flex-wrap: wrap;
   padding: 6px 0;
   border-top: 1px solid var(--rule);
