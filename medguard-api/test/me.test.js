@@ -306,6 +306,8 @@ describe('the medicine shelf', () => {
     });
     assert.strictEqual(res.statusCode, 403);
     assert.match(JSON.parse(res.payload).error, /email address and password/i);
+    // Doctors, nurses and pharmacists apply (professional-access spec §9): the words say so.
+    assert.match(JSON.parse(res.payload).error, /^Professional access/);
     await app.close();
   });
 
