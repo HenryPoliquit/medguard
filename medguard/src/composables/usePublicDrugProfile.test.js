@@ -79,6 +79,34 @@ describe('verdictFor', () => {
     expect(v.detail).toContain('Analgesics')
   })
 
+  // The class shown on each card is one of several: dexamethasone is shown as C05AA and
+  // prednisolone as A07EA, yet both are H02AB glucocorticoids.
+  it('finds a class the two share beyond the one each card shows', () => {
+    const dexamethasone = {
+      drugName: 'Dexamethasone', genericName: 'dexamethasone', className: 'Corticosteroids', classAtc: 'C05AA',
+      classes: [{ atc: 'C05AA', name: 'Corticosteroids' }, { atc: 'H02AB', name: 'Glucocorticoids' }],
+    }
+    const prednisolone = {
+      drugName: 'Prednisolone', genericName: 'prednisolone', className: 'Antiinflammatory agents', classAtc: 'A07EA',
+      classes: [{ atc: 'A07EA', name: 'Antiinflammatory agents' }, { atc: 'H02AB', name: 'Glucocorticoids' }],
+    }
+    const v = verdictFor(dexamethasone, prednisolone)
+    expect(v.label).toBe('Same drug class')
+    expect(v.detail).toBe('Different active ingredients, both in Glucocorticoids.')
+  })
+
+  it('names the class shown on a card when the other medicine has it too', () => {
+    const aspirin = {
+      drugName: 'Acetylsalicylic acid', genericName: 'aspirin', className: 'Platelet aggregation inhibitors', classAtc: 'B01AC',
+      classes: [{ atc: 'B01AC', name: 'Platelet aggregation inhibitors' }, { atc: 'N02BA', name: 'Salicylic acid and derivatives' }],
+    }
+    const diflunisal = {
+      drugName: 'Diflunisal', genericName: 'diflunisal', className: 'Salicylic acid and derivatives', classAtc: 'N02BA',
+      classes: [{ atc: 'N02BA', name: 'Salicylic acid and derivatives' }],
+    }
+    expect(verdictFor(aspirin, diflunisal).detail).toBe('Different active ingredients, both in Salicylic acid and derivatives.')
+  })
+
   it('calls unrelated medicines different', () => {
     const v = verdictFor(panadol, warfarin)
     expect(v.label).toBe('Different medicines')

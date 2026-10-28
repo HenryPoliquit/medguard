@@ -1191,7 +1191,7 @@ test('the formulary flags what it lists, never a neighbour of it', async (t) => 
   if (!guard(t)) return;
   assert.deepEqual(await flagged([
     'Dexamethasone (nasal)', // a route variant that shares the generic
-    'Isosorbide', // the osmotic diuretic; the PNDF lists isosorbide mononitrate
+    'Isosorbide', // the parent nitrate; the PNDF lists isosorbide mononitrate
     'Clavulanic acid', // listed only inside co-amoxiclav
     'Trimethoprim', // only inside co-trimoxazole
     'Somatotropin', // the PNDF lists somatostatin
@@ -1687,6 +1687,19 @@ test('a profile\'s ingredients carry the DDInter name their medicine page is key
   for (const i of combo.ingredients) {
     assert.ok(i.drugName && (await medicines.getMedicine(pg, i.drugName)), `no page for ${i.drugName}`);
   }
+});
+
+// Compare's "same drug class" reads `classes`, not the one class a card shows: dexamethasone and
+// prednisolone are shown under different classes and are both H02AB glucocorticoids. Route
+// groups stay out, so two NSAIDs never share a class for being creams too.
+test('a public profile carries every therapeutic class, route groups left out', async (t) => {
+  if (!guard(t)) return;
+  const codes = async (name) => (await drugs.getPublicProfile(pg, { name })).classes.map((c) => c.atc);
+  assert.ok((await codes('Dexamethasone')).includes('H02AB'));
+  assert.ok((await codes('Prednisolone')).includes('H02AB'));
+  const ibuprofen = await codes('Ibuprofen');
+  assert.ok(ibuprofen.includes('M01AE'));
+  assert.deepStrictEqual(ibuprofen.filter((c) => /^(D|S|M02|G02C|R02|A01)/.test(c)), []);
 });
 
 // Review, 2026-10-27: Calcipotriol has a plain entry now, so this is the route-only base: DDInter

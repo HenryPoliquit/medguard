@@ -167,7 +167,7 @@ test('a salted entry is matched to its salt form first', () => {
 
 test('the bare moiety is not used when another salt form of it is a drug of its own', () => {
   // "Isosorbide 5-Mononitrate" is not spelled the way the reference data spells it, and
-  // Isosorbide on its own is the osmotic diuretic: falling back would flag the wrong drug.
+  // Isosorbide on its own is another DDInter drug: falling back would flag the wrong drug.
   assert.equal(match(entry('Isosorbide', { salt: '5-Mononitrate' })), null);
 });
 

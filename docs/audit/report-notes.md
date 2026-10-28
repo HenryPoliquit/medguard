@@ -471,3 +471,21 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Personal data.** The patient's list gained a third kind of row, a combination name, with its
   label still never free text. A name that later leaves the list stays on the shelf and its check
   reports it as not in the reference data, never as an all-clear.
+
+### Two known issues fixed (2026-10-28)
+
+- **Compare's "same drug class".** It compared only the one class each card shows, so
+  dexamethasone and prednisolone, both H02AB glucocorticoids, read as different medicines. It
+  now compares every therapeutic class the drug carries, leaving out the route groups (topical,
+  eye, vaginal) the duplication check already leaves out, so two NSAIDs are never one class for
+  being creams too.
+- **Isosorbide.** Earlier notes guessed that DDInter's Isosorbide was the osmotic diuretic. DDInter's
+  own page and its Major rows (the PDE5 inhibitors, riociguat) show it is the organic nitrate, so
+  its class was right. Only its cached RxNorm identifier was wrong (the mononitrate's), which left
+  the formulary's "Isosorbide 5-Mononitrate" unmatched. A worked case for the report: a suspicion
+  recorded in a spec was checked against the source before anything was changed.
+- **Figures that moved.** Regenerating the formulary names after the fix also picked up names for
+  drugs DDInter's website added on 2026-10-24: 214 formulary names (was 205), 279 search aliases on
+  232 drugs (was 270 on 223), 479 formulary drugs (was 474), and two more Singapore products
+  (Betadine, through "Povidone Iodine"). The provenance appendix's 2026-10-21 measurement stays as
+  dated; re-run `db/pipeline-stats.js` before quoting current figures.

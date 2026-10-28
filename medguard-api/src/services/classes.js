@@ -25,6 +25,10 @@ async function getClass(pg, atc) {
   };
 }
 
+// ATC groups that name a route, not a therapeutic role (see findDuplications). Also left out of
+// the public profile's classes, so Compare never calls two medicines one class for a cream each.
+const ROUTE_ATC = '^(D|S|M02|G02C|R02|A01)';
+
 // Therapeutic duplication: two or more drugs in one regimen that share an ATC class.
 // Prescribing two members of the same class is a recognised source of avoidable harm
 // (additive effect, or the same drug reached twice under different names), and it is a
@@ -52,7 +56,7 @@ async function findDuplications(pg, drugIds) {
         -- duplication a pharmacist cares about, while M02AA (topical) and G02CC (vaginal)
         -- are artefacts of both drugs having formulations for those routes. Reporting all
         -- three would bury the real finding in two that are not findings.
-        AND dc.atc_code !~ '^(D|S|M02|G02C|R02|A01)'
+        AND dc.atc_code !~ '${ROUTE_ATC}'
       GROUP BY dc.atc_code, dc.class_name
      HAVING count(DISTINCT dc.drug_id) > 1
       ORDER BY dc.atc_code`,
@@ -103,4 +107,4 @@ async function findUnpublishedCategoryDrugs(pg, drugIds) {
   return res.rows;
 }
 
-export { getClass, findDuplications, findUnpublishedCategoryDrugs, UNPUBLISHED_ATC };
+export { getClass, findDuplications, findUnpublishedCategoryDrugs, UNPUBLISHED_ATC, ROUTE_ATC };

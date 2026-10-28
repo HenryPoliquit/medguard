@@ -36,12 +36,13 @@ export function verdictFor(a, b) {
   if (gen(a) && gen(a) === gen(b)) {
     return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: `Both are ${a.genericName}.` }
   }
-  if (cls(a) && cls(a) === cls(b)) {
+  const shared = cls(a) && cls(a) === cls(b) ? a.className : sharedClass(a, b)
+  if (shared) {
     return {
       blockClass: 'v-class',
       glyph: '≈',
       label: 'Same drug class',
-      detail: `Different active ingredients, both in ${a.className}.`,
+      detail: `Different active ingredients, both in ${shared}.`,
     }
   }
   return {
@@ -50,6 +51,17 @@ export function verdictFor(a, b) {
     label: 'Different medicines',
     detail: 'Different active ingredients and drug classes.',
   }
+}
+
+// A class two single medicines both carry, by name, or null. The class a card shows is one of
+// several (dexamethasone shows C05AA, prednisolone A07EA, and both are H02AB glucocorticoids),
+// so `classes`, every therapeutic class the API sends, is compared: a card's own class first
+// when the other medicine has it too, else the first both carry.
+function sharedClass(a, b) {
+  const inA = new Map((a.classes ?? []).map((c) => [c.atc, c.name]))
+  const inB = new Set((b.classes ?? []).map((c) => c.atc))
+  const code = [a.classAtc, b.classAtc, ...inA.keys()].find((c) => inA.has(c) && inB.has(c))
+  return code ? inA.get(code) : null
 }
 
 // The shared line is a fact about the boxes, never about taking them (owner): "Together,

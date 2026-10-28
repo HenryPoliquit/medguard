@@ -199,7 +199,7 @@ export function matcher(drugs) {
   }
   const drugNames = drugs.map((d) => d.drug_name.toLowerCase());
   // Another salt form of the moiety held as its own drug: "Isosorbide mononitrate" beside
-  // Isosorbide, which is the osmotic diuretic. A route variant, "Dexamethasone (nasal)",
+  // Isosorbide, the parent nitrate, which DDInter keeps apart. A route variant, "Dexamethasone (nasal)",
   // is not one.
   const saltForms = (stem) => drugNames.some((n) => n.startsWith(`${stem} `) && !n.startsWith(`${stem} (`));
 
