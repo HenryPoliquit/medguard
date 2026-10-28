@@ -62,7 +62,7 @@
           there is no reason to keep a medicine list you no longer want stored.
         </p>
         <p>
-          <strong>Delete my account and data</strong> on your dashboard erases your account
+          <strong>Delete my account and data</strong> on your Account page erases your account
           row, every medicine recorded against it and the sign-in itself, immediately and
           irreversibly. Removing a
           single medicine deletes that row outright rather than marking it hidden — MedGuard
