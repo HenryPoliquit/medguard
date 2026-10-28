@@ -4561,11 +4561,11 @@
     },
     "/api/me/pharmacist-application": {
       "post": {
-        "summary": "Apply for the pharmacist tier",
+        "summary": "Apply for professional access (doctor, nurse or pharmacist)",
         "tags": [
           "Account"
         ],
-        "description": "Records a PENDING application with the name and PRC licence number supplied. It CANNOT grant the tier: a licence number is a claim until a person checks it against the PRC roster, and a route that let applicants set their own status would be self-assertion wearing a form. Approval is db/approve-pharmacist.js. An account already approved is left untouched.",
+        "description": "Records a PENDING application with the name and PRC licence number supplied. It CANNOT grant the tier: a licence number is a claim until a person checks it against the PRC roster, and a route that let applicants set their own status would be self-assertion wearing a form. The site administrator decides on the admin page (or db/approve-pharmacist.js, the fallback). An account already approved is left untouched.",
         "requestBody": {
           "required": true,
           "content": {

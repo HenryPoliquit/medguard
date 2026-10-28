@@ -103,7 +103,7 @@ function sameIngredientText(list) {
 // The DDInter level is DDInter's own record, relayed; MedGuard's labels are not applied,
 // because these pairs are not something the pharmacist combined.
 function insideOnlyText(rows) {
-  return 'ONLY INSIDE ONE PRODUCT (the maker combined these; not something to change at the counter): '
+  return 'ONLY INSIDE ONE COMBINATION (the maker combined these; not something to change at the counter): '
     + `${rows.map((r) => `${r.drug_1} + ${r.drug_2} in ${joinAnd(r.inside)} (DDInter level: ${r.level})`).join('; ')}.`;
 }
 
@@ -251,8 +251,8 @@ function buildMcpServer(client) {
         'read its total before treating a page as complete.\n' +
         'A brand is a product, and may hold several drugs. A check names the products behind ' +
         'each pair. SAME INGREDIENT means one drug arrives through two products: a ' +
-        'classification, never an interaction and never graded. ONLY INSIDE ONE PRODUCT lists ' +
-        'pairs the maker combined. AMBIGUOUS means a name matches several products and nothing ' +
+        'classification, never an interaction and never graded. ONLY INSIDE ONE COMBINATION lists ' +
+        'pairs the maker combined, in a combination brand or a combination name (Co-amoxiclav). AMBIGUOUS means a name matches several products and nothing ' +
         'was checked for it: name one by its product id from searchDrugs.',
     }
   );

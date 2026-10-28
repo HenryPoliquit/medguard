@@ -80,10 +80,16 @@
                 <span class="app-prof">{{ professionOf(a) }}</span>
               </div>
               <dl class="app-facts">
+                <div v-if="a.licence_no"><dt>PRC licence</dt><dd class="data-token">{{ a.licence_no }}</dd></div>
                 <div><dt>Email</dt><dd>{{ a.email }}</dd></div>
                 <div v-if="a.decision_reason"><dt>Reason</dt><dd>{{ a.decision_reason }}</dd></div>
                 <div v-if="a.decided_at"><dt>Decided</dt><dd>{{ dateOf(a.decided_at) }}</dd></div>
               </dl>
+              <!-- A mistaken rejection is undone here, without the person applying again. -->
+              <div class="app-actions">
+                <a :href="PRC_LOOKUP" target="_blank" rel="noopener" class="prc-link">Look up on the PRC site</a>
+                <button type="button" class="btn-ghost btn-small approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
+              </div>
             </li>
           </ul>
         </section>

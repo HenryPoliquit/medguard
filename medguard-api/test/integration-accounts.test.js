@@ -901,7 +901,7 @@ describe('the administrator', () => {
 // word: a brand "Co-Trimoxazole" of another ingredient set, or an alias that drops trimethoprim.
 // So nothing may share a combination name's spelling (spaces and hyphens aside) unless it means
 // the same ingredients.
-const SQUEEZE = (col) => `regexp_replace(lower(${col}), '[[:space:]-]', '', 'g')`;
+const SQUEEZE = (col) => `regexp_replace(lower(${col}), '[[:space:]–—-]', '', 'g')`;
 const COLLISIONS = `
   WITH c AS (SELECT name, ingredient_key, ${SQUEEZE('name')} AS sq FROM medguard.combination_names)
   SELECT c.name, 'brand ' || p.brand AS what
@@ -930,4 +930,38 @@ describe('combination names', () => {
       client.release();
     }
   });
+});
+
+// Spec §3: the names left out are reported with the reason, not only kept in a file comment.
+test('seeding reports each combination name it leaves out, with the reason, and seeds the eleven', async (t) => {
+  if (!guard(t)) return;
+  const run = spawnSync(process.execPath, ['db/seed-aliases.js'], { encoding: 'utf8' });
+  assert.strictEqual(run.status, 0, run.stderr);
+  for (const line of [
+    'Co-beneldopa: no benserazide in DDInter',
+    'Co-fluampicil: no flucloxacillin in DDInter',
+    'Co-magaldrox: no aluminium hydroxide in DDInter',
+    'Co-phenotrope: atropine is two DDInter drugs, and a combination name is never a guess',
+  ]) assert.ok(run.stdout.includes(line), `${line}\n---\n${run.stdout}`);
+  assert.match(run.stdout, /Combination names seeded: 11\./);
+  const { rows } = await admin.query('SELECT count(*)::int AS n FROM medguard.combination_names');
+  assert.strictEqual(rows[0].n, 11);
+});
+
+// Final review of professional access, 2026-10-27: a second block (approve, revoke, approve,
+// revoke) kept the first decider and date, so the record named the oldest decision.
+test('a repeated domain block records the latest decision', async (t) => {
+  if (!guard(t)) return;
+  const email = `twice-blocked@${ITEST_DOMAIN}`;
+  const sha = (await admin.query("SELECT encode(sha256(convert_to($1, 'UTF8')), 'hex') AS h", [email])).rows[0].h;
+  try {
+    await blockDomainApproval(db, email, 'first-admin');
+    await admin.query("UPDATE medguard.domain_blocks SET decided_at = now() - interval '1 day' WHERE email_sha256 = $1", [sha]);
+    await blockDomainApproval(db, email, 'second-admin');
+    const { rows: [row] } = await admin.query(
+      'SELECT decided_by, decided_at > now() - interval \'1 hour\' AS fresh FROM medguard.domain_blocks WHERE email_sha256 = $1', [sha]);
+    assert.deepStrictEqual(row, { decided_by: 'second-admin', fresh: true });
+  } finally {
+    await unblockDomainApproval(db, email);
+  }
 });

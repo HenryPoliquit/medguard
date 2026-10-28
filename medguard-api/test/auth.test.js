@@ -61,3 +61,40 @@ test('the real auth plugin has an admin guard, and it refuses a request with no 
   assert.equal((await app.inject({ url: '/admin-only' })).statusCode, 401);
   await app.close();
 });
+
+// Final review of professional access, 2026-10-27: the real admin guard's 403 was tested only
+// through the helper's copy of it. Here the real plugin runs, with Firebase's verifier patched
+// on its own Auth instance to accept a token offline, and a fake database for the account step.
+import { getAuth } from 'firebase-admin/auth';
+import config from '../src/config/index.js';
+
+test('THE REAL ADMIN GUARD REFUSES A SIGNED-IN ACCOUNT THAT IS NOT THE ADMIN, AND ADMITS THE ADMIN', async () => {
+  const client = {
+    query: async (text) => (text.includes('RETURNING user_id')
+      ? { rows: [{ user_id: 1, firebase_uid: 'x', email: 'a@b.ph', role: 'patient' }] } : { rows: [] }),
+    release() {},
+  };
+  const app = Fastify();
+  app.decorate('pg', { query: client.query, pool: { connect: async () => client } });
+  await app.register(authPlugin);
+  app.get('/admin-only', { preHandler: [app.authenticateAdmin] }, async () => ({ ok: true }));
+  await app.ready();
+
+  const auth = getAuth();
+  const realVerify = auth.verifyIdToken;
+  const realUids = config.admin.uids;
+  const claims = (uid) => ({ uid, email: 'a@b.ph', email_verified: true, firebase: { sign_in_provider: 'password' } });
+  try {
+    config.admin.uids = new Set(['the-admin']);
+    auth.verifyIdToken = async (token) => claims(token);
+    const as = (token) => app.inject({ url: '/admin-only', headers: { authorization: `Bearer ${token}` } });
+    const someone = await as('someone-else');
+    assert.equal(someone.statusCode, 403);
+    assert.deepEqual(JSON.parse(someone.payload), { success: false, error: 'This page is for the site administrator.' });
+    assert.equal((await as('the-admin')).statusCode, 200);
+  } finally {
+    auth.verifyIdToken = realVerify;
+    config.admin.uids = realUids;
+    await app.close();
+  }
+});

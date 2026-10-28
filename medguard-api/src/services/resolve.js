@@ -17,7 +17,8 @@
 // an approved generic name for a fixed set of ingredients ("Co-amoxiclav"), from
 // medguard.combination_names. It ranks with generic names, above brands, and becomes one entry
 // of kind 'combination' holding its ingredients, checked as a combination product is. Its
-// spelling is forgiving of spaces and hyphens ("co amoxiclav", "Coamoxiclav").
+// spelling is forgiving of spaces, hyphens and dashes ("co amoxiclav", "Coamoxiclav", "Co–amoxiclav",
+// as text copied from the BNF writes it).
 import { drugNameMatches } from './nameMatch.js';
 
 async function ingredientsOf(pg, productIds) {
@@ -100,7 +101,7 @@ async function lookupNames(pg, wanted) {
       `SELECT q.name AS asked, c.name, c.ingredient_key
          FROM unnest($1::text[]) AS q(name)
          JOIN medguard.combination_names c
-           ON regexp_replace(lower(c.name), '[[:space:]-]', '', 'g') = regexp_replace(q.name, '[[:space:]-]', '', 'g')`,
+           ON regexp_replace(lower(c.name), '[[:space:]–—-]', '', 'g') = regexp_replace(q.name, '[[:space:]–—-]', '', 'g')`,
       [comboNames]
     );
     const drugsOf = await drugsOfKeys(pg, rows.map((r) => r.ingredient_key));

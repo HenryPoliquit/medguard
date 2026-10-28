@@ -92,6 +92,17 @@ describe('Admin page', () => {
     expect(w.find('.app-row.is-pending').text()).not.toContain('Applied again')
   })
 
+  // A mistaken rejection is undone here, without the person having to apply again.
+  it('approves someone on the not-approved list', async () => {
+    api.post.mockResolvedValue({ data: row({ user_id: 9, full_name: 'Di Tan', status: 'approved', decided_at: at }) })
+    const w = await open({ ...DATA, rejected: [row({ user_id: 9, full_name: 'Di Tan', status: 'rejected', decision_reason: 'Typo' })] })
+    await w.find('.app-row.is-rejected .approve').trigger('click')
+    await flushPromises()
+    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/9/approve', {})
+    expect(w.findAll('.app-row.is-rejected')).toHaveLength(0)
+    expect(w.findAll('.app-row.is-approved').map((r) => r.text()).join(' ')).toContain('Di Tan')
+  })
+
   it('shows a reason with markup as text', async () => {
     const w = await open({ ...DATA, rejected: [row({ user_id: 9, status: 'rejected', decision_reason: '<b>x</b>' })] })
     expect(w.find('.app-row.is-rejected').text()).toContain('<b>x</b>')
