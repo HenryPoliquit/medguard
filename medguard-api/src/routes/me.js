@@ -23,11 +23,13 @@ import {
   interactionPairRow,
 } from './schemas.js';
 
-// A drug (picked by a generic or an alias) or a product (picked by its brand).
+// A drug (picked by a generic or an alias), a product (picked by its brand) or a combination
+// name (co-amoxiclav: its ingredients, whoever makes them).
 const medicationRow = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['drug', 'product'] },
+    kind: { type: 'string', enum: ['drug', 'product', 'combination'] },
+    name: { ...nullableString, description: 'A combination name: the approved name, e.g. Co-amoxiclav' },
     drug_id: { type: ['integer', 'null'] },
     drug_name: nullableString,
     product_id: { type: ['integer', 'null'] },
@@ -115,7 +117,8 @@ async function routes(fastify) {
             data: {
               type: 'object',
               properties: {
-                kind: { type: 'string', enum: ['drug', 'product'] },
+                kind: { type: 'string', enum: ['drug', 'product', 'combination'] },
+                name: { type: 'string', description: 'A combination name' },
                 drug_id: { type: 'integer' },
                 drug_name: { type: 'string' },
                 product_id: { type: 'integer' },
@@ -229,6 +232,34 @@ async function routes(fastify) {
     return { success: true };
   });
 
+  fastify.delete('/api/me/medications/combinations/:name', {
+    schema: {
+      tags: ['Account'],
+      summary: 'Remove a combination name (co-amoxiclav) from my shelf',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: { name: { type: 'string', minLength: 1, maxLength: 100 } },
+        required: ['name'],
+      },
+      response: {
+        200: { type: 'object', properties: { success: { type: 'boolean' } } },
+        404: { ...errorResponse, description: 'Not on this shelf' },
+        403: { ...errorResponse, description: 'Not a patient account' },
+        ...commonErrors,
+      },
+    },
+    preHandler: [fastify.authenticate],
+  }, async (request, reply) => {
+    const patientId = await requirePatient(request, reply, fastify);
+    if (!patientId) return reply;
+    const removed = await removeMedication(fastify.pg, patientId, { combinationName: request.params.name });
+    if (!removed) {
+      return reply.code(404).send({ success: false, error: 'That medicine is not on your list.' });
+    }
+    return { success: true };
+  });
+
   fastify.get('/api/me/medications/check', {
     schema: {
       tags: ['Account'],
@@ -269,12 +300,13 @@ async function routes(fastify) {
         unpublished: [], sameIngredient: [], entries: [],
       };
     }
-    // Drugs by their names, products by id: the shelf holds exactly what was picked, so a
-    // product is never re-resolved by its brand and can never come back ambiguous. A
-    // product its source has since retired is still checked here, and only here.
+    // Drugs and combination names by their names, products by id: the shelf holds exactly
+    // what was picked, so a product is never re-resolved by its brand and can never come back
+    // ambiguous. A product its source has since retired is still checked here, and only here.
+    // A combination name that has left the list comes back unresolved, never as an all-clear.
     const r = await checkInteractions(
       fastify.pg,
-      meds.filter((m) => m.kind === 'drug').map((m) => m.drug_name),
+      meds.filter((m) => m.kind !== 'product').map((m) => (m.kind === 'combination' ? m.name : m.drug_name)),
       meds.filter((m) => m.kind === 'product').map((m) => m.product_id),
       { includeRetired: true }
     );

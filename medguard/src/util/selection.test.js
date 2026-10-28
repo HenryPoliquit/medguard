@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickByDose, productToken, readBack, slotFromParsed, splitSelection } from './selection'
+import { combinationNameOf, combinationToken, pickByDose, productIdOf, productToken, readBack, slotFromParsed, splitSelection } from './selection'
 import { productDetail } from '@/util/presentation'
 
 describe('splitSelection', () => {
@@ -156,5 +156,35 @@ describe('readBack', () => {
 
   it('marks nothing when nothing was read', () => {
     expect(readBack('5mg OD', [])).toEqual([{ text: '5mg OD', kind: null }])
+  })
+})
+
+// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): a slot holds one by its
+// name, as `combination:<name>`, and the check sends it among the names.
+describe('combination names', () => {
+  const row = {
+    kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'],
+    country_codes: ['PH', 'US'], matched_text: 'co-amoxiclav',
+  }
+
+  it('round-trips a name through its token, and sends it as a name', () => {
+    expect(combinationNameOf(combinationToken('Co-amoxiclav'))).toBe('Co-amoxiclav')
+    expect(combinationNameOf('Co-amoxiclav')).toBe(null)
+    expect(productIdOf(combinationToken('Co-amoxiclav'))).toBe(null)
+    expect(splitSelection(['combination:Co-amoxiclav', 'product:3'])).toEqual({ drugs: ['Co-amoxiclav'], products: [3] })
+  })
+
+  it('fills a slot with a pasted combination name, under its name, with no note', () => {
+    expect(slotFromParsed(row)).toEqual({
+      name: 'combination:Co-amoxiclav', label: 'Co-amoxiclav', detail: productDetail(row), query: null, note: null,
+    })
+  })
+
+  it('marks a pasted combination name read, and the dose beside it picks nothing', () => {
+    const text = 'Co-amoxiclav 625mg TID'
+    expect(pickByDose(text, [row])).toEqual([row])
+    expect(readBack(text, [row])).toEqual([
+      { text: 'Co-amoxiclav', kind: 'read' }, { text: ' 625mg TID', kind: null },
+    ])
   })
 })

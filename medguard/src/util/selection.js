@@ -12,13 +12,22 @@ export const productIdOf = (value) => {
   return m ? Number(m[1]) : null
 }
 
-// Values -> the check's request body: names as names, picked products as ids.
+// Or `combination:<name>` for a combination name (co-amoxiclav: its ingredients, whoever makes
+// them; docs/audit/2026-10-27-combination-names-spec.md). It is sent by its name, which the API
+// resolves to its ingredient set; it has no product id.
+const COMBINATION = /^combination:(.+)$/
+export const combinationToken = (name) => `combination:${name}`
+// The combination name a value names, or null.
+export const combinationNameOf = (value) => COMBINATION.exec(value ?? '')?.[1] ?? null
+
+// Values -> the check's request body: names as names (a combination name by its name), picked
+// products as ids.
 export function splitSelection(values = []) {
   const drugs = []
   const products = []
   for (const v of values) {
     const id = productIdOf(v)
-    if (id === null) drugs.push(v)
+    if (id === null) drugs.push(combinationNameOf(v) ?? v)
     else products.push(id)
   }
   return { drugs, products }
@@ -33,6 +42,10 @@ export function slotFromParsed(row) {
       name: productToken(row.product_id), label: row.brand, detail: productDetail(row), query: null,
       note: row.picked_by ? `Picked by the ${row.picked_by} in the prescription.` : null,
     }
+  }
+  // A combination name is one entry, under its name: a dose beside it picks nothing.
+  if (row.kind === 'combination') {
+    return { name: combinationToken(row.name), label: row.name, detail: productDetail(row), query: null, note: null }
   }
   if (row.kind === 'ambiguous') return { name: null, label: null, detail: null, query: row.matched_text, note: null }
   return { name: row.drug_name, label: null, detail: null, query: null, note: null }

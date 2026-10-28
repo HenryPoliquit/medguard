@@ -77,3 +77,16 @@ describe('Applying for professional access', () => {
     expect(w.find('.access-block .label-eyebrow').text()).toBe('Professional access')
   })
 })
+
+describe('A combination name on the list', () => {
+  it('shows its name, with its ingredients beneath', async () => {
+    stores.meds.medications = [
+      { kind: 'combination', name: 'Co-amoxiclav', label: 'Co-amoxiclav', drug_id: null, product_id: null, ingredients: ['Amoxicillin', 'Clavulanic acid'] },
+      { kind: 'drug', drug_id: 3, drug_name: 'Warfarin', label: null, ingredients: ['Warfarin'] },
+    ]
+    const w = await mountPage()
+    const [combo] = w.findAll('.shelf-item')
+    expect(combo.find('.shelf-name').text()).toBe('Co-amoxiclav')
+    expect(combo.find('.shelf-generic').text()).toBe('Amoxicillin + Clavulanic acid')
+  })
+})

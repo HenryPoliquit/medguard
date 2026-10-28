@@ -189,8 +189,13 @@
                             "type": "string",
                             "enum": [
                               "drug",
+                              "combination",
                               "product"
                             ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A combination row: the approved combination name, e.g. Co-amoxiclav"
                           },
                           "drug_name": {
                             "type": "string"
@@ -512,9 +517,14 @@
                           "type": "string",
                           "enum": [
                             "drug",
-                            "product"
+                            "product",
+                            "combination"
                           ],
-                          "description": "A drug (or a one-ingredient product, which is that drug), or a combination product"
+                          "description": "A drug (or a one-ingredient product, which is that drug), a combination product, or a combination name (co-amoxiclav): its ingredients, whoever makes them"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "A combination name: the approved name, e.g. Co-amoxiclav"
                         },
                         "brand": {
                           "type": "string",
@@ -861,9 +871,14 @@
                           "type": "string",
                           "enum": [
                             "drug",
-                            "product"
+                            "product",
+                            "combination"
                           ],
-                          "description": "A drug (or a one-ingredient product, which is that drug), or a combination product"
+                          "description": "A drug (or a one-ingredient product, which is that drug), a combination product, or a combination name (co-amoxiclav): its ingredients, whoever makes them"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "A combination name: the approved name, e.g. Co-amoxiclav"
                         },
                         "brand": {
                           "type": "string",
@@ -1711,8 +1726,13 @@
                             "type": "string",
                             "enum": [
                               "drug",
+                              "combination",
                               "product"
                             ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A combination row: the approved combination name, e.g. Co-amoxiclav"
                           },
                           "drug_id": {
                             "type": "integer"
@@ -1746,14 +1766,14 @@
                             "items": {
                               "type": "string"
                             },
-                            "description": "A product row: the countries listing this brand with these ingredients"
+                            "description": "A product row: the countries listing this brand with these ingredients. A combination row: the countries with any product of its set"
                           },
                           "ingredients": {
                             "type": "array",
                             "items": {
                               "type": "string"
                             },
-                            "description": "A product row: the drugs it contains"
+                            "description": "A product or combination row: the drugs it contains"
                           },
                           "presentations": {
                             "type": "array",
@@ -1906,8 +1926,13 @@
                           "type": "string",
                           "enum": [
                             "drug",
-                            "product"
+                            "product",
+                            "combination"
                           ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "A combination name: the approved name, e.g. Co-amoxiclav"
                         },
                         "product_id": {
                           "type": "integer"
@@ -2267,6 +2292,7 @@
                             "type": "string",
                             "enum": [
                               "drug",
+                              "combination",
                               "product",
                               "ambiguous"
                             ]
@@ -2274,6 +2300,10 @@
                           "drug_name": {
                             "type": "string",
                             "description": "A drug: its canonical name, ready for the check"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A combination name: the name to check it by, e.g. Co-amoxiclav"
                           },
                           "product_id": {
                             "type": "integer",
@@ -2796,7 +2826,8 @@
                             "type": "string",
                             "enum": [
                               "drug",
-                              "product"
+                              "product",
+                              "combination"
                             ]
                           },
                           "productId": {
@@ -3371,8 +3402,16 @@
                             "type": "string",
                             "enum": [
                               "drug",
-                              "product"
+                              "product",
+                              "combination"
                             ]
+                          },
+                          "name": {
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "description": "A combination name: the approved name, e.g. Co-amoxiclav"
                           },
                           "drug_id": {
                             "type": [
@@ -3572,8 +3611,13 @@
                           "type": "string",
                           "enum": [
                             "drug",
-                            "product"
+                            "product",
+                            "combination"
                           ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "A combination name"
                         },
                         "drug_id": {
                           "type": "integer"
@@ -4014,6 +4058,136 @@
         }
       }
     },
+    "/api/me/medications/combinations/{name}": {
+      "delete": {
+        "summary": "Remove a combination name (co-amoxiclav) from my shelf",
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "in": "path",
+            "name": "name",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a patient account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not a patient account"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not on this shelf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not on this shelf"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/medications/check": {
       "get": {
         "summary": "Interactions among the medicines on my shelf",
@@ -4292,7 +4466,8 @@
                             "type": "string",
                             "enum": [
                               "drug",
-                              "product"
+                              "product",
+                              "combination"
                             ]
                           },
                           "productId": {

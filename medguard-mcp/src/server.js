@@ -111,6 +111,9 @@ function insideOnlyText(rows) {
 // different medicine in each country (Philippine Levitra is levetiracetam), so the country
 // travels with every product a tool names.
 const productTag = (countries, id) => `[${(countries || []).length ? `${countries.join(', ')}; ` : ''}product ${id}]`;
+// A combination name (co-amoxiclav) is its ingredients, whoever makes them: no product id, and
+// the countries are those with any product of the set.
+const combinationTag = (countries) => `[combination name; ${(countries || []).length ? countries.join(', ') : 'no product on file'}]`;
 
 // ---------- countries (docs/audit/2026-10-22-ph-fda-brands-spec.md) ----------
 // The Philippine and Singapore lists are registers, so a brand there is registered, which
@@ -368,6 +371,7 @@ function buildMcpServer(client) {
         'The recovery path when a tool reports a drug is not in the reference data. ' +
         'A brand comes back as a product, with the drugs it contains and its product id, ' +
         'which checkInteractions accepts in `products`. ' +
+        'A combination name (Co-amoxiclav) comes back with its ingredients; pass it by name in `drugs`. ' +
         'IDENTITY only — no interaction or severity data, and not a safety check.',
       inputSchema: {
         q: z.string().min(1).describe('Partial name, generic, or brand'),
@@ -399,6 +403,7 @@ function buildMcpServer(client) {
       const text = rows
         .map((r) => {
           if (r.kind === 'product') return `${r.brand} (${(r.ingredients || []).join(' + ')}) ${productTag(r.country_codes, r.product_id)}`;
+          if (r.kind === 'combination') return `${r.name} (${(r.ingredients || []).join(' + ')}) ${combinationTag(r.country_codes)}`;
           const hit = r.matched_brand || r.matched_alias;
           return hit ? `${hit} -> ${r.drug_name}` : r.drug_name;
         })
@@ -446,12 +451,15 @@ function buildMcpServer(client) {
         return upstreamError(err);
       }
       const drug = res.data;
-      if (drug.kind === 'product') {
+      if (drug.kind === 'product' || drug.kind === 'combination') {
         const parts = (drug.ingredients || []).map((i) => `${i.drug_name} (${
           i.class_name ? `${i.class_name}, ${i.class_atc}` : 'no class on file'})`);
-        const where = (drug.country_codes || []).length ? ` (${drug.country_codes.join(', ')})` : '';
-        const text = `${drug.brand}${where} — a product containing ${joinAnd(parts)}. `
-          + 'Check it against other medicines with checkInteractions. No supply class is on file for a '
+        const countries = drug.country_codes || [];
+        const what = drug.kind === 'combination'
+          ? `${drug.name} — a combination name for ${joinAnd(parts)}; ${
+            countries.length ? `products of it are on file in ${countries.join(', ')}` : 'no product of it is on file'}. `
+          : `${drug.brand}${countries.length ? ` (${countries.join(', ')})` : ''} — a product containing ${joinAnd(parts)}. `;
+        const text = `${what}Check it against other medicines with checkInteractions. No supply class is on file for a `
           + 'combination product: supply classes come from single-ingredient registrations only.';
         return { content: [{ type: 'text', text }], structuredContent: drug };
       }

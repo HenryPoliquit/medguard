@@ -15,6 +15,7 @@
 import '../src/config/env.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert';
+import fs from 'node:fs';
 import pg from 'pg';
 import { poolConfig, adminPoolConfig } from '../src/config/db.js';
 import { checkInteractions } from '../src/services/interactions.js';
@@ -351,14 +352,76 @@ describe('the medicine shelf', () => {
   });
 
   // Products on the shelf (docs/audit/2026-10-21-combination-products-spec.md §6.3).
+  // As GET /api/me/medications/check composes it: drugs and combination names by name,
+  // products by id.
   const checkShelf = async (patientId) => {
     const meds = await listMedications(db, patientId);
     return checkInteractions(
       db,
-      meds.filter((m) => m.kind === 'drug').map((m) => m.drug_name),
+      meds.filter((m) => m.kind !== 'product').map((m) => (m.kind === 'combination' ? m.name : m.drug_name)),
       meds.filter((m) => m.kind === 'product').map((m) => m.product_id)
     );
   };
+
+  // Combination names (docs/audit/2026-10-27-combination-names-spec.md §6.1): a third kind of
+  // shelf row, by its name, never free text.
+  test('the shelf holds a combination name as one row with its ingredients', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-shelf`);
+    const { added } = await addMedication(db, patientId, { drug: 'co amoxiclav' });
+    assert.deepStrictEqual([added.kind, added.name], ['combination', 'Co-amoxiclav']);
+    const meds = await listMedications(db, patientId);
+    assert.strictEqual(meds.length, 1);
+    assert.deepStrictEqual([meds[0].kind, meds[0].name, meds[0].label], ['combination', 'Co-amoxiclav', 'Co-amoxiclav']);
+    assert.deepStrictEqual(meds[0].ingredients, ['Amoxicillin', 'Clavulanic acid']);
+    const bad = await addMedication(db, patientId, { drug: 'Co-amoxiclav', label: 'Augmentin' });
+    assert.strictEqual(bad.badLabel, 'Augmentin');
+    assert.strictEqual((await listMedications(db, patientId)).length, 1);
+    assert.strictEqual(await removeMedication(db, patientId, { combinationName: 'CO-AMOXICLAV' }), true);
+    assert.strictEqual(await removeMedication(db, patientId, { combinationName: 'Co-amoxiclav' }), false);
+  });
+
+  test('a shelf row is exactly one of a drug, a product and a combination name', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-kind`);
+    await assert.rejects(
+      pool.query(
+        `INSERT INTO medguard.patient_medications (patient_id, drug_id, combination_name)
+              VALUES ($1, (SELECT drug_id FROM medguard.drugs WHERE drug_name = 'Warfarin'), 'Co-amoxiclav')`,
+        [patientId]
+      ),
+      /patient_medications_one_kind_chk/
+    );
+  });
+
+  test('a combination name on the shelf with a brand of one of its ingredients is the same ingredient', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-same`);
+    await addMedication(db, patientId, { drug: 'Co-amoxiclav' });
+    await addMedication(db, patientId, { drug: 'Amoxil' });
+    const { sameIngredient, unresolved } = await checkShelf(patientId);
+    assert.deepStrictEqual(unresolved, []);
+    const amox = sameIngredient.find((s) => s.drug === 'Amoxicillin');
+    assert.deepStrictEqual([...amox.entries].sort(), ['Amoxil', 'Co-amoxiclav']);
+  });
+
+  test('a combination name that leaves the list stays on the shelf as not in the reference data', async (t) => {
+    if (!guard(t)) return;
+    const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-gone`);
+    await addMedication(db, patientId, { drug: 'Co-trimoxazole' });
+    await addMedication(db, patientId, { drug: 'Warfarin' });
+    const { rows: [kept] } = await admin.query("SELECT * FROM medguard.combination_names WHERE name = 'Co-trimoxazole'");
+    await admin.query("DELETE FROM medguard.combination_names WHERE name = 'Co-trimoxazole'");
+    try {
+      const [gone] = (await listMedications(db, patientId)).filter((m) => m.kind === 'combination');
+      assert.deepStrictEqual([gone.name, gone.ingredients], ['Co-trimoxazole', []]);
+      const { unresolved, interactions } = await checkShelf(patientId);
+      assert.deepStrictEqual(unresolved, ['Co-trimoxazole']);
+      assert.deepStrictEqual(interactions, []);
+    } finally {
+      await admin.query('INSERT INTO medguard.combination_names (name, ingredient_key) VALUES ($1, $2)', [kept.name, kept.ingredient_key]);
+    }
+  });
 
   test('two products sharing an ingredient can both be on a shelf, and the check flags it', async (t) => {
     if (!guard(t)) return;
@@ -572,6 +635,38 @@ describe('least privilege', () => {
     ]) {
       await assert.rejects(pool.query(sql), /permission denied/, sql);
     }
+  });
+
+  test('the API cannot write combination names', async (t) => {
+    if (!guard(t)) return;
+    if (!separateLogins()) { t.skip('API and admin share a login'); return; }
+    await pool.query('SELECT 1 FROM medguard.combination_names LIMIT 1');
+    for (const sql of [
+      "INSERT INTO medguard.combination_names (name, ingredient_key) VALUES ('Co-test', '1+2')",
+      'UPDATE medguard.combination_names SET name = name WHERE false',
+      'DELETE FROM medguard.combination_names WHERE false',
+    ]) {
+      await assert.rejects(pool.query(sql), /permission denied/, sql);
+    }
+  });
+
+  // Final review, 2026-10-28: combination_names was left out of db/fingerprint.sql, so the local
+  // against Cloud SQL comparison would have passed with it empty. Every table the API may only
+  // read is rebuilt from committed inputs, and the fingerprint must hash it.
+  test('the fingerprint hashes every table the API login may only read', async (t) => {
+    if (!guard(t)) return;
+    const { rows } = await admin.query(
+      `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'medguard' AND c.relkind = 'r'
+          AND has_table_privilege('medguard_app', c.oid, 'SELECT')
+          AND NOT has_table_privilege('medguard_app', c.oid, 'INSERT')`
+    );
+    const sql = fs.readFileSync(new URL('../db/fingerprint.sql', import.meta.url), 'utf8');
+    // product_ingredients is hashed inside products; pharmacist_domains is the operator's list,
+    // not rebuilt from committed inputs.
+    const exempt = new Set(['product_ingredients', 'pharmacist_domains']);
+    const missing = rows.map((r) => r.relname).filter((name) => !exempt.has(name) && !sql.includes(`'${name}'`));
+    assert.deepStrictEqual(missing, [], 'add these tables to db/fingerprint.sql');
   });
 
   test('every table has a privilege decision for the API login', async (t) => {
@@ -798,5 +893,41 @@ describe('the administrator', () => {
     const app = await getPharmacistApplication(db, user.user_id);
     assert.strictEqual(app.status, 'rejected');
     assert.strictEqual(await roleOf('adm-script'), 'patient');
+  });
+});
+
+// Final review, 2026-10-28: a combination name hides any brand spelt like it, and a drug name or
+// alias spelt like it hides the combination. Either would change what the name means without a
+// word: a brand "Co-Trimoxazole" of another ingredient set, or an alias that drops trimethoprim.
+// So nothing may share a combination name's spelling (spaces and hyphens aside) unless it means
+// the same ingredients.
+const SQUEEZE = (col) => `regexp_replace(lower(${col}), '[[:space:]-]', '', 'g')`;
+const COLLISIONS = `
+  WITH c AS (SELECT name, ingredient_key, ${SQUEEZE('name')} AS sq FROM medguard.combination_names)
+  SELECT c.name, 'brand ' || p.brand AS what
+    FROM c JOIN medguard.products p
+      ON ${SQUEEZE('p.brand')} = c.sq AND p.retired_at IS NULL AND p.ingredient_key <> c.ingredient_key
+  UNION ALL
+  SELECT c.name, 'drug ' || d.drug_name
+    FROM c JOIN medguard.drugs d
+      ON ${SQUEEZE('d.drug_name')} = c.sq OR ${SQUEEZE('d.generic_name')} = c.sq
+      OR EXISTS (SELECT 1 FROM unnest(d.alt_names) a WHERE ${SQUEEZE('a')} = c.sq)
+   ORDER BY 1, 2`;
+
+describe('combination names', () => {
+  test('NO BRAND, DRUG NAME OR ALIAS IS SPELT LIKE A COMBINATION NAME AND MEANS SOMETHING ELSE', async (t) => {
+    if (!guard(t)) return;
+    assert.deepStrictEqual((await admin.query(COLLISIONS)).rows, []);
+    // The check catches one: an alias that would make Co-trimoxazole sulfamethoxazole alone.
+    const client = await admin.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        "UPDATE medguard.drugs SET alt_names = array_append(alt_names, 'Co-trimoxazole') WHERE drug_name = 'Sulfamethoxazole'");
+      assert.deepStrictEqual((await client.query(COLLISIONS)).rows, [{ name: 'Co-trimoxazole', what: 'drug Sulfamethoxazole' }]);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
   });
 });

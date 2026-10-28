@@ -12,6 +12,12 @@
 // Entries are de-duplicated by what they are, not by how they were spelled. One drug is one
 // entry, and one brand with one ingredient set is one entry whichever country listed it.
 // An entry's `name` is the canonical one: the DDInter drug name, or the product's brand.
+//
+// Between the two comes a COMBINATION NAME (docs/audit/2026-10-27-combination-names-spec.md):
+// an approved generic name for a fixed set of ingredients ("Co-amoxiclav"), from
+// medguard.combination_names. It ranks with generic names, above brands, and becomes one entry
+// of kind 'combination' holding its ingredients, checked as a combination product is. Its
+// spelling is forgiving of spaces and hyphens ("co amoxiclav", "Coamoxiclav").
 import { drugNameMatches } from './nameMatch.js';
 
 async function ingredientsOf(pg, productIds) {
@@ -49,11 +55,25 @@ function bySet(rows) {
   return [...sets.values()];
 }
 
+// The drugs of an ingredient key ('12+34'), by DDInter name.
+async function drugsOfKeys(pg, keys) {
+  const out = new Map();
+  const ids = [...new Set(keys.flatMap((k) => k.split('+').map(Number)))];
+  if (!ids.length) return out;
+  const { rows } = await pg.query(
+    'SELECT drug_id, drug_name FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY drug_name', [ids]);
+  for (const k of keys) {
+    const mine = new Set(k.split('+').map(Number));
+    out.set(k, rows.filter((r) => mine.has(r.drug_id)).map((r) => ({ drugId: r.drug_id, drugName: r.drug_name })));
+  }
+  return out;
+}
+
 /**
  * The lookups behind resolution, per lowered name: the drugs a name is the name of, else
- * the ingredient sets of the products it is the brand of, with every reported product's
- * ingredients. Shared with parsePrescription(), which resolves every word window of a
- * prescription at once.
+ * the combination it is the approved name of, else the ingredient sets of the products it
+ * is the brand of, with every reported product's ingredients. Shared with
+ * parsePrescription(), which resolves every word window of a prescription at once.
  *
  * @param {string[]} wanted lowered, trimmed names
  */
@@ -73,8 +93,24 @@ async function lookupNames(pg, wanted) {
     }
   }
 
+  const comboHits = new Map(); // lowered name -> { name, key, ingredients }
+  const comboNames = wanted.filter((w) => !drugHits.has(w));
+  if (comboNames.length) {
+    const { rows } = await pg.query(
+      `SELECT q.name AS asked, c.name, c.ingredient_key
+         FROM unnest($1::text[]) AS q(name)
+         JOIN medguard.combination_names c
+           ON regexp_replace(lower(c.name), '[[:space:]-]', '', 'g') = regexp_replace(q.name, '[[:space:]-]', '', 'g')`,
+      [comboNames]
+    );
+    const drugsOf = await drugsOfKeys(pg, rows.map((r) => r.ingredient_key));
+    for (const r of rows) {
+      comboHits.set(r.asked, { name: r.name, key: r.ingredient_key, ingredients: drugsOf.get(r.ingredient_key) });
+    }
+  }
+
   const brandHits = new Map(); // lowered name -> product rows
-  const brandNames = wanted.filter((w) => !drugHits.has(w));
+  const brandNames = wanted.filter((w) => !drugHits.has(w) && !comboHits.has(w));
   if (brandNames.length) {
     const { rows } = await pg.query(
       `SELECT q.name, p.product_id, p.brand, p.country_code, p.ingredient_key
@@ -91,11 +127,11 @@ async function lookupNames(pg, wanted) {
 
   const groups = new Map([...brandHits].map(([name, rows]) => [name, bySet(rows)]));
   const ingredients = await ingredientsOf(pg, [...groups.values()].flat().map((s) => s.productId));
-  return { drugHits, groups, ingredients };
+  return { drugHits, comboHits, groups, ingredients };
 }
 
 /**
- * @returns {{ entries: {key: string, name: string, kind: 'drug'|'product', productId: number|null,
+ * @returns {{ entries: {key: string, name: string, kind: 'drug'|'combination'|'product', productId: number|null,
  *             ingredients: {drugId: number, drugName: string}[]}[],
  *             unresolved: string[],
  *             ambiguous: {name: string, candidates: {productId: number, brand: string,
@@ -112,7 +148,7 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
     if (s && !spelling.has(s.toLowerCase())) spelling.set(s.toLowerCase(), s);
   }
   const wanted = [...spelling.keys()];
-  const { drugHits, groups, ingredients } = await lookupNames(pg, wanted);
+  const { drugHits, comboHits, groups, ingredients } = await lookupNames(pg, wanted);
 
   const ids = [...new Set(productIds)];
   const validIds = ids.filter(Number.isInteger);
@@ -153,6 +189,9 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
           ingredients: [{ drugId: d.drug_id, drugName: d.drug_name }],
         });
       }
+    } else if (comboHits.has(name)) {
+      const c = comboHits.get(name);
+      push({ key: `combination:${c.key}`, name: c.name, kind: 'combination', productId: null, ingredients: c.ingredients });
     } else if (!groups.has(name)) {
       unresolved.push(spelling.get(name));
     } else if (groups.get(name).length === 1) {

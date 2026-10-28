@@ -35,6 +35,18 @@ describe('suggestion shape', () => {
     expect(item.value).toBe('product:7')
   })
 
+  // A combination name (Co-amoxiclav) is its ingredients, whoever makes them: picked by its name,
+  // described by where products of it are on record and what it contains.
+  it('heads a combination name with its name, and keeps the name once it is picked', async () => {
+    const [item] = await load([
+      { kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'], country_codes: ['PH'] },
+    ])
+    expect(item).toEqual({
+      title: 'Co-amoxiclav', heading: 'Co-amoxiclav', value: 'combination:Co-amoxiclav',
+      subtitle: 'Philippines · Amoxicillin + Clavulanic acid', detail: 'Philippines · Amoxicillin + Clavulanic acid',
+    })
+  })
+
   it('heads a combination with its brand, and lists what it contains', async () => {
     const [item] = await load([{
       kind: 'product', product_id: 9, brand: 'Neozep', country_codes: ['SG'],
