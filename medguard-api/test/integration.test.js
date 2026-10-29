@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import '../src/config/env.js';
 // pg is CommonJS: `import { Pool } from 'pg'` resolves to undefined. Import the
 // namespace and destructure. Named `pgLib` because `pg` is the query-wrapper below.
@@ -1286,7 +1287,7 @@ test('db:pndf --dry-run reports the November 2022 list and writes nothing', asyn
             (SELECT count(*) FROM medguard.drug_classes)::int AS k`
   )).rows[0];
   const before = await count();
-  const run = spawnSync(process.execPath, ['db/import-pndf.js', '--dry-run'], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL('../db/import-pndf.js', import.meta.url)), '--dry-run'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /November 2022: \d+ drugs, \d+ combination sets, \d+ unmatched/);
   assert.deepEqual(await count(), before);
