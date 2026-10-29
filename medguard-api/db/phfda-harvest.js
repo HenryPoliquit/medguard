@@ -16,7 +16,7 @@
 // - the committed file is written only when every term has answered.
 // Requests name MedGuard's website, never a person.
 //
-// It calls the portal (about 3½ hours), so it is NOT part of db:rebuild: the committed
+// It calls the portal (about 12 hours: each answer takes some 15 s), so it is NOT part of db:rebuild: the committed
 // file keeps the rebuild offline and reproducible. Run it by hand when fresher data is
 // wanted, and read the diff before committing.
 //
@@ -29,7 +29,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
-import { PHFDA_FILE, projectRow, mergeRegistrations, searchTerms } from './phfda-normalise.js';
+import { PHFDA_FILE, projectRow, projectLeaflet, attachLeaflets, mergeRegistrations, searchTerms } from './phfda-normalise.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, 'data', PHFDA_FILE);
@@ -93,12 +93,13 @@ async function harvest({ terms, search, progressFile, wait = sleep, log = consol
       }
       if (answer.status === 200) {
         if (!Array.isArray(answer.rows)) throw new Error(`"${term}": the feed changed shape (no drug results array)`);
+        if (!Array.isArray(answer.leaflets)) throw new Error(`"${term}": the feed changed shape (no leaflet results array)`);
         pending = answer.remaining !== null && answer.remaining <= 1 ? BUDGET_WAIT_MS : PACE_MS;
         return answer;
       }
       if (isRefusal(answer.status)) {
         pending = PACE_MS;
-        return { ...answer, rows: [] };
+        return { ...answer, rows: [], leaflets: [] };
       }
       const why = answer.error?.message ?? `HTTP ${answer.status}`;
       pending = answer.status === 429 ? (answer.retryAfter ?? BUDGET_WAIT_MS / 1000) * 1000 : ERROR_WAIT_MS * attempt;
@@ -112,7 +113,9 @@ async function harvest({ terms, search, progressFile, wait = sleep, log = consol
   let rowsSoFar = lines.reduce((n, l) => n + l.rows.length, 0);
   for (const [i, term] of todo.entries()) {
     const answer = await answerFor(term);
-    const line = { term, status: answer.status, rows: answer.rows.map(projectRow) };
+    const leaflets = answer.leaflets.map(projectLeaflet);
+    if (leaflets.includes(null)) log(`"${term}": ${leaflets.filter((l) => !l).length} leaflet link(s) not https, left out`);
+    const line = { term, status: answer.status, rows: answer.rows.map(projectRow), leaflets: leaflets.filter(Boolean) };
     fs.appendFileSync(progressFile, `${JSON.stringify(line)}\n`);
     lines.push(line);
     rowsSoFar += line.rows.length;
@@ -121,10 +124,9 @@ async function harvest({ terms, search, progressFile, wait = sleep, log = consol
       log(`${lines.length}/${terms.length} terms, ${rowsSoFar} rows so far, ${mins} min`);
     }
   }
-  return {
-    rows: mergeRegistrations(lines.flatMap((l) => l.rows)),
-    refused: lines.filter((l) => isRefusal(l.status)).map((l) => l.term),
-  };
+  const { rows, unmatched } = attachLeaflets(mergeRegistrations(lines.flatMap((l) => l.rows)),
+    lines.flatMap((l) => l.leaflets ?? []));
+  return { rows, unmatched, refused: lines.filter((l) => isRefusal(l.status)).map((l) => l.term) };
 }
 
 /** One search of the portal's feed, reduced to what harvest() reads. */
@@ -139,20 +141,22 @@ async function portalSearch(term) {
     return v === null || v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v);
   };
   let rows = null;
+  let leaflets = null;
   if (res.status === 200) {
     const body = await res.json();
     rows = Array.isArray(body?.cdrr) ? body.cdrr : null;
+    leaflets = Array.isArray(body?.cdrr_PIPIL) ? body.cdrr_PIPIL : null;
   } else {
     await res.arrayBuffer();
   }
-  return { status: res.status, retryAfter: num('retry-after'), remaining: num('x-ratelimit-remaining'), rows };
+  return { status: res.status, retryAfter: num('retry-after'), remaining: num('x-ratelimit-remaining'), rows, leaflets };
 }
 
 // One registration per line, so the committed file's diff reads by row.
 function serialise({ harvested, terms, refused, rows }) {
   return [
     '{',
-    ` "source": ${JSON.stringify('Food and Drug Administration, Republic of the Philippines: Verification Portal search feed, drug (cdrr) results')},`,
+    ` "source": ${JSON.stringify('Food and Drug Administration, Republic of the Philippines: Verification Portal search feed, drug (cdrr) results and their package inserts and leaflets (cdrr_PIPIL)')},`,
     ` "portal": ${JSON.stringify(PORTAL)},`,
     ` "harvested": ${JSON.stringify(harvested)},`,
     ` "terms": ${terms},`,
@@ -180,7 +184,7 @@ async function main() {
   const terms = searchTerms(drugs);
   console.log(`${terms.length} search terms; resuming from ${PROGRESS} if present.`);
 
-  const { rows, refused } = await harvest({ terms, search: portalSearch, progressFile: PROGRESS });
+  const { rows, refused, unmatched } = await harvest({ terms, search: portalSearch, progressFile: PROGRESS });
   const perTerm = readProgress(PROGRESS).map((l) => [l.term, l.rows.length]).sort((a, b) => b[1] - a[1]);
   const harvested = new Date().toISOString().slice(0, 10);
   fs.writeFileSync(`${OUT}.tmp`, serialise({ harvested, terms: terms.length, refused, rows }));
@@ -193,6 +197,8 @@ async function main() {
   console.log('terms with the most rows (a round number would suggest a cap):');
   for (const [term, n] of perTerm.slice(0, 10)) console.log(`  ${n}\t${term}`);
   console.log(`rows with no readable expiry: ${rows.filter((r) => !r.expires).length}`);
+  console.log(`registrations with a package insert or leaflet: ${rows.filter((r) => r.leaflets).length}; `
+    + `registrations a leaflet names that no search returned: ${unmatched}`);
   console.log('classification spellings:');
   for (const [spelling, n] of tally(rows.map((r) => r.classification))) console.log(`  ${n}\t${JSON.stringify(spelling)}`);
 }
