@@ -25,8 +25,13 @@ export const CORRECTIONS = {
   Petroleum: 'Petroleum Jelly',
   Tromethamol: 'Trometamol',
   'Carmona retusa (Vahl) Masam (Fam. Boraglinaceae)': 'Carmona retusa (Vahl) Masam (Fam. Boraginaceae)',
+  // The November 2022 list's own (db/data/pndf-2022-11.json), checked the same way.
+  Anastrazole: 'Anastrozole',
+  Latanoporst: 'Latanoprost',
+  'Polymixin B': 'Polymyxin B',
+  benyzylpenicillin: 'benzylpenicillin',
 };
-const correct = (s) => CORRECTIONS[s] ?? s;
+export const correct = (s) => CORRECTIONS[s] ?? s;
 const otherNamesOf = (s) => String(s ?? '').split(/\s*[,/]\s*/).filter(Boolean);
 
 // The four tables the import reads, each found by a column it must contain.
@@ -39,12 +44,14 @@ export function pndfTables(book) {
   };
 }
 
-// Corrections whose wrong spelling no longer appears in the release: DOH fixed it, so
-// the entry can go. Reported by the importer so the list cannot rot.
-export function staleCorrections({ ingredients, salts }) {
+// Corrections whose wrong spelling no longer appears in the release, nor in the November
+// 2022 list's names (names2022): DOH fixed it, so the entry can go. Reported by the
+// importer so the list cannot rot.
+export function staleCorrections({ ingredients, salts }, names2022 = []) {
   const seen = new Set([
     ...ingredients.flatMap((r) => [r.s_genname, ...otherNamesOf(r.s_othname)]),
     ...salts.map((r) => r.salt_hydration),
+    ...names2022,
   ]);
   return Object.keys(CORRECTIONS).filter((k) => !seen.has(k));
 }

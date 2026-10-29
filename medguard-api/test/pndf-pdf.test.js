@@ -45,6 +45,8 @@ test('a salt in "(as …)" is the salt, and a footnote marker line is no part of
     { name: 'Amiodarone', salt: 'hydrochloride', suffix: null, otherNames: [] },
   ]);
   assert.deepStrictEqual(names(['Ampicillin (as sodium salt)', '(1) *Reserve Antimicrobial']), ['Ampicillin']);
+  // "(as sodium salt)" is the salt the 2026 release writes "(as Sodium)".
+  assert.strictEqual(entriesFromLines(L('Ampicillin (as sodium salt)'))[0].salt, 'sodium');
   assert.deepStrictEqual(names(['Dopamine (as hydrochloride) (1,', '2)']), ['Dopamine']);
   assert.deepStrictEqual(names(['Voriconazole (Inj. - *Reserve', { text: 'Antimicrobial', row: true, gap: false }]), ['Voriconazole']);
   // A bracket opening on a number is a footnote only where the PDF lost its ")", at the end.
@@ -108,11 +110,22 @@ test('"A + B" is a combination of its parts, each read as an entry is', () => {
       { name: 'Salmeterol', salt: 'xinafoate', suffix: null, otherNames: [] },
     ],
   }]);
-  // Co-Amoxiclav names its parts in its bracket.
-  assert.deepStrictEqual(entriesFromLines(L('Co-Amoxiclav (amoxicillin +', 'potassium clavulanate)'))[0].parts.map((p) => p.name), [
-    'amoxicillin', 'potassium clavulanate',
-  ]);
+  // Cotrimoxazole names its parts in its bracket.
+  assert.deepStrictEqual(entriesFromLines(L('Cotrimoxazole', '(sulfamethoxazole +', 'trimethoprim)')), [{
+    name: 'Cotrimoxazole', salt: null, suffix: null, otherNames: [],
+    parts: [
+      { name: 'sulfamethoxazole', salt: null, suffix: null, otherNames: [] },
+      { name: 'trimethoprim', salt: null, suffix: null, otherNames: [] },
+    ],
+  }]);
   assert.deepStrictEqual(entriesFromLines(L('Co-Amoxiclav')).length, 1);
+});
+
+test("co-amoxiclav's clavulanate is clavulanic acid, as the 2026 release names it", () => {
+  assert.deepStrictEqual(entriesFromLines(L('Co-Amoxiclav (amoxicillin +', 'potassium clavulanate)'))[0].parts, [
+    { name: 'amoxicillin', salt: null, suffix: null, otherNames: [] },
+    { name: 'clavulanic acid', salt: 'potassium clavulanate', suffix: null, otherNames: [] },
+  ]);
 });
 
 test('the PDF\'s look-alike characters are read as plain text', () => {

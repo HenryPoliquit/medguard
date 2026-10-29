@@ -125,6 +125,15 @@ test('a correction the release no longer needs is reported', () => {
   );
 });
 
+test('a correction the November 2022 list needs is not stale', () => {
+  // Its own misspellings, each checked against RxNorm and WHO's ATC index.
+  for (const [wrong, right] of [['Anastrazole', 'Anastrozole'], ['Latanoporst', 'Latanoprost'], ['Polymixin B', 'Polymyxin B'], ['benyzylpenicillin', 'benzylpenicillin']]) {
+    assert.equal(CORRECTIONS[wrong], right);
+  }
+  assert.ok(!staleCorrections({ ingredients: [], salts: [] }, ['Anastrazole']).includes('Anastrazole'));
+  assert.ok(staleCorrections({ ingredients: [], salts: [] }, []).includes('Anastrazole'));
+});
+
 test('a preparation whose generic is missing from genlvl2 stops the import', () => {
   assert.throws(() => singleGenerics({
     masterlist: [preparation('SM9999-01', 'A01AA01', 'Nothing')], generics: [], ingredients: [], salts,

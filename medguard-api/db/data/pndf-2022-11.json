@@ -116,7 +116,7 @@
     },
     {
       "name": "Alendronate",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -330,7 +330,7 @@
     },
     {
       "name": "Ampicillin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -886,7 +886,7 @@
     },
     {
       "name": "Cefazolin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -904,7 +904,7 @@
     },
     {
       "name": "Cefotaxime",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -924,7 +924,7 @@
     },
     {
       "name": "Ceftriaxone",
-      "salt": "disodium/sodium salt",
+      "salt": "disodium/sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -1070,7 +1070,7 @@
     },
     {
       "name": "Cloxacillin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -1093,8 +1093,8 @@
           "otherNames": []
         },
         {
-          "name": "potassium clavulanate",
-          "salt": null,
+          "name": "clavulanic acid",
+          "salt": "potassium clavulanate",
           "suffix": null,
           "otherNames": []
         }
@@ -1212,7 +1212,7 @@
     },
     {
       "name": "Dantrolene",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -1630,7 +1630,7 @@
     },
     {
       "name": "Enoxaparin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -1726,7 +1726,7 @@
     },
     {
       "name": "Ertapenem",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -1967,7 +1967,7 @@
     },
     {
       "name": "Fluorescein",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -2063,7 +2063,7 @@
     },
     {
       "name": "Fondaparinux",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -2203,7 +2203,7 @@
     },
     {
       "name": "Heparin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": [
         "unfractionated"
@@ -3092,7 +3092,7 @@
     },
     {
       "name": "Losartan",
-      "salt": "potassium salt",
+      "salt": "potassium",
       "suffix": null,
       "otherNames": []
     },
@@ -3338,7 +3338,7 @@
     },
     {
       "name": "Montelukast",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -3410,7 +3410,7 @@
     },
     {
       "name": "Naproxen",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -3570,7 +3570,7 @@
     },
     {
       "name": "Oxacillin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -3684,7 +3684,7 @@
     },
     {
       "name": "Penicillin G Crystalline",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": [
         "benyzylpenicillin"
@@ -3724,7 +3724,7 @@
     },
     {
       "name": "Phenoxymethyl Penicillin",
-      "salt": "potassium salt",
+      "salt": "potassium",
       "suffix": null,
       "otherNames": [
         "penicillin V"
@@ -3738,7 +3738,7 @@
     },
     {
       "name": "Phenytoin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },
@@ -3783,7 +3783,7 @@
         },
         {
           "name": "Tazobactam",
-          "salt": "sodium salt",
+          "salt": "sodium",
           "suffix": null,
           "otherNames": []
         }
@@ -4072,7 +4072,7 @@
     },
     {
       "name": "Rosuvastatin",
-      "salt": "calcium salt",
+      "salt": "calcium",
       "suffix": null,
       "otherNames": []
     },
@@ -4899,7 +4899,7 @@
     },
     {
       "name": "Warfarin",
-      "salt": "sodium salt",
+      "salt": "sodium",
       "suffix": null,
       "otherNames": []
     },

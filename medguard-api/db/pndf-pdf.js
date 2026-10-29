@@ -29,6 +29,9 @@ export const CORRECTIONS_2022 = {
   // One medicine written with a slash, as the combination it is; elsewhere a slash gives
   // alternatives ("Fusidate Sodium / Fusidic Acid"), so this is not a rule.
   'Sacubitril/Valsartan': ['Sacubitril + Valsartan'],
+  // The salt written as the ingredient: the 2026 release has clavulanic acid (as potassium
+  // clavulanate), which is the DDInter drug.
+  'Co-Amoxiclav (amoxicillin + potassium clavulanate)': ['Co-Amoxiclav (amoxicillin + clavulanic acid (as potassium clavulanate))'],
 };
 
 // Rows a correction is keyed by that the PDF no longer produces, so the map cannot rot.
@@ -156,11 +159,12 @@ function brackets(s) {
   return { name: outside.replace(/\s+,/g, ',').replace(/\s+/g, ' ').trim(), groups: groups.filter(Boolean) };
 }
 
-// One medicine: "(as X)" is its salt; any other bracket is another name for it, split on
-// commas ("Phytomenadione (phytonadione, vitamin K1)").
+// One medicine: "(as X)" is its salt, "(as sodium salt)" the salt the 2026 release writes
+// "(as Sodium)"; any other bracket is another name for it, split on commas ("Phytomenadione
+// (phytonadione, vitamin K1)").
 function single(s) {
   const { name, groups } = brackets(s);
-  const salt = groups.find((g) => /^as\s/i.test(g))?.replace(/^as\s+/i, '') ?? null;
+  const salt = groups.find((g) => /^as\s/i.test(g))?.replace(/^as\s+/i, '').replace(/\s+salt$/i, '') ?? null;
   const otherNames = groups.filter((g) => !/^as\s/i.test(g)).flatMap((g) => g.split(/\s*,\s*/)).filter(Boolean);
   return { name, salt, suffix: null, otherNames };
 }
