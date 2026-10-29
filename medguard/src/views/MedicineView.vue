@@ -79,7 +79,7 @@
                 </p>
                 <ul class="brand-list">
                   <li v-for="b in shown(matching(e.brands, s), `${keyOf(s)}|brands`)" :key="b.product_id" class="brand-row">
-                    <span class="brand-name">{{ b.brand }}</span>
+                    <RouterLink :to="`/brands/${b.product_id}`" class="brand-name">{{ b.brand }}</RouterLink>
                     <span class="brand-forms">{{ formsLine(forCountry(b), { brand: b.brand }) }}</span>
                     <RouterLink :to="`/compare?a=${productToken(b.product_id)}`" class="brand-compare">Compare</RouterLink>
                   </li>
@@ -310,6 +310,7 @@ const more = (list, which) => !all[which] && list.length > PAGE
 }
 .brand-row, .combo-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 0.95rem; }
 .brand-name { font-weight: 600; color: var(--ink); }
+a.brand-name { text-decoration: underline; text-underline-offset: 3px; }
 .brand-forms { color: var(--ink-muted); font-size: 0.9rem; }
 .brand-forms a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .brand-compare { margin-left: auto; font-size: 0.84rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }

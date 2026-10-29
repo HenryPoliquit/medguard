@@ -271,6 +271,17 @@ describe('Compare, picks from the address', () => {
     expect(w.vm.nameB).toBeNull()
   })
 
+  it('links a product looked up by its id to its brand page', async () => {
+    const w = await open({ a: 'product:28928', b: 'Warfarin' }, {
+      '/api/public/products/28928': product, '/api/public/drugs/Warfarin': warfarin,
+    })
+    const [first, second] = w.findAll('.med-card')
+    const link = first.findAll('a').find((a) => a.text() === 'Brand details')
+    expect(link.attributes('href')).toBe('/brands/28928')
+    // A drug looked up by its name is no one brand.
+    expect(second.findAll('a').some((a) => a.text() === 'Brand details')).toBe(false)
+  })
+
   it('takes both picks, and a plain drug name as typed', async () => {
     const w = await open({ a: 'product:28928', b: 'Warfarin' }, {
       '/api/public/products/28928': product,

@@ -31,7 +31,7 @@ import {
   productCandidates,
 } from './hsa-normalise.js';
 import { titleCaseBrand } from './brand-case.js';
-import { ingredientMatches, partitionProducts, syncProducts, syncPresentations, withRouteVariants } from './products.js';
+import { ingredientMatches, partitionProducts, syncProducts, syncPresentations, syncRegistrations, withRouteVariants } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
@@ -238,10 +238,11 @@ async function main() {
         + `${new Set(statusRows.map((r) => r[0])).size} drugs.`);
       const r = await syncProducts(client, { countryCode: 'SG', source: 'hsa', products: complete });
       r.presentations = (await syncPresentations(client, { countryCode: 'SG', source: 'hsa', products: complete })).stored;
+      r.registrations = (await syncRegistrations(client, { countryCode: 'SG', source: 'hsa', products: complete })).rows;
       r.heldBack = (await syncHeldBack(client, { countryCode: 'SG', source: 'hsa', heldBack })).stored;
       await client.query('COMMIT');
       console.log(`SG products: inserted ${r.inserted}, unchanged ${r.unchanged}, `
-        + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}; held back ${r.heldBack}.`);
+        + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}; registrations ${r.registrations}; held back ${r.heldBack}.`);
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;

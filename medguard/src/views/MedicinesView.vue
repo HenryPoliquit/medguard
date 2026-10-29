@@ -245,9 +245,9 @@ async function runSearch(q) {
       api.get(`/api/public/held-back?q=${enc}&limit=10`),
     ])
     if (mine !== searchSeq) return
-    // A brand or a combination name (Co-amoxiclav) opens its first ingredient's page.
+    // A brand opens its own page; a combination name (Co-amoxiclav) its first ingredient's.
     hits.value = drugs.data.map((d, i) => (d.kind === 'product'
-      ? { key: `p${d.product_id}`, to: medicineLink(d.ingredients[0]), title: d.brand, sub: productDetail(d) }
+      ? { key: `p${d.product_id}`, to: `/brands/${d.product_id}`, title: d.brand, sub: productDetail(d) }
       : d.kind === 'combination'
       ? { key: `c${d.name}`, to: medicineLink(d.ingredients[0]), title: d.name, sub: productDetail(d) }
       : {

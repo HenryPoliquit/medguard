@@ -84,6 +84,21 @@ test('a Singapore strength that cannot be aligned is null, never guessed', () =>
   assert.deepEqual(strengths('PARACETAMOL', '500 mg'), ['500 mg']);
 });
 
+test('a Singapore candidate carries its licence as the register wrote it, empty cells null', () => {
+  const reg = (over) => productCandidates([{
+    Productname: 'PANADOL TABLET', Activeingredients: 'PARACETAMOL', Strength: '500 mg', Dosageform: 'TABLET',
+    LicenceNo: 'SIN00001P', Licenseholder: 'HALEON SINGAPORE PTE. LTD.', Approvaldate: '5/4/1988',
+    Manufacturer: 'HALEON PTY LTD', Countryofmanufacturer: 'AUSTRALIA', ...over,
+  }]).candidates[0].registrations;
+  assert.deepStrictEqual(reg({}), [{
+    ref: 'SIN00001P', kind: 'hsa', holder: 'HALEON SINGAPORE PTE. LTD.', manufacturer: 'HALEON PTY LTD',
+    manufacturerCountry: 'AUSTRALIA', issued: '1988-04-05',
+  }]);
+  assert.deepStrictEqual(reg({ Licenseholder: '', Manufacturer: ' ', Countryofmanufacturer: undefined, Approvaldate: '' }), [{
+    ref: 'SIN00001P', kind: 'hsa', holder: null, manufacturer: null, manufacturerCountry: null, issued: null,
+  }]);
+});
+
 // ---------- legal status ----------
 
 test('the three HSA classifications map to the three internal values', () => {

@@ -108,7 +108,8 @@ describe('Medicine page', () => {
     expect(row.text()).toContain('500 mg')
     const biogesic = w.findAll('.brand-row').find((r) => r.text().includes('Biogesic'))
     expect(biogesic.text()).toContain('tablet 500 mg')
-    expect(biogesic.find('a').attributes('href')).toBe('/compare?a=product:28928')
+    // The brand opens its own page; Compare starts from it.
+    expect(biogesic.findAll('a').map((a) => a.attributes('href'))).toEqual(['/brands/28928', '/compare?a=product:28928'])
   })
 
   it('lists a combination with its other ingredients, each linking to its page', async () => {

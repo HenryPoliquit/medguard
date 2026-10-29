@@ -207,6 +207,39 @@ ALTER TABLE medguard.product_presentations ADD CONSTRAINT product_presentations_
   CHECK (strengths IS NULL OR jsonb_typeof(strengths) = 'array');
 ALTER TABLE IF EXISTS medguard.product_presentations OWNER TO postgres;
 
+-- ---------- product_registrations ----------
+-- The register's own record of a product, as it wrote it, for the brand page: one row per
+-- Philippine FDA registration number (kind 'fda-ph'), Singapore HSA licence ('hsa') or US
+-- RxNorm branded drug ('rxnorm', ref its rxcui, no other fields). NULL is "not stated".
+-- `leaflets` is the FDA's published package insert or patient leaflet links,
+-- [{ "version": "PI_01", "link": "https://…" }], Philippine rows only; MedGuard keeps the
+-- link, never the document. `as_of` is the date the register was read (the Philippine
+-- file's harvest date; NULL for HSA and RxNorm). Written by each product importer through
+-- db/products.js (syncRegistrations); a retired product keeps its rows.
+CREATE TABLE IF NOT EXISTS medguard.product_registrations (
+  product_id           INTEGER NOT NULL,
+  ref                  TEXT NOT NULL,
+  kind                 VARCHAR(20) NOT NULL,
+  holder               TEXT,
+  manufacturer         TEXT,
+  manufacturer_country TEXT,
+  importer             TEXT,
+  distributor          TEXT,
+  trader               TEXT,
+  packaging            TEXT,
+  issued               DATE,
+  expires              DATE,
+  application          TEXT,
+  leaflets             JSONB,
+  as_of                DATE,
+  CONSTRAINT product_registrations_pkey PRIMARY KEY (product_id, ref),
+  CONSTRAINT fk_pr_product FOREIGN KEY (product_id)
+    REFERENCES medguard.products(product_id) ON DELETE CASCADE,
+  CONSTRAINT product_registrations_kind_chk CHECK (kind IN ('fda-ph', 'hsa', 'rxnorm')),
+  CONSTRAINT product_registrations_leaflets_chk CHECK (leaflets IS NULL OR jsonb_typeof(leaflets) = 'array')
+);
+ALTER TABLE IF EXISTS medguard.product_registrations OWNER TO postgres;
+
 -- ---------- held_back_products ----------
 -- Registered brands MedGuard cannot check, because an ingredient is not a DDInter drug
 -- (docs/audit/2026-10-24-data-completion-spec.md §6.3). Kept apart from products on

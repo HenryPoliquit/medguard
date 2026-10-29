@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
-import { chooseDrug, partitionProducts, preferFileNamed, syncProducts, syncPresentations, withRouteVariants, FILE_NAMED_SQL } from './products.js';
+import { chooseDrug, partitionProducts, preferFileNamed, syncProducts, syncPresentations, syncRegistrations, withRouteVariants, FILE_NAMED_SQL } from './products.js';
 import { presentationOf } from './dosage-form.js';
 import { rxnormStrengths } from './strength.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
@@ -97,7 +97,8 @@ async function main() {
             if (id) drugFor.set(k, id);
           }
         }
-        candidates.push({ brand, ingredients: set.ingredients.map(keyOf), presentations: presentationsOf(set.sbds, set.ingredients) });
+        candidates.push({ brand, ingredients: set.ingredients.map(keyOf), presentations: presentationsOf(set.sbds, set.ingredients),
+          registrations: set.sbds.map((ref) => ({ ref, kind: 'rxnorm' })) });
       }
     }
     const partition = partitionProducts(candidates, drugFor, withRouteVariants(matches, rows));
@@ -117,6 +118,7 @@ async function main() {
     await client.query('BEGIN');
     const r = await syncProducts(client, { countryCode: 'US', source: 'rxnorm', products: complete });
     const { stored } = await syncPresentations(client, { countryCode: 'US', source: 'rxnorm', products: complete });
+    const registrations = (await syncRegistrations(client, { countryCode: 'US', source: 'rxnorm', products: complete })).rows;
     const held = await syncHeldBack(client, { countryCode: 'US', source: 'rxnorm', heldBack });
     await client.query('COMMIT');
     writeMissingIngredients('rxnorm', missing);
@@ -124,7 +126,7 @@ async function main() {
     const combos = complete.filter((p) => p.drugIds.length > 1).length;
     console.log(`US products: ${r.inserted + r.unchanged} from ${complete.length} complete set(s), `
       + `${combos} of them combinations. Inserted ${r.inserted}, unchanged ${r.unchanged}, `
-      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${stored}; held back ${held.stored}.`);
+      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${stored}; registrations ${registrations}; held back ${held.stored}.`);
     console.log(`  held back: ${candidates.length - complete.length} set(s) with an ingredient DDInter lacks, `
       + `or holds only as variants; ${missing.length} ingredient(s) listed in ingredients-not-in-ddinter.json.`);
     if (variants.size) {

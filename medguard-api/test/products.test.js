@@ -55,6 +55,14 @@ test('two parts that reach one drug leave strengths null', () => {
   assert.strictEqual(complete[0].presentations[0].strengths, null);
 });
 
+test('partitionProducts keeps a candidate\'s registrations', () => {
+  const { complete } = partitionProducts(
+    [{ brand: 'Artol', ingredients: ['metoprolol'], presentations: null,
+       registrations: [{ ref: 'DR-1', kind: 'fda-ph' }, { ref: 'DR-2', kind: 'fda-ph' }] }],
+    new Map([['metoprolol', 7]]));
+  assert.deepEqual(complete[0].registrations.map((r) => r.ref), ['DR-1', 'DR-2']);
+});
+
 test('a product with an ingredient DDInter lacks is held back, and the ingredient listed', () => {
   const drugFor = new Map([['paracetamol', 7]]);
   const { complete, missing } = partitionProducts([
@@ -130,7 +138,7 @@ test('a register row joined with && is one candidate holding every ingredient', 
   ]);
   // House casing (db/brand-case.js) keeps all-caps words of three letters or fewer as
   // acronyms, hence "FLU DAY"; casing is not what this test is about.
-  assert.deepStrictEqual(candidates, [
+  assert.deepStrictEqual(candidates.map(({ registrations, ...c }) => c), [
     // No route column in these rows, so no route: Singapore's is read, never inferred.
     { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'], presentations: [{ label: 'tablet', dosageForm: 'tablet', route: null, strengths: null }] },
     { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg tablet', dosageForm: 'tablet', route: null, strengths: ['500 mg'] }] },

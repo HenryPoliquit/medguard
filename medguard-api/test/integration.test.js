@@ -1315,6 +1315,49 @@ test('a one-ingredient product carries its brand, where Compare reads a release 
   assert.deepStrictEqual([data.kind, data.brand], ['drug', 'Tegretol CR 200']);
 });
 
+test("a product's profile lists every registration of its brand, dated by the register", async (t) => {
+  if (!guard(t)) return;
+  const { rows: [{ product_id: id }] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Artol' AND country_code = 'PH' AND retired_at IS NULL");
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.ok(data.registrations.length >= 2, JSON.stringify(data.registrations));
+  assert.deepStrictEqual(data.registrations.map((r) => r.ref), [...data.registrations.map((r) => r.ref)].sort());
+  for (const r of data.registrations) {
+    assert.strictEqual(r.kind, 'fda-ph');
+    assert.match(r.issued, /^\d{4}-\d\d-\d\d$/, r.ref);
+    assert.match(r.expires, /^\d{4}-\d\d-\d\d$/, r.ref);
+    assert.ok('leaflets' in r && 'manufacturerCountry' in r, r.ref);
+  }
+  const { harvested } = JSON.parse(fs.readFileSync(new URL('../db/data/phfda-products.json', import.meta.url), 'utf8'));
+  assert.strictEqual(data.registerDate, harvested);
+});
+
+test("a brand string shared by different medicines lists the others, each with its own ingredients", async (t) => {
+  if (!guard(t)) return;
+  // Levitra is levetiracetam in the Philippines and vardenafil in the US.
+  const { rows: [ph] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Levitra' AND country_code = 'PH' AND retired_at IS NULL");
+  const { rows: [us] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Levitra' AND country_code = 'US' AND retired_at IS NULL");
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${ph.product_id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.deepStrictEqual(data.sameBrand, [{ productId: us.product_id, countryCodes: ['US'], ingredients: ['Vardenafil'] }]);
+  // A US product has no register date: RxNorm is not a register.
+  const usProfile = await drugs.getPublicProfile(pg, { productId: us.product_id });
+  assert.strictEqual(usProfile.registerDate, null);
+  assert.ok(usProfile.registrations.every((r) => r.kind === 'rxnorm'), JSON.stringify(usProfile.registrations));
+});
+
+test('drugs.js never reads interactions', () => {
+  const src = fs.readFileSync(new URL('../src/services/drugs.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);
+});
+
 test("the public drug profile lists each country's products with their forms", async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));
@@ -1337,6 +1380,29 @@ test('every presentation belongs to a live or retired product', async (t) => {
   assert.strictEqual(await count(
     `SELECT count(*)::int AS n FROM medguard.product_presentations pp
       WHERE NOT EXISTS (SELECT 1 FROM medguard.products p WHERE p.product_id = pp.product_id)`), 0);
+});
+
+test('every live Philippine and Singapore product has its register number, every US one its RxNorm codes', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(`SELECT p.country_code,
+      count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM medguard.product_registrations r
+                                          WHERE r.product_id = p.product_id))::int AS missing,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM medguard.product_registrations r
+                                      WHERE r.product_id = p.product_id
+                                        AND r.kind <> CASE p.country_code WHEN 'PH' THEN 'fda-ph' WHEN 'SG' THEN 'hsa' ELSE 'rxnorm' END))::int AS wrong_kind
+    FROM medguard.products p WHERE p.retired_at IS NULL GROUP BY 1 ORDER BY 1`);
+  assert.deepStrictEqual(rows.map((r) => r.country_code), ['PH', 'SG', 'US']);
+  for (const r of rows) assert.deepStrictEqual([r.missing, r.wrong_kind], [0, 0], r.country_code);
+});
+
+test('a Philippine brand registered several times keeps every registration', async (t) => {
+  if (!guard(t)) return;
+  // Artol (metoprolol) is registered once per strength.
+  const { rows } = await pool.query(
+    `SELECT r.ref, r.issued, r.expires FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)
+      WHERE p.brand = 'Artol' AND p.country_code = 'PH' AND p.retired_at IS NULL ORDER BY r.ref`);
+  assert.ok(rows.length >= 2, `Artol has ${rows.length} registration(s)`);
+  for (const r of rows) assert.ok(r.issued && r.expires, r.ref);
 });
 
 test("every presentation's strengths name its own product's ingredients", async (t) => {

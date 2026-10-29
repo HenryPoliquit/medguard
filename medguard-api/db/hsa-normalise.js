@@ -260,7 +260,19 @@ function productCandidates(rows) {
     const label = [row.Strength, String(row.Dosageform || '').toLowerCase()].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
     // The strengths follow the register's parts, so two parts that merge into one ingredient leave none.
     const strengths = unique.length === parts.length ? sgStrengths(row.Strength, parts.length) : null;
-    candidates.push({ brand, ingredients: unique, presentations: [{ ...presentationOf(label, { route: row.RouteofAdministration ?? '' }), strengths }] });
+    // The register's own details, as written; the approval date is day first ("5/4/1988").
+    const cell = (v) => String(v ?? '').trim() || null;
+    const d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(cell(row.Approvaldate) ?? '');
+    candidates.push({
+      brand,
+      ingredients: unique,
+      presentations: [{ ...presentationOf(label, { route: row.RouteofAdministration ?? '' }), strengths }],
+      registrations: [{
+        ref: cell(row.LicenceNo), kind: 'hsa', holder: cell(row.Licenseholder), manufacturer: cell(row.Manufacturer),
+        manufacturerCountry: cell(row.Countryofmanufacturer),
+        issued: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : null,
+      }],
+    });
   }
   return { candidates, counts };
 }

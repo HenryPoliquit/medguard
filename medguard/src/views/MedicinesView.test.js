@@ -214,7 +214,7 @@ describe('Medicines search', () => {
     }
   }
 
-  it('finds a drug and a brand, each opening its medicine\'s page', async () => {
+  it('finds a drug and a brand, the drug opening its medicine\'s page and the brand its own', async () => {
     answers.drugs = [
       { kind: 'drug', drug_name: 'Diclofenac', generic_name: 'diclofenac' },
       { kind: 'product', product_id: 7, brand: 'Voltaren', country_codes: ['PH', 'SG'], ingredients: ['Diclofenac'] },
@@ -225,7 +225,7 @@ describe('Medicines search', () => {
     expect(calls()).toContain('/api/public/drugs?q=diclo&limit=20')
     const rows = w.findAll('.hit')
     expect(rows.map((r) => r.find('a').attributes('href'))).toEqual([
-      '/medicines/Diclofenac', '/medicines/Diclofenac', '/medicines/Diclofenac',
+      '/medicines/Diclofenac', '/brands/7', '/brands/9',
     ])
     expect(rows[1].text()).toContain('Voltaren')
     expect(rows[1].text()).toContain('Philippines · Singapore')

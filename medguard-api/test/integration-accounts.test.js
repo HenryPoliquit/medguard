@@ -20,7 +20,7 @@ import pg from 'pg';
 import { poolConfig, adminPoolConfig } from '../src/config/db.js';
 import { checkInteractions } from '../src/services/interactions.js';
 import { resolveEntries } from '../src/services/resolve.js';
-import { searchDrugs } from '../src/services/drugs.js';
+import { getPublicProfile, searchDrugs } from '../src/services/drugs.js';
 import { syncProducts } from '../db/products.js';
 import {
   MAX_SHELF,
@@ -504,6 +504,7 @@ describe('the medicine shelf', () => {
 
       assert.deepStrictEqual((await resolveEntries(db, { names: ['Itest Retired'] })).entries, []);
       assert.ok(!(await searchDrugs(db, 'Itest Retired', 10)).some((r) => r.kind === 'product'));
+      assert.strictEqual(await getPublicProfile(db, { productId: p.product_id }), null, 'its brand page answers 404');
       const late = await addMedication(db, other.patientId, { productId: p.product_id });
       assert.strictEqual(late.added, null, 'a retired product cannot be added to another shelf');
 
