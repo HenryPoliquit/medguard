@@ -94,8 +94,56 @@ describe('Medicine page', () => {
     expect(w.text()).toContain('Also known as Paracetamol')
     expect(w.text()).toContain('Anilides')
     expect(w.text()).toContain('N02BE')
+    await w.find('button.classes-more').trigger('click')
     expect(w.text()).toContain('Opioids in combination with non-opioid analgesics')
     expect(w.text()).toContain('Listed in the Philippine National Drug Formulary')
+  })
+
+  // Page reorganisation (2026-10-31): a summary first, the long lists behind jumps.
+  it('shows one class, and the rest on request', async () => {
+    const w = await show(acetaminophen)
+    expect(w.text()).toContain('Anilides')
+    expect(w.text()).not.toContain('Opioids in combination')
+    const more = w.find('button.classes-more')
+    expect(more.text()).toBe('+1 more')
+    await more.trigger('click')
+    expect(w.text()).toContain('Opioids in combination with non-opioid analgesics')
+  })
+
+  it('offers no "more" when the medicine has one class', async () => {
+    expect((await show(hydrocortisone)).find('button.classes-more').exists()).toBe(false)
+  })
+
+  it('offers jumps to the forms, brands and combinations, with counts', async () => {
+    const w = await show(acetaminophen)
+    expect(w.find('nav.med-jump').findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Forms and strengths', '#forms'], ['Brands (2)', '#brands'], ['Combinations (1)', '#combinations']])
+    for (const id of ['forms', 'brands', 'combinations']) expect(w.find(`#${id}`).exists()).toBe(true)
+  })
+
+  it('lists the route sections in the jump row, keeping their anchors', async () => {
+    const w = await show(hydrocortisone, 'hydrocortisone')
+    expect(w.find('nav.med-jump').findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Other forms', '#other-forms'], ['On the skin', '#topical']])
+    expect(w.find('#topical').exists()).toBe(true)
+    expect(w.find('#other-forms').exists()).toBe(true)
+    // The first section no longer repeats the page's title.
+    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Other forms', 'On the skin'])
+  })
+
+  // A jump changes the address's hash, and the router renames the tab on every navigation.
+  it('keeps the tab named for the medicine after a jump down the page', async () => {
+    await show(hydrocortisone, 'hydrocortisone')
+    document.title = 'Medicine · MedGuard'
+    route.hash = '#topical'
+    await flushPromises()
+    expect(document.title).toBe('Hydrocortisone · MedGuard')
+  })
+
+  it('has no jump row in a country with nothing on file', async () => {
+    const w = await show(nothing)
+    expect(w.find('nav.med-jump').exists()).toBe(false)
+    expect(w.text()).toContain('No registered products on file in the Philippines.')
   })
 
   it('opens on the reader\'s country with its counts, supply class, forms and brands', async () => {
