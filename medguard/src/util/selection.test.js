@@ -34,6 +34,12 @@ describe('slotFromParsed', () => {
       .toEqual({ name: 'Warfarin', label: null, detail: null, query: null, note: null })
   })
 
+  // A3 (2026-10-11): a medicine shows the name it was found by. Found in the page audit, 2026-10-31.
+  it('keeps the name a pasted drug was found by, with the reference name beneath', () => {
+    expect(slotFromParsed({ kind: 'drug', drug_name: 'Acetylsalicylic acid', matched_text: 'aspirin' }))
+      .toEqual({ name: 'Acetylsalicylic acid', label: 'Aspirin', detail: 'Acetylsalicylic acid', query: null, note: null })
+  })
+
   it('fills a product by its id, under its brand, with what it contains', () => {
     expect(slotFromParsed({
       kind: 'product', product_id: 12, brand: 'Neozep', matched_text: 'Neozep',
