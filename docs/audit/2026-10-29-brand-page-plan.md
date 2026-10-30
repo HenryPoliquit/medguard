@@ -47,9 +47,9 @@ Branch `feature/phfda-leaflets`, started 2026-10-29.
 
 - [x] **Step 1: Failing tests**: the projection keeps the new fields; a non-https link (`javascript:`, `http:`, null) is dropped; leaflets attach once each by registration and the rest are counted; a leaflet from one search reaches a registration found by another; a 200 with no leaflet array stops the run.
 - [x] **Step 2: Implement**; `node --test test/phfda-normalise.test.js test/phfda-harvest.test.js` passes (39).
-- [ ] **Step 3: Run** `npm run db:phfda-harvest` (2,587 terms, about 14 hours, resumable; started 2026-10-29).
-- [ ] **Step 4: Read the diff** before committing: rows added and gone since 2026-10-22, the per-term counts it prints (a round number would suggest a cap), and the leaflet count against the 23% sampled. Then `npm run db:phfda -- --dry-run` and `npm run db:rebuild`; record the product and held-back counts that moved, for CLAUDE.md and `data-provenance.md`.
-- [ ] **Step 5: Commit** `git commit -m "Re-harvest the Philippine register with its details and leaflets"`
+- [x] **Step 3: Run** `npm run db:phfda-harvest` (2,587 terms, about 14 hours, resumable; started 2026-10-29).
+- [x] **Step 4: Read the diff** before committing: rows added and gone since 2026-10-22, the per-term counts it prints (a round number would suggest a cap), and the leaflet count against the 23% sampled. Then `npm run db:phfda -- --dry-run` and `npm run db:rebuild`; record the product and held-back counts that moved, for CLAUDE.md and `data-provenance.md`.
+- [x] **Step 5: Commit** `git commit -m "Re-harvest the Philippine register with its details and leaflets"`
 
 ### Task 1: Store registrations
 

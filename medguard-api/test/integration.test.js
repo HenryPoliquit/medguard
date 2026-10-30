@@ -1405,6 +1405,23 @@ test('a Philippine brand registered several times keeps every registration', asy
   for (const r of rows) assert.ok(r.issued && r.expires, r.ref);
 });
 
+test("a Philippine registration keeps the register's own details and every document it links", async (t) => {
+  if (!guard(t)) return;
+  const reg = async (ref) => (await pool.query(
+    `SELECT r.* FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)
+      WHERE r.ref = $1 AND p.country_code = 'PH' AND p.retired_at IS NULL`, [ref])).rows[0];
+  // Coumadin as the register states it, and no leaflet, since the FDA publishes none for it.
+  const coumadin = await reg('DR-3745');
+  assert.deepStrictEqual(
+    [coumadin.manufacturer, coumadin.manufacturer_country, coumadin.importer, coumadin.packaging, coumadin.leaflets],
+    ['Taro Pharmaceutical Industries Ltd.', 'Israel', 'A. Menarini Philippines, Inc.', 'HDPE Bottle (with Polypropylene Cap) x 100’s', null]);
+  // Valsar Plus 160 / 10 links three package inserts, all labelled PI_01: none is dropped.
+  const valsar = await reg('DRP-8913-02');
+  assert.strictEqual(valsar.leaflets.length, 3);
+  assert.strictEqual(new Set(valsar.leaflets.map((l) => l.link)).size, 3);
+  for (const l of valsar.leaflets) assert.match(l.link, /^https:\/\//);
+});
+
 test("every presentation's strengths name its own product's ingredients", async (t) => {
   if (!guard(t)) return;
   const { rows: [{ n }] } = await pool.query(
@@ -1709,16 +1726,16 @@ test('a medicine page: its names, formulary and, per country, products, supply, 
   const [plain] = m.sections;
   assert.strictEqual(plain.section, null);
   const ph = plain.countries.find((c) => c.country === 'PH');
-  assert.strictEqual(ph.singles, 416);
-  assert.strictEqual(ph.combinations, 370);
+  assert.strictEqual(ph.singles, 414);
+  assert.strictEqual(ph.combinations, 371);
   assert.deepStrictEqual(ph.supply, ['hr', 'otc', 'rx']);
   // No forms table from the server: the page builds it from the brands, by the website's
   // modified-release rule (a 100 mg sustained-release tablet is not a 100 mg tablet).
   assert.ok(!('forms' in ph));
   assert.ok(ph.brands.some((b) => b.presentations.some((p) => p.dosage_form === 'tablet' && p.strengths?.[0]?.strength === '500 mg')));
-  assert.strictEqual(ph.brands.length, 416);
+  assert.strictEqual(ph.brands.length, 414);
   assert.ok(ph.brands.some((b) => b.product_id === 28928 && b.brand === 'Biogesic' && b.presentations.length));
-  assert.strictEqual(ph.combos.length, 370);
+  assert.strictEqual(ph.combos.length, 371);
   assert.ok(ph.combos.every((c) => c.others.length >= 1 && !c.others.includes('Acetaminophen')));
 });
 
