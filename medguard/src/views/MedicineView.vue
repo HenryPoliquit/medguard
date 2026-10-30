@@ -203,7 +203,8 @@ function openCountry() {
 const nameTab = () => { if (medicine.value) document.title = `${medicine.value.name} · ${site.name}` }
 onActivated(nameTab)
 // A jump down the page changes only the hash, and the router renames the tab on every navigation.
-watch(() => route.hash, nameTab)
+// Only while this page is the one shown: it is kept alive, and leaving changes the hash too.
+watch(() => route.hash, () => { if (route.params.key) nameTab() })
 
 async function load(key) {
   if (medicine.value?.slug === key) { nameTab(); return } // the address was just made canonical

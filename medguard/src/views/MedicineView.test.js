@@ -140,6 +140,16 @@ describe('Medicine page', () => {
     expect(document.title).toBe('Hydrocortisone · MedGuard')
   })
 
+  // Final review: the page is kept alive, so the hash watch also fires when the reader leaves.
+  it('leaves the tab alone once the reader has left the page', async () => {
+    await show(hydrocortisone, 'hydrocortisone', '#topical')
+    document.title = 'Compare medicines · MedGuard' // the router's, for the page left to
+    route.params.key = undefined
+    route.hash = ''
+    await flushPromises()
+    expect(document.title).toBe('Compare medicines · MedGuard')
+  })
+
   it('has no jump row in a country with nothing on file', async () => {
     const w = await show(nothing)
     expect(w.find('nav.med-jump').exists()).toBe(false)
