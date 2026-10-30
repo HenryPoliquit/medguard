@@ -14,9 +14,11 @@ const stubs = {
   'v-navigation-drawer': { template: '<div class="drawer"><slot /></div>' },
   'v-app-bar-nav-icon': true, 'v-icon': true, 'v-list': { template: '<div><slot /></div>' },
   'v-list-item': { props: ['to', 'title'], template: '<a :href="to">{{ title }}<slot /></a>' },
+  'v-menu': { template: '<div class="menu"><slot name="activator" :props="{}" /><slot /></div>' },
   BrandMark: true,
 }
 const adminLinks = (w) => w.findAll('a').filter((a) => a.attributes('href') === '/admin')
+const bar = (w) => w.find('nav[aria-label="Primary"]')
 
 describe('the menu and the admin link', () => {
   it('never shows the admin link to anyone but the administrator', () => {
@@ -31,5 +33,21 @@ describe('the menu and the admin link', () => {
     expect(links.length).toBeGreaterThan(0)
     expect(links[0].text()).toContain('Admin')
     expect(links[0].text()).toContain('3')
+  })
+
+  it('puts the tools before the reference pages', () => {
+    auth.isAdmin = false
+    const text = bar(mount(NavBar, { global: { stubs } })).text()
+    expect(text.indexOf('Check')).toBeLessThan(text.indexOf('Medicines'))
+    expect(text).not.toContain('Home')
+  })
+
+  it('keeps Account and Sign out under one account menu, which shows the waiting count', () => {
+    auth.isAdmin = true
+    auth.pendingApplications = 2
+    const menu = bar(mount(NavBar, { global: { stubs } })).find('.menu')
+    expect(menu.find('button.account-toggle').text()).toContain('Account')
+    expect(menu.find('button.account-toggle').text()).toContain('2')
+    expect(menu.text()).toContain('Sign out')
   })
 })

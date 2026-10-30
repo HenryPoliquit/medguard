@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { marketForTimeZone, ALL_MARKETS, site, socials, navLinks, footerLinks, DISCLAIMER } from './site'
+import { marketForTimeZone, ALL_MARKETS, site, socials, navLinks, footerLinks, menuFor, DISCLAIMER } from './site'
 
 describe('marketForTimeZone', () => {
   it('opens on the country a reader is in, when MedGuard covers it', () => {
@@ -24,16 +24,38 @@ describe('marketForTimeZone', () => {
 })
 
 describe('the menu', () => {
-  // Medicines is for everyone, so it sits in the main menu and the footer, between Compare and
-  // what follows it (spec §7.1).
-  it('puts Medicines right after Compare, open to everyone', () => {
-    const labels = navLinks.map((l) => l.label)
-    expect(labels.slice(labels.indexOf('Compare'), labels.indexOf('Compare') + 2)).toEqual(['Compare', 'Medicines'])
-    const link = navLinks.find((l) => l.label === 'Medicines')
-    expect(link).toEqual({ label: 'Medicines', to: '/medicines' })
-    // The patient's own list is "My list", so it never reads as part of the public Medicines
-    // section beside it (owner, 2026-10-27).
-    expect(labels).not.toContain('My medicines')
+  const labels = (group) => group.map((l) => l.label)
+
+  // In groups, what you came to do first (page reorganisation spec, 2026-10-31).
+  it('groups the menu: tools first, then reference, then the account', () => {
+    const pro = menuFor({ isAuthenticated: true, role: 'pharmacist', isAdmin: false })
+    expect(labels(pro.tools)).toEqual(['Check', 'Ask'])
+    expect(labels(pro.reference)).toEqual(['Medicines', 'Compare'])
+    expect(labels(pro.account)).toEqual(['Account', 'Sign out'])
+    const patient = menuFor({ isAuthenticated: true, role: 'patient', isAdmin: false })
+    expect(labels(patient.tools)).toEqual(['My list'])
+    const out = menuFor({ isAuthenticated: false, role: null, isAdmin: false })
+    expect(labels(out.tools)).toEqual([])
+    expect(labels(out.reference)).toEqual(['Medicines', 'Compare'])
+    expect(labels(out.account)).toEqual(['Sign in'])
+    expect(labels(menuFor({ isAuthenticated: true, role: 'pharmacist', isAdmin: true }).account)).toEqual(['Account', 'Admin', 'Sign out'])
+  })
+
+  // Role is null until the profile call lands: a patient must never see the professional's tools.
+  it('shows no tools while the role is unknown', () => {
+    const m = menuFor({ isAuthenticated: true, role: null, isAdmin: false })
+    expect(m.tools).toEqual([])
+    expect(labels(m.account)).toContain('Account')
+  })
+
+  it('leaves Home to the logo and the footer', () => {
+    expect(navLinks.some((l) => l.to === '/')).toBe(false)
+    expect(footerLinks[0].links[0]).toEqual({ label: 'Home', to: '/' })
+  })
+
+  it('names the patient\'s own list "My list", and keeps the footer\'s order', () => {
+    // So it never reads as part of the public Medicines section beside it (owner, 2026-10-27).
+    expect(navLinks.map((l) => l.label)).not.toContain('My medicines')
     expect(navLinks.find((l) => l.to === '/dashboard')).toMatchObject({ label: 'My list', auth: true, role: 'patient' })
     const footer = footerLinks[0].links.map((l) => l.label)
     expect(footer.slice(footer.indexOf('Compare'), footer.indexOf('Compare') + 3)).toEqual(['Compare', 'Medicines', 'About'])

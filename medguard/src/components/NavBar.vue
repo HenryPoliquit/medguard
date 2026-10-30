@@ -12,19 +12,32 @@
 
     <v-spacer></v-spacer>
 
+    <!-- Groups, each set apart by a rule: the tools, the reference pages, then the account. -->
     <nav class="d-none d-md-flex align-center nav-links" aria-label="Primary">
-      <template v-for="link in visibleLinks" :key="link.label">
-        <button
-          v-if="link.action === 'logout'"
-          class="nav-link nav-link--btn"
-          @click="handleLogout"
-        >
-          {{ link.label }}
-        </button>
-        <router-link v-else :to="link.to" class="nav-link">
-          {{ link.label }}<span v-if="link.admin && authStore.pendingApplications" class="nav-count">{{ authStore.pendingApplications }}</span>
-        </router-link>
-      </template>
+      <div v-for="g in barGroups" :key="g" class="nav-group">
+        <router-link v-for="link in menu[g]" :key="link.label" :to="link.to" class="nav-link">{{ link.label }}</router-link>
+      </div>
+      <div v-if="menu.account.length" class="nav-group">
+        <template v-if="!authStore.isAuthenticated">
+          <router-link v-for="link in menu.account" :key="link.label" :to="link.to" class="nav-link">{{ link.label }}</router-link>
+        </template>
+        <v-menu v-else location="bottom end">
+          <template #activator="{ props }">
+            <button type="button" class="nav-link nav-link--btn account-toggle" v-bind="props">
+              Account<span v-if="waiting" class="nav-count">{{ waiting }}</span>
+              <v-icon :icon="mdiChevronDown" size="small" class="ms-1" />
+            </button>
+          </template>
+          <div class="account-menu paper-card">
+            <template v-for="link in menu.account" :key="link.label">
+              <button v-if="link.action === 'logout'" type="button" class="account-item" @click="handleLogout">{{ link.label }}</button>
+              <router-link v-else :to="link.to" class="account-item">
+                {{ link.label }}<span v-if="link.admin && waiting" class="nav-count">{{ waiting }}</span>
+              </router-link>
+            </template>
+          </div>
+        </v-menu>
+      </div>
     </nav>
 
     <v-app-bar-nav-icon
@@ -37,19 +50,22 @@
 
   <v-navigation-drawer v-model="drawer" temporary location="right" color="surface">
     <v-list class="pa-4" aria-label="Primary">
-      <template v-for="link in visibleLinks" :key="link.label">
-        <v-list-item
-          v-if="link.action === 'logout'"
-          :title="link.label"
-          class="font-display text-h5"
-          @click="handleLogout"
-        ></v-list-item>
-        <v-list-item
-          v-else
-          :to="link.to"
-          :title="titleOf(link)"
-          class="font-display text-h5"
-        ></v-list-item>
+      <template v-for="g in drawerGroups" :key="g.key">
+        <div class="label-eyebrow drawer-heading">{{ g.title }}</div>
+        <template v-for="link in menu[g.key]" :key="link.label">
+          <v-list-item
+            v-if="link.action === 'logout'"
+            :title="link.label"
+            class="font-display text-h5"
+            @click="handleLogout"
+          ></v-list-item>
+          <v-list-item
+            v-else
+            :to="link.to"
+            :title="titleOf(link)"
+            class="font-display text-h5"
+          ></v-list-item>
+        </template>
       </template>
     </v-list>
   </v-navigation-drawer>
@@ -58,32 +74,28 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { mdiChevronDown } from '@mdi/js'
 import { useAuthStore } from '@/stores/store'
-import { site, navLinks } from '@/config/site'
+import { site, menuFor } from '@/config/site'
 import BrandMark from '@/components/BrandMark.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
 const drawer = ref(false)
 
-// Show a link when it has no auth requirement, or its requirement matches the
-// current session.
-const visibleLinks = computed(() =>
-  navLinks.filter((l) => {
-    if (l.auth !== undefined && l.auth !== authStore.isAuthenticated) return false
-    // A link with a `role` is only for that tier. Role is null until the profile
-    // call lands, so an unknown tier shows neither set rather than flashing the
-    // pharmacist links at a patient.
-    if (l.role !== undefined && l.role !== authStore.role) return false
-    // The admin link only for the site administrator (from /api/auth/me); the API refuses
-    // the admin routes to anyone else whatever the menu shows.
-    if (l.admin && !authStore.isAdmin) return false
-    return true
-  }),
-)
+const menu = computed(() => menuFor({
+  isAuthenticated: authStore.isAuthenticated, role: authStore.role, isAdmin: authStore.isAdmin,
+}))
+const barGroups = computed(() => ['tools', 'reference'].filter((g) => menu.value[g].length))
+const drawerGroups = computed(() => [
+  { key: 'tools', title: 'Tools' }, { key: 'reference', title: 'Reference' }, { key: 'account', title: 'Account' },
+].filter((g) => menu.value[g.key].length))
+
+// Applications waiting for the administrator, shown on the account menu itself so it stays seen.
+const waiting = computed(() => (authStore.isAdmin ? authStore.pendingApplications : 0))
 
 // The drawer's title for a link: the admin link says how many applications wait.
-const titleOf = (l) => (l.admin && authStore.pendingApplications ? `${l.label} (${authStore.pendingApplications} waiting)` : l.label)
+const titleOf = (l) => (l.admin && waiting.value ? `${l.label} (${waiting.value} waiting)` : l.label)
 
 const handleLogout = async () => {
   await authStore.logout()
@@ -102,6 +114,17 @@ const handleLogout = async () => {
 .nav-mark { color: var(--ink); }
 .nav-title { font-size: 1.5rem; }
 .nav-links { gap: var(--space-6); }
+.nav-group { display: flex; align-items: center; gap: var(--space-6); }
+.nav-group + .nav-group { padding-left: var(--space-6); border-left: 1px solid var(--rule); }
+.account-menu { display: grid; min-width: 180px; padding: var(--space-2) 0; }
+.account-item {
+  display: flex; align-items: baseline; padding: var(--space-2) var(--space-4);
+  font-family: var(--font-body); font-size: 0.95rem; color: var(--ink); text-decoration: none;
+  background: none; border: none; text-align: left; cursor: pointer;
+}
+.account-item:hover, .account-item:focus-visible { background: var(--brand-tint); }
+.drawer-heading { margin: var(--space-4) 0 var(--space-1); }
+.drawer-heading:first-child { margin-top: 0; }
 .nav-link {
   font-family: var(--font-body);
   font-size: 0.95rem;

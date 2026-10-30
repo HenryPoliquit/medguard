@@ -98,27 +98,38 @@ export function defaultMarket() {
   }
 }
 
-// Primary navigation. `auth: true` shows only when signed in; `auth: false` only when
-// signed out; omit `auth` to always show. `role: 'pharmacist'` narrows a link further,
-// to signed-in accounts of that tier — the pharmacist surfaces are useless to a patient
-// account, which the API refuses with 403 anyway. `action` marks a click handler
-// (sign out) rather than a route. The bar is for the things you do: About and Contact
-// live in footerLinks, which AppFooter shows on every route.
+// Primary navigation, in groups (page reorganisation, 2026-10-31): the tools you came to use,
+// then the reference pages, then the account. Home is the logo, and the footer keeps its link.
+// `auth: true` shows only when signed in; `auth: false` only when signed out; omit `auth` to
+// always show. `role` narrows a link to signed-in accounts of that tier — the pharmacist surfaces
+// are useless to a patient account, which the API refuses with 403 anyway. `action` marks a click
+// handler (sign out) rather than a route. About and Contact live in footerLinks, which AppFooter
+// shows on every route.
 export const navLinks = [
-  { label: 'Home', to: '/' },
-  { label: 'Compare', to: '/compare' },
-  { label: 'Medicines', to: '/medicines' },
   // "My list", not "My medicines": it sits beside the public Medicines section (owner, 2026-10-27).
-  { label: 'My list', to: '/dashboard', auth: true, role: 'patient' },
-  { label: 'Check', to: '/check', auth: true, role: 'pharmacist' },
-  { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist' },
-  // The site administrator only (`admin`: NavBar reads authStore.isAdmin), whatever the tier.
-  { label: 'Admin', to: '/admin', auth: true, admin: true },
-  { label: 'Sign in', to: '/login', auth: false },
+  { label: 'My list', to: '/dashboard', auth: true, role: 'patient', group: 'tools' },
+  { label: 'Check', to: '/check', auth: true, role: 'pharmacist', group: 'tools' },
+  { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist', group: 'tools' },
+  { label: 'Medicines', to: '/medicines', group: 'reference' },
+  { label: 'Compare', to: '/compare', group: 'reference' },
+  { label: 'Sign in', to: '/login', auth: false, group: 'account' },
   // Every signed-in account: professional access and deleting the account (owner, 2026-10-28).
-  { label: 'Account', to: '/account', auth: true },
-  { label: 'Sign out', action: 'logout', auth: true },
+  { label: 'Account', to: '/account', auth: true, group: 'account' },
+  // The site administrator only (`admin`: read from authStore.isAdmin), whatever the tier.
+  { label: 'Admin', to: '/admin', auth: true, admin: true, group: 'account' },
+  { label: 'Sign out', action: 'logout', auth: true, group: 'account' },
 ]
+
+// The menu one session sees, by group. Role is null until the profile call lands, so an unknown
+// tier shows neither tier's tools rather than flashing the professional's at a patient. The admin
+// link is for the site administrator only; the API refuses the admin routes to anyone else.
+export function menuFor({ isAuthenticated, role, isAdmin }) {
+  const shown = navLinks.filter((l) => (l.auth === undefined || l.auth === isAuthenticated)
+    && (l.role === undefined || l.role === role)
+    && (!l.admin || isAdmin))
+  const group = (g) => shown.filter((l) => l.group === g)
+  return { tools: group('tools'), reference: group('reference'), account: group('account') }
+}
 
 // Footer link groups (routes only).
 export const footerLinks = [
