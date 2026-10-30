@@ -18,6 +18,15 @@
       </p>
     </header>
 
+    <!-- Where to start: the search that opens a medicine's or a brand's page, and beside it the
+         signed-in tier's own page (page reorganisation, 2026-10-31). -->
+    <section class="hero-cta-row" aria-label="Find a medicine">
+      <MedicineFinder id="home-search" class="home-finder" />
+      <v-btn v-if="cta" class="btn-ink home-cta" size="x-large" @click="handleGetStarted">
+        {{ cta.label }}
+      </v-btn>
+    </section>
+
     <!-- Premise -->
     <section class="hero">
       <div class="label-eyebrow mb-3">Premise</div>
@@ -26,15 +35,6 @@
         for clinics and pharmacy counters, where a busy shift makes an interaction easy
         to miss.
       </p>
-
-      <div class="hero-cta-row mt-8">
-        <v-btn class="btn-ink" size="x-large" @click="handleGetStarted">
-          {{ cta.label }}
-        </v-btn>
-        <span class="hero-cta-meta">
-          <span class="dot"></span>{{ cta.meta }}
-        </span>
-      </div>
     </section>
 
     <!-- Three columns of editorial features -->
@@ -62,6 +62,7 @@ import { computed, onDeactivated, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
 import BrandMark from '@/components/BrandMark.vue'
+import MedicineFinder from '@/components/MedicineFinder.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -95,11 +96,12 @@ const columns = [
   },
 ]
 
-// Where the button goes depends on who is signed in: the checker is for professionals only.
+// The signed-in tier's own page: the checker is for professionals only. Signed out, the search
+// stands alone; the menu has Sign in.
 const cta = computed(() => {
-  if (authStore.isPharmacist) return { label: 'Open the checker →', meta: 'Signed in', to: '/check' }
-  if (authStore.isAuthenticated) return { label: 'Open My list →', meta: 'Signed in', to: '/dashboard' }
-  return { label: 'Sign in to begin →', meta: 'Checker for professionals only', to: '/login' }
+  if (authStore.isPharmacist) return { label: 'Open the checker →', to: '/check' }
+  if (authStore.isAuthenticated) return { label: 'Open My list →', to: '/dashboard' }
+  return null
 })
 
 function handleGetStarted() {
@@ -161,18 +163,13 @@ function handleGetStarted() {
   margin: 0;
   max-width: 38ch;
 }
-.hero-cta-row { display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; }
-.hero-cta-meta {
-  font-family: var(--font-body);
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-  letter-spacing: 0;
-  display: inline-flex; align-items: center; gap: var(--space-2);
+.hero-cta-row {
+  display: flex; align-items: flex-start; gap: var(--space-5); flex-wrap: wrap;
+  max-width: 880px; margin: var(--space-7) auto 0;
 }
-.hero-cta-meta .dot {
-  width: 7px; height: 7px; background: var(--brand); border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--brand-tint);
-}
+.home-finder { flex: 1 1 320px; min-width: 0; }
+/* Level with the search box, below its label. */
+.home-cta { margin-top: var(--space-5); }
 
 /* Columns */
 .columns {

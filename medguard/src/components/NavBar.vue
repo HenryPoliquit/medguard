@@ -116,6 +116,7 @@ const handleLogout = async () => {
 .nav-links { gap: var(--space-6); }
 .nav-group { display: flex; align-items: center; gap: var(--space-6); }
 .nav-group + .nav-group { padding-left: var(--space-6); border-left: 1px solid var(--rule); }
+.account-toggle { align-items: center; }
 .account-menu { display: grid; min-width: 180px; padding: var(--space-2) 0; }
 .account-item {
   display: flex; align-items: baseline; padding: var(--space-2) var(--space-4);
