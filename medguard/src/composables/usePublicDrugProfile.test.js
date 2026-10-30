@@ -209,6 +209,29 @@ describe('loading a profile', () => {
       vi.useRealTimers()
     }
   })
+
+  // A failure is not an answer about the data: it must never say "couldn't find" (2026-10-31).
+  it('marks a failed lookup as failed, and only a failure', async () => {
+    vi.useFakeTimers()
+    const settle = async (field, name) => { field.value.value = name; await nextTick(); await vi.advanceTimersByTimeAsync(300) }
+    try {
+      const field = usePublicDrugProfile()
+      for (const status of [404, 409]) {
+        api.get.mockRejectedValueOnce(Object.assign(new Error('no'), { status }))
+        await settle(field, `name-${status}`)
+        expect(field.failed.value).toBe(false)
+      }
+      api.get.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 500 }))
+      await settle(field, 'name-500')
+      expect(field.failed.value).toBe(true)
+      expect(field.error.value).toBe('MedGuard could not look that up. Try again.')
+      api.get.mockResolvedValueOnce({ data: { drugName: 'Warfarin' } })
+      await settle(field, 'Warfarin')
+      expect(field.failed.value).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('supplyLabel', () => {
