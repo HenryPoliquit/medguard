@@ -18,7 +18,8 @@
 - A boxed warning is drawn as a black-ruled box in ink; never a `--sev-*` colour or severity badge (those are for interaction findings).
 - Storage appears only on a US product's own brand page.
 - Under each boxed warning: "Do not stop or change a medicine because of this. Talk to your pharmacist or doctor."
-- Visibility: public until the owner decides otherwise (spec §3, open decision).
+- Visibility: public, for everyone (owner, 2026-10-29; spec §3).
+- A Philippine product's brand page links its own FDA-published insert or leaflet (brand page plan); the US label never stands in for it there.
 - Label text is stored and shown as published; never summarised, shortened by a model or rewritten. Long text folds behind "Show the full warning", it is not cut.
 - The harvest is never inside `db:rebuild`; openFDA without a key allows 240 requests a minute and 1,000 a day, so batch rxcuis (up to 50 per request with `openfda.rxcui:(a+b+…)`) and pause 300 ms between requests.
 - Licence: confirm `https://open.fda.gov/license/` before the first commit of the data; add About and `db/data/README.md` lines.

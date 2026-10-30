@@ -157,7 +157,8 @@ export function usePublicDrugProfile() {
       const { data } = await api.get(id === null
         ? `/api/public/drugs/${encodeURIComponent(combinationNameOf(name) ?? name)}`
         : `/api/public/products/${id}`)
-      if (mine === seq) { profile.value = { ...data, lookedUp: label }; error.value = '' }
+      // A product keeps its id, so its card can link to its brand page.
+      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id }; error.value = '' }
     } catch (e) {
       if (mine === seq) {
         profile.value = null

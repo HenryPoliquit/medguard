@@ -98,7 +98,7 @@
         </ul>
 
         <p class="prose-note">
-          RxNorm gives a generic name for 97.1% of drugs, and 68.9% have a brand in at least
+          RxNorm gives a generic name for 97.1% of drugs, and 69.2% have a brand in at least
           one country MedGuard covers. The rest keep their DDInter name and work the same way;
           you just cannot find them by brand. When MedGuard does not recognise a name, it says
           so instead of guessing.

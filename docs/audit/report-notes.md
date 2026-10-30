@@ -518,3 +518,26 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   `medguard-api-00019-b9h`, then the website. Checked live: Compare says Dexamethasone and
   Prednisolone are "both in Glucocorticoids", /medicines/paracetamol opens Acetaminophen, and
   Privacy reads "Last revised 28 October 2026".
+
+### The Philippine register harvested again, with its details (2026-10-30)
+
+- **Why.** Pharmacists asked for a page per brand. The FDA portal's search feed already carried
+  each registration's manufacturer, country of manufacture, importer, distributor, trader,
+  packaging and a link to its FDA-approved package insert or patient leaflet; the first harvest
+  dropped them. Keeping them needed a second harvest (2,587 search terms, about 22 hours from
+  first start to finish; it stopped three times and resumed from its progress file each time).
+- **What came back.** 33,609 registrations (32,627 on 2026-10-22): 1,047 new, of which 3 were
+  issued after the first harvest and 1,044 were found by the 374 extra search terms (mostly
+  vaccines and biologics); 65 gone, 64 of them expired in between. A manufacturer is on 33,547,
+  packaging on 33,332, and 6,689 registrations (19.9%) link a package insert or leaflet,
+  against 23% in a 12-generic sample. MedGuard links those documents and never reads anything
+  out of them: they have no fixed sections, and some are scans.
+- **Figures that moved.** Philippine products 19,982 on 829 drugs (was 19,707 on 796); held back
+  4,478 in all (was 4,025); Philippine supply classes on 748 drugs (was 712); brand coverage
+  69.2% (was 68.9%).
+- **A test that pinned a register's count.** The medicine page test expected 416 paracetamol
+  products in the Philippines and found 414. The register explained it: three registrations
+  expired on 28 October (Biodol Plus, Gopara 125, Gopara 250) and one brand was new (Flufiz 500).
+  Likewise 371 combinations, not 370: Bioflu Sip was registered on 14 October. A count pinned to
+  live register data moves with every harvest, so each change was traced to the register before
+  the number in the test was changed.

@@ -93,6 +93,7 @@
                 <p v-if="p.countryCodes?.length" class="med-registered mono-line">
                   {{ registeredIn(p.countryCodes) }}
                 </p>
+                <RouterLink v-if="p.productId" :to="`/brands/${p.productId}`" class="med-brand-link">Brand details</RouterLink>
               </div>
 
               <!-- The answer: what this brand actually is. A combination lists each of its
@@ -156,7 +157,7 @@
 
 <script setup>
 import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
 import {
   usePublicDrugProfile, nameOf, verdictFor, countryName, registeredIn,
@@ -334,6 +335,7 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 }
 .med-card-head .label-eyebrow { flex-basis: 100%; }
 .med-registered { flex-basis: 100%; margin: 0; color: var(--ink-muted); }
+.med-brand-link { flex-basis: 100%; font-size: 0.86rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .med-name {
   font-family: var(--font-body);
   font-size: 1.6rem;

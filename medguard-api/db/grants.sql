@@ -31,14 +31,14 @@ REVOKE ALL ON medguard.drugs, medguard.interactions, medguard.drug_classes,
               medguard.drug_legal_status, medguard.drug_formulary,
               medguard.products, medguard.product_ingredients, medguard.formulary_combinations,
               medguard.combination_names,
-              medguard.product_presentations, medguard.held_back_products,
+              medguard.product_presentations, medguard.product_registrations, medguard.held_back_products,
               medguard.pharmacist_domains
   FROM medguard_app;
 GRANT SELECT ON medguard.drugs, medguard.interactions, medguard.drug_classes,
                 medguard.drug_legal_status, medguard.drug_formulary,
                 medguard.products, medguard.product_ingredients, medguard.formulary_combinations,
                 medguard.combination_names,
-                medguard.product_presentations, medguard.held_back_products,
+                medguard.product_presentations, medguard.product_registrations, medguard.held_back_products,
                 medguard.pharmacist_domains
   TO medguard_app;
 

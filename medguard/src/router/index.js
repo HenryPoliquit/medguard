@@ -75,6 +75,13 @@ const router = createRouter({
       component: () => import('../views/MedicineView.vue'),
       meta: { title: `Medicine · ${site.name}` },
     },
+    // One product's page (no auth): what that box is, and each register's record of it.
+    {
+      path: '/brands/:id',
+      name: 'brand',
+      component: () => import('../views/BrandView.vue'),
+      meta: { title: `Brand · ${site.name}` },
+    },
     // The site administrator's page (no menu entry for anyone else); the API refuses its routes
     // to everyone else, so this guard is a courtesy.
     {

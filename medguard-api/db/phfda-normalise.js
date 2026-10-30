@@ -40,11 +40,50 @@ function projectRow(raw) {
     issued: isoDate(raw.issuance_date),
     expires: isoDate(raw.expiry_date),
     app: clean(raw.app_type),
+    // The register's own details for the brand page, as written; null when blank.
+    manufacturer: clean(raw.manufacturer) || null,
+    madeIn: clean(raw.country_of_origin) || null,
+    importer: clean(raw.importer) || null,
+    distributor: clean(raw.distributor) || null,
+    trader: clean(raw.trader) || null,
+    packaging: clean(raw.packaging) || null,
+    category: clean(raw.pharmacologic_category) || null,
   };
+}
+
+/**
+ * A package insert or patient leaflet the portal publishes for a registration (its
+ * cdrr_PIPIL results), or null when the link is not https: the website renders it as a
+ * link, so nothing else may reach it.
+ */
+function projectLeaflet(raw) {
+  const link = clean(raw.file_link);
+  if (!URL.canParse(link) || new URL(link).protocol !== 'https:') return null;
+  return { reg: clean(raw.registration_number), version: clean(raw.version), link };
 }
 
 // Code-point order, never locale order, so the file sorts the same on every machine.
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Each registration's leaflets, as `leaflets` on its row (only when it has one), once per
+ * version and link, by version then link. `unmatched` counts the registrations a leaflet
+ * names that the rows do not hold.
+ */
+function attachLeaflets(rows, leaflets) {
+  const byReg = new Map();
+  for (const { reg, version, link } of leaflets) {
+    if (!byReg.has(reg)) byReg.set(reg, new Map());
+    byReg.get(reg).set(`${version} ${link}`, { version, link });
+  }
+  const regs = new Set(rows.map((r) => r.reg));
+  return {
+    rows: rows.map((r) => (byReg.has(r.reg)
+      ? { ...r, leaflets: [...byReg.get(r.reg).values()].sort((a, b) => cmp(a.version, b.version) || cmp(a.link, b.link)) }
+      : r)),
+    unmatched: [...byReg.keys()].filter((reg) => !regs.has(reg)).length,
+  };
+}
 
 /**
  * One row per registration number. The feed repeats a registration within one answer and
@@ -359,7 +398,17 @@ function productCandidates(rows, harvested, opts) {
     if (ingredients.includes(normaliseIngredient(brand))) { counts['no brand']++; continue; }
     counts[ingredients.length > 1 ? 'combination' : 'single']++;
     const strengths = partCount && !STRENGTH_ORDER_CONTRADICTED.has(row.reg) && phStrengths(row.form, partCount);
-    candidates.push({ brand, ingredients, presentations: [{ ...presentationOf(row.form), strengths: strengths || null }] });
+    candidates.push({
+      brand,
+      ingredients,
+      presentations: [{ ...presentationOf(row.form), strengths: strengths || null }],
+      registrations: [{
+        ref: row.reg, kind: 'fda-ph', issued: row.issued, expires: row.expires, application: row.app || null,
+        manufacturer: row.manufacturer ?? null, manufacturerCountry: row.madeIn ?? null, importer: row.importer ?? null,
+        distributor: row.distributor ?? null, trader: row.trader ?? null, packaging: row.packaging ?? null,
+        leaflets: row.leaflets ?? null, asOf: harvested,
+      }],
+    });
   }
   return { candidates, counts };
 }
@@ -399,6 +448,8 @@ export {
   CORRECTIONS,
   isoDate,
   projectRow,
+  projectLeaflet,
+  attachLeaflets,
   mergeRegistrations,
   searchTerms,
   skipReason,
