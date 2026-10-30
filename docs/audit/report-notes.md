@@ -541,3 +541,25 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   Likewise 371 combinations, not 370: Bioflu Sip was registered on 14 October. A count pinned to
   live register data moves with every harvest, so each change was traced to the register before
   the number in the test was changed.
+
+### Each page does one job (2026-10-31)
+
+- **Why.** The owner, after using the site: "a lot of the pages do too much that it is confusing."
+  An audit of every page (`docs/audit/2026-10-31-page-audit.md`) found where: Compare, the
+  medicine page and the brand page all answered "what is this medicine?"; the menu put the
+  public pages before the professional's main tool; a medicine page showed everything at once
+  (Hydrocortisone listed nine drug classes before its first product, a screen and a half down on
+  a phone); the Medicines list opened with 47 filter buttons. Usability evidence from walking
+  the product, not from the data.
+- **What changed** (spec `2026-10-31-page-reorganisation-spec.md`, owner-approved): the menu is
+  grouped, tools first; Home leads with a search that opens a medicine's or a brand's page;
+  Compare compares two; the Medicines list puts its search first and browses by letter or body
+  system, one at a time; a medicine page shows one class and a row of jumps down the page.
+- **Two defects found by the audit, both about the negatives.** Compare showed a name matching
+  several products in the red failure strip, and a failed request as "We couldn't find that
+  medicine", an answer about the data that was really a failure; both now follow the rule that
+  amber is "not looked up" and red is "failed". And Check filled a pasted "Aspirin" as
+  "Acetylsalicylic acid", against the rule that a medicine shows the name it was found by.
+- **Scoped out, with reasons:** the name a medicine page is titled by ("Acetaminophen", not
+  Paracetamol) needs a site-wide naming rule; telling which registration is the tablet may need
+  the form stored per registration. Demo constraint: 14 November 2026.
