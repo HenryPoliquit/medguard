@@ -1733,6 +1733,45 @@
                         "formulary": {
                           "type": "boolean"
                         },
+                        "formularyRecord": {
+                          "type": "object",
+                          "description": "What the documents show about the base medicine's PNDF listing",
+                          "properties": {
+                            "editions": {
+                              "type": "array",
+                              "description": "The editions that list it, oldest first",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "source": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "added": {
+                              "type": [
+                                "null",
+                                "object"
+                              ],
+                              "description": "The DOH Department Circular that added it, with the date printed on it; null when none is recorded",
+                              "properties": {
+                                "circular": {
+                                  "type": "string"
+                                },
+                                "issued": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
                         "requested": {
                           "type": [
                             "null",
@@ -1874,6 +1913,254 @@
                                     }
                                   }
                                 }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Invalid query"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Not found"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited — 120 requests/minute per client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Rate limited — 120 requests/minute per client"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/formulary": {
+      "get": {
+        "summary": "The Philippine National Drug Formulary: its editions, changes and names (no auth)",
+        "tags": [
+          "Public"
+        ],
+        "description": "Every edition MedGuard holds with its source document, the medicines DOH circulars added since the November 2022 list, and every name the chosen edition lists. Identity only: it does NOT say whether two medicines are safe together.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            },
+            "in": "query",
+            "name": "edition",
+            "required": false,
+            "description": "An edition's source (pndf, pndf-2022-11); the latest when omitted"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "edition": {
+                          "type": "string",
+                          "description": "The edition these names are from"
+                        },
+                        "editions": {
+                          "type": "array",
+                          "description": "Every edition held, latest first, each with its source document",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "A public copy of the document; null when none is known"
+                              }
+                            }
+                          }
+                        },
+                        "changes": {
+                          "type": "array",
+                          "description": "The DOH Department Circulars that added a medicine, newest first; the same for every edition",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "circular": {
+                                "type": "string"
+                              },
+                              "issued": {
+                                "type": "string",
+                                "description": "The date printed on the circular (YYYY-MM-DD)"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "added": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "description": "As the edition writes it, misspellings corrected"
+                                    },
+                                    "drugName": {
+                                      "type": [
+                                        "null",
+                                        "string"
+                                      ],
+                                      "description": "DDInter's name for the drug it matched (the medicine page's key); null when none"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "names": {
+                          "type": "array",
+                          "description": "Every name the edition lists, A to Z",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "As the edition writes it, misspellings corrected"
+                              },
+                              "drugName": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "DDInter's name for the drug it matched (the medicine page's key); null when none"
+                              },
+                              "parts": {
+                                "type": [
+                                  "null",
+                                  "array"
+                                ],
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "description": "As the edition writes it, misspellings corrected"
+                                    },
+                                    "drugName": {
+                                      "type": [
+                                        "null",
+                                        "string"
+                                      ],
+                                      "description": "DDInter's name for the drug it matched (the medicine page's key); null when none"
+                                    }
+                                  }
+                                },
+                                "description": "A combination's parts, each with its own drug"
+                              },
+                              "added": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "The date of the circular that added it (YYYY-MM-DD), if recorded"
                               }
                             }
                           }
