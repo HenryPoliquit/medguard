@@ -101,6 +101,7 @@ import { registeredIn } from '@/composables/usePublicDrugProfile'
 import { api } from '@/util/api'
 import { formLabel, groupForms } from '@/util/presentation'
 import { productToken } from '@/util/selection'
+import { inWords } from '@/util/dates'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import MedicineLink from '@/components/MedicineLink.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
@@ -158,9 +159,6 @@ const FIELDS = {
     ['manufacturerCountry', 'Made in'], ['issued', 'Approved']],
 }
 const DATES = new Set(['issued', 'expires'])
-// "2030-06-05" is 5 June 2030, whatever the reader's time zone.
-const inWords = (iso) => new Date(`${iso}T00:00:00Z`)
-  .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const rowsOf = (r) => FIELDS[r.kind].filter(([k]) => r[k])
   .map(([k, label]) => ({ label, value: DATES.has(k) ? inWords(r[k]) : r[k] }))
 

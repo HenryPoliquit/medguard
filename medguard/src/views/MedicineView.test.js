@@ -99,6 +99,40 @@ describe('Medicine page', () => {
     expect(w.text()).toContain('Listed in the Philippine National Drug Formulary')
   })
 
+  // The dated record (docs/audit/2026-10-31-formulary-record-spec.md §1).
+  const SEPT = { source: 'pndf', label: 'September 2026' }
+  const NOV = { source: 'pndf-2022-11', label: 'November 2022' }
+  const topLine = (w) => w.find('.med-identity .formulary-line')
+
+  it('says a medicine came onto the formulary by a dated circular, linked', async () => {
+    const added = { circular: 'DC 2023-0169', issued: '2023-04-11', url: 'https://hta.dost.gov.ph/dc2023-0169.pdf' }
+    const w = await show({ ...acetaminophen, formularyRecord: { editions: [SEPT], added } })
+    expect(topLine(w).text()).toBe(
+      'Added to the Philippine National Drug Formulary by DOH Department Circular 2023-0169, dated 11 April 2023.')
+    const circular = topLine(w).find(`a[href="${added.url}"]`)
+    expect(circular.text()).toBe('DOH Department Circular 2023-0169')
+    expect(circular.attributes('target')).toBe('_blank')
+    expect(circular.attributes('rel')).toBe('noopener noreferrer')
+    expect(topLine(w).find('a[href="/formulary"]').text()).toBe('Philippine National Drug Formulary')
+  })
+
+  it('says a medicine is in both editions', async () => {
+    const w = await show({ ...acetaminophen, formularyRecord: { editions: [NOV, SEPT], added: null } })
+    expect(topLine(w).text()).toBe('Listed in the Philippine National Drug Formulary in November 2022 and in September 2026.')
+    expect(topLine(w).find('a[href="/formulary"]').exists()).toBe(true)
+  })
+
+  it('keeps the plain line when the documents show nothing more', async () => {
+    const w = await show({ ...acetaminophen, formularyRecord: { editions: [SEPT], added: null } })
+    expect(topLine(w).text()).toBe('Listed in the Philippine National Drug Formulary')
+  })
+
+  it('puts no line at the top when only a route section is listed', async () => {
+    const w = await show({ ...hydrocortisone, formularyRecord: { editions: [], added: null } })
+    expect(topLine(w).exists()).toBe(false)
+    expect(w.find('#topical .formulary-line').text()).toBe('Listed in the Philippine National Drug Formulary')
+  })
+
   // Page reorganisation (2026-10-31): a summary first, the long lists behind jumps.
   it('shows one class, and the rest on request', async () => {
     const w = await show(acetaminophen)

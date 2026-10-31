@@ -28,7 +28,11 @@
               <button type="button" class="classes-more" @click="allClasses = true">+{{ medicine.classes.length - shownClasses.length }} more</button>
             </li>
           </ul>
-          <p v-if="listedAtTop" class="formulary-line">Listed in the Philippine National Drug Formulary</p>
+          <!-- What the documents show about the listing: a dated circular, both editions, or the plain line. -->
+          <p v-if="formularyAtTop" class="formulary-line">
+            <template v-if="formularyAtTop.kind === 'added'">Added to the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink> by <a :href="formularyAtTop.url" target="_blank" rel="noopener noreferrer" class="med-link">DOH Department Circular {{ formularyAtTop.circular }}</a>, dated {{ formularyAtTop.date }}.</template>
+            <template v-else>Listed in the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink>{{ formularyAtTop.kind === 'editions' ? ` ${formularyAtTop.text}.` : '' }}</template>
+          </p>
         </div>
 
         <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country. -->
@@ -145,6 +149,7 @@ import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { formLabel, formsLine, formsTable } from '@/util/presentation'
 import { medicineLink } from '@/util/medicineLink'
+import { formularyLine } from '@/util/formulary'
 import { productToken } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
@@ -269,7 +274,7 @@ const jumps = computed(() => {
     e.combos.length && { label: `Combinations (${e.combos.length})`, href: '#combinations' },
   ].filter(Boolean)
 })
-const listedAtTop = computed(() => medicine.value.formulary && medicine.value.sections[0].section === null)
+const formularyAtTop = computed(() => formularyLine(medicine.value))
 const entryOf = (s) => s.countries.find((x) => x.country === country.value)
 const tableOf = (e) => formsTable(e.brands, country.value)
 const forCountry = (b) => b.presentations.filter((p) => p.country === country.value)
