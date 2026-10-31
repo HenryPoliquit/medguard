@@ -313,6 +313,38 @@ CREATE TABLE IF NOT EXISTS medguard.formulary_names (
 );
 ALTER TABLE IF EXISTS medguard.formulary_names OWNER TO postgres;
 
+-- ---------- formulary_changes, formulary_additions ----------
+-- The DOH Department Circulars that added a medicine to an edition, read by hand
+-- (db/data/pndf-changes.json; docs/audit/2026-10-31-formulary-record.md): each with the date
+-- printed on it and its link, and the names it added as the edition writes them. A medicine's
+-- drug is its name's (formulary_names), never stored twice. No row says nothing: a circular
+-- not read, or a medicine already listed, has none.
+CREATE TABLE IF NOT EXISTS medguard.formulary_changes (
+  circular     VARCHAR(20) NOT NULL,      -- DC 2023-0169
+  country_code CHAR(2) NOT NULL,
+  source       VARCHAR(40) NOT NULL,      -- the edition the medicines came into
+  issued       DATE NOT NULL,             -- as printed on the circular
+  url          TEXT NOT NULL,
+  CONSTRAINT formulary_changes_pkey PRIMARY KEY (circular),
+  CONSTRAINT fk_fc_edition FOREIGN KEY (country_code, source)
+    REFERENCES medguard.formulary_editions(country_code, source) ON DELETE CASCADE,
+  CONSTRAINT formulary_changes_url_chk CHECK (url ~ '^https://')
+);
+ALTER TABLE IF EXISTS medguard.formulary_changes OWNER TO postgres;
+
+CREATE TABLE IF NOT EXISTS medguard.formulary_additions (
+  circular     VARCHAR(20) NOT NULL,
+  country_code CHAR(2) NOT NULL,
+  source       VARCHAR(40) NOT NULL,
+  name         TEXT NOT NULL,
+  CONSTRAINT formulary_additions_pkey PRIMARY KEY (circular, name),
+  CONSTRAINT fk_fa_change FOREIGN KEY (circular)
+    REFERENCES medguard.formulary_changes(circular) ON DELETE CASCADE,
+  CONSTRAINT fk_fa_name FOREIGN KEY (country_code, source, name)
+    REFERENCES medguard.formulary_names(country_code, source, name) ON DELETE CASCADE
+);
+ALTER TABLE IF EXISTS medguard.formulary_additions OWNER TO postgres;
+
 -- ---------- combination_names ----------
 -- Approved generic names for fixed combinations (co-amoxiclav), by the set of DDInter drugs
 -- they name, in products.ingredient_key's format. Not a brand: no maker, no country. Seeded

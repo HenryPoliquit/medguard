@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import {
   tableOf, componentsOf, singleGenerics, matcher, classesToAdd, CORRECTIONS, staleCorrections, routeOfAtc, routeOfPreparation,
-  editionName, editionNames,
+  editionName, editionNames, additionRows,
 } from '../db/pndf-normalise.js';
 
 test("a preparation's ATC group names the route DDInter's variants are named for", () => {
@@ -249,4 +249,39 @@ test("an edition lists a name once, and a combination with each part's own drug"
     },
     { name: 'Calcium', drugId: null, parts: null },
   ]);
+});
+
+// The circulars' additions (db/data/pndf-changes.json): each must be a name the edition writes,
+// and the curator's drug is a check on the drug that name matched, never a second copy.
+const EDITION = new Map([
+  ['dapagliflozin', { name: 'Dapagliflozin', drugName: 'Dapagliflozin' }],
+  ['dabigatran', { name: 'Dabigatran', drugName: null }],
+]);
+
+test('a recorded medicine is a name in the edition, with the drug that name matched', () => {
+  assert.deepStrictEqual(additionRows([
+    { circular: 'DC 2023-0169', added: [{ name: 'dapagliflozin', drug: 'Dapagliflozin' }] },
+    { circular: 'DC 2023-0282', added: [{ name: 'Dabigatran', drug: null }] },
+  ], EDITION, 'September 2026'), [
+    { circular: 'DC 2023-0169', name: 'Dapagliflozin' },
+    { circular: 'DC 2023-0282', name: 'Dabigatran' },
+  ]);
+});
+
+test('a recorded medicine the edition does not name fails the import', () => {
+  assert.throws(
+    () => additionRows([{ circular: 'DC 2023-0169', added: [{ name: 'Dapaglifozin', drug: 'Dapagliflozin' }] }], EDITION, 'September 2026'),
+    /"Dapaglifozin" \(DC 2023-0169\) is not a name in the September 2026 edition/,
+  );
+});
+
+test('a recorded drug that is not the drug its name matched fails the import', () => {
+  assert.throws(
+    () => additionRows([{ circular: 'DC 2023-0169', added: [{ name: 'Dapagliflozin', drug: 'Empagliflozin' }] }], EDITION, 'September 2026'),
+    /DC 2023-0169: "Dapagliflozin" matched Dapagliflozin, not Empagliflozin/,
+  );
+  assert.throws(
+    () => additionRows([{ circular: 'DC 2023-0282', added: [{ name: 'Dabigatran', drug: 'Dabigatran etexilate' }] }], EDITION, 'September 2026'),
+    /DC 2023-0282: "Dabigatran" matched no drug, not Dabigatran etexilate/,
+  );
 });

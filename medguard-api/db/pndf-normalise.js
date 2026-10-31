@@ -181,6 +181,21 @@ export function editionNames(entries, match) {
   return [...out.values()];
 }
 
+// The medicines DOH circulars added (db/data/pndf-changes.json) as rows: each must be a name
+// the edition writes (`names`: lowered name -> { name, drugName }), kept in the edition's own
+// spelling. The curator's `drug` is a check on the drug that name matched, never a second
+// copy: a wrong match on a medicine given a date fails the import. Throws on either.
+export function additionRows(changes, names, label) {
+  return changes.flatMap((c) => c.added.map((a) => {
+    const n = names.get(a.name.toLowerCase());
+    if (!n) throw new Error(`"${a.name}" (${c.circular}) is not a name in the ${label} edition`);
+    if ((a.drug ?? null) !== n.drugName) {
+      throw new Error(`${c.circular}: "${n.name}" matched ${n.drugName ?? 'no drug'}, not ${a.drug ?? 'no drug'}`);
+    }
+    return { circular: c.circular, name: n.name };
+  }));
+}
+
 // The route a preparation's ATC group names, in the words DDInter's route variants use
 // ("Betamethasone (topical)"), or null: D is dermatological, S01 ophthalmic, S02 otic, R01
 // nasal. S03 (eye and ear) and every systemic group name no single route.

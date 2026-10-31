@@ -1337,6 +1337,47 @@ test('no stored formulary name holds a spelling CORRECTIONS replaces', async (t)
   assert.deepStrictEqual(rows.filter((r) => typos.some((k) => r.name.toLowerCase().includes(k))), []);
 });
 
+// The medicines DOH circulars added, read by hand (db/data/pndf-changes.json): each is a dated
+// claim on a medicine's page, so the record and the two editions must agree.
+test('every medicine a recorded circular added is a name in the September 2026 edition', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT a.circular, a.name FROM medguard.formulary_additions a
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.formulary_names n
+                         WHERE n.source = 'pndf' AND n.name = a.name)`
+  );
+  assert.deepStrictEqual(rows, []);
+  const { changes } = JSON.parse(fs.readFileSync(new URL('../db/data/pndf-changes.json', import.meta.url), 'utf8'));
+  const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM medguard.formulary_additions');
+  assert.strictEqual(n, changes.flatMap((c) => c.added).length);
+});
+
+test('a drug a recorded circular added is listed by pndf and not by pndf-2022-11', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT d.drug_name,
+            EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = n.drug_id AND f.source = 'pndf') AS now,
+            EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = n.drug_id AND f.source = 'pndf-2022-11') AS then
+       FROM medguard.formulary_additions a
+       JOIN medguard.formulary_names n USING (country_code, source, name)
+       JOIN medguard.drugs d ON d.drug_id = n.drug_id`
+  );
+  assert.ok(rows.length >= 18, `${rows.length} recorded drugs`);
+  assert.deepStrictEqual(rows.filter((r) => !r.now || r.then), []);
+});
+
+test('every recorded circular has a date, a link and at least one medicine', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT c.circular FROM medguard.formulary_changes c
+      WHERE c.issued IS NULL OR c.url !~ '^https://'
+         OR NOT EXISTS (SELECT 1 FROM medguard.formulary_additions a WHERE a.circular = c.circular)`
+  );
+  assert.deepStrictEqual(rows, []);
+  const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM medguard.formulary_changes');
+  assert.ok(n > 0, 'circulars are recorded');
+});
+
 test('db:pndf --dry-run reports the November 2022 list and writes nothing', async (t) => {
   if (!guard(t)) return;
   const count = async () => (await pool.query(

@@ -40,7 +40,7 @@ import { loadEnv } from '../src/config/env.js';
 import { readWorkbook } from './xlsx.js';
 import {
   PNDF_FILE, CORRECTIONS, correct, pndfTables, staleCorrections, singleGenerics, combinationGenerics,
-  matcher, classesToAdd, editionNames,
+  matcher, classesToAdd, editionNames, additionRows,
 } from './pndf-normalise.js';
 import { SET_DISPLAY_CLASS } from './class-columns.js';
 import { ingredientKey, partitionProducts } from './products.js';
@@ -53,6 +53,7 @@ loadEnv(path.join(__dirname, '..', '.env'));
 const FILE = path.join(__dirname, 'data', PNDF_FILE);
 const FILE_2022 = path.join(__dirname, 'data', 'pndf-2022-11.json');
 const SOURCE_2022 = 'pndf-2022-11';
+const FILE_CHANGES = path.join(__dirname, 'data', 'pndf-changes.json');
 const DRY_RUN = process.argv.includes('--dry-run');
 // The editions the Formulary page offers, each with its source document. The 2026 release
 // gives a month, so its first day orders it and is never shown; DOH sent it as a file and no
@@ -206,6 +207,18 @@ async function main() {
     console.log(`  names: ${editions.map((e) => `${e.label} ${editionLists[e.source].length} `
       + `(${editionLists[e.source].filter((n) => n.drugId || n.parts?.some((p) => p.drugId)).length} matched)`).join(', ')}`);
 
+    // The medicines DOH circulars added, read by hand (db/data/pndf-changes.json). Checked
+    // before anything is written: each must be a September 2026 name, matched to the drug the
+    // curator expected, or the run fails.
+    const recorded = JSON.parse(fs.readFileSync(FILE_CHANGES, 'utf8'));
+    if (recorded.edition !== 'pndf') throw new Error(`${FILE_CHANGES} records an edition this import does not hold: ${recorded.edition}`);
+    const latest = editions.find((e) => e.source === 'pndf');
+    const additions = additionRows(recorded.changes, new Map(editionLists.pndf.map((n) => [
+      n.name.toLowerCase(), { name: n.name, drugName: n.drugId ? nameOf.get(n.drugId) : null },
+    ])), latest.label);
+    console.log(`  changes: ${recorded.changes.length} circulars, ${additions.length} medicines `
+      + `(${recorded.changes.flatMap((c) => c.added).filter((a) => a.drug).length} matched)`);
+
     if (DRY_RUN) {
       console.log('--dry-run: nothing written.');
       return;
@@ -232,6 +245,17 @@ async function main() {
           [e.source, rows.map((n) => n.name), rows.map((n) => n.drugId), rows.map((n) => (n.parts ? JSON.stringify(n.parts) : null))]
         );
       }
+      await client.query(
+        `INSERT INTO medguard.formulary_changes (circular, country_code, source, issued, url)
+         SELECT v.circular, 'PH', 'pndf', v.issued, v.url
+           FROM unnest($1::text[], $2::date[], $3::text[]) AS v(circular, issued, url)`,
+        [recorded.changes.map((c) => c.circular), recorded.changes.map((c) => c.issued), recorded.changes.map((c) => c.url)]
+      );
+      await client.query(
+        `INSERT INTO medguard.formulary_additions (circular, country_code, source, name)
+         SELECT v.circular, 'PH', 'pndf', v.name FROM unnest($1::text[], $2::text[]) AS v(circular, name)`,
+        [additions.map((a) => a.circular), additions.map((a) => a.name)]
+      );
       const gone = await client.query(
         "DELETE FROM medguard.drug_formulary WHERE country_code = 'PH' AND source = 'pndf'"
       );

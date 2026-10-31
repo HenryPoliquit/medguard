@@ -82,6 +82,14 @@ SELECT 'ref', t, n, h FROM (
                          LEFT JOIN d ON d.drug_id = (p.part->>'drugId')::int), '')) AS x
       FROM medguard.formulary_names n) s
   UNION ALL
+  SELECT 'formulary_changes', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
+    SELECT concat_ws('|', c.circular, c.country_code, c.source, c.issued, c.url) AS x
+      FROM medguard.formulary_changes c) s
+  UNION ALL
+  SELECT 'formulary_additions', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
+    SELECT concat_ws('|', a.circular, a.country_code, a.source, a.name) AS x
+      FROM medguard.formulary_additions a) s
+  UNION ALL
   SELECT 'combination_names', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
     SELECT concat_ws('|', c.name,
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
