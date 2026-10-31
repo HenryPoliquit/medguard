@@ -1,0 +1,112 @@
+{
+  "edition": "pndf",
+  "read": "2026-10-31",
+  "record": "docs/audit/2026-10-31-formulary-record.md",
+  "changes": [
+    {
+      "circular": "DC 2022-0593",
+      "issued": "2022-11-09",
+      "subject": "Health Technology Assessment Council (HTAC) Recommendation for the Inclusion of Remdesivir (100mg Lyophilized Powder) for the Adult Population in the Philippine National Formulary (PNF)",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2024/02/DC-2022-0593-Inclusion-of-Remdesivir-for-Adult-in-the-PNF.pdf",
+      "added": [{ "name": "Remdesivir", "drug": "Remdesivir" }]
+    },
+    {
+      "circular": "DC 2022-0625",
+      "issued": "2022-12-06",
+      "subject": "Health Technology Assessment Council (HTAC) Recommendation for the Inclusion of Abiraterone Acetate and Non-Inclusion of Enzalutamide for Individuals with Metastatic Castration-Resistant Prostate Cancer in the Philippine National Formulary (PNF)",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2025/05/DOH-DC-2022-0625-SOH-Decision-on-Abiraterone-acetate-and-Enzalutamide-for-mCRPC-06-December-2022.pdf",
+      "added": [{ "name": "Abiraterone (as Acetate)", "drug": "Abiraterone" }]
+    },
+    {
+      "circular": "DC 2023-0169",
+      "issued": "2023-04-11",
+      "subject": "Inclusion of Dapagliflozin 10 mg Film-coated Tablet in the Philippine National Formulary",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2025/05/DOH-DC-2023-0169-SOH-Decision-on-HTAC-Recommendation-on-Dapagliflozin-for-T2DM-Patients-11-April-2023.pdf",
+      "added": [{ "name": "Dapagliflozin", "drug": "Dapagliflozin" }]
+    },
+    {
+      "circular": "DC 2023-0282",
+      "issued": "2023-06-22",
+      "subject": "Inclusion of Apixaban 2.5 mg and 5 mg film-coated tablet, Dabigatran 110 mg and 150 mg capsule, and Rivaroxaban 15 mg and 20 mg film-coated tablet in the Philippine National Formulary (PNF)",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2025/05/DOH-DC-2023-0282-SOH-Decision-on-HTAC-Recommendation-on-DOACs-for-NVAF-22-June-2023.pdf",
+      "added": [
+        { "name": "Apixaban", "drug": "Apixaban" },
+        { "name": "Dabigatran", "drug": null },
+        { "name": "Rivaroxaban", "drug": "Rivaroxaban" }
+      ]
+    },
+    {
+      "circular": "DC 2024-0498",
+      "issued": "2024-12-11",
+      "subject": "Inclusion of New Drugs in the Philippine National Drug Formulary",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2026/07/DOH-Department-Circular-2024-0498.pdf",
+      "added": [
+        { "name": "Dapivirine", "drug": null },
+        { "name": "Sodium Chloride + Potassium Chloride + Calcium Lactate Pentahydrate", "drug": null }
+      ]
+    },
+    {
+      "circular": "DC 2025-0341",
+      "issued": "2025-08-11",
+      "subject": "Inclusion of Drugs in the Philippine National Drug Formulary",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2025/08/dc2025-0341_250815_085305_1.pdf",
+      "added": [
+        { "name": "Pancreatin", "drug": null },
+        { "name": "Pretomanid", "drug": "Pretomanid" },
+        { "name": "Pyronaridine (as Tetraphosphate) + Artesunate", "drug": null },
+        { "name": "Factor VIII Inhibitor Bypassing Activity", "drug": "Anti-inhibitor coagulant complex" },
+        { "name": "Japanese Encephalitis Vaccine", "drug": null },
+        { "name": "Silver Diamine Fluoride", "drug": null }
+      ]
+    },
+    {
+      "circular": "DC 2026-0216",
+      "issued": "2026-03-20",
+      "subject": "Inclusion of Aflibercept, Ranibizumab, and Dexamethasone Implant in the Philippine National Drug Formulary for Treatment of Diabetic Macular Edema, Macular Edema secondary to Retinal Vein Occlusion, and Wet Age-Related Macular Degeneration",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2026/05/DOH-DC-2026-0216-SOH-Decision-on-HTAC-Final-Recommendation-on-Aflibercept-Ranibizumab-Dexamethasone-Implant.pdf",
+      "added": [
+        { "name": "Aflibercept", "drug": "Aflibercept" },
+        { "name": "Ranibizumab", "drug": "Ranibizumab (ophthalmic)" }
+      ]
+    },
+    {
+      "circular": "DC 2026-0218",
+      "issued": "2026-03-20",
+      "subject": "Inclusion of Atezolizumab + Bevacizumab and Lenvatinib in the Philippine National Drug Formulary for Adults Diagnosed with Advanced or Unresectable Hepatocellular Carcinoma",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2026/05/DOH-DC-2026-0218-SOH-Decision-on-HTAC-Recommendation-on-Atezolizumab-Bevacizumab-Lenvatinib.pdf",
+      "added": [
+        { "name": "Atezolizumab", "drug": "Atezolizumab" },
+        { "name": "Bevacizumab", "drug": "Bevacizumab" },
+        { "name": "Lenvatinib", "drug": "Lenvatinib" }
+      ]
+    },
+    {
+      "circular": "DC 2026-0221",
+      "issued": "2026-04-30",
+      "subject": "Inclusion of Erlotinib (25 mg, 100 mg, and 150 mg Film-Coated tablet), Gefitinib (250 mg tablet/film-coated tablet), and Afatinib (20 mg, 30 mg, and 40 mg film-coated tablet) in the Philippine National Drug Formulary for Patients with Epidermal Growth Factor Receptor (EGFR)-positive Non-small Cell lung cancer (NSCLC)",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2026/05/DOH-DC-2026-0221-SOH-Decision-on-HTA-Final-Recommenadtion-on-Erlotinib-Gefitinib-Afatinib.pdf",
+      "added": [
+        { "name": "Erlotinib", "drug": "Erlotinib" },
+        { "name": "Gefitinib", "drug": "Gefitinib" },
+        { "name": "Afatinib", "drug": "Afatinib" }
+      ]
+    },
+    {
+      "circular": "DC 2026-0422",
+      "issued": "2026-07-20",
+      "subject": "Inclusion of Ezetimibe 10 mg tablet in the Philippine National Drug Formulary (PNDF)",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2026/07/DOH-DC-2026-0422-SOH-Decision-on-HTAC-Recommendation-on-Ezetimibe.pdf",
+      "added": [{ "name": "Ezetimibe", "drug": "Ezetimibe" }]
+    },
+    {
+      "circular": "DC 2026-0442",
+      "issued": "2026-07-20",
+      "subject": "Inclusion of Paroxetine and Vortioxetine in the Philippine National Drug Formulary (PNDF)",
+      "url": "https://hta.dost.gov.ph/wp-content/uploads/2026/09/dc2026-0442.pdf",
+      "added": [
+        { "name": "Paroxetine (as Hydrochloride)", "drug": "Paroxetine" },
+        { "name": "Vortioxetine", "drug": "Vortioxetine" }
+      ]
+    }
+  ]
+}
