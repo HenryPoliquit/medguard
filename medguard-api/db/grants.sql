@@ -30,6 +30,7 @@ GRANT USAGE ON SCHEMA medguard TO medguard_app;
 REVOKE ALL ON medguard.drugs, medguard.interactions, medguard.drug_classes,
               medguard.drug_legal_status, medguard.drug_formulary,
               medguard.products, medguard.product_ingredients, medguard.formulary_combinations,
+              medguard.formulary_editions, medguard.formulary_names,
               medguard.combination_names,
               medguard.product_presentations, medguard.product_registrations, medguard.held_back_products,
               medguard.pharmacist_domains
@@ -37,6 +38,7 @@ REVOKE ALL ON medguard.drugs, medguard.interactions, medguard.drug_classes,
 GRANT SELECT ON medguard.drugs, medguard.interactions, medguard.drug_classes,
                 medguard.drug_legal_status, medguard.drug_formulary,
                 medguard.products, medguard.product_ingredients, medguard.formulary_combinations,
+                medguard.formulary_editions, medguard.formulary_names,
                 medguard.combination_names,
                 medguard.product_presentations, medguard.product_registrations, medguard.held_back_products,
                 medguard.pharmacist_domains

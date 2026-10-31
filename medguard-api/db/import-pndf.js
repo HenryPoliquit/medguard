@@ -40,7 +40,7 @@ import { loadEnv } from '../src/config/env.js';
 import { readWorkbook } from './xlsx.js';
 import {
   PNDF_FILE, CORRECTIONS, correct, pndfTables, staleCorrections, singleGenerics, combinationGenerics,
-  matcher, classesToAdd,
+  matcher, classesToAdd, editionNames,
 } from './pndf-normalise.js';
 import { SET_DISPLAY_CLASS } from './class-columns.js';
 import { ingredientKey, partitionProducts } from './products.js';
@@ -54,6 +54,16 @@ const FILE = path.join(__dirname, 'data', PNDF_FILE);
 const FILE_2022 = path.join(__dirname, 'data', 'pndf-2022-11.json');
 const SOURCE_2022 = 'pndf-2022-11';
 const DRY_RUN = process.argv.includes('--dry-run');
+// The editions the Formulary page offers, each with its source document. The 2026 release
+// gives a month, so its first day orders it and is never shown; DOH sent it as a file and no
+// public copy is known, so it has no link (docs/audit/2026-10-31-formulary-record-spec.md §2).
+const EDITIONS = (list2022) => [
+  { source: 'pndf', label: 'September 2026', title: 'PNDF Data Release (September 2026)', url: null, asOf: '2026-09-01' },
+  {
+    source: SOURCE_2022, label: 'November 2022', title: list2022.title,
+    url: 'https://www.philhealth.gov.ph/partners/providers/pdf/PNF-EML_11022022.pdf', asOf: '2022-11-02',
+  },
+];
 
 async function main() {
   const tables = pndfTables(readWorkbook(FILE));
@@ -187,6 +197,15 @@ async function main() {
     console.log(`November 2022: ${listed2022.length} drugs, ${sets2022.size} combination sets, ${unmatched2022.length} unmatched`);
     console.log(`  unmatched: ${unmatched2022.join('; ')}`);
 
+    // Every name each edition lists, as written, with the drug each matched or none.
+    const editionLists = {
+      pndf: editionNames([...singles, ...combos], match),
+      [SOURCE_2022]: editionNames(list2022.entries.map((e) => (e.parts ? { ...e, parts: e.parts.map(corrected) } : corrected(e))), match),
+    };
+    const editions = EDITIONS(list2022);
+    console.log(`  names: ${editions.map((e) => `${e.label} ${editionLists[e.source].length} `
+      + `(${editionLists[e.source].filter((n) => n.drugId || n.parts?.some((p) => p.drugId)).length} matched)`).join(', ')}`);
+
     if (DRY_RUN) {
       console.log('--dry-run: nothing written.');
       return;
@@ -195,6 +214,24 @@ async function main() {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      // Editions first: their names go with them (ON DELETE CASCADE).
+      await client.query("DELETE FROM medguard.formulary_editions WHERE country_code = 'PH'");
+      await client.query(
+        `INSERT INTO medguard.formulary_editions (country_code, source, label, title, url, as_of)
+         SELECT 'PH', v.source, v.label, v.title, v.url, v.as_of
+           FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::date[]) AS v(source, label, title, url, as_of)`,
+        [editions.map((e) => e.source), editions.map((e) => e.label), editions.map((e) => e.title),
+          editions.map((e) => e.url), editions.map((e) => e.asOf)]
+      );
+      for (const e of editions) {
+        const rows = editionLists[e.source];
+        await client.query(
+          `INSERT INTO medguard.formulary_names (country_code, source, name, drug_id, parts)
+           SELECT 'PH', $1, v.name, v.drug_id, v.parts
+             FROM unnest($2::text[], $3::int[], $4::jsonb[]) AS v(name, drug_id, parts)`,
+          [e.source, rows.map((n) => n.name), rows.map((n) => n.drugId), rows.map((n) => (n.parts ? JSON.stringify(n.parts) : null))]
+        );
+      }
       const gone = await client.query(
         "DELETE FROM medguard.drug_formulary WHERE country_code = 'PH' AND source = 'pndf'"
       );

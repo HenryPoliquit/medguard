@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import {
   tableOf, componentsOf, singleGenerics, matcher, classesToAdd, CORRECTIONS, staleCorrections, routeOfAtc, routeOfPreparation,
+  editionName, editionNames,
 } from '../db/pndf-normalise.js';
 
 test("a preparation's ATC group names the route DDInter's variants are named for", () => {
@@ -127,7 +128,7 @@ test('a correction the release no longer needs is reported', () => {
 
 test('a correction the November 2022 list needs is not stale', () => {
   // Its own misspellings, each checked against RxNorm and WHO's ATC index.
-  for (const [wrong, right] of [['Anastrazole', 'Anastrozole'], ['Latanoporst', 'Latanoprost'], ['Polymixin B', 'Polymyxin B'], ['benyzylpenicillin', 'benzylpenicillin']]) {
+  for (const [wrong, right] of [['Anastrazole', 'Anastrozole'], ['Latanoporst', 'Latanoprost'], ['Polymixin B', 'Polymyxin B'], ['benyzylpenicillin', 'benzylpenicillin'], ['tromethamol', 'trometamol']]) {
     assert.equal(CORRECTIONS[wrong], right);
   }
   assert.ok(!staleCorrections({ ingredients: [], salts: [] }, ['Anastrazole']).includes('Anastrazole'));
@@ -221,4 +222,31 @@ test('a combination generic keeps its parts, corrected, and is named from them',
   assert.deepStrictEqual(coAmoxiclav.parts.map((p) => p.name), ['Amoxicillin', 'Clavulanic Acid']);
   assert.strictEqual(coAmoxiclav.name, 'Amoxicillin + Clavulanic Acid');
   assert.ok(combos.every((c) => c.parts.length > 1));
+});
+
+// Each edition's names, as the Formulary page lists them (docs/audit/2026-10-31-formulary-record-spec.md §2).
+test('an edition writes a name with its suffix and salt, a combination by its parts', () => {
+  assert.strictEqual(editionName({ name: 'Alendronate', salt: 'Sodium', suffix: null }), 'Alendronate (as Sodium)');
+  assert.strictEqual(editionName({ name: 'Hepatitis A', salt: null, suffix: 'Vaccine' }), 'Hepatitis A Vaccine');
+  assert.strictEqual(
+    editionName({ name: 'A + B', parts: [{ name: 'Amoxicillin', salt: null }, { name: 'Clavulanic Acid', salt: 'Potassium' }] }),
+    'Amoxicillin + Clavulanic Acid (as Potassium)',
+  );
+});
+
+test("an edition lists a name once, and a combination with each part's own drug", () => {
+  const match = (e) => ({ Amoxicillin: 1, 'Clavulanic Acid': 2 })[e.name] ?? null;
+  assert.deepStrictEqual(editionNames([
+    { name: 'Amoxicillin', salt: null, suffix: null },
+    { name: 'amoxicillin', salt: null, suffix: null },
+    { name: 'x', parts: [{ name: 'Amoxicillin', salt: null }, { name: 'Clavulanic Acid', salt: 'Potassium' }] },
+    { name: 'Calcium', salt: null, suffix: null },
+  ], match), [
+    { name: 'Amoxicillin', drugId: 1, parts: null },
+    {
+      name: 'Amoxicillin + Clavulanic Acid (as Potassium)', drugId: null,
+      parts: [{ name: 'Amoxicillin', drugId: 1 }, { name: 'Clavulanic Acid (as Potassium)', drugId: 2 }],
+    },
+    { name: 'Calcium', drugId: null, parts: null },
+  ]);
 });

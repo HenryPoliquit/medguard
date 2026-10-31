@@ -30,6 +30,7 @@ export const CORRECTIONS = {
   Latanoporst: 'Latanoprost',
   'Polymixin B': 'Polymyxin B',
   benyzylpenicillin: 'benzylpenicillin',
+  tromethamol: 'trometamol', // its salt in lower case: the 2026 release's Tromethamol, above
 };
 export const correct = (s) => CORRECTIONS[s] ?? s;
 const otherNamesOf = (s) => String(s ?? '').split(/\s*[,/]\s*/).filter(Boolean);
@@ -156,6 +157,28 @@ export function combinationGenerics({ masterlist, generics, ingredients, salts }
     addRoute(out.get(id), row);
   }
   return [...out.values()].filter(Boolean);
+}
+
+// A name as an edition writes it, corrected: "Alendronate (as Sodium)", "Hepatitis A Vaccine";
+// a combination by its parts, "Amoxicillin + Clavulanic Acid (as Potassium)".
+export function editionName(e) {
+  if (e.parts) return e.parts.map(editionName).join(' + ');
+  return [e.name, e.suffix].filter(Boolean).join(' ') + (e.salt ? ` (as ${e.salt})` : '');
+}
+
+// Every name an edition lists, once each (the first spelling of a name kept), with the drug
+// `match` gives it, or for a combination the drug of each part. Unmatched names stay, with a
+// null drug: the Formulary page lists every name (owner, 2026-10-31).
+export function editionNames(entries, match) {
+  const out = new Map();
+  for (const e of entries) {
+    const name = editionName(e);
+    if (out.has(name.toLowerCase())) continue;
+    out.set(name.toLowerCase(), e.parts
+      ? { name, drugId: null, parts: e.parts.map((p) => ({ name: editionName(p), drugId: match(p) ?? null })) }
+      : { name, drugId: match(e) ?? null, parts: null });
+  }
+  return [...out.values()];
 }
 
 // The route a preparation's ATC group names, in the words DDInter's route variants use

@@ -70,6 +70,18 @@ SELECT 'ref', t, n, h FROM (
                 FROM unnest(string_to_array(f.ingredient_key, '+')::int[]) k JOIN d ON d.drug_id = k)) AS x
       FROM medguard.formulary_combinations f) s
   UNION ALL
+  SELECT 'formulary_editions', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
+    SELECT concat_ws('|', e.country_code, e.source, e.label, e.title, e.url, e.as_of) AS x
+      FROM medguard.formulary_editions e) s
+  UNION ALL
+  -- a name's drug, and each part's, by drug name: drug ids differ between servers
+  SELECT 'formulary_names', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
+    SELECT concat_ws('|', n.country_code, n.source, n.name, (SELECT d.drug_name FROM d WHERE d.drug_id = n.drug_id),
+             coalesce((SELECT string_agg((p.part->>'name') || '=' || coalesce(d.drug_name, ''), ';' ORDER BY p.i)
+                         FROM jsonb_array_elements(n.parts) WITH ORDINALITY p(part, i)
+                         LEFT JOIN d ON d.drug_id = (p.part->>'drugId')::int), '')) AS x
+      FROM medguard.formulary_names n) s
+  UNION ALL
   SELECT 'combination_names', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
     SELECT concat_ws('|', c.name,
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")

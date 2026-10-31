@@ -1279,6 +1279,64 @@ test('the November 2022 list adds no class: every class from the PNDF is on a dr
   assert.deepEqual(rows.map((r) => r.drug_name), []);
 });
 
+// Each edition's names and its source document, for the Formulary page
+// (docs/audit/2026-10-31-formulary-record-spec.md §2-3).
+test('the formulary keeps its editions, latest first, each naming its source document', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    "SELECT source, label, title, url FROM medguard.formulary_editions WHERE country_code = 'PH' ORDER BY as_of DESC"
+  );
+  assert.deepStrictEqual(rows, [
+    { source: 'pndf', label: 'September 2026', title: 'PNDF Data Release (September 2026)', url: null },
+    {
+      source: 'pndf-2022-11', label: 'November 2022',
+      title: 'Philippine National Formulary Essential Medicines List, 8th edition (as of November 02, 2022)',
+      url: 'https://www.philhealth.gov.ph/partners/providers/pdf/PNF-EML_11022022.pdf',
+    },
+  ]);
+});
+
+test('each edition lists its names as written, each with the drug it matched', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT n.source, n.name, d.drug_name, n.parts FROM medguard.formulary_names n
+       LEFT JOIN medguard.drugs d USING (drug_id) WHERE n.country_code = 'PH'`
+  );
+  const of = (source, name) => rows.find((r) => r.source === source && r.name === name);
+  for (const source of ['pndf', 'pndf-2022-11']) assert.strictEqual(of(source, 'Paracetamol')?.drug_name, 'Acetaminophen', source);
+  // A 2022 name that matched nothing is still listed, with no drug.
+  assert.ok(of('pndf-2022-11', 'Calcium'), 'the 2022 list names Calcium');
+  assert.strictEqual(of('pndf-2022-11', 'Calcium').drug_name, null);
+  // A combination keeps each part's own drug: co-amoxiclav.
+  const { rows: ids } = await pool.query(
+    "SELECT drug_id FROM medguard.drugs WHERE drug_name IN ('Amoxicillin', 'Clavulanic acid')"
+  );
+  assert.ok(rows.some((r) => r.source === 'pndf' && r.parts
+    && ids.every(({ drug_id }) => r.parts.some((p) => p.drugId === drug_id))), 'co-amoxiclav with both drugs');
+  // As db:pndf prints them (2026-10-31).
+  assert.strictEqual(rows.filter((r) => r.source === 'pndf').length, 722);
+  assert.strictEqual(rows.filter((r) => r.source === 'pndf-2022-11').length, 641);
+});
+
+test('every drug an edition name matched is listed by that edition', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT n.source, n.name FROM medguard.formulary_names n
+      WHERE n.drug_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = n.drug_id AND f.source = n.source)`
+  );
+  assert.deepStrictEqual(rows, []);
+});
+
+test('no stored formulary name holds a spelling CORRECTIONS replaces', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query('SELECT name FROM medguard.formulary_names');
+  // A key its own correction contains ("Petroleum", "Lumefantrin") cannot be told from it.
+  const typos = Object.entries(CORRECTIONS)
+    .filter(([k, v]) => !v.toLowerCase().includes(k.toLowerCase())).map(([k]) => k.toLowerCase());
+  assert.deepStrictEqual(rows.filter((r) => typos.some((k) => r.name.toLowerCase().includes(k))), []);
+});
+
 test('db:pndf --dry-run reports the November 2022 list and writes nothing', async (t) => {
   if (!guard(t)) return;
   const count = async () => (await pool.query(
