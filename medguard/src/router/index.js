@@ -75,6 +75,13 @@ const router = createRouter({
       component: () => import('../views/MedicineView.vue'),
       meta: { title: `Medicine · ${site.name}` },
     },
+    // The Philippine National Drug Formulary (no auth): its editions, changes and names.
+    {
+      path: '/formulary',
+      name: 'formulary',
+      component: () => import('../views/FormularyView.vue'),
+      meta: { title: `Formulary · ${site.name}` },
+    },
     // One product's page (no auth): what that box is, and each register's record of it.
     {
       path: '/brands/:id',

@@ -111,6 +111,7 @@ export const navLinks = [
   { label: 'Check', to: '/check', auth: true, role: 'pharmacist', group: 'tools' },
   { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist', group: 'tools' },
   { label: 'Medicines', to: '/medicines', group: 'reference' },
+  { label: 'Formulary', to: '/formulary', group: 'reference' },
   { label: 'Compare', to: '/compare', group: 'reference' },
   { label: 'Sign in', to: '/login', auth: false, group: 'account' },
   // Every signed-in account: professional access and deleting the account (owner, 2026-10-28).
@@ -139,6 +140,7 @@ export const footerLinks = [
       { label: 'Home', to: '/' },
       { label: 'Compare', to: '/compare' },
       { label: 'Medicines', to: '/medicines' },
+      { label: 'Formulary', to: '/formulary' },
       { label: 'About', to: '/about' },
       { label: 'Contact', to: '/contact' },
     ],
