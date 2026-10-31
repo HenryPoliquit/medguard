@@ -9,9 +9,13 @@
 
       <p v-if="loading && !data" class="mono-line" role="status">Loading…</p>
 
-      <div v-else-if="error" class="error-strip mono-line" role="alert">⚠ MedGuard could not look that up. Try again.</div>
+      <!-- A failed switch keeps the edition already shown; Try again repeats the last request. -->
+      <div v-if="error" class="error-strip mono-line frm-error" role="alert">
+        ⚠ MedGuard could not look that up.
+        <button type="button" class="frm-retry" @click="load(asked)">Try again</button>
+      </div>
 
-      <template v-else-if="data">
+      <template v-if="data">
         <!-- Toggles, not a tab list: one list beneath them, re-read for the edition. -->
         <div class="frm-tabs" role="group" aria-label="Edition">
           <button
@@ -40,17 +44,18 @@
         </section>
 
         <!-- Every name the edition lists, as written; only a name MedGuard matched links. -->
-        <section class="frm-section">
+        <section class="frm-section" :aria-busy="loading">
           <h2 class="frm-title">Names in the {{ edition.label }} edition</h2>
-          <p class="frm-count mono-line">{{ countLine }}</p>
+          <!-- Says which edition is coming while it loads; the list it replaces stays, dimmed. -->
+          <p class="frm-count mono-line" role="status">{{ loading ? `Loading the ${askedLabel} edition…` : countLine }}</p>
           <input v-model="q" type="search" class="frm-filter" aria-label="Filter names" placeholder="Filter names">
           <p v-if="q.trim() && !shownNames.length" class="frm-none">No name in this edition matches “{{ q.trim() }}”.</p>
-          <ul class="frm-names">
+          <ul class="frm-names" :class="{ 'is-updating': loading }">
             <li v-for="n in shownNames" :key="n.name" class="frm-name">
               <span class="frm-name-text">
-                <template v-if="n.parts"><template v-for="(p, i) in n.parts" :key="p.name"><span v-if="i"> + </span><MedicineLink v-if="p.drugName" :name="p.drugName">{{ p.name }}</MedicineLink><span v-else>{{ p.name }}</span></template></template>
-                <MedicineLink v-else-if="n.drugName" :name="n.drugName">{{ n.name }}</MedicineLink>
-                <template v-else>{{ n.name }}</template>
+                <template v-if="n.parts"><template v-for="(p, i) in n.parts" :key="p.name"><span v-if="i"> + </span><MedicineLink v-if="p.drugName" :name="p.drugName"><Breakable :text="p.name" /></MedicineLink><span v-else><Breakable :text="p.name" /></span></template></template>
+                <MedicineLink v-else-if="n.drugName" :name="n.drugName"><Breakable :text="n.name" /></MedicineLink>
+                <Breakable v-else :text="n.name" />
               </span>
               <span v-if="n.added" class="frm-added mono-line">Added {{ monthYear(n.added) }}</span>
             </li>
@@ -64,7 +69,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, h, ref } from 'vue'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
 import { api } from '@/util/api'
 import { inWords, monthYear } from '@/util/dates'
@@ -85,15 +90,23 @@ const PURPOSE = {
   url: 'https://hta.dost.gov.ph/wp-content/uploads/2025/08/dc2025-0341_250815_085305_1.pdf',
 }
 
+// A break opportunity after a "/" between two letters, so "Immunonutrition/Immunoenhancement"
+// wraps at the slash rather than inside a word, while a ratio such as 70/30 stays whole.
+// <wbr> adds no character, so copied text is unchanged.
+const Breakable = (props) => props.text.split(/(?<=[a-z]\/)(?=[a-z])/i).flatMap((s, i) => (i ? [h('wbr'), s] : [s]))
+Breakable.props = ['text']
+
 const data = ref(null)
 const loading = ref(false)
 const error = ref(false)
+const asked = ref(undefined) // the edition last asked for; undefined is the latest
 const q = ref('')
 let seq = 0
 
 // The newest pick wins: an earlier edition's answer that arrives last is dropped.
 async function load(edition) {
   const mine = ++seq
+  asked.value = edition
   loading.value = true
   error.value = false
   try {
@@ -109,7 +122,9 @@ async function load(edition) {
 }
 load()
 
-const pick = (source) => { if (source !== data.value.edition) load(source) }
+// The shown edition is asked for again only while another is loading, which cancels that one.
+const pick = (source) => { if (source !== data.value.edition || loading.value) load(source) }
+const askedLabel = computed(() => data.value.editions.find((e) => e.source === asked.value)?.label)
 const edition = computed(() => data.value.editions.find((e) => e.source === data.value.edition))
 const oldest = computed(() => data.value.editions.at(-1))
 const numberOf = (circular) => circular.replace(/^DC /, '')
@@ -160,6 +175,15 @@ const shownNames = computed(() => {
 .frm-names {
   list-style: none; margin: 0; padding: 0;
   display: grid; gap: var(--space-1) var(--space-5); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+/* As Check's re-check: the list being replaced stays readable but reads as old. */
+.frm-names.is-updating { opacity: 0.55; }
+
+.frm-error { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-top: var(--space-5); }
+.frm-retry {
+  background: none; border: none; padding: var(--space-1) 0; cursor: pointer; /* at least 24px tall to tap */
+  font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px;
 }
 .frm-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: 0.95rem; color: var(--ink); overflow-wrap: anywhere; }
 .frm-added { font-size: 0.76rem; color: var(--ink-muted); }

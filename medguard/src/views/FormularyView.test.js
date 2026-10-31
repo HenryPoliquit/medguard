@@ -140,11 +140,75 @@ describe('Formulary page', () => {
     expect(w.find('[role="status"]').text()).toBe('Loading…')
   })
 
-  it('says when the formulary could not be looked up', async () => {
+  it('says when the formulary could not be looked up, and Try again asks again', async () => {
     api.get.mockRejectedValueOnce(new Error('Network down'))
     const w = mount(FormularyView, { global: { stubs: { 'v-icon': true } } })
     await flushPromises()
-    expect(w.find('.error-strip').text()).toContain('MedGuard could not look that up. Try again.')
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not look that up.')
+    api.get.mockResolvedValueOnce({ data: latest })
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(api.get).toHaveBeenLastCalledWith('/api/public/formulary')
+    expect(w.find('.error-strip').exists()).toBe(false)
+    expect(shown(w)).toHaveLength(6)
+  })
+
+  it('while an edition loads, says which and dims the list it is replacing', async () => {
+    const w = await show(latest)
+    let answer
+    api.get.mockReturnValueOnce(new Promise((r) => { answer = r }))
+    await w.findAll('[aria-label="Edition"] button')[1].trigger('click')
+    await flushPromises()
+    expect(w.find('.frm-count').text()).toBe('Loading the November 2022 edition…')
+    expect(w.find('.frm-names').classes()).toContain('is-updating')
+    expect(shown(w)).toHaveLength(6)
+    answer({ data: older })
+    await flushPromises()
+    expect(w.find('.frm-count').text()).toBe('2 names in this edition')
+    expect(w.find('.frm-names').classes()).not.toContain('is-updating')
+  })
+
+  it('picking the shown edition while another loads keeps the shown one', async () => {
+    const w = await show(latest)
+    let late
+    api.get.mockReturnValueOnce(new Promise((r) => { late = r }))
+    const buttons = w.findAll('[aria-label="Edition"] button')
+    await buttons[1].trigger('click')
+    api.get.mockResolvedValueOnce({ data: latest })
+    await buttons[0].trigger('click')
+    await flushPromises()
+    late({ data: older })
+    await flushPromises()
+    expect(api.get).toHaveBeenLastCalledWith('/api/public/formulary?edition=pndf')
+    expect(w.text()).toContain('Names in the September 2026 edition')
+    expect(shown(w)).toHaveLength(6)
+  })
+
+  it('a failed switch keeps the list on screen, and Try again asks for that edition again', async () => {
+    const w = await show(latest)
+    api.get.mockRejectedValueOnce(new Error('Network down'))
+    await w.findAll('[aria-label="Edition"] button')[1].trigger('click')
+    await flushPromises()
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not look that up.')
+    expect(shown(w)).toHaveLength(6)
+    expect(w.find('.frm-count').text()).toBe('6 names in this edition')
+    api.get.mockResolvedValueOnce({ data: older })
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(api.get).toHaveBeenLastCalledWith('/api/public/formulary?edition=pndf-2022-11')
+    expect(w.find('.error-strip').exists()).toBe(false)
+    expect(shown(w)).toEqual(['Calcium', 'Paracetamol'])
+  })
+
+  it('a long name wraps at its slash, never inside a word, and reads unchanged; a ratio stays whole', async () => {
+    const long = 'Amino Acid Solutions for Immunonutrition/Immunoenhancement'
+    const ratio = 'Biphasic Isophane Human Insulin 70/30'
+    const w = await show({ ...latest, names: [name(long), name(ratio)] })
+    const [row, insulin] = w.findAll('.frm-name-text')
+    expect(row.find('wbr').exists()).toBe(true)
+    expect(row.text()).toBe(long)
+    expect(insulin.find('wbr').exists()).toBe(false)
+    expect(insulin.text()).toBe(ratio)
   })
 
   it('never says removed or discontinued, and carries the public disclaimer', async () => {
