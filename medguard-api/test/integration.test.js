@@ -5,6 +5,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import '../src/config/env.js';
 // pg is CommonJS: `import { Pool } from 'pg'` resolves to undefined. Import the
 // namespace and destructure. Named `pgLib` because `pg` is the query-wrapper below.
@@ -22,6 +24,10 @@ import { CORRECTIONS } from '../db/pndf-normalise.js';
 import { CORRECTIONS as PHFDA_CORRECTIONS } from '../db/phfda-normalise.js';
 import { ingredientMatches, pickDrug } from '../db/products.js';
 import { buildApp, AUTH } from './helper.js';
+import Fastify from 'fastify';
+import errorHandler from '../src/plugins/errorHandler.js';
+import medicinesRoutes from '../src/routes/medicines.js';
+import formularyRoutes from '../src/routes/formulary.js';
 
 const { Pool } = pgLib;
 
@@ -1174,12 +1180,12 @@ test('the unpublished set is the complement of the eight files, not a remembered
 // lists only inside a combination.
 // ---------------------------------------------------------------------------
 
-async function flagged(names) {
+async function flagged(names, source = 'pndf') {
   const { rows } = await pool.query(
     `SELECT d.drug_name FROM medguard.drug_formulary f JOIN medguard.drugs d USING (drug_id)
-      WHERE f.country_code = 'PH' AND f.source = 'pndf' AND d.drug_name = ANY($1)
+      WHERE f.country_code = 'PH' AND f.source = $2 AND d.drug_name = ANY($1)
       ORDER BY 1`,
-    [names]
+    [names, source]
   );
   return rows.map((r) => r.drug_name);
 }
@@ -1237,9 +1243,236 @@ test('a look-alike never takes another medicine\'s PNDF name', async (t) => {
 
 test('the public profile names the formularies that list a medicine, and only those', async (t) => {
   if (!guard(t)) return;
-  // Looked up by a brand, as on Compare: Biogesic is acetaminophen.
-  assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Biogesic' })).formularies, ['pndf']);
+  // Looked up by a brand, as on Compare: Biogesic is acetaminophen, in both lists.
+  assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Biogesic' })).formularies, ['pndf', 'pndf-2022-11']);
   assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Sildenafil' })).formularies, []);
+});
+
+// The November 2022 list, a second source read from its PDF (db/pndf-2022-extract.js).
+test('the November 2022 list flags what it lists, by the same rules as the 2026 release', async (t) => {
+  if (!guard(t)) return;
+  // Paracetamol is in both lists; "Isosorbide-5-Mononitrate" is the mononitrate, never the
+  // parent nitrate; Chlorphenamine reaches Chlorpheniramine as the 2026 name does.
+  assert.deepEqual(await flagged(['Acetaminophen', 'Isosorbide mononitrate', 'Chlorpheniramine'], 'pndf-2022-11'), [
+    'Acetaminophen', 'Chlorpheniramine', 'Isosorbide mononitrate',
+  ]);
+  assert.deepEqual(await flagged(['Acetaminophen'], 'pndf'), ['Acetaminophen']);
+  assert.deepEqual(await flagged([
+    'Isosorbide', // the parent nitrate
+    'Scopolamine', // 2022 lists hyoscine butylbromide, another moiety
+    'Clavulanic acid', // only inside co-amoxiclav
+    'Dexamethasone (nasal)', // 2022 gives no routes, so no route variant is listed
+    'Sildenafil', // not listed
+  ], 'pndf-2022-11'), []);
+  // A combination is listed by its whole ingredient set, as in 2026: co-amoxiclav.
+  const { rows: sets } = await pool.query(
+    "SELECT name FROM medguard.formulary_combinations WHERE source = 'pndf-2022-11' AND name = 'Co-Amoxiclav'"
+  );
+  assert.equal(sets.length, 1);
+});
+
+// Every drug the 2022 list matches is also in the 2026 release (measured 2026-10-30), so this
+// guards a future change rather than a case the data holds today.
+test('the November 2022 list adds no class: every class from the PNDF is on a drug the 2026 release lists', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT d.drug_name FROM medguard.drug_classes c JOIN medguard.drugs d USING (drug_id)
+      WHERE c.source = 'PNDF'
+        AND NOT EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = c.drug_id AND f.source = 'pndf')`
+  );
+  assert.deepEqual(rows.map((r) => r.drug_name), []);
+});
+
+// Each edition's names and its source document, for the Formulary page
+// (docs/audit/2026-10-31-formulary-record-spec.md §2-3).
+test('the formulary keeps its editions, latest first, each naming its source document', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    "SELECT source, label, title, url FROM medguard.formulary_editions WHERE country_code = 'PH' ORDER BY as_of DESC"
+  );
+  assert.deepStrictEqual(rows, [
+    { source: 'pndf', label: 'September 2026', title: 'PNDF Data Release (September 2026)', url: null },
+    {
+      source: 'pndf-2022-11', label: 'November 2022',
+      title: 'Philippine National Formulary Essential Medicines List, 8th edition (as of November 02, 2022)',
+      url: 'https://www.philhealth.gov.ph/partners/providers/pdf/PNF-EML_11022022.pdf',
+    },
+  ]);
+});
+
+test('each edition lists its names as written, each with the drug it matched', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT n.source, n.name, d.drug_name, n.parts FROM medguard.formulary_names n
+       LEFT JOIN medguard.drugs d USING (drug_id) WHERE n.country_code = 'PH'`
+  );
+  const of = (source, name) => rows.find((r) => r.source === source && r.name === name);
+  for (const source of ['pndf', 'pndf-2022-11']) assert.strictEqual(of(source, 'Paracetamol')?.drug_name, 'Acetaminophen', source);
+  // A 2022 name that matched nothing is still listed, with no drug.
+  assert.ok(of('pndf-2022-11', 'Calcium'), 'the 2022 list names Calcium');
+  assert.strictEqual(of('pndf-2022-11', 'Calcium').drug_name, null);
+  // A combination keeps each part's own drug: co-amoxiclav.
+  const { rows: ids } = await pool.query(
+    "SELECT drug_id FROM medguard.drugs WHERE drug_name IN ('Amoxicillin', 'Clavulanic acid')"
+  );
+  assert.ok(rows.some((r) => r.source === 'pndf' && r.parts
+    && ids.every(({ drug_id }) => r.parts.some((p) => p.drugId === drug_id))), 'co-amoxiclav with both drugs');
+  // As db:pndf prints them (2026-10-31).
+  assert.strictEqual(rows.filter((r) => r.source === 'pndf').length, 722);
+  assert.strictEqual(rows.filter((r) => r.source === 'pndf-2022-11').length, 641);
+});
+
+test('every drug an edition name matched is listed by that edition', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT n.source, n.name FROM medguard.formulary_names n
+      WHERE n.drug_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = n.drug_id AND f.source = n.source)`
+  );
+  assert.deepStrictEqual(rows, []);
+});
+
+test('no stored formulary name holds a spelling CORRECTIONS replaces', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query('SELECT name FROM medguard.formulary_names');
+  // A key its own correction contains ("Petroleum", "Lumefantrin") cannot be told from it.
+  const typos = Object.entries(CORRECTIONS)
+    .filter(([k, v]) => !v.toLowerCase().includes(k.toLowerCase())).map(([k]) => k.toLowerCase());
+  assert.deepStrictEqual(rows.filter((r) => typos.some((k) => r.name.toLowerCase().includes(k))), []);
+});
+
+// The medicines DOH circulars added, read by hand (db/data/pndf-changes.json): each is a dated
+// claim on a medicine's page, so the record and the two editions must agree.
+test('every medicine a recorded circular added is a name in the September 2026 edition', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT a.circular, a.name FROM medguard.formulary_additions a
+      WHERE NOT EXISTS (SELECT 1 FROM medguard.formulary_names n
+                         WHERE n.source = 'pndf' AND n.name = a.name)`
+  );
+  assert.deepStrictEqual(rows, []);
+  const { changes } = JSON.parse(fs.readFileSync(new URL('../db/data/pndf-changes.json', import.meta.url), 'utf8'));
+  const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM medguard.formulary_additions');
+  assert.strictEqual(n, changes.flatMap((c) => c.added).length);
+});
+
+test('a drug a recorded circular added is listed by pndf and not by pndf-2022-11', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT d.drug_name,
+            EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = n.drug_id AND f.source = 'pndf') AS now,
+            EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = n.drug_id AND f.source = 'pndf-2022-11') AS then
+       FROM medguard.formulary_additions a
+       JOIN medguard.formulary_names n USING (country_code, source, name)
+       JOIN medguard.drugs d ON d.drug_id = n.drug_id`
+  );
+  assert.ok(rows.length >= 18, `${rows.length} recorded drugs`);
+  assert.deepStrictEqual(rows.filter((r) => !r.now || r.then), []);
+});
+
+test('every recorded circular has a date, a link and at least one medicine', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT c.circular FROM medguard.formulary_changes c
+      WHERE c.issued IS NULL OR c.url !~ '^https://'
+         OR NOT EXISTS (SELECT 1 FROM medguard.formulary_additions a WHERE a.circular = c.circular)`
+  );
+  assert.deepStrictEqual(rows, []);
+  const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM medguard.formulary_changes');
+  assert.ok(n > 0, 'circulars are recorded');
+});
+
+// The formulary's public route and the medicine page's record, through the routes themselves:
+// a field the response schema does not name is stripped silently, so the service alone proves
+// nothing about what the website receives. On the API's own login.
+const publicApp = () => {
+  const app = Fastify();
+  app.decorate('pg', { query: (text, params) => pool.query(text, params) });
+  app.register(errorHandler);
+  app.register(medicinesRoutes);
+  app.register(formularyRoutes);
+  return app;
+};
+const getData = async (app, url) => {
+  const res = await app.inject({ url });
+  assert.strictEqual(res.statusCode, 200, `${url}: ${res.payload}`);
+  return JSON.parse(res.payload).data;
+};
+const recordedChanges = () => JSON.parse(fs.readFileSync(new URL('../db/data/pndf-changes.json', import.meta.url), 'utf8')).changes;
+
+test('formulary.js never reads interactions', () => {
+  const src = fs.readFileSync(new URL('../src/services/formulary.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);
+});
+
+test("the formulary route lists the editions latest first, the changes newest first, and the chosen edition's names", async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  const latest = await getData(app, '/api/public/formulary');
+  assert.strictEqual(latest.edition, 'pndf');
+  assert.deepStrictEqual(latest.editions.map((e) => e.label), ['September 2026', 'November 2022']);
+  const issued = latest.changes.map((c) => c.issued);
+  assert.deepStrictEqual(issued, [...issued].sort().reverse());
+  assert.strictEqual(latest.changes.length, recordedChanges().length);
+  assert.strictEqual(latest.names.find((n) => n.name === 'Paracetamol').drugName, 'Acetaminophen');
+  assert.strictEqual(latest.names.find((n) => n.name === 'Dapagliflozin').added, '2023-04-11');
+  assert.strictEqual(latest.names.find((n) => n.name === 'Paracetamol').added, null);
+  const coAmoxiclav = latest.names.find((n) => n.parts?.some((p) => p.drugName === 'Clavulanic acid'));
+  assert.ok(coAmoxiclav.parts.some((p) => p.drugName === 'Amoxicillin'), JSON.stringify(coAmoxiclav));
+  const old = await getData(app, '/api/public/formulary?edition=pndf-2022-11');
+  assert.strictEqual(old.edition, 'pndf-2022-11');
+  assert.ok(old.names.some((n) => n.name === 'Calcium' && n.drugName === null && n.parts === null));
+  assert.ok(old.names.every((n) => n.added === null));
+  assert.deepStrictEqual(old.changes, latest.changes, 'the changes are the same whichever edition is picked');
+  await app.close();
+});
+
+// node-postgres reads a DATE as a local-time Date: in Manila, 11 April would arrive as the 10th.
+test("a circular's date reaches the website as printed", async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  const { changes } = await getData(app, '/api/public/formulary');
+  for (const c of recordedChanges()) assert.strictEqual(changes.find((x) => x.circular === c.circular)?.issued, c.issued, c.circular);
+  await app.close();
+});
+
+test('an unknown formulary edition is not found', async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  const res = await app.inject({ url: '/api/public/formulary?edition=pndf-1999' });
+  assert.strictEqual(res.statusCode, 404);
+  assert.strictEqual(JSON.parse(res.payload).error, 'No such formulary edition');
+  await app.close();
+});
+
+test('a medicine page carries its formulary record through the route', async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  assert.deepStrictEqual((await getData(app, '/api/public/medicines/acetaminophen')).formularyRecord, {
+    editions: [{ source: 'pndf-2022-11', label: 'November 2022' }, { source: 'pndf', label: 'September 2026' }],
+    added: null,
+  });
+  const dc = recordedChanges().find((c) => c.circular === 'DC 2023-0169');
+  assert.deepStrictEqual((await getData(app, '/api/public/medicines/dapagliflozin')).formularyRecord, {
+    editions: [{ source: 'pndf', label: 'September 2026' }],
+    added: { circular: 'DC 2023-0169', issued: dc.issued, url: dc.url },
+  });
+  assert.deepStrictEqual((await getData(app, '/api/public/medicines/sildenafil')).formularyRecord, { editions: [], added: null });
+  await app.close();
+});
+
+test('db:pndf --dry-run reports the November 2022 list and writes nothing', async (t) => {
+  if (!guard(t)) return;
+  const count = async () => (await pool.query(
+    `SELECT (SELECT count(*) FROM medguard.drug_formulary)::int AS f,
+            (SELECT count(*) FROM medguard.formulary_combinations)::int AS c,
+            (SELECT count(*) FROM medguard.drug_classes)::int AS k`
+  )).rows[0];
+  const before = await count();
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL('../db/import-pndf.js', import.meta.url)), '--dry-run'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /November 2022: \d+ drugs, \d+ combination sets, \d+ unmatched/);
+  assert.deepEqual(await count(), before);
 });
 
 test('the PNDF classes a drug that had no class, and never adds to one that had', async (t) => {
@@ -1315,6 +1548,49 @@ test('a one-ingredient product carries its brand, where Compare reads a release 
   assert.deepStrictEqual([data.kind, data.brand], ['drug', 'Tegretol CR 200']);
 });
 
+test("a product's profile lists every registration of its brand, dated by the register", async (t) => {
+  if (!guard(t)) return;
+  const { rows: [{ product_id: id }] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Artol' AND country_code = 'PH' AND retired_at IS NULL");
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.ok(data.registrations.length >= 2, JSON.stringify(data.registrations));
+  assert.deepStrictEqual(data.registrations.map((r) => r.ref), [...data.registrations.map((r) => r.ref)].sort());
+  for (const r of data.registrations) {
+    assert.strictEqual(r.kind, 'fda-ph');
+    assert.match(r.issued, /^\d{4}-\d\d-\d\d$/, r.ref);
+    assert.match(r.expires, /^\d{4}-\d\d-\d\d$/, r.ref);
+    assert.ok('leaflets' in r && 'manufacturerCountry' in r, r.ref);
+  }
+  const { harvested } = JSON.parse(fs.readFileSync(new URL('../db/data/phfda-products.json', import.meta.url), 'utf8'));
+  assert.strictEqual(data.registerDate, harvested);
+});
+
+test("a brand string shared by different medicines lists the others, each with its own ingredients", async (t) => {
+  if (!guard(t)) return;
+  // Levitra is levetiracetam in the Philippines and vardenafil in the US.
+  const { rows: [ph] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Levitra' AND country_code = 'PH' AND retired_at IS NULL");
+  const { rows: [us] } = await pool.query(
+    "SELECT product_id FROM medguard.products WHERE brand = 'Levitra' AND country_code = 'US' AND retired_at IS NULL");
+  const app = buildApp((text, params) => pool.query(text, params));
+  const res = await app.inject({ method: 'GET', url: `/api/public/products/${ph.product_id}` });
+  await app.close();
+  const { data } = JSON.parse(res.payload);
+  assert.deepStrictEqual(data.sameBrand, [{ productId: us.product_id, countryCodes: ['US'], ingredients: ['Vardenafil'] }]);
+  // A US product has no register date: RxNorm is not a register.
+  const usProfile = await drugs.getPublicProfile(pg, { productId: us.product_id });
+  assert.strictEqual(usProfile.registerDate, null);
+  assert.ok(usProfile.registrations.every((r) => r.kind === 'rxnorm'), JSON.stringify(usProfile.registrations));
+});
+
+test('drugs.js never reads interactions', () => {
+  const src = fs.readFileSync(new URL('../src/services/drugs.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);
+});
+
 test("the public drug profile lists each country's products with their forms", async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));
@@ -1337,6 +1613,46 @@ test('every presentation belongs to a live or retired product', async (t) => {
   assert.strictEqual(await count(
     `SELECT count(*)::int AS n FROM medguard.product_presentations pp
       WHERE NOT EXISTS (SELECT 1 FROM medguard.products p WHERE p.product_id = pp.product_id)`), 0);
+});
+
+test('every live Philippine and Singapore product has its register number, every US one its RxNorm codes', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(`SELECT p.country_code,
+      count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM medguard.product_registrations r
+                                          WHERE r.product_id = p.product_id))::int AS missing,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM medguard.product_registrations r
+                                      WHERE r.product_id = p.product_id
+                                        AND r.kind <> CASE p.country_code WHEN 'PH' THEN 'fda-ph' WHEN 'SG' THEN 'hsa' ELSE 'rxnorm' END))::int AS wrong_kind
+    FROM medguard.products p WHERE p.retired_at IS NULL GROUP BY 1 ORDER BY 1`);
+  assert.deepStrictEqual(rows.map((r) => r.country_code), ['PH', 'SG', 'US']);
+  for (const r of rows) assert.deepStrictEqual([r.missing, r.wrong_kind], [0, 0], r.country_code);
+});
+
+test('a Philippine brand registered several times keeps every registration', async (t) => {
+  if (!guard(t)) return;
+  // Artol (metoprolol) is registered once per strength.
+  const { rows } = await pool.query(
+    `SELECT r.ref, r.issued, r.expires FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)
+      WHERE p.brand = 'Artol' AND p.country_code = 'PH' AND p.retired_at IS NULL ORDER BY r.ref`);
+  assert.ok(rows.length >= 2, `Artol has ${rows.length} registration(s)`);
+  for (const r of rows) assert.ok(r.issued && r.expires, r.ref);
+});
+
+test("a Philippine registration keeps the register's own details and every document it links", async (t) => {
+  if (!guard(t)) return;
+  const reg = async (ref) => (await pool.query(
+    `SELECT r.* FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)
+      WHERE r.ref = $1 AND p.country_code = 'PH' AND p.retired_at IS NULL`, [ref])).rows[0];
+  // Coumadin as the register states it, and no leaflet, since the FDA publishes none for it.
+  const coumadin = await reg('DR-3745');
+  assert.deepStrictEqual(
+    [coumadin.manufacturer, coumadin.manufacturer_country, coumadin.importer, coumadin.packaging, coumadin.leaflets],
+    ['Taro Pharmaceutical Industries Ltd.', 'Israel', 'A. Menarini Philippines, Inc.', 'HDPE Bottle (with Polypropylene Cap) x 100’s', null]);
+  // Valsar Plus 160 / 10 links three package inserts, all labelled PI_01: none is dropped.
+  const valsar = await reg('DRP-8913-02');
+  assert.strictEqual(valsar.leaflets.length, 3);
+  assert.strictEqual(new Set(valsar.leaflets.map((l) => l.link)).size, 3);
+  for (const l of valsar.leaflets) assert.match(l.link, /^https:\/\//);
 });
 
 test("every presentation's strengths name its own product's ingredients", async (t) => {
@@ -1643,16 +1959,16 @@ test('a medicine page: its names, formulary and, per country, products, supply, 
   const [plain] = m.sections;
   assert.strictEqual(plain.section, null);
   const ph = plain.countries.find((c) => c.country === 'PH');
-  assert.strictEqual(ph.singles, 416);
-  assert.strictEqual(ph.combinations, 370);
+  assert.strictEqual(ph.singles, 414);
+  assert.strictEqual(ph.combinations, 371);
   assert.deepStrictEqual(ph.supply, ['hr', 'otc', 'rx']);
   // No forms table from the server: the page builds it from the brands, by the website's
   // modified-release rule (a 100 mg sustained-release tablet is not a 100 mg tablet).
   assert.ok(!('forms' in ph));
   assert.ok(ph.brands.some((b) => b.presentations.some((p) => p.dosage_form === 'tablet' && p.strengths?.[0]?.strength === '500 mg')));
-  assert.strictEqual(ph.brands.length, 416);
+  assert.strictEqual(ph.brands.length, 414);
   assert.ok(ph.brands.some((b) => b.product_id === 28928 && b.brand === 'Biogesic' && b.presentations.length));
-  assert.strictEqual(ph.combos.length, 370);
+  assert.strictEqual(ph.combos.length, 371);
   assert.ok(ph.combos.every((c) => c.others.length >= 1 && !c.others.includes('Acetaminophen')));
 });
 

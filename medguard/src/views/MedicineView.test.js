@@ -94,8 +94,100 @@ describe('Medicine page', () => {
     expect(w.text()).toContain('Also known as Paracetamol')
     expect(w.text()).toContain('Anilides')
     expect(w.text()).toContain('N02BE')
+    await w.find('button.classes-more').trigger('click')
     expect(w.text()).toContain('Opioids in combination with non-opioid analgesics')
     expect(w.text()).toContain('Listed in the Philippine National Drug Formulary')
+  })
+
+  // The dated record (docs/audit/2026-10-31-formulary-record-spec.md §1).
+  const SEPT = { source: 'pndf', label: 'September 2026' }
+  const NOV = { source: 'pndf-2022-11', label: 'November 2022' }
+  const topLine = (w) => w.find('.med-identity .formulary-line')
+
+  it('says a medicine came onto the formulary by a dated circular, linked', async () => {
+    const added = { circular: 'DC 2023-0169', issued: '2023-04-11', url: 'https://hta.dost.gov.ph/dc2023-0169.pdf' }
+    const w = await show({ ...acetaminophen, formularyRecord: { editions: [SEPT], added } })
+    expect(topLine(w).text()).toBe(
+      'Added to the Philippine National Drug Formulary by DOH Department Circular 2023-0169, dated 11 April 2023.')
+    const circular = topLine(w).find(`a[href="${added.url}"]`)
+    expect(circular.text()).toBe('DOH Department Circular 2023-0169')
+    expect(circular.attributes('target')).toBe('_blank')
+    expect(circular.attributes('rel')).toBe('noopener noreferrer')
+    expect(topLine(w).find('a[href="/formulary"]').text()).toBe('Philippine National Drug Formulary')
+  })
+
+  it('says a medicine is in both editions', async () => {
+    const w = await show({ ...acetaminophen, formularyRecord: { editions: [NOV, SEPT], added: null } })
+    expect(topLine(w).text()).toBe('Listed in the Philippine National Drug Formulary in November 2022 and in September 2026.')
+    expect(topLine(w).find('a[href="/formulary"]').exists()).toBe(true)
+  })
+
+  it('keeps the plain line when the documents show nothing more', async () => {
+    const w = await show({ ...acetaminophen, formularyRecord: { editions: [SEPT], added: null } })
+    expect(topLine(w).text()).toBe('Listed in the Philippine National Drug Formulary')
+  })
+
+  it('puts no line at the top when only a route section is listed', async () => {
+    const w = await show({ ...hydrocortisone, formularyRecord: { editions: [], added: null } })
+    expect(topLine(w).exists()).toBe(false)
+    expect(w.find('#topical .formulary-line').text()).toBe('Listed in the Philippine National Drug Formulary')
+  })
+
+  // Page reorganisation (2026-10-31): a summary first, the long lists behind jumps.
+  it('shows one class, and the rest on request', async () => {
+    const w = await show(acetaminophen)
+    expect(w.text()).toContain('Anilides')
+    expect(w.text()).not.toContain('Opioids in combination')
+    const more = w.find('button.classes-more')
+    expect(more.text()).toBe('+1 more')
+    await more.trigger('click')
+    expect(w.text()).toContain('Opioids in combination with non-opioid analgesics')
+  })
+
+  it('offers no "more" when the medicine has one class', async () => {
+    expect((await show(hydrocortisone)).find('button.classes-more').exists()).toBe(false)
+  })
+
+  it('offers jumps to the forms, brands and combinations, with counts', async () => {
+    const w = await show(acetaminophen)
+    expect(w.find('nav.med-jump').findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Forms and strengths', '#forms'], ['Brands (2)', '#brands'], ['Combinations (1)', '#combinations']])
+    for (const id of ['forms', 'brands', 'combinations']) expect(w.find(`#${id}`).exists()).toBe(true)
+  })
+
+  it('lists the route sections in the jump row, keeping their anchors', async () => {
+    const w = await show(hydrocortisone, 'hydrocortisone')
+    expect(w.find('nav.med-jump').findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Other forms', '#other-forms'], ['On the skin', '#topical']])
+    expect(w.find('#topical').exists()).toBe(true)
+    expect(w.find('#other-forms').exists()).toBe(true)
+    // The first section no longer repeats the page's title.
+    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Other forms', 'On the skin'])
+  })
+
+  // A jump changes the address's hash, and the router renames the tab on every navigation.
+  it('keeps the tab named for the medicine after a jump down the page', async () => {
+    await show(hydrocortisone, 'hydrocortisone')
+    document.title = 'Medicine · MedGuard'
+    route.hash = '#topical'
+    await flushPromises()
+    expect(document.title).toBe('Hydrocortisone · MedGuard')
+  })
+
+  // Final review: the page is kept alive, so the hash watch also fires when the reader leaves.
+  it('leaves the tab alone once the reader has left the page', async () => {
+    await show(hydrocortisone, 'hydrocortisone', '#topical')
+    document.title = 'Compare medicines · MedGuard' // the router's, for the page left to
+    route.params.key = undefined
+    route.hash = ''
+    await flushPromises()
+    expect(document.title).toBe('Compare medicines · MedGuard')
+  })
+
+  it('has no jump row in a country with nothing on file', async () => {
+    const w = await show(nothing)
+    expect(w.find('nav.med-jump').exists()).toBe(false)
+    expect(w.text()).toContain('No registered products on file in the Philippines.')
   })
 
   it('opens on the reader\'s country with its counts, supply class, forms and brands', async () => {
@@ -108,7 +200,8 @@ describe('Medicine page', () => {
     expect(row.text()).toContain('500 mg')
     const biogesic = w.findAll('.brand-row').find((r) => r.text().includes('Biogesic'))
     expect(biogesic.text()).toContain('tablet 500 mg')
-    expect(biogesic.find('a').attributes('href')).toBe('/compare?a=product:28928')
+    // The brand opens its own page; Compare starts from it.
+    expect(biogesic.findAll('a').map((a) => a.attributes('href'))).toEqual(['/brands/28928', '/compare?a=product:28928'])
   })
 
   it('lists a combination with its other ingredients, each linking to its page', async () => {

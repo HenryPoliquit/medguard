@@ -6,8 +6,8 @@
         title="Is it the same medicine?"
         size="display"
         rule
-        lede="Different brands can hold the same medicine. Enter a brand name such as Panadol or
-              Advil to see what’s really in it, or enter two to check whether they’re the same."
+        lede="Different brands can hold the same medicine. Enter two to see whether they’re the
+              same, and what each one contains."
       />
 
       <div class="cmp-worktable">
@@ -35,7 +35,7 @@
 
           <div class="cmp-field">
             <label class="field-label" for="compare-b">
-              <span class="field-no">B</span> Another brand or drug name <span class="opt">(optional)</span>
+              <span class="field-no">B</span> Another brand or drug name
             </label>
             <DrugSearchField
               id="compare-b"
@@ -49,8 +49,10 @@
             />
           </div>
 
-          <div v-if="errorA || errorB" class="error-strip mono-line" role="alert">
-            ⚠ {{ errorA || errorB }}
+          <!-- Amber when the name was not looked up (several products, or none on file); red only
+               when the lookup itself failed. -->
+          <div v-if="strip" :class="strip.failed ? 'error-strip' : 'warn-strip'" class="mono-line" role="alert">
+            ⚠ {{ strip.text }}
           </div>
 
           <!-- Examples so it's obvious there's data and how to start -->
@@ -59,11 +61,11 @@
             <div class="example-chips">
               <button
                 v-for="ex in examples"
-                :key="ex"
+                :key="ex.join()"
                 type="button"
                 class="example-chip"
                 @click="tryExample(ex)"
-              >{{ ex }}</button>
+              >{{ ex[0] }} and {{ ex[1] }}</button>
             </div>
           </div>
         </div>
@@ -83,6 +85,9 @@
             </div>
           </div>
 
+          <!-- Compare is for two: one medicine alone is half a comparison. -->
+          <p v-if="askForSecond" class="cmp-ask mono-line" role="status">Add a second medicine to compare them.</p>
+
           <!-- Identity cards -->
           <div v-if="cards.length" class="cmp-results">
             <article v-for="({ p, groups, mark }, i) in cards" :key="i" class="med-card">
@@ -93,6 +98,9 @@
                 <p v-if="p.countryCodes?.length" class="med-registered mono-line">
                   {{ registeredIn(p.countryCodes) }}
                 </p>
+                <RouterLink v-if="p.productId" :to="`/brands/${p.productId}`" class="med-brand-link">Brand details</RouterLink>
+                <!-- A medicine looked up by its own name has a page of its own too. -->
+                <RouterLink v-else-if="p.drugName && !p.brand && p.kind !== 'combination'" :to="medicineLink(p.drugName)" class="med-brand-link">Medicine details</RouterLink>
               </div>
 
               <!-- The answer: what this brand actually is. A combination lists each of its
@@ -145,8 +153,8 @@
 
           <!-- Placeholder so the readout reads as a waiting specimen tray, not dead space -->
           <EditorialEmptyState v-else stamp="No medicine yet">
-            Enter a medicine to see its <em>active ingredient</em>,
-            its drug class and, for a brand, the forms it comes in.
+            Enter two medicines to see whether they’re the same, with each one’s
+            <em>active ingredient</em>, drug class and, for a brand, the forms it comes in.
           </EditorialEmptyState>
         </div>
       </div>
@@ -156,8 +164,9 @@
 
 <script setup>
 import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
+import { medicineLink } from '@/util/medicineLink'
 import {
   usePublicDrugProfile, nameOf, verdictFor, countryName, registeredIn,
 } from '@/composables/usePublicDrugProfile'
@@ -171,13 +180,16 @@ import DrugSearchField from '@/components/DrugSearchField.vue'
 import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
 
 const {
-  value: nameA, profile: profileA, loading: loadingA, error: errorA,
+  value: nameA, profile: profileA, loading: loadingA, error: errorA, failed: failedA,
   items: itemsA, onSearch: onSearchA, loadInitial: loadInitialA,
 } = usePublicDrugProfile()
 const {
-  value: nameB, profile: profileB, loading: loadingB, error: errorB,
+  value: nameB, profile: profileB, loading: loadingB, error: errorB, failed: failedB,
   items: itemsB, onSearch: onSearchB, loadInitial: loadInitialB,
 } = usePublicDrugProfile()
+
+const strip = computed(() => (errorA.value ? { text: errorA.value, failed: failedA.value }
+  : errorB.value ? { text: errorB.value, failed: failedB.value } : null))
 
 // The medicine pages link here with what to start from: /compare?a=product:28928&b=Warfarin.
 // A product token is picked under its brand (the field shows the brand, as a pick from the
@@ -205,16 +217,20 @@ watch(() => [route.query.a, route.query.b], ([a, b]) => {
 const optionsA = computed(() => itemsA.value.filter((i) => i.value !== nameOf(nameB.value)))
 const optionsB = computed(() => itemsB.value.filter((i) => i.value !== nameOf(nameA.value)))
 
-// Recognisable brand names (confirmed to resolve) so a first-time visitor can see
-// the tool work with one click instead of guessing what to type.
+// Pairs of recognisable brands (confirmed to resolve) so a first-time visitor sees a comparison
+// with one click: the same medicine, the same drug class, and a shared ingredient (ibuprofen).
 // Each must be one product everywhere: Zovirax stopped being one when its cream became the
-// topical form of acyclovir (route-aware matching, 2026-10-25).
-const examples = ['Panadol', 'Advil', 'Ventolin', 'Lipitor', 'Glucophage']
+// topical form of acyclovir (route-aware matching, 2026-10-25). Checked on 2026-10-31.
+const examples = [['Panadol', 'Biogesic'], ['Lipitor', 'Crestor'], ['Alaxan', 'Medicol']]
 
-// Fill the first box from an example chip; the watcher does the lookup.
-function tryExample(name) {
-  nameA.value = name
+// Fill both boxes from an example pair; the watchers do the lookups.
+function tryExample([a, b]) {
+  nameA.value = a
+  nameB.value = b
 }
+
+// One medicine on its own, with the other field empty: ask for the second.
+const askForSecond = computed(() => cards.value.length === 1 && !(nameOf(nameA.value) && nameOf(nameB.value)))
 
 // One card per loaded pick: its forms by country, and which of them the other pick also
 // comes as (none while only one is loaded).
@@ -268,11 +284,11 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   color: var(--brand); border: 1px solid var(--brand);
   padding: 1px 7px; font-size: 0.72rem; font-weight: 600;
 }
-.opt { color: var(--ink-muted); font-weight: 400; }
 
-.error-strip {
+.error-strip, .warn-strip {
   margin-top: var(--space-4);
 }
+.cmp-ask { margin: 0 0 var(--space-4); font-size: 0.86rem; color: var(--ink); }
 
 /* Readout: keep the first finding flush with the top of the bench. */
 .cmp-readout > :first-child { margin-top: 0; }
@@ -334,6 +350,7 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 }
 .med-card-head .label-eyebrow { flex-basis: 100%; }
 .med-registered { flex-basis: 100%; margin: 0; color: var(--ink-muted); }
+.med-brand-link { flex-basis: 100%; font-size: 0.86rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .med-name {
   font-family: var(--font-body);
   font-size: 1.6rem;

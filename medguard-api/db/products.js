@@ -195,7 +195,7 @@ export function partitionProducts(candidates, drugFor, matches = new Map()) {
   const complete = [];
   const heldBack = [];
   const missing = new Map(); // ingredient -> Set<brand>
-  for (const { brand, ingredients, presentations } of candidates) {
+  for (const { brand, ingredients, presentations, registrations } of candidates) {
     const route = productRoute(presentations);
     const idOf = (i) => routeVariant(matches.get(i), route) ?? drugFor.get(i);
     const absent = ingredients.filter((i) => idOf(i) === undefined);
@@ -214,9 +214,12 @@ export function partitionProducts(candidates, drugFor, matches = new Map()) {
     // reached; two parts that reached one drug cannot be told apart, and leave them null.
     const byDrug = (s) => (s?.length === ids.length && drugIds.length === ids.length
       ? s.map((strength, n) => ({ drugId: ids[n], strength })) : null);
-    complete.push(presentations
-      ? { brand, drugIds, presentations: presentations.map((p) => ({ ...p, strengths: byDrug(p.strengths) })) }
-      : { brand, drugIds });
+    complete.push({
+      brand,
+      drugIds,
+      ...(presentations && { presentations: presentations.map((p) => ({ ...p, strengths: byDrug(p.strengths) })) }),
+      ...(registrations && { registrations }),
+    });
   }
   return {
     complete,
@@ -346,4 +349,50 @@ export async function syncPresentations(client, { countryCode, source, products 
       list.map((r) => (r.strengths ? JSON.stringify(r.strengths) : null))]
   );
   return { stored: inserted.rowCount };
+}
+
+const REGISTRATION_FIELDS = ['ref', 'kind', 'holder', 'manufacturer', 'manufacturerCountry', 'importer',
+  'distributor', 'trader', 'packaging', 'issued', 'expires', 'application', 'leaflets', 'asOf'];
+
+/**
+ * Makes the registrations of one source's live products in one country exactly those its
+ * `products` carry (`registrations`: { ref, kind, holder?, manufacturer?, … }[]), inside the
+ * caller's transaction, after syncProducts, as syncPresentations does: candidates of one
+ * product pool theirs, one ref is kept once (the first), and a retired product keeps its rows.
+ */
+export async function syncRegistrations(client, { countryCode, source, products }) {
+  const rows = new Map(); // lower(brand) + key + ref -> row
+  for (const p of products) {
+    const key = ingredientKey(p.drugIds);
+    for (const r of p.registrations ?? []) {
+      if (!r.ref) continue;
+      const id = `${p.brand.toLowerCase()}\u0000${key}\u0000${r.ref}`;
+      if (!rows.has(id)) rows.set(id, { brand: p.brand, key, ...r });
+    }
+  }
+  const list = [...rows.values()].sort((a, b) => byCodePoint(a.ref, b.ref));
+  await client.query(
+    `DELETE FROM medguard.product_registrations r USING medguard.products p
+      WHERE r.product_id = p.product_id AND p.country_code = $1 AND p.source = $2
+        AND p.retired_at IS NULL`,
+    [countryCode, source]
+  );
+  const col = (f) => list.map((r) => (f === 'leaflets' ? (r.leaflets ? JSON.stringify(r.leaflets) : null) : r[f] ?? null));
+  const inserted = await client.query(
+    `INSERT INTO medguard.product_registrations (product_id, ref, kind, holder, manufacturer,
+       manufacturer_country, importer, distributor, trader, packaging, issued, expires, application, leaflets, as_of)
+     SELECT p.product_id, v.ref, v.kind, v.holder, v.manufacturer, v.mcountry, v.importer, v.distributor,
+            v.trader, v.packaging, v.issued::date, v.expires::date, v.application, v.leaflets::jsonb, v.as_of::date
+       FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[],
+                   $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[], $17::text[],
+                   $18::text[])
+              AS v(brand, key, ref, kind, holder, manufacturer, mcountry, importer, distributor, trader,
+                   packaging, issued, expires, application, leaflets, as_of)
+       JOIN medguard.products p
+         ON p.country_code = $1 AND p.source = $2 AND p.retired_at IS NULL
+        AND lower(p.brand) = lower(v.brand) AND p.ingredient_key = v.key
+     ON CONFLICT DO NOTHING`,
+    [countryCode, source, list.map((r) => r.brand), list.map((r) => r.key), ...REGISTRATION_FIELDS.map(col)]
+  );
+  return { rows: inserted.rowCount };
 }

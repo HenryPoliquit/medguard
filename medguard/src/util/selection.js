@@ -48,6 +48,12 @@ export function slotFromParsed(row) {
     return { name: combinationToken(row.name), label: row.name, detail: productDetail(row), query: null, note: null }
   }
   if (row.kind === 'ambiguous') return { name: null, label: null, detail: null, query: row.matched_text, note: null }
+  // Found by another of its names ("aspirin" for Acetylsalicylic acid): shown by that name, the
+  // reference name beneath, as a pick from the list is (A3). The parser lowers the text.
+  const text = row.matched_text ?? ''
+  if (text && text.toLowerCase() !== row.drug_name.toLowerCase()) {
+    return { name: row.drug_name, label: text[0].toUpperCase() + text.slice(1), detail: row.drug_name, query: null, note: null }
+  }
   return { name: row.drug_name, label: null, detail: null, query: null, note: null }
 }
 

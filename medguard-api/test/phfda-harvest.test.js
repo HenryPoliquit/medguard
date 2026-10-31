@@ -11,7 +11,7 @@ const raw = (reg, brand) => ({
   registration_number: reg, brand_name: brand, generic_name: 'Paracetamol', dosage_strength_form: '500 mg Tablet',
   classification: 'Over-the-Counter (OTC) Drug', issuance_date: '1 January 2024', expiry_date: '1 January 2030', app_type: 'Renewal',
 });
-const ok = (rows, remaining = 14) => ({ status: 200, retryAfter: null, remaining, rows });
+const ok = (rows, remaining = 14, leaflets = []) => ({ status: 200, retryAfter: null, remaining, rows, leaflets });
 
 // A fake feed: answers[term] is a list of answers, one per call; records every call.
 function feed(answers) {
@@ -79,6 +79,22 @@ test('a refused term is recorded and the run goes on', async () => {
   assert.deepStrictEqual(refused, ['abc']);
   assert.deepStrictEqual(calls, ['abc', 'neozep']);
   fs.rmSync(progressFile);
+});
+
+test('a leaflet found by one term reaches a registration found by another', async () => {
+  const progressFile = progressPath();
+  const leaflet = { registration_number: 'DR-1', version: 'PIL_01', file_link: 'https://drive.google.com/file/d/1/view' };
+  const { search } = feed({ biogesic: [ok([raw('DR-1', 'Biogesic')])], paracetamol: [ok([], 14, [leaflet])] });
+  const { rows } = await harvest({ terms: ['biogesic', 'paracetamol'], search, progressFile, wait: recorder().wait, log: quiet });
+  assert.deepStrictEqual(rows[0].leaflets, [{ version: 'PIL_01', link: 'https://drive.google.com/file/d/1/view' }]);
+  fs.rmSync(progressFile);
+});
+
+test('a feed answer with no leaflet list stops the run', async () => {
+  const progressFile = progressPath();
+  const { search } = feed({ a: [{ ...ok([]), leaflets: null }] });
+  await assert.rejects(harvest({ terms: ['a'], search, progressFile, wait: recorder().wait, log: quiet }), /changed shape/);
+  fs.rmSync(progressFile, { force: true });
 });
 
 test('three failures at one term stop the run, and what was answered is kept', async () => {

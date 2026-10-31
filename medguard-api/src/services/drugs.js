@@ -387,19 +387,46 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
   // A product looked up as itself speaks for its brand: the countries that register it with
   // these ingredients, and what it comes as in each, whichever country's product was picked.
   if (profile && entry.kind === 'product') {
+    const key = keyOf(entry.ingredients.map((i) => i.drugId));
+    // Its registrations too, as each register wrote them (db/schema.sql, product_registrations),
+    // and the date the Philippine register was read.
     const { rows } = await pg.query(
       `WITH same AS (
          SELECT product_id, country_code FROM medguard.products
-          WHERE lower(brand) = lower($1) AND ingredient_key = $2 AND retired_at IS NULL)
+          WHERE lower(brand) = lower($1) AND ingredient_key = $2 AND retired_at IS NULL),
+       regs AS (SELECT r.* FROM medguard.product_registrations r WHERE r.product_id IN (SELECT product_id FROM same))
        SELECT (SELECT array_agg(DISTINCT country_code::text ORDER BY country_code::text) FROM same) AS codes,
+              COALESCE((SELECT json_agg(json_build_object('ref', ref, 'kind', kind, 'holder', holder,
+                          'manufacturer', manufacturer, 'manufacturerCountry', manufacturer_country,
+                          'importer', importer, 'distributor', distributor, 'trader', trader,
+                          'packaging', packaging, 'issued', issued, 'expires', expires,
+                          'application', application, 'leaflets', leaflets) ORDER BY ref COLLATE "C")
+                          FROM regs), '[]'::json) AS registrations,
+              (SELECT max(as_of)::text FROM regs) AS register_date,
               ${PRESENTATIONS_SQL('ARRAY(SELECT product_id FROM same)')} AS p`,
-      [entry.name, keyOf(entry.ingredients.map((i) => i.drugId))]
+      [entry.name, key]
+    );
+    // Other medicines under the same brand string, one per ingredient set, never merged:
+    // Levitra is levetiracetam in the Philippines and vardenafil in the US.
+    const same = await pg.query(
+      `SELECT min(p.product_id) AS "productId",
+              array_agg(DISTINCT p.country_code::text ORDER BY p.country_code::text) AS "countryCodes",
+              (SELECT array_agg(d.drug_name ORDER BY d.drug_name)
+                 FROM medguard.drugs d WHERE d.drug_id = ANY(string_to_array(p.ingredient_key, '+')::int[])) AS ingredients
+         FROM medguard.products p
+        WHERE lower(p.brand) = lower($1) AND p.ingredient_key <> $2 AND p.retired_at IS NULL
+        GROUP BY p.ingredient_key
+        ORDER BY 1`,
+      [entry.name, key]
     );
     // Its brand too, single-ingredient or not: Compare reads a release named only in the
     // brand from it ("Tegretol CR 200" is a 200 mg film-coated tablet in Singapore's label).
     profile.brand = entry.name;
     profile.countryCodes = rows[0].codes ?? [];
     profile.presentations = rows[0].p;
+    profile.registrations = rows[0].registrations;
+    profile.registerDate = rows[0].register_date;
+    profile.sameBrand = same.rows;
   }
   return profile;
 }

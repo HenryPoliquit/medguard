@@ -143,6 +143,10 @@ export function usePublicDrugProfile() {
   const profile = ref(null)
   const loading = ref(false)
   const error = ref('')
+  // True only when the lookup itself failed. A 404 (not in the reference data) and a 409 (several
+  // products) are answers about the name, shown in amber; a failure is shown in red and must
+  // never read as "couldn't find" (2026-10-31).
+  const failed = ref(false)
   let seq = 0
 
   // The label is captured with the request, so a heading always names the medicine whose
@@ -157,13 +161,17 @@ export function usePublicDrugProfile() {
       const { data } = await api.get(id === null
         ? `/api/public/drugs/${encodeURIComponent(combinationNameOf(name) ?? name)}`
         : `/api/public/products/${id}`)
-      if (mine === seq) { profile.value = { ...data, lookedUp: label }; error.value = '' }
+      // A product keeps its id, so its card can link to its brand page.
+      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id }; error.value = ''; failed.value = false }
     } catch (e) {
       if (mine === seq) {
         profile.value = null
+        failed.value = e.status !== 404 && e.status !== 409
         error.value = e.status === 409
           ? 'That name matches several products. Pick the one you mean from the list.'
-          : 'We couldn’t find that medicine. Check the spelling, or pick one from the list.'
+          : e.status === 404
+          ? 'We couldn’t find that medicine. Check the spelling, or pick one from the list.'
+          : 'MedGuard could not look that up. Try again.'
       }
     } finally {
       if (mine === seq) loading.value = false
@@ -174,6 +182,7 @@ export function usePublicDrugProfile() {
 
   watch(value, (v) => {
     error.value = ''
+    failed.value = false
     const name = nameOf(v)
     if (!name) {
       runLookup.cancel()
@@ -183,5 +192,5 @@ export function usePublicDrugProfile() {
     runLookup(name, labelOf(v))
   })
 
-  return { value, profile, loading, error, items, onSearch, loadInitial }
+  return { value, profile, loading, error, failed, items, onSearch, loadInitial }
 }

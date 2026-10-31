@@ -10,8 +10,12 @@
               and its supply class."
       />
 
+      <!-- What most visitors want comes first (page reorganisation, 2026-10-31). A search
+           replaces the list below while it shows. -->
+      <MedicineFinder class="meds-finder" @searching="searching = $event" />
+
       <div class="meds-worktable">
-        <!-- Narrowing the list: country, first letter, body system. -->
+        <!-- Narrowing the list: country, then first letter or body system, one at a time. -->
         <aside class="meds-filters" aria-label="Narrow the list">
           <div class="filter-block">
             <span class="field-label">Country</span>
@@ -24,19 +28,21 @@
           </div>
 
           <div class="filter-block">
-            <span class="field-label">First letter</span>
-            <div class="chip-row letters">
+            <span class="field-label">Browse by</span>
+            <div class="chip-row">
+              <button
+                v-for="b in BROWSE" :key="b.key" type="button" class="browse-by"
+                :aria-pressed="browseBy === b.key" @click="setBrowseBy(b.key)"
+              >{{ b.label }}</button>
+            </div>
+            <div v-if="browseBy === 'letter'" class="chip-row letters">
               <button type="button" class="letter" :aria-pressed="!letter" @click="setLetter('')">All</button>
               <button
                 v-for="l in LETTERS" :key="l" type="button" class="letter"
                 :aria-pressed="letter === l" @click="setLetter(l)"
               >{{ l }}</button>
             </div>
-          </div>
-
-          <div class="filter-block">
-            <span class="field-label">By body system</span>
-            <div class="group-list">
+            <div v-else class="group-list">
               <button type="button" class="group" :aria-pressed="!group" @click="setGroup('')">All body systems</button>
               <button
                 v-for="(name, code) in ATC_GROUPS" :key="code" type="button" class="group"
@@ -49,35 +55,7 @@
         <div class="meds-main">
           <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="meds-note" />
 
-          <label class="field-label" for="med-search">Find a medicine or a brand</label>
-          <input
-            id="med-search" v-model="query" type="search" class="meds-search"
-            placeholder="e.g. Paracetamol, Biogesic, Solmux" autocomplete="off"
-          >
-
-          <!-- A search replaces the list: a medicine by any of its names, a brand (which opens
-               its medicine), or a brand MedGuard holds back, with the reason. -->
-          <template v-if="searching">
-            <p v-if="searchLoading" class="mono-line" role="status">Searching…</p>
-            <div v-else-if="searchError" class="error-strip mono-line" role="alert">⚠ {{ searchError }}</div>
-            <ul v-else-if="hits.length || held.length" class="hit-list">
-              <li v-for="h in hits" :key="h.key" class="hit">
-                <RouterLink :to="h.to" class="hit-name">{{ h.title }}</RouterLink>
-                <span v-if="h.sub" class="hit-sub">{{ h.sub }}</span>
-              </li>
-              <li v-for="h in held" :key="`${h.brand}|${h.country_code}|${h.source}`" class="hit is-held">
-                <span class="hit-name">{{ h.brand }}</span>
-                <span class="held-tag">Held back</span>
-                <span class="hit-sub">{{ countryLabel(h.country_code) }}</span>
-                <ul class="held-reasons">
-                  <li v-for="m in h.ingredients_missing" :key="m.name">{{ m.name }}: {{ HELD_BACK_REASONS[m.reason] }}</li>
-                </ul>
-              </li>
-            </ul>
-            <p v-else class="meds-none">Nothing on file matches “{{ searching }}”.</p>
-          </template>
-
-          <template v-else>
+          <template v-if="!searching">
             <p ref="listTop" class="meds-total" role="status">
               {{ number(total) }} {{ total === 1 ? 'medicine' : 'medicines' }}<template v-if="rows.length">
                 · Showing {{ number(firstShown) }}–{{ number(firstShown + rows.length - 1) }} of {{ number(total) }}</template>
@@ -118,30 +96,21 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ALL_MARKETS, MARKETS, PUBLIC_DISCLAIMER, countryLabel, defaultMarket } from '@/config/site'
 import { ATC_GROUPS } from '@/config/atcGroups'
 import { api } from '@/util/api'
-import { debounce } from '@/util/debounce'
-import { medicineLink } from '@/util/medicineLink'
-import { productDetail } from '@/util/presentation'
 import EditorialHeader from '@/components/EditorialHeader.vue'
+import MedicineFinder from '@/components/MedicineFinder.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 
 // Browse and search the medicines (spec §7.2): public, identity only, from the public
-// medicines, drugs and held-back endpoints. One row per base medicine; a route entry is a
-// section of its base's page.
+// medicines endpoint; the search is MedicineFinder's. One row per base medicine; a route entry
+// is a section of its base's page.
 const PAGE = 100
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
-
-// Why a registered brand is held back, in the words the API gives: only a key whose absence was
-// reviewed is "not in the reference data"; the rest are not claims about DDInter.
-const HELD_BACK_REASONS = {
-  'not-in-ddinter': 'not in the reference data',
-  'variants-only': 'DDInter holds it only as route or form variants, and the register does not say which',
-  'unmatched-text': "MedGuard could not match the register's ingredient text",
-}
+const BROWSE = [{ key: 'letter', label: 'First letter' }, { key: 'group', label: 'Body system' }]
 
 const chips = [{ code: ALL_MARKETS, label: 'All countries' }, ...MARKETS.map((m) => ({ code: m.code, label: countryLabel(m.code) }))]
 const number = (n) => (n ?? 0).toLocaleString('en-US')
@@ -192,6 +161,16 @@ const setLetter = (l) => { letter.value = l; fetchRows() }
 const setGroup = (g) => { group.value = g; fetchRows() }
 fetchRows()
 
+// One choice shows at a time, so the hidden one's filter is cleared: a letter the reader can no
+// longer see must never narrow the list.
+const browseBy = ref('letter')
+function setBrowseBy(b) {
+  if (b === browseBy.value) return
+  browseBy.value = b
+  const hidden = b === 'letter' ? group : letter
+  if (hidden.value) { hidden.value = ''; fetchRows() }
+}
+
 // Pages: the first, the last, this one and its neighbours; a single page left out is shown
 // rather than a gap standing for it.
 const GAP = '…'
@@ -223,62 +202,8 @@ const countsText = (r) => {
     .filter(Boolean).join(' + ')
 }
 
-// Search: drug rows and product rows from the drug search, each opening its medicine's page
-// (a product by its first ingredient, which the page canonicalises), and the brands MedGuard
-// holds back, which have no page and say why.
-const query = ref('')
+// The search's query while it shows results, '' otherwise (from MedicineFinder).
 const searching = ref('')
-const hits = ref([])
-const held = ref([])
-const searchLoading = ref(false)
-const searchError = ref('')
-let searchSeq = 0
-
-async function runSearch(q) {
-  const mine = ++searchSeq
-  searchLoading.value = true
-  searchError.value = ''
-  try {
-    const enc = encodeURIComponent(q)
-    const [drugs, heldBack] = await Promise.all([
-      api.get(`/api/public/drugs?q=${enc}&limit=20`),
-      api.get(`/api/public/held-back?q=${enc}&limit=10`),
-    ])
-    if (mine !== searchSeq) return
-    // A brand or a combination name (Co-amoxiclav) opens its first ingredient's page.
-    hits.value = drugs.data.map((d, i) => (d.kind === 'product'
-      ? { key: `p${d.product_id}`, to: medicineLink(d.ingredients[0]), title: d.brand, sub: productDetail(d) }
-      : d.kind === 'combination'
-      ? { key: `c${d.name}`, to: medicineLink(d.ingredients[0]), title: d.name, sub: productDetail(d) }
-      : {
-        key: `d${i}`,
-        to: medicineLink(d.drug_name),
-        title: d.matched_alias || d.drug_name,
-        sub: d.generic_name && d.generic_name.toLowerCase() !== (d.matched_alias || d.drug_name).toLowerCase() ? d.generic_name : '',
-      }))
-    held.value = heldBack.data
-  } catch (e) {
-    if (mine === searchSeq) searchError.value = e.message || 'Could not search.'
-  } finally {
-    if (mine === searchSeq) searchLoading.value = false
-  }
-}
-const debouncedSearch = debounce(runSearch, 250)
-
-watch(query, (v) => {
-  const q = v.trim()
-  searching.value = q
-  if (!q) {
-    debouncedSearch.cancel()
-    searchSeq++
-    searchLoading.value = false
-    hits.value = []
-    held.value = []
-    return
-  }
-  searchLoading.value = true
-  debouncedSearch(q)
-})
 
 </script>
 
@@ -292,14 +217,15 @@ watch(query, (v) => {
 
 .meds-filters { display: grid; gap: var(--space-5); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.country-chip, .letter, .group {
+.meds-finder { margin-top: var(--space-6); }
+.country-chip, .letter, .group, .browse-by {
   font-family: var(--font-body); font-size: 0.86rem; color: var(--ink);
   background: var(--surface-card); border: 1px solid var(--rule-strong); cursor: pointer;
   padding: 5px var(--space-3);
   transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.country-chip:hover, .letter:hover, .group:hover { border-color: var(--brand); }
-.country-chip[aria-pressed="true"], .letter[aria-pressed="true"], .group[aria-pressed="true"] {
+.country-chip:hover, .letter:hover, .group:hover, .browse-by:hover { border-color: var(--brand); }
+.country-chip[aria-pressed="true"], .letter[aria-pressed="true"], .group[aria-pressed="true"], .browse-by[aria-pressed="true"] {
   background: var(--brand); border-color: var(--brand); color: var(--surface-card);
 }
 .chip-count { margin-left: var(--space-1); font-size: 0.78rem; opacity: 0.85; }
@@ -308,27 +234,17 @@ watch(query, (v) => {
 .group { text-align: left; border-color: var(--rule); }
 
 .meds-note { margin-bottom: var(--space-5); }
-.meds-search {
-  width: 100%; margin: 6px 0 var(--space-5); padding: var(--space-3) var(--space-3);
-  border: 1px solid var(--rule-strong); background: var(--surface-card);
-  font-family: var(--font-body); font-size: 1rem; color: var(--ink);
-}
 .meds-total { margin: 0 0 var(--space-3); font-size: 0.86rem; color: var(--ink-muted); }
-.meds-none { color: var(--ink-muted); }
 
-.med-list, .hit-list { list-style: none; margin: 0; padding: 0; }
-.med-row, .hit { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+.med-list { list-style: none; margin: 0; padding: 0; }
+.med-row { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
 .med-row p { margin: 2px 0 0; }
 .med-row-head { display: flex; align-items: baseline; gap: var(--space-3); }
-.med-name, .hit-name { font-size: 1.05rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-.hit.is-held .hit-name { color: var(--ink); text-decoration: none; }
+.med-name { font-size: 1.05rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .pndf-mark { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-muted); border: 1px solid var(--rule-strong); padding: 0 5px; }
-.med-aka, .med-class, .med-counts, .hit-sub { font-size: 0.9rem; color: var(--ink-muted); }
-.hit-sub { margin-left: var(--space-3); }
+.med-aka, .med-class, .med-counts { font-size: 0.9rem; color: var(--ink-muted); }
 .class-code { margin-left: 6px; font-size: 0.76rem; white-space: nowrap; }
 .med-counts { color: var(--ink); }
-.held-tag { margin-left: var(--space-3); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); border: 1px dashed var(--ink-muted); padding: 0 6px; }
-.held-reasons { margin: 6px 0 0; padding-left: var(--space-4); font-size: 0.9rem; color: var(--ink-muted); }
 
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--space-5); }
 .page-item, .page-step {

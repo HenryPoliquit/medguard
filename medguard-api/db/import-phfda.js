@@ -34,7 +34,7 @@ import { loadEnv } from '../src/config/env.js';
 import {
   PHFDA_FILE, productCandidates, supplyStatuses, saltStems, staleCorrections, confirmPairings, pairingKey,
 } from './phfda-normalise.js';
-import { ingredientMatches, partitionProducts, pickDrug, syncProducts, syncPresentations, withRouteVariants } from './products.js';
+import { ingredientMatches, partitionProducts, pickDrug, syncProducts, syncPresentations, syncRegistrations, withRouteVariants } from './products.js';
 import { writeMissingIngredients } from './missing-ingredients.js';
 import { classifyMissing, readReviewedAbsent, syncHeldBack } from './held-back.js';
 
@@ -183,6 +183,7 @@ async function main() {
       await client.query('BEGIN');
       r = await syncProducts(client, { countryCode: 'PH', source: 'phfda', products: complete });
       r.presentations = (await syncPresentations(client, { countryCode: 'PH', source: 'phfda', products: complete })).stored;
+      r.registrations = (await syncRegistrations(client, { countryCode: 'PH', source: 'phfda', products: complete })).rows;
       r.heldBack = (await syncHeldBack(client, { countryCode: 'PH', source: 'phfda', heldBack })).stored;
       await client.query(`DELETE FROM medguard.drug_legal_status WHERE country_code = 'PH' AND source = 'phfda'`);
       const values = [...statusRows.values()];
@@ -202,7 +203,7 @@ async function main() {
     }
     writeMissingIngredients('phfda', missing);
     console.log(`PH products: inserted ${r.inserted}, unchanged ${r.unchanged}, `
-      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}; held back ${r.heldBack}.`);
+      + `removed ${r.removed}, kept for shelves ${r.keptForShelves}; presentations ${r.presentations}; registrations ${r.registrations}; held back ${r.heldBack}.`);
 
     const { rows: [tally] } = await pool.query(
       `SELECT count(DISTINCT p.product_id) AS products, count(DISTINCT lower(p.brand)) AS brands,

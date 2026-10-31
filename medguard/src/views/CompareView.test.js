@@ -28,14 +28,14 @@ const stubs = { 'v-icon': true }
 
 afterEach(() => { vi.restoreAllMocks(); route.query = {} })
 
-// Looks a medicine up the way a first-time visitor does, through an example chip, and
-// returns the page once the profile the API sent has rendered.
+// Looks one medicine up by typing it in the first field, and returns the page once the profile
+// the API sent has rendered. (The example chips fill both fields since 2026-10-31.)
 async function lookUp(profile) {
   vi.useFakeTimers()
   try {
     api.get.mockResolvedValue({ data: profile })
     const w = mount(CompareView, { global: { stubs } })
-    await w.find('.example-chip').trigger('click')
+    w.vm.nameA = 'Panadol'
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     return w
@@ -103,6 +103,65 @@ describe('Compare', () => {
   it('never points left or right, which a phone layout makes false', () => {
     const w = mount(CompareView, { global: { stubs } })
     expect(w.text()).not.toMatch(/on the (left|right)/)
+  })
+})
+
+// Page reorganisation (2026-10-31): Compare puts two medicines side by side; one medicine on its
+// own has its page.
+describe('Compare, for two', () => {
+  it('offers example pairs that fill both fields', async () => {
+    const w = mount(CompareView, { global: { stubs } })
+    const chips = w.findAll('.example-chip')
+    expect(chips.map((c) => c.text())).toEqual(['Panadol and Biogesic', 'Lipitor and Crestor', 'Alaxan and Medicol'])
+    await chips[0].trigger('click')
+    expect([w.vm.nameA, w.vm.nameB]).toEqual(['Panadol', 'Biogesic'])
+  })
+
+  it('asks for a second medicine while only one is picked', async () => {
+    const w = await lookUp(acetaminophen)
+    expect(w.text()).toContain('Add a second medicine to compare them.')
+  })
+
+  it('stops asking once both are picked', async () => {
+    const w = await compare({ Panadol: acetaminophen, Biogesic: acetaminophen })
+    expect(w.text()).not.toContain('Add a second medicine')
+  })
+
+  it('links a medicine looked up by name to its page', async () => {
+    const w = await lookUp(acetaminophen)
+    const link = w.find('.med-card-head').findAll('a').find((a) => a.text() === 'Medicine details')
+    expect(link.attributes('href')).toBe('/medicines/Acetaminophen')
+  })
+})
+
+describe('Compare, when a name is not looked up', () => {
+  async function failWith(status) {
+    vi.useFakeTimers()
+    try {
+      api.get.mockRejectedValue(Object.assign(new Error('no'), { status }))
+      const w = mount(CompareView, { global: { stubs } })
+      w.vm.nameA = 'Neozep'
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      return w
+    } finally {
+      vi.useRealTimers()
+    }
+  }
+
+  it('shows a name matching several products, or none, in amber, never as a failure', async () => {
+    const several = await failWith(409)
+    expect(several.find('.warn-strip').text()).toContain('matches several products')
+    expect(several.find('.error-strip').exists()).toBe(false)
+    const none = await failWith(404)
+    expect(none.find('.warn-strip').text()).toContain('couldn’t find that medicine')
+    expect(none.find('.error-strip').exists()).toBe(false)
+  })
+
+  it('shows a failed lookup in red, and never as "couldn\'t find"', async () => {
+    const w = await failWith(500)
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not look that up. Try again.')
+    expect(w.find('.warn-strip').exists()).toBe(false)
   })
 })
 
@@ -269,6 +328,19 @@ describe('Compare, picks from the address', () => {
     expect(w.vm.nameA).toEqual({ title: 'Biogesic', value: 'product:28928' })
     expect(w.find('.med-card').text()).toContain('Biogesic')
     expect(w.vm.nameB).toBeNull()
+    // Opened from a medicine page with one pick: the card, and the ask for a second.
+    expect(w.text()).toContain('Add a second medicine to compare them.')
+  })
+
+  it('links a product looked up by its id to its brand page', async () => {
+    const w = await open({ a: 'product:28928', b: 'Warfarin' }, {
+      '/api/public/products/28928': product, '/api/public/drugs/Warfarin': warfarin,
+    })
+    const [first, second] = w.findAll('.med-card')
+    const link = first.findAll('a').find((a) => a.text() === 'Brand details')
+    expect(link.attributes('href')).toBe('/brands/28928')
+    // A drug looked up by its name is no one brand.
+    expect(second.findAll('a').some((a) => a.text() === 'Brand details')).toBe(false)
   })
 
   it('takes both picks, and a plain drug name as typed', async () => {

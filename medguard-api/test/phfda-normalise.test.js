@@ -5,6 +5,8 @@ import assert from 'node:assert';
 import {
   isoDate,
   projectRow,
+  projectLeaflet,
+  attachLeaflets,
   mergeRegistrations,
   searchTerms,
   skipReason,
@@ -47,8 +49,32 @@ test('a raw row is projected clean', () => {
   assert.deepStrictEqual(projectRow(raw), {
     reg: 'DRP-15620', brand: 'Biogesic IV', generic: 'Paracetamol', form: '10 mg/mL Solution for IV Infusion',
     classification: 'Prescription Drug (Rx)', issued: '2024-08-14', expires: '2029-08-14', app: 'Initial',
+    manufacturer: null, madeIn: null, importer: null, distributor: null, trader: null, packaging: 'x', category: null,
   });
   assert.strictEqual(projectRow({ ...raw, brand_name: null }).brand, '');
+  assert.strictEqual(projectRow({ ...raw, manufacturer: ' Taro Pharmaceutical Industries Ltd. \n' }).manufacturer,
+    'Taro Pharmaceutical Industries Ltd.');
+});
+
+test('a package insert or leaflet is kept only with an https link', () => {
+  const raw = { registration_number: 'DR-XY45639 ', version: 'PIL_01', brand_name: 'Biogesic',
+    file_link: 'https://drive.google.com/file/d/17IR/view?usp=drivesdk' };
+  assert.deepStrictEqual(projectLeaflet(raw),
+    { reg: 'DR-XY45639', version: 'PIL_01', link: 'https://drive.google.com/file/d/17IR/view?usp=drivesdk' });
+  assert.strictEqual(projectLeaflet({ ...raw, file_link: 'javascript:alert(1)' }), null);
+  assert.strictEqual(projectLeaflet({ ...raw, file_link: 'http://drive.google.com/x' }), null);
+  assert.strictEqual(projectLeaflet({ ...raw, file_link: null }), null);
+});
+
+test('leaflets attach to their registration once each, and the rest are counted', () => {
+  const pi = (reg, version, link) => ({ reg, version, link: `https://x/${link}` });
+  const { rows, unmatched } = attachLeaflets([row({ reg: 'DR-1' }), row({ reg: 'DR-2' })], [
+    pi('DR-1', 'PI_02', 'b'), pi('DR-1', 'PI_01', 'c'), pi('DR-1', 'PI_02', 'b'), pi('DR-9', 'PI_01', 'd'),
+  ]);
+  assert.deepStrictEqual(rows[0].leaflets,
+    [{ version: 'PI_01', link: 'https://x/c' }, { version: 'PI_02', link: 'https://x/b' }]);
+  assert.strictEqual('leaflets' in rows[1], false);
+  assert.strictEqual(unmatched, 1);
 });
 
 test('a registration seen twice is kept once, at its latest issue', () => {
@@ -193,7 +219,7 @@ test('a product candidate is every kept row with a brand, combinations included'
     row({ reg: 'DR-4 (For Export Only)', brand: 'Exportol' }),
     row({ reg: 'DR-5', brand: 'Oldgesic', expires: '2026-01-01' }),
   ], HARVESTED);
-  assert.deepStrictEqual(candidates, [
+  assert.deepStrictEqual(candidates.map(({ registrations, ...c }) => c), [
     { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: ['500 mg'] }] },
     // One strength for three ingredients: not paired.
     { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: null }] },
@@ -204,6 +230,30 @@ test('a product candidate is every kept row with a brand, combinations included'
   assert.strictEqual(counts['no brand'], 1);
   assert.strictEqual(counts['export only'], 1);
   assert.strictEqual(counts.expired, 1);
+});
+
+test('a candidate carries its registration as the register wrote it, absent fields null', () => {
+  const leaflets = [{ version: 'PI_01', link: 'https://drive.google.com/file/d/x/view' }];
+  const { candidates } = productCandidates([row({
+    reg: 'DR-3745', brand: 'Coumadin', generic: 'Warfarin Sodium', form: '5 mg Tablet',
+    issued: '2025-05-25', expires: '2031-08-23', app: 'Renewal',
+    manufacturer: 'Taro Pharmaceutical Industries Ltd.', madeIn: 'Israel',
+    importer: 'A. Menarini Philippines, Inc.', distributor: null, trader: null,
+    packaging: 'HDPE Bottle (with Polypropylene Cap) x 100’s', category: 'Anticoagulant', leaflets,
+  })], HARVESTED);
+  assert.deepStrictEqual(candidates[0].registrations, [{
+    ref: 'DR-3745', kind: 'fda-ph', issued: '2025-05-25', expires: '2031-08-23', application: 'Renewal',
+    manufacturer: 'Taro Pharmaceutical Industries Ltd.', manufacturerCountry: 'Israel',
+    importer: 'A. Menarini Philippines, Inc.', distributor: null, trader: null,
+    packaging: 'HDPE Bottle (with Polypropylene Cap) x 100’s', leaflets, asOf: HARVESTED,
+  }]);
+  // A row from before the re-harvest has none of the new fields.
+  const [old] = productCandidates([row()], HARVESTED).candidates;
+  assert.deepStrictEqual(old.registrations, [{
+    ref: 'DR-1', kind: 'fda-ph', issued: '2024-01-01', expires: '2030-01-01', application: 'Renewal',
+    manufacturer: null, manufacturerCountry: null, importer: null, distributor: null, trader: null,
+    packaging: null, leaflets: null, asOf: HARVESTED,
+  }]);
 });
 
 test('a Philippine combination carries its strengths in register order', () => {

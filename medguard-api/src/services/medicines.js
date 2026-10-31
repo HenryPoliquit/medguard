@@ -9,6 +9,7 @@
 // Reference data only. Nothing in this module reads the interaction table.
 
 import { PRESENTATIONS_BY_PRODUCT_SQL } from './drugs.js';
+import { formularyRecordOf } from './formulary.js';
 
 // Bracket text (lower-case) -> section id. DDInter's misspelt "topiclal" is shown as topical
 // (owner's rule for the PNDF: "wrong spellings we correct"); the stored name is untouched.
@@ -181,7 +182,7 @@ export async function getMedicine(pg, key) {
   if (!found) return null;
   const { base, requested } = found;
   const ids = base.entries.map((e) => e.drug_id);
-  const [classes, supply, products] = await Promise.all([
+  const [classes, supply, products, formularyRecord] = await Promise.all([
     pg.query(
       `SELECT atc_code, class_name FROM medguard.drug_classes WHERE drug_id = $1
         ORDER BY (atc_code IS NOT DISTINCT FROM $2) DESC, atc_code`, [base.lead.drug_id, base.lead.class_atc]),
@@ -195,6 +196,7 @@ export async function getMedicine(pg, key) {
          FROM medguard.product_ingredients pi JOIN medguard.products p USING (product_id)
         WHERE pi.drug_id = ANY($1) AND p.retired_at IS NULL
         ORDER BY lower(p.brand), p.product_id`, [ids]),
+    formularyRecordOf(pg, base.lead.drug_id),
   ]);
   // A single-ingredient product (no other ingredient) carries its presentations; a
   // combination carries its other ingredients instead.
@@ -208,6 +210,8 @@ export async function getMedicine(pg, key) {
     aliases: base.lead.alt_names,
     classes: classes.rows,
     formulary: base.lead.formulary,
+    // What the documents show about the base medicine's listing (the dated record).
+    formularyRecord,
     requested,
     sections: base.entries.map((e) => ({
       section: e.section,

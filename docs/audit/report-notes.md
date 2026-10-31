@@ -514,3 +514,77 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   C05BA, R01A). Dexamethasone was shown as a haemorrhoid preparation and diltiazem as a muscle
   relaxant; 14 drugs changed class once the rule read the shared, completed list.
 - **A medicine page is found by any of its names** (/medicines/paracetamol is Acetaminophen).
+- **Live 2026-10-29.** Cloud SQL rebuilt and fingerprinted equal to local, then API
+  `medguard-api-00019-b9h`, then the website. Checked live: Compare says Dexamethasone and
+  Prednisolone are "both in Glucocorticoids", /medicines/paracetamol opens Acetaminophen, and
+  Privacy reads "Last revised 28 October 2026".
+
+### The Philippine register harvested again, with its details (2026-10-30)
+
+- **Why.** Pharmacists asked for a page per brand. The FDA portal's search feed already carried
+  each registration's manufacturer, country of manufacture, importer, distributor, trader,
+  packaging and a link to its FDA-approved package insert or patient leaflet; the first harvest
+  dropped them. Keeping them needed a second harvest (2,587 search terms, about 22 hours from
+  first start to finish; it stopped three times and resumed from its progress file each time).
+- **What came back.** 33,609 registrations (32,627 on 2026-10-22): 1,047 new, of which 3 were
+  issued after the first harvest and 1,044 were found by the 374 extra search terms (mostly
+  vaccines and biologics); 65 gone, 64 of them expired in between. A manufacturer is on 33,547,
+  packaging on 33,332, and 6,689 registrations (19.9%) link a package insert or leaflet,
+  against 23% in a 12-generic sample. MedGuard links those documents and never reads anything
+  out of them: they have no fixed sections, and some are scans.
+- **Figures that moved.** Philippine products 19,982 on 829 drugs (was 19,707 on 796); held back
+  4,478 in all (was 4,025); Philippine supply classes on 748 drugs (was 712); brand coverage
+  69.2% (was 68.9%).
+- **A test that pinned a register's count.** The medicine page test expected 416 paracetamol
+  products in the Philippines and found 414. The register explained it: three registrations
+  expired on 28 October (Biodol Plus, Gopara 125, Gopara 250) and one brand was new (Flufiz 500).
+  Likewise 371 combinations, not 370: Bioflu Sip was registered on 14 October. A count pinned to
+  live register data moves with every harvest, so each change was traced to the register before
+  the number in the test was changed.
+
+### Each page does one job (2026-10-31)
+
+- **Why.** The owner, after using the site: "a lot of the pages do too much that it is confusing."
+  An audit of every page (`docs/audit/2026-10-31-page-audit.md`) found where: Compare, the
+  medicine page and the brand page all answered "what is this medicine?"; the menu put the
+  public pages before the professional's main tool; a medicine page showed everything at once
+  (Hydrocortisone listed nine drug classes before its first product, a screen and a half down on
+  a phone); the Medicines list opened with 47 filter buttons. Usability evidence from walking
+  the product, not from the data.
+- **What changed** (spec `2026-10-31-page-reorganisation-spec.md`, owner-approved): the menu is
+  grouped, tools first; Home leads with a search that opens a medicine's or a brand's page;
+  Compare compares two; the Medicines list puts its search first and browses by letter or body
+  system, one at a time; a medicine page shows one class and a row of jumps down the page.
+- **Two defects found by the audit, both about the negatives.** Compare showed a name matching
+  several products in the red failure strip, and a failed request as "We couldn't find that
+  medicine", an answer about the data that was really a failure; both now follow the rule that
+  amber is "not looked up" and red is "failed". And Check filled a pasted "Aspirin" as
+  "Acetylsalicylic acid", against the rule that a medicine shows the name it was found by.
+- **Scoped out, with reasons:** the name a medicine page is titled by ("Acetaminophen", not
+  Paracetamol) needs a site-wide naming rule; telling which registration is the tablet may need
+  the form stored per registration. Demo constraint: 14 November 2026.
+
+### The formulary record (2026-10-31)
+
+- **Why.** The pharmacists asked for the formulary's history. The November 2022 list, read
+  from its PDF, and the September 2026 release could not answer it by comparison: no matched
+  drug is in 2022 only, and of the 49 drugs only 2026 lists, 21 are route variants a names-only
+  list cannot hold and 8 are 2022 names that matched nothing ("Calcium", "Zinc"). "Not in the
+  November 2022 list" would have been false on many pages. Comparing names gives an answer
+  that looks like data and is an artefact of matching.
+- **What was built** (spec `2026-10-31-formulary-record-spec.md`, owner-approved): a dated
+  record from the documents themselves. Eleven DOH Department Circulars, read by hand, added
+  25 medicines between the two editions, each recorded with the date printed on it and its
+  link. A medicine page says "Added to the Philippine National Drug Formulary by DOH Department
+  Circular 2023-0169, dated 11 April 2023.", or that both editions list it, or keeps the plain
+  line. A Formulary page lists the changes and every name in either edition.
+- **Evidence of method.** Dates were read from the circulars, and where secondary sources
+  disagreed the circular won: DC 2024-0498 is 11 December 2024, not 22 November; rotavirus
+  vaccine's original circular could not be found (its amendment says 8 February 2024,
+  PhilHealth says 11 January), so it is left out rather than dated from either. Levonorgestrel
+  is left out because the 2022 list holds it inside the combined pill. A test on the stored
+  names found one 2022 misspelling the corrections missed ("tromethamol", in lower case).
+  The import refuses to write if a recorded medicine is not a September 2026 name or matched
+  another drug than the record expects.
+- **Scoped out:** new strengths and forms of listed medicines (owner, 2026-10-30), and the 7th
+  edition and older.

@@ -116,6 +116,47 @@ const publicProfile = {
       description: 'A product looked up as itself: every country listing this brand with these ingredients',
     },
     presentations: { ...presentations, description: 'A product looked up as itself: what its brand comes as, in every country that lists it' },
+    registrations: {
+      type: 'array',
+      description: "A product looked up as itself: its brand's registrations with these ingredients, as each "
+        + 'register wrote them, by ref. fda-ph is a Philippine FDA registration, hsa a Singapore licence, '
+        + 'rxnorm a US RxNorm branded drug (its rxcui, no other details). NULL is not stated.',
+      items: {
+        type: 'object',
+        properties: {
+          ref: { type: 'string' },
+          kind: { type: 'string', enum: ['fda-ph', 'hsa', 'rxnorm'] },
+          holder: nullableString,
+          manufacturer: nullableString,
+          manufacturerCountry: nullableString,
+          importer: nullableString,
+          distributor: nullableString,
+          trader: nullableString,
+          packaging: nullableString,
+          issued: { ...nullableString, description: 'YYYY-MM-DD' },
+          expires: { ...nullableString, description: 'YYYY-MM-DD' },
+          application: nullableString,
+          leaflets: {
+            type: ['array', 'null'],
+            description: 'The package inserts (PI_) and patient leaflets (PIL_) the Philippine FDA publishes for it: links only',
+            items: { type: 'object', properties: { version: { type: 'string' }, link: { type: 'string' } } },
+          },
+        },
+      },
+    },
+    registerDate: { ...nullableString, description: 'The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration' },
+    sameBrand: {
+      type: 'array',
+      description: 'A product looked up as itself: other medicines under the same brand string, one per ingredient set',
+      items: {
+        type: 'object',
+        properties: {
+          productId: { type: 'integer' },
+          countryCodes: { type: 'array', items: { type: 'string' } },
+          ingredients: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
     formularies: {
       type: 'array',
       items: { type: 'string' },

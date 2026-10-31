@@ -1,0 +1,151 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+
+// The route is reactive, as vue-router's is, so a change of address reloads the page.
+const { hold } = vi.hoisted(() => ({ hold: { route: null } }))
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue')
+  hold.route = reactive({ params: { id: '5' }, hash: '' })
+  return {
+    useRoute: () => hold.route,
+    RouterLink: { props: ['to'], template: '<a :href="typeof to === \'string\' ? to : to.path"><slot /></a>' },
+  }
+})
+vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
+
+import { api } from '@/util/api'
+import { PUBLIC_DISCLAIMER } from '@/config/site'
+import BrandView from './BrandView.vue'
+
+const route = hold.route
+enableAutoUnmount(afterEach)
+
+const pres = (country, label, dosage_form, strength) => ({
+  label, dosage_form, route: 'oral', country, strengths: [{ ingredient: 'metoprolol', strength }],
+})
+const ph = (ref, over = {}) => ({
+  ref, kind: 'fda-ph', holder: null, manufacturer: 'Lloyd Laboratories, Inc.', manufacturerCountry: 'Philippines',
+  importer: null, distributor: null, trader: null, packaging: 'Blister pack x 10', issued: '2026-02-21',
+  expires: '2030-06-05', application: 'Renewal', leaflets: null, ...over,
+})
+
+const artol = {
+  kind: 'drug', brand: 'Artol', drugName: 'Metoprolol', genericName: 'metoprolol', className: 'Beta blocking agents, selective',
+  formularies: ['pndf'], countryCodes: ['PH'],
+  presentations: [pres('PH', '100 mg Tablet', 'tablet', '100 mg'), pres('PH', '50 mg Tablet', 'tablet', '50 mg')],
+  registerDate: '2026-10-22',
+  registrations: [
+    ph('DR-1', {
+      leaflets: [
+        { version: 'PI_01', link: 'https://drive.google.com/file/d/a/view' },
+        { version: 'PI_01', link: 'https://drive.google.com/file/d/b/view' },
+        { version: 'PIL_01', link: 'javascript:alert(1)' },
+      ],
+    }),
+    ph('DR-2', { issued: '2025-12-08', expires: '2030-10-13' }),
+  ],
+  sameBrand: [{ productId: 77, countryCodes: ['US'], ingredients: ['Vardenafil'] }],
+}
+
+const panadol = {
+  kind: 'drug', brand: 'Panadol', drugName: 'Acetaminophen', genericName: 'acetaminophen', className: 'Anilides',
+  formularies: [], countryCodes: ['SG', 'US'], presentations: [], registerDate: null, sameBrand: [],
+  registrations: [
+    { ref: '1095636', kind: 'rxnorm', holder: null, manufacturer: null, manufacturerCountry: null, importer: null,
+      distributor: null, trader: null, packaging: null, issued: null, expires: null, application: null, leaflets: null },
+    { ref: '200977', kind: 'rxnorm', holder: null, manufacturer: null, manufacturerCountry: null, importer: null,
+      distributor: null, trader: null, packaging: null, issued: null, expires: null, application: null, leaflets: null },
+    { ref: 'SIN05919P', kind: 'hsa', holder: null, manufacturer: 'HALEON PTY LTD', manufacturerCountry: 'MALAYSIA',
+      importer: null, distributor: null, trader: null, packaging: null, issued: '1991-05-23', expires: null,
+      application: null, leaflets: null },
+  ],
+}
+
+async function show(profile, id = '5') {
+  route.params.id = id
+  if (profile instanceof Error) api.get.mockRejectedValue(profile)
+  else api.get.mockResolvedValue({ data: profile })
+  const w = mount(BrandView)
+  await flushPromises()
+  return w
+}
+
+describe('BrandView', () => {
+  afterEach(() => api.get.mockReset())
+
+  it('asks for the product by its id and names it', async () => {
+    const w = await show(artol)
+    expect(api.get).toHaveBeenCalledWith('/api/public/products/5')
+    expect(w.find('h1').text()).toBe('Artol')
+    expect(w.text()).toContain('Registered in the Philippines')
+    expect(w.find('a[href="/medicines/Metoprolol"]').text()).toBe('metoprolol')
+    expect(w.text()).toContain('Listed in the Philippine National Drug Formulary')
+    expect(document.title).toBe('Artol · MedGuard')
+  })
+
+  it('shows an FDA registration as the register wrote it, its dates in words, and no empty row', async () => {
+    const w = await show(artol)
+    const first = w.findAll('.reg')[0]
+    expect(first.text()).toContain('FDA registration number')
+    expect(first.text()).toContain('DR-1')
+    expect(first.text()).toContain('Issued21 February 2026')
+    expect(first.text()).toContain('Valid until5 June 2030')
+    expect(first.text()).toContain('Made inPhilippines')
+    expect(first.text()).not.toContain('Importer')
+    expect(w.text()).toContain('FDA register as of 22 October 2026')
+  })
+
+  it('links each registration its own documents, numbered, in a new tab, https only', async () => {
+    const w = await show(artol)
+    const [first, second] = w.findAll('.reg')
+    const links = first.findAll('a')
+    expect(links.map((a) => a.text())).toEqual(['Package insert (Philippine FDA)', 'Package insert 2 (Philippine FDA)'])
+    for (const a of links) {
+      expect(a.attributes('target')).toBe('_blank')
+      expect(a.attributes('rel')).toBe('noopener noreferrer')
+      expect(a.attributes('href')).toMatch(/^https:\/\//)
+    }
+    expect(w.find('a[href^="javascript:"]').exists()).toBe(false)
+    // None on file: no line at all, never "No package insert".
+    expect(second.findAll('a')).toHaveLength(0)
+    expect(second.text()).not.toMatch(/package insert|leaflet/i)
+  })
+
+  it('shows a licence and a US product by their own labels, leaving out what is not stated', async () => {
+    const w = await show(panadol)
+    const text = w.text()
+    expect(text).toContain('Licence number')
+    expect(text).toContain('SIN05919P')
+    expect(text).toContain('Approved23 May 1991')
+    expect(text).not.toContain('Licence holder')
+    expect(text).toContain('RxNorm product')
+    expect(text).toContain('1095636, 200977')
+    expect(text).not.toMatch(/registration number/i)
+  })
+
+  it('lists other medicines under the same name, each linking to its own page', async () => {
+    const w = await show(artol)
+    const other = w.find('a[href="/brands/77"]')
+    expect(other.text()).toBe('Vardenafil')
+    expect(w.text()).toContain('Also on record under this name')
+    expect(w.find('a[href="/compare?a=product:5"]').exists()).toBe(true)
+  })
+
+  it('says identity only, never interactions', async () => {
+    const w = await show(artol)
+    expect(w.text()).toContain(PUBLIC_DISCLAIMER)
+    expect(w.text()).not.toMatch(/interaction/i)
+  })
+
+  it('says it could not find a product the API does not have, or an id that is not one', async () => {
+    const missing = Object.assign(new Error('Not found'), { status: 404 })
+    let w = await show(missing, '999999')
+    expect(w.text()).toContain('We could not find that product.')
+    expect(w.find('a[href="/medicines"]').exists()).toBe(true)
+
+    api.get.mockReset()
+    w = await show(artol, 'abc')
+    expect(api.get).not.toHaveBeenCalled()
+    expect(w.text()).toContain('We could not find that product.')
+  })
+})

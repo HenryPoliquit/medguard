@@ -19,12 +19,20 @@
 
         <div class="med-identity">
           <p v-if="medicine.aliases.length" class="med-aka">Also known as {{ medicine.aliases.join(', ') }}</p>
+          <!-- One class, the display class (the API sends it first); the rest on request. -->
           <ul v-if="medicine.classes.length" class="med-classes">
-            <li v-for="c in medicine.classes" :key="c.atc_code ?? c.class_name">
+            <li v-for="c in shownClasses" :key="c.atc_code ?? c.class_name">
               {{ c.class_name }} <span v-if="c.atc_code" class="class-code data-token">{{ c.atc_code }}</span>
             </li>
+            <li v-if="shownClasses.length < medicine.classes.length">
+              <button type="button" class="classes-more" @click="allClasses = true">+{{ medicine.classes.length - shownClasses.length }} more</button>
+            </li>
           </ul>
-          <p v-if="listedAtTop" class="formulary-line">Listed in the Philippine National Drug Formulary</p>
+          <!-- What the documents show about the listing: a dated circular, both editions, or the plain line. -->
+          <p v-if="formularyAtTop" class="formulary-line">
+            <template v-if="formularyAtTop.kind === 'added'">Added to the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink> by <a :href="formularyAtTop.url" target="_blank" rel="noopener noreferrer" class="med-link">DOH Department Circular {{ formularyAtTop.circular }}</a>, dated {{ formularyAtTop.date }}.</template>
+            <template v-else>Listed in the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink>{{ formularyAtTop.kind === 'editions' ? ` ${formularyAtTop.text}.` : '' }}</template>
+          </p>
         </div>
 
         <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country. -->
@@ -41,9 +49,14 @@
              section would put a gel's OTC beside the tablets (review, 2026-10-27). -->
         <p v-if="supplyLine" class="med-supply">Supply class: {{ supplyLine }}</p>
 
+        <!-- Jumps down the page: a medicine's lists, or its route sections when it has them. -->
+        <nav v-if="jumps.length" class="med-jump" aria-label="On this page">
+          <a v-for="j in jumps" :key="j.href" :href="j.href">{{ j.label }}</a>
+        </nav>
+
         <section
           v-for="s in medicine.sections" :key="s.section ?? 'plain'"
-          :id="s.section ?? undefined" class="med-section"
+          :id="s.section ?? (single ? undefined : 'other-forms')" class="med-section"
         >
           <h2 v-if="sectionTitle(s)" class="section-title">{{ sectionTitle(s) }}</h2>
           <p v-if="s.section && s.formulary" class="formulary-line">Listed in the Philippine National Drug Formulary</p>
@@ -57,7 +70,7 @@
                 <div><dt>Combinations containing it</dt><dd>{{ e.combinations }}</dd></div>
               </dl>
 
-              <div v-if="tableOf(e).length" class="med-forms">
+              <div v-if="tableOf(e).length" :id="single ? 'forms' : undefined" class="med-forms med-anchor">
                 <span class="ingredient-label mono-line">Forms and strengths</span>
                 <ul class="form-list">
                   <li v-for="f in tableOf(e)" :key="`${f.dosageForm}|${f.route}`" class="form-row">
@@ -68,7 +81,7 @@
                 </ul>
               </div>
 
-              <div v-if="e.brands.length" class="med-brands">
+              <div v-if="e.brands.length" :id="single ? 'brands' : undefined" class="med-brands med-anchor">
                 <span class="ingredient-label mono-line">{{ brandHeading(country) }}</span>
                 <input
                   v-if="e.brands.length > PAGE" v-model="filters[keyOf(s)]" type="search" class="brand-filter"
@@ -79,7 +92,7 @@
                 </p>
                 <ul class="brand-list">
                   <li v-for="b in shown(matching(e.brands, s), `${keyOf(s)}|brands`)" :key="b.product_id" class="brand-row">
-                    <span class="brand-name">{{ b.brand }}</span>
+                    <RouterLink :to="`/brands/${b.product_id}`" class="brand-name">{{ b.brand }}</RouterLink>
                     <span class="brand-forms">{{ formsLine(forCountry(b), { brand: b.brand }) }}</span>
                     <RouterLink :to="`/compare?a=${productToken(b.product_id)}`" class="brand-compare">Compare</RouterLink>
                   </li>
@@ -90,7 +103,7 @@
                 >Show all {{ matching(e.brands, s).length }}</button>
               </div>
 
-              <div v-if="e.combos.length" class="med-combos">
+              <div v-if="e.combos.length" :id="single ? 'combinations' : undefined" class="med-combos med-anchor">
                 <span class="ingredient-label mono-line">Combinations containing it</span>
                 <ul class="brand-list">
                   <li v-for="c in shown(e.combos, `${keyOf(s)}|combos`)" :key="c.product_id" class="combo-row">
@@ -136,6 +149,7 @@ import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { formLabel, formsLine, formsTable } from '@/util/presentation'
 import { medicineLink } from '@/util/medicineLink'
+import { formularyLine } from '@/util/formulary'
 import { productToken } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
@@ -193,6 +207,9 @@ function openCountry() {
 // it is shown, including from the cache (review, 2026-10-27).
 const nameTab = () => { if (medicine.value) document.title = `${medicine.value.name} · ${site.name}` }
 onActivated(nameTab)
+// A jump down the page changes only the hash, and the router renames the tab on every navigation.
+// Only while this page is the one shown: it is kept alive, and leaving changes the hash too.
+watch(() => route.hash, () => { if (route.params.key) nameTab() })
 
 async function load(key) {
   if (medicine.value?.slug === key) { nameTab(); return } // the address was just made canonical
@@ -232,10 +249,32 @@ function pick(c) {
   for (const k of Object.keys(all)) delete all[k]
 }
 
-// The plain section's own heading only when there are route sections beside it: its DDInter
-// name, which is the base medicine's.
-const sectionTitle = (s) => (s.section ? SECTION_TITLES[s.section] : medicine.value.sections.length > 1 ? s.drugName : '')
-const listedAtTop = computed(() => medicine.value.formulary && medicine.value.sections[0].section === null)
+// The plain section's own heading only when there are route sections beside it. Never the page's
+// title again, and never a route: the data does not say which route its products take.
+const PLAIN_TITLE = 'Other forms'
+const single = computed(() => medicine.value.sections.length === 1)
+const sectionTitle = (s) => (s.section ? SECTION_TITLES[s.section] : single.value ? '' : PLAIN_TITLE)
+
+// One class shown until the reader asks for the rest; a new medicine starts folded again.
+const allClasses = ref(false)
+watch(medicine, () => { allClasses.value = false })
+const shownClasses = computed(() => (allClasses.value ? medicine.value.classes : medicine.value.classes.slice(0, 1)))
+
+// The jump row: a medicine's route sections when it has them, else the lists this country has.
+const jumps = computed(() => {
+  const { sections } = medicine.value
+  if (!single.value) {
+    return sections.map((s) => ({ label: sectionTitle(s), href: `#${s.section ?? 'other-forms'}` }))
+  }
+  const e = entryOf(sections[0])
+  if (!e) return []
+  return [
+    tableOf(e).length && { label: 'Forms and strengths', href: '#forms' },
+    e.brands.length && { label: `Brands (${e.brands.length})`, href: '#brands' },
+    e.combos.length && { label: `Combinations (${e.combos.length})`, href: '#combinations' },
+  ].filter(Boolean)
+})
+const formularyAtTop = computed(() => formularyLine(medicine.value))
 const entryOf = (s) => s.countries.find((x) => x.country === country.value)
 const tableOf = (e) => formsTable(e.brands, country.value)
 const forCountry = (b) => b.presentations.filter((p) => p.country === country.value)
@@ -274,6 +313,13 @@ const more = (list, which) => !all[which] && list.length > PAGE
 .med-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.95rem; color: var(--ink-muted); }
 .class-code { margin-left: 6px; font-size: 0.78rem; white-space: nowrap; }
 .formulary-line { margin: 0; font-size: 0.92rem; color: var(--ink); }
+.classes-more {
+  padding: 0; border: none; background: none; cursor: pointer;
+  font-family: var(--font-body); font-size: 0.9rem; color: var(--brand); text-decoration: underline; text-underline-offset: 3px;
+}
+.med-jump { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0 0; font-size: 0.92rem; }
+.med-jump a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.med-anchor { scroll-margin-top: 100px; }
 
 .med-tabs { display: flex; gap: var(--space-5); border-bottom: 1px solid var(--rule); margin: var(--space-6) 0 var(--space-2); }
 .med-tabs .country-tab {
@@ -310,6 +356,7 @@ const more = (list, which) => !all[which] && list.length > PAGE
 }
 .brand-row, .combo-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 0.95rem; }
 .brand-name { font-weight: 600; color: var(--ink); }
+a.brand-name { text-decoration: underline; text-underline-offset: 3px; }
 .brand-forms { color: var(--ink-muted); font-size: 0.9rem; }
 .brand-forms a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .brand-compare { margin-left: auto; font-size: 0.84rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }

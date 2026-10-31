@@ -83,6 +83,22 @@ const medicine = {
       items: { type: 'object', properties: { atc_code: nullableString, class_name: { type: 'string' } } },
     },
     formulary: { type: 'boolean' },
+    formularyRecord: {
+      type: 'object',
+      description: "What the documents show about the base medicine's PNDF listing",
+      properties: {
+        editions: {
+          type: 'array',
+          description: 'The editions that list it, oldest first',
+          items: { type: 'object', properties: { source: { type: 'string' }, label: { type: 'string' } } },
+        },
+        added: {
+          type: ['object', 'null'],
+          description: 'The DOH Department Circular that added it, with the date printed on it; null when none is recorded',
+          properties: { circular: { type: 'string' }, issued: { type: 'string' }, url: { type: 'string' } },
+        },
+      },
+    },
     requested: { ...nullableString, description: 'The section the key named, when it was a DDInter route entry ("Hydrocortisone (topical)" -> topical)' },
     sections: {
       type: 'array',
