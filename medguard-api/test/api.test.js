@@ -7,6 +7,7 @@ import config from '../src/config/index.js';
 import errorHandler from '../src/plugins/errorHandler.js';
 import publicRoutes from '../src/routes/public.js';
 import medicinesRoutes from '../src/routes/medicines.js';
+import formularyRoutes from '../src/routes/formulary.js';
 
 test('protected route rejects requests without a token', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
@@ -753,4 +754,15 @@ test('auth/me names the profession once approved, and only then', async () => {
   assert.equal((await me(buildApp(reply('pending'), {}, 'patient'))).profession, null);
   // Access by work-email domain has no application, so no profession.
   assert.equal((await me(buildApp(none, {}, 'pharmacist'))).profession, null);
+});
+
+test('a malformed formulary edition is refused', async () => {
+  const app = Fastify();
+  app.decorate('pg', { query: async () => ({ rows: [] }) });
+  app.register(errorHandler);
+  app.register(formularyRoutes);
+  for (const bad of ['DROP%20TABLE', 'PNDF', 'x'.repeat(41), '']) {
+    assert.equal((await app.inject({ url: `/api/public/formulary?edition=${bad}` })).statusCode, 400, bad);
+  }
+  await app.close();
 });

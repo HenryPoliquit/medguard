@@ -1,0 +1,4963 @@
+{
+  "source": "pndf-2022-11",
+  "title": "Philippine National Formulary Essential Medicines List, 8th edition (as of November 02, 2022)",
+  "sha256": "92d13995c277006454b70b96e371ca78a9685273287307fde1757b5bdf286309",
+  "extracted": "2026-10-29",
+  "entries": [
+    {
+      "name": "0.9% Sodium Chloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "10% Dextrose in Water",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "3% Hypertonic Saline Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "for diagnosis of pulmonary tuberculosis"
+      ]
+    },
+    {
+      "name": "5% Dextrose in 0.3% Sodium Chloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "5% Dextrose in 0.45% Sodium Chloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "5% Dextrose in 0.9% Sodium Chloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "5% Dextrose in Lactated Ringers",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "5% Dextrose in Water",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Abacavir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Acetated Ringer's Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Acetazolamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Acetylcysteine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Aciclovir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Activated Charcoal",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Adenosine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Albendazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Albumin, Human",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Alcohol, Ethyl",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Alendronate",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Alendronate + Cholecalciferol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Alendronate",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Cholecalciferol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": [
+            "vitamin D3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alfuzosin",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "All-in-one Admixtures",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Allopurinol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Alprazolam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Aluminum Hydroxide + Magnesium Hydroxide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Aluminum Hydroxide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Magnesium Hydroxide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Amikacin",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amino Acid + carbohydrate + multivitamins + electrolytes",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Amino Acid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "carbohydrate",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "multivitamins",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "electrolytes",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Amino Acid + glucose + electrolytes + vitamin B1",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Amino Acid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "glucose",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "electrolytes",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "vitamin B1",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Amino Acid Solutions for Hepatic Failure",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amino Acid Solutions for Immunonutrition / Immunoenhancement",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amino Acid Solutions for Infants",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amino Acid Solutions for Renal Condition",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amino Acids, Crystalline Standard",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Aminophylline",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "theophylline ethylenediamine"
+      ]
+    },
+    {
+      "name": "Amiodarone",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amlodipine",
+      "salt": "besilate/camsylate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amoxicillin",
+      "salt": "trihydrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Amphotericin B",
+      "salt": "cholesteryl complex, colloidal dispersion",
+      "suffix": null,
+      "otherNames": [
+        "Lipid Complex"
+      ]
+    },
+    {
+      "name": "Amphotericin B",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Non-Lipid Complex"
+      ]
+    },
+    {
+      "name": "Ampicillin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ampicillin + Sulbactam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ampicillin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Sulbactam",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Anastrazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Anti-D Immunoglobulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "human anti-D immunoglobulin"
+      ]
+    },
+    {
+      "name": "Anti-rabies serum",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "equine"
+      ]
+    },
+    {
+      "name": "Anti-tetanus serum",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "equine"
+      ]
+    },
+    {
+      "name": "Antilymphocyte Immunoglobulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "ALG",
+        "equine"
+      ]
+    },
+    {
+      "name": "Antithymocyte Immunoglobulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "ATG",
+        "rabbit"
+      ]
+    },
+    {
+      "name": "Aripiprazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Artemether + Lumefantrin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Artemether",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Lumefantrin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Artesunate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ascorbic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "vitamin C"
+      ]
+    },
+    {
+      "name": "Asparaginase",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Aspirin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Atenolol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Atorvastatin calcium",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Atracurium",
+      "salt": "besilate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Atropine",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Azathioprine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Azithromycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Aztreonam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bacitracin + Neomycin + Polymixin B",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Bacitracin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Neomycin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Polymixin B",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Baclofen",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Balanced Multiple Maintenance Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Balanced Multiple Replacement Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Balanced Multiple Replacement Solution w/ pH 7.4",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Barium Sulfate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Basiliximab",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "BCG Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bedaquiline fumarate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Benzoyl Peroxide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Benzyl Benzoate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Beractant",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Betahistine",
+      "salt": "hydrochloride/ dihydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Betamethasone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Betaxolol",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bicalutamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Biperiden",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Biphasic Isophane Human Insulin 70/30",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "recombinant DNA"
+      ]
+    },
+    {
+      "name": "Bisacodyl",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bisoprolol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bleomycin",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Brimonidine",
+      "salt": "tartrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Brinzolamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bromazepam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bromocriptine",
+      "salt": "mesilate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Budesonide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Budesonide + Formoterol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Budesonide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Formoterol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Bumetanide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Bupivacaine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Butamirate",
+      "salt": "citrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Butorphanol",
+      "salt": "tartrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Calamine, Plain",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Calcipotriol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Calcipotriol + Betamethasone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Calcipotriol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Betamethasone",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Calcitriol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Calcium",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Calcium Carbonate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Calcium Carbonate + Cholecalciferol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Calcium Carbonate",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Cholecalciferol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": [
+            "vitamin D3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Calcium Folinate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "leucovorin calcium"
+      ]
+    },
+    {
+      "name": "Calcium Gluconate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Calcium Sennosides",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "equivalent to Standardized Senna concentrate"
+      ]
+    },
+    {
+      "name": "Capecitabine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Capreomycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Captopril",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Carbachol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Carbamazepine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Carbetocin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Carboplatin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Carboprost",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Carboxymethylcellulose",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Carvedilol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Castor Oil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cefalexin",
+      "salt": "monohydrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cefazolin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cefepime",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cefixime",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cefotaxime",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cefoxitin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ceftaxidime",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Ceftazidime"
+      ]
+    },
+    {
+      "name": "Ceftriaxone",
+      "salt": "disodium/sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cefuroxime",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Celecoxib",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cetirizine",
+      "salt": "dihydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Chlorambucil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Chloramphenicol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Chlorhexidine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Chloroquine",
+      "salt": "phosphate or diphosphate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Chlorphenamine",
+      "salt": "maleate",
+      "suffix": null,
+      "otherNames": [
+        "Chlopheniramine"
+      ]
+    },
+    {
+      "name": "Chlorpromazine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ciclosporin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cilostazol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cinnarizine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ciprofloxacin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cisplatin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clarithromycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clindamycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clobetasol",
+      "salt": "propionate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clofazimine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clomifene",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clonazepam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clonidine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clopidogrel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clotrimazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cloxacillin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Clozapine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Co-Amoxiclav",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "amoxicillin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "clavulanic acid",
+          "salt": "potassium clavulanate",
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Cobra Antivenin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Codeine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Colchicine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Colistin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Combined Glucose-Amino Acid Solutions",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Conjugated Estrogen",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cotrimoxazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "sulfamethoxazole",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "trimethoprim",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Crotamiton",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cyclophosphamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cycloserine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cyproterone",
+      "salt": "acetate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Cytarabine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dacarbazine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Daclatasvir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dactinomycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Danazol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dantrolene",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dapsone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Deferasirox",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Deferiprone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Deferoxamine",
+      "salt": "mesilate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Delamanid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Desflurane",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Desmopressin",
+      "salt": "acetate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dexamethasone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dextran, High Molecular Weight",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Dextran 70"
+      ]
+    },
+    {
+      "name": "Dextromethorphan",
+      "salt": "hydrobromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Diazepam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Diclofenac",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dicycloverine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": [
+        "Dicyclomine"
+      ]
+    },
+    {
+      "name": "Diethylcarbamazine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Digoxin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Diloxanide",
+      "salt": "furoate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Diltiazem",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dimeglumine Gadopentetate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dimercaprol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dimercaptopropane-sulphonate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "DMPS"
+      ]
+    },
+    {
+      "name": "Diphenhydramine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Diphtheria Antitoxin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Diphtheria-Tetanus Toxoids",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "DT"
+      ]
+    },
+    {
+      "name": "Diphtheria-Tetanus Toxoids",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Td"
+      ]
+    },
+    {
+      "name": "Diphtheria-Tetanus Toxoids and Acellular Pertussis Vaccines",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "DTaP"
+      ]
+    },
+    {
+      "name": "Diphtheria-Tetanus Toxoids and Pertussis Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "DTP"
+      ]
+    },
+    {
+      "name": "Diphtheria, Tetanus, Pertussis, Hepatitis B Recombinant and Haemophilus Influenza Type B Combined Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Hib"
+      ]
+    },
+    {
+      "name": "Dipyridamole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Divalproex Sodium",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dobutamine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Docetaxel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dolutegravir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Domperidone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Donepezil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dopamine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Dorzolamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Doxorubicin",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Doxycycline",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "DTaP + Hib",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "DTaP",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hib",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "DTP + Hepatitis B Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "DTP",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hepatitis B Vaccine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": [
+            "recombinant"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DTP + Hib",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "DTP",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hib",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "DTP + Inactivated Polio Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "DTP",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Inactivated Polio Vaccine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": [
+            "IPV"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DTP + IPV + Hib",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "DTP",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "IPV",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hib",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Dydrogesterone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Efavirenz",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Emtricitabine + Tenofovir Disoproxil Fumarate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Emtricitabine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Tenofovir Disoproxil Fumarate",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Enalapril",
+      "salt": "maleate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Enalapril + Hydrochlorothiazide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Enalapril",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hydrochlorothiazide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Enoxaparin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Entecavir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Enteral Nutrition - Adult Polymeric",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Enteral Nutrition - Disease Specific",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Enteral Nutrition - Fiber Containing",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Enteral Nutrition - Modular",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Enteral Nutrition - Pediatric Polymeric",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Enteral Nutrition - Semi-Elemental",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Eperisone hydrochloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ephedrine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Epinephrine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "adrenaline"
+      ]
+    },
+    {
+      "name": "Epirubicin",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Epoetin Alfa",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "recombinant human erythropoietin"
+      ]
+    },
+    {
+      "name": "Epoetin Beta",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "recombinant erythropoietin"
+      ]
+    },
+    {
+      "name": "Ergotamine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ertapenem",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Erythromycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Escitalopram",
+      "salt": "oxalate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Esmolol",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ethambutol",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ethinylestradiol + Desogestrel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ethinylestradiol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Desogestrel",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Ethinylestradiol + Levonorgestrel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ethinylestradiol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Levonorgestrel",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Ethinylestradiol + Norethisterone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ethinylestradiol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Norethisterone",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Ethinylestradiol + Norgestrel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ethinylestradiol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Norgestrel",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Etonogestrel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Etoposide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Everolimus",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Factor IX Complex Concentrate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "coagulation factors II",
+        "VII",
+        "IX",
+        "X"
+      ]
+    },
+    {
+      "name": "Factor VIII Concentrate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Famotidine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Felodipine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fenofibrate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fentanyl",
+      "salt": "citrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ferrous Salt",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ferrous Salt + Folic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ferrous Salt",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Folic Acid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Filgrastim",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "G-CSF"
+      ]
+    },
+    {
+      "name": "Finasteride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluconazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Flucytosine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "5-fluorocytosine"
+      ]
+    },
+    {
+      "name": "Flumazenil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Flunarizine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluocinonide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluorescein",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluorouracil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluoxetine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Flupentixol",
+      "salt": "decanoate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluphenazine",
+      "salt": "decanoate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Flutamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluticasone",
+      "salt": "propionate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fluticasone + Formoterol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Fluticasone",
+          "salt": "propionate",
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Formoterol",
+          "salt": "fumarate dihydrate",
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Fluticasone + Salmeterol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Fluticasone",
+          "salt": "propionate",
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Salmeterol",
+          "salt": "xinafoate",
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Folic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fomepizole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "4 – methylprazole"
+      ]
+    },
+    {
+      "name": "Fondaparinux",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Formoterol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fosfomycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Furosemide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Fusidate Sodium / Fusidic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Gabapentin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Gadobutrol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Gadoteric acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ganciclovir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Gas Forming Agent",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Gemcitabine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Gentamicin",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Gliclazide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Glucagon",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Glucose",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "dextrose"
+      ]
+    },
+    {
+      "name": "Glycerol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "glycerin"
+      ]
+    },
+    {
+      "name": "Glyceryl trinitrate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "nitroglycerin"
+      ]
+    },
+    {
+      "name": "Goserelin",
+      "salt": "acetate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Haloperidol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Halothane",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hemodialysis Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hemophilus Influenzae type B Conjugated Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Hib"
+      ]
+    },
+    {
+      "name": "Heparin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": [
+        "unfractionated"
+      ]
+    },
+    {
+      "name": "Hepatitis A Inactivated Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hepatitis B Immunoglobulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "human"
+      ]
+    },
+    {
+      "name": "Hepatitis B Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "recombinant DNA"
+      ]
+    },
+    {
+      "name": "Human Papillomavirus quadrivalent recombinant vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "types 6",
+        "11",
+        "16",
+        "18"
+      ]
+    },
+    {
+      "name": "Human Papillomavirus vaccine types 16 and 18",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Recombinant",
+        "AS04 Adjuvanted"
+      ]
+    },
+    {
+      "name": "Human Recombinant Tissue Type Plasminogen Activator",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Alteplase"
+      ]
+    },
+    {
+      "name": "Hydralazine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hydrochlorothiazide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hydrocortisone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hydrogen Peroxide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hydroxychloroquine",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hydroxyethyl Starch",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hydroxyurea",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hydroxyzine",
+      "salt": "dihydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hyoscine",
+      "salt": "N-butyl bromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hypertonic lactate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Hypromellose",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ibuprofen",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Idarubicin",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ifosfamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Imatinib",
+      "salt": "mesilate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Imiglucerase",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Imiquimod",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Immunoglobulin Normal, Human",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "IGIM"
+      ]
+    },
+    {
+      "name": "Immunoglobulin Normal, Human",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "IGIV"
+      ]
+    },
+    {
+      "name": "Inactivated Polio Vaccine, Salk",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Types 1",
+        "2",
+        "and 3"
+      ]
+    },
+    {
+      "name": "Inactivated Poliomyelitis Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Types 1",
+        "2 and 3"
+      ]
+    },
+    {
+      "name": "Indacaterol + glycopyrronium",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Indacaterol",
+          "salt": "maleate",
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "glycopyrronium",
+          "salt": "bromide",
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Indapamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Influenza Polyvalent Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Insulin Glargine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Interferon Alfa 2B",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "human"
+      ]
+    },
+    {
+      "name": "Intraocular Irrigating Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "balanced salt solution"
+      ]
+    },
+    {
+      "name": "Iodine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Iodixanol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Iodized Oil Fluid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Iohexol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Iopamidol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Iopromide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Iothalamate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ioversol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ipratropium",
+      "salt": "bromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ipratropium + Fenoterol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ipratropium",
+          "salt": "bromide",
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Fenoterol",
+          "salt": "hydrobromide",
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Ipratropium + Salbutamol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Ipratropium",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Salbutamol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Irbesartan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Irbesartan + Hydrochlorothiazide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Irbesartan",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hydrochlorothiazide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Irinotecan",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Iron sucrose",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Isoflurane",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Isoniazid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Isoniazid + Rifampicin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Isoniazid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Rifampicin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Isoniazid + Rifampicin + Ethambutol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Isoniazid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Rifampicin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Ethambutol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Isoniazid + Rifampicin + Pyrazinamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Isoniazid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Rifampicin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Pyrazinamide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Isoniazid + Rifampicin + Pyrazinamide + Ethambutol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Isoniazid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Rifampicin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Pyrazinamide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Ethambutol",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Isophane Insulin Human",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "recombinant DNA"
+      ]
+    },
+    {
+      "name": "Isosorbide Dinitrate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Isosorbide-5-Mononitrate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Isotonic electrolyte solution for IV infusion",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Isoxsuprine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Itraconazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ivermectin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Kanamycin",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ketamine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ketoconazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ketoprofen",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ketorolac",
+      "salt": "tromethamol",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lactated Ringer's Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Ringer's Lactate"
+      ]
+    },
+    {
+      "name": "Lactulose",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lagundi",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Vitex negundo L. ( Fam. Verbenaceae)"
+      ]
+    },
+    {
+      "name": "Lamivudine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lamivudine + Efavirenz + Tenofovir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Lamivudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Efavirenz",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Tenofovir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Lamivudine + Tenofovir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Lamivudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Tenofovir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Lamivudine + Zidovudine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Lamivudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Zidovudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Lamivudine + Zidovudine + Nevirapine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Lamivudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Zidovudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Nevirapine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Lamotrigine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lansoprazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Latanoporst + Timolol maleate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Latanoporst",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Timolol maleate",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Latanoprost",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Letrozole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Leuproreline",
+      "salt": "acetate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Levetiracetam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Levobupivacaine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Levodopa + Carbidopa",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Levodopa",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Carbidopa",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Levofloxacin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Levothyroxine",
+      "salt": "sodium/anhydrous sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lidocaine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Linezolid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lipids",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lithium Carbonate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Live Attenuated Bivalent Oral Polio Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Type 1 and 3"
+      ]
+    },
+    {
+      "name": "Live Attenuated Measles and Rubella Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "MR"
+      ]
+    },
+    {
+      "name": "Live Attenuated Measles Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Live Attenuated Measles, Mumps and Rubella Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "MMR"
+      ]
+    },
+    {
+      "name": "Live Attenuated Mumps Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Live Attenuated Rubella Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Live Attenuated Varicella Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Loperamide",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Lopinavir + Ritonavir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Lopinavir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Ritonavir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Loratadine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Losartan",
+      "salt": "potassium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Losartan + Hydrochlorothiazide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Losartan",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hydrochlorothiazide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Lynestrenol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Magnesium Sulfate",
+      "salt": "heptahydrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mannitol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mebendazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mebeverine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mecobalamin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Medroxyprogesterone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mefenamic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mefloquine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Megestrol",
+      "salt": "acetate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Melphalan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Memantine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Meningococcal polysaccharide vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Neisseria meningitidis"
+      ]
+    },
+    {
+      "name": "Mercaptopurine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Meropenem",
+      "salt": "trihydrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mesalazine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mesna",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "sodium-2-mercaptoethanesulphonate"
+      ]
+    },
+    {
+      "name": "Metformin",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Methimazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "thiamazole"
+      ]
+    },
+    {
+      "name": "Methotrexate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Methyldopa",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Methylene Blue",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Methylergometrine",
+      "salt": "hydrogen maleate or maleate",
+      "suffix": null,
+      "otherNames": [
+        "methylergonovine"
+      ]
+    },
+    {
+      "name": "Methylphenidate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Methylprednisolone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Metoclopramide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Metoprolol",
+      "salt": "tartrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Metronidazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Micafungin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Miconazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Micronutrient Powder",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Midazolam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mitoxantrone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Modified Fluid Gelatin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "polymerisate of degraded succinylated gelatin"
+      ]
+    },
+    {
+      "name": "Monobasic/Dibasic Sodium Phosphate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Montelukast",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Morphine",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Moxifloxacin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Multivitamins",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mupirocin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mycophenolate Mofetil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Mycophenolic Acid",
+      "salt": "Mycophenolate Sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "N-acetyl Penicillamine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nalbuphine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nalidixic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Naloxone",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Naltrexone",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Naproxen",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Neomycin + Polymixin B + Fluocinolone Acetonide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Neomycin",
+          "salt": "sulfate",
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Polymixin B",
+          "salt": "sulfate",
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Fluocinolone Acetonide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Neostigmine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nepafenac",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nevirapine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nicardipine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nicotine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nicotine transdermal therapeutic system",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nifedipine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nimodipine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nitrofurantoin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nitrous Oxide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Norepinephrine",
+      "salt": "bitartrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Norethisterone",
+      "salt": "acetate and as base",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Nystatin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Octreotide",
+      "salt": "acetate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ofloxacin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Olanzapine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Olodaterol",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Omeprazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ondansetron",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oral Rehydration Salts",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "ORS 75-replacement"
+      ]
+    },
+    {
+      "name": "Oseltamivir",
+      "salt": "phosphate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oxacillin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oxaliplatin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oxcarbazepine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oxycodone",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oxycodone + Naloxone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Oxycodone",
+          "salt": "hydrochloride",
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Naloxone",
+          "salt": "hydrochloride",
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Oxygen",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oxymetazoline",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Oxytocin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "synthetic"
+      ]
+    },
+    {
+      "name": "Paclitaxel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Paliperidone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Pancuronium",
+      "salt": "bromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Pantoprazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Para-amino salicylic acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Paracetamol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Peginterferon Alfa 2A",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Penicillin G Benzathine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "benzathine benzylpenicillin"
+      ]
+    },
+    {
+      "name": "Penicillin G Crystalline",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": [
+        "benyzylpenicillin"
+      ]
+    },
+    {
+      "name": "Peritoneal Dialysis Solution",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Permethrin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Pethidine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": [
+        "meperidine"
+      ]
+    },
+    {
+      "name": "Petrolatum/ petroleum",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Phenobarbital",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Phenoxymethyl Penicillin",
+      "salt": "potassium",
+      "suffix": null,
+      "otherNames": [
+        "penicillin V"
+      ]
+    },
+    {
+      "name": "Phenylephrine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Phenytoin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Phospholipid fraction from bovine lung",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Physostigmine",
+      "salt": "salicylate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Phytomenadione",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "phytonadione",
+        "vitamin K1"
+      ]
+    },
+    {
+      "name": "Pilocarpine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Piperacillin + Tazobactam",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Piperacillin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Tazobactam",
+          "salt": "sodium",
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Pneumococcal Conjugate Vaccine Multi-dose vial preparation indicated for the following minimum serotypes: 1, 4, 5, 6B, 7F, 9V, 14, 18C, 19A, 19F and 23F",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "PCV"
+      ]
+    },
+    {
+      "name": "Pneumococcal Polyvalent Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Polymyxin B",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Poractant alfa",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Potassium",
+      "salt": "citrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Potassium Chloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Potassium Phosphate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Povidone Iodine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Pralidoxime Chloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Praziquantel",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Prednisolone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Prednisone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Primaquine",
+      "salt": "diphosphate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Propofol",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Propranolol",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Propylthiouracil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Protamine Sulfate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Prothionamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Proxymetacaine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": [
+        "proparacaine"
+      ]
+    },
+    {
+      "name": "Pyrazinamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Pyridostigmine",
+      "salt": "bromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Pyridoxine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": [
+        "vitamin B6"
+      ]
+    },
+    {
+      "name": "Pyrimethamine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Quetiapine",
+      "salt": "fumarate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Quinine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rabeprazole sodium",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rabies Immunoglobulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "human"
+      ]
+    },
+    {
+      "name": "Rabies vaccine, Chick Embryo Cell",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "purified",
+        "inactivated"
+      ]
+    },
+    {
+      "name": "Rabies vaccine, Vero Cell",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "purified"
+      ]
+    },
+    {
+      "name": "Ranitidine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Regular, Insulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "recombinant DNA human"
+      ]
+    },
+    {
+      "name": "Remifentanil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Retinol",
+      "salt": "palmitate",
+      "suffix": null,
+      "otherNames": [
+        "vitamin A"
+      ]
+    },
+    {
+      "name": "Ribavirin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rifabutin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rifampicin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rifapentine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rifaximin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rilpivirine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Risperidone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rituximab",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rivastigmine",
+      "salt": "hydrogen tartrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rocuronium",
+      "salt": "bromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ropivacaine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Rosuvastatin",
+      "salt": "calcium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sacubitril + Valsartan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Sacubitril",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Valsartan",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Salbutamol",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Salicylic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sambong",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Blumea balsamifera (L) DC (Fam. Compositae)"
+      ]
+    },
+    {
+      "name": "Selegiline",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Selenium Sulfide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sertraline",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sevelamer carbonate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sevoflurane",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Silver Sulfadiazine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Simvastatin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sirolimus",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Bicarbonate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Calcium Edetate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Chloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Dichloroisocyanurate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "to be used for water purification"
+      ]
+    },
+    {
+      "name": "Sodium Hyaluronate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Hypochlorite",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Iodide 1311",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Nitrite",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Nitroprusside",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Sulfate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Thiosulfate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Valproate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sodium Valproate + Valproic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Sodium Valproate",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Valproic Acid",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Sofosbuvir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sofosbuvir + ledipasvir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Sofosbuvir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "ledipasvir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Sofosbuvir + velpatasvir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Sofosbuvir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "velpatasvir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Somatostatin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Soya bean oil + Medium chain triglycerides + Olive oil + Purified fish oil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Soya bean oil",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Medium chain triglycerides",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Olive oil",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Purified fish oil",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Spectinomycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Spironolactone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "K-sparer"
+      ]
+    },
+    {
+      "name": "Standard Senna Concentrate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sterile Water for Injection",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Streptokinase",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Streptomycin",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Succimer",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "dimercapto succinic acid",
+        "DMSA"
+      ]
+    },
+    {
+      "name": "Sucralfate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sugammadex",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sulfacetamide + Prednisolone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Sulfacetamide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Prednisolone",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Sulfur",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Sumatriptan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Suxamethonium",
+      "salt": "chloride",
+      "suffix": null,
+      "otherNames": [
+        "succinylcholine"
+      ]
+    },
+    {
+      "name": "Tacrolimus",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tafluprost",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tamoxifen",
+      "salt": "citrate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tamsulosin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tegafur + Uracil",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Tegafur",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Uracil",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Telmisartan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Telmisartan + Hydrochlorothiazide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Telmisartan",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hydrochlorothiazide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Tenofovir + Lamivudine + Dolutegravir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Tenofovir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Lamivudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Dolutegravir",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Tenofovir alafenamide fumarate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tenofovir disoproxil fumarate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Terazosin",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Terbinafine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Terbutaline",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Testosterone",
+      "salt": "undecanoate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tetanus Immunoglobulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "human"
+      ]
+    },
+    {
+      "name": "Tetanus Toxoid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tetracaine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tetracycline",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Theophylline",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "anhydrous"
+      ]
+    },
+    {
+      "name": "Thiamine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Vitamin B1"
+      ]
+    },
+    {
+      "name": "Thiopental Sodium",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Timolol",
+      "salt": "maleate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tinzaparin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tiotropium",
+      "salt": "bromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tobramycin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tobramycin + Dexamethasone",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Tobramycin",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Dexamethasone",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Tocilizumab",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tolvaptan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Topiramate",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Trace Elements",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tramadol",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tranexamic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Trastuzumab",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Travoprost",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Triclabendazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Trimetazidine",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tropicamide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Tropicamide + phenylephrine hydrochloride",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Tropicamide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "phenylephrine hydrochloride",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Tsaang Gubat",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "Carmona retusa (Vahl) Masam (Fam. Boraginaceae)"
+      ]
+    },
+    {
+      "name": "Tuberculin, Purified Protein Derivative",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "PPD"
+      ]
+    },
+    {
+      "name": "Typhoid Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Ursodeoxycholic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Valaciclovir",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Valganciclovir",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Valproic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Valsartan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Valsartan + Hydrochlorothiazide",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Valsartan",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Hydrochlorothiazide",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Vancomycin",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Varenicline",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Varicella Zoster Immunoglobulin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [
+        "VZIG"
+      ]
+    },
+    {
+      "name": "Vasopressin",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Vecuronium",
+      "salt": "bromide",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Verapamil",
+      "salt": "hydrochloride",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Vinblastine",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Vincristine",
+      "salt": "sulfate",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Vitamin B1 B6 B12",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Vitamin Intravenous, Fat-Soluble",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Vitamin Intravenous, Water-Soluble",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Voriconazole",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Warfarin",
+      "salt": "sodium",
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Yellow Fever Vaccine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Zidovudine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Zidovudine + Lamivudine",
+      "salt": null,
+      "suffix": null,
+      "otherNames": [],
+      "parts": [
+        {
+          "name": "Zidovudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        },
+        {
+          "name": "Lamivudine",
+          "salt": null,
+          "suffix": null,
+          "otherNames": []
+        }
+      ]
+    },
+    {
+      "name": "Zinc",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Zoledronic Acid",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Zolmitriptan",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    },
+    {
+      "name": "Zolpidem",
+      "salt": null,
+      "suffix": null,
+      "otherNames": []
+    }
+  ]
+}

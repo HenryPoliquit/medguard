@@ -279,6 +279,72 @@ CREATE TABLE IF NOT EXISTS medguard.formulary_combinations (
 );
 ALTER TABLE IF EXISTS medguard.formulary_combinations OWNER TO postgres;
 
+-- ---------- formulary_editions, formulary_names ----------
+-- Each edition of a national formulary MedGuard holds, and every name it lists, as the
+-- Formulary page shows them (docs/audit/2026-10-31-formulary-record-spec.md). A name keeps
+-- the drug db/import-pndf.js matched it to, NULL when none, or for a combination each part's
+-- drug in `parts` ([{ name, drugId }], in the edition's order). drug_formulary still says
+-- what a drug is listed by; this says what the edition wrote. No row says nothing.
+CREATE TABLE IF NOT EXISTS medguard.formulary_editions (
+  country_code CHAR(2) NOT NULL,
+  source       VARCHAR(40) NOT NULL,      -- pndf | pndf-2022-11, as drug_formulary
+  label        TEXT NOT NULL,             -- "September 2026", as pages name it
+  title        TEXT NOT NULL,             -- the source document's own title
+  url          TEXT,                      -- a public copy; NULL when none is known
+  as_of        DATE NOT NULL,             -- orders editions only; a month alone is its first day, never shown
+  CONSTRAINT formulary_editions_pkey PRIMARY KEY (country_code, source),
+  CONSTRAINT formulary_editions_url_chk CHECK (url IS NULL OR url ~ '^https://')
+);
+ALTER TABLE IF EXISTS medguard.formulary_editions OWNER TO postgres;
+
+CREATE TABLE IF NOT EXISTS medguard.formulary_names (
+  country_code CHAR(2) NOT NULL,
+  source       VARCHAR(40) NOT NULL,
+  name         TEXT NOT NULL,
+  drug_id      INTEGER,
+  parts        JSONB,
+  CONSTRAINT formulary_names_pkey PRIMARY KEY (country_code, source, name),
+  CONSTRAINT fk_fn_edition FOREIGN KEY (country_code, source)
+    REFERENCES medguard.formulary_editions(country_code, source) ON DELETE CASCADE,
+  CONSTRAINT fk_fn_drug FOREIGN KEY (drug_id)
+    REFERENCES medguard.drugs(drug_id) ON DELETE SET NULL,
+  CONSTRAINT formulary_names_kind_chk CHECK (drug_id IS NULL OR parts IS NULL),
+  CONSTRAINT formulary_names_parts_chk CHECK (parts IS NULL OR jsonb_typeof(parts) = 'array')
+);
+ALTER TABLE IF EXISTS medguard.formulary_names OWNER TO postgres;
+
+-- ---------- formulary_changes, formulary_additions ----------
+-- The DOH Department Circulars that added a medicine to an edition, read by hand
+-- (db/data/pndf-changes.json; docs/audit/2026-10-31-formulary-record.md): each with the date
+-- printed on it and its link, and the names it added as the edition writes them. A medicine's
+-- drug is its name's (formulary_names), never stored twice. No row says nothing: a circular
+-- not read, or a medicine already listed, has none.
+CREATE TABLE IF NOT EXISTS medguard.formulary_changes (
+  circular     VARCHAR(20) NOT NULL,      -- DC 2023-0169
+  country_code CHAR(2) NOT NULL,
+  source       VARCHAR(40) NOT NULL,      -- the edition the medicines came into
+  issued       DATE NOT NULL,             -- as printed on the circular
+  url          TEXT NOT NULL,
+  CONSTRAINT formulary_changes_pkey PRIMARY KEY (circular),
+  CONSTRAINT fk_fc_edition FOREIGN KEY (country_code, source)
+    REFERENCES medguard.formulary_editions(country_code, source) ON DELETE CASCADE,
+  CONSTRAINT formulary_changes_url_chk CHECK (url ~ '^https://')
+);
+ALTER TABLE IF EXISTS medguard.formulary_changes OWNER TO postgres;
+
+CREATE TABLE IF NOT EXISTS medguard.formulary_additions (
+  circular     VARCHAR(20) NOT NULL,
+  country_code CHAR(2) NOT NULL,
+  source       VARCHAR(40) NOT NULL,
+  name         TEXT NOT NULL,
+  CONSTRAINT formulary_additions_pkey PRIMARY KEY (circular, name),
+  CONSTRAINT fk_fa_change FOREIGN KEY (circular)
+    REFERENCES medguard.formulary_changes(circular) ON DELETE CASCADE,
+  CONSTRAINT fk_fa_name FOREIGN KEY (country_code, source, name)
+    REFERENCES medguard.formulary_names(country_code, source, name) ON DELETE CASCADE
+);
+ALTER TABLE IF EXISTS medguard.formulary_additions OWNER TO postgres;
+
 -- ---------- combination_names ----------
 -- Approved generic names for fixed combinations (co-amoxiclav), by the set of DDInter drugs
 -- they name, in products.ingredient_key's format. Not a brand: no maker, no country. Seeded

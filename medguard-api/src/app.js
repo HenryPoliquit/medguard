@@ -14,6 +14,7 @@ import classesRoutes from './routes/classes.js';
 import chatRoutes from './routes/chat.js';
 import publicRoutes from './routes/public.js';
 import medicinesRoutes from './routes/medicines.js';
+import formularyRoutes from './routes/formulary.js';
 import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
 import healthRoutes from './routes/health.js';
@@ -135,6 +136,7 @@ fastify.register(authPlugin);
 fastify.register(authRoutes);
 fastify.register(publicRoutes); // unauthenticated: general-public "Compare medicines" view
 fastify.register(medicinesRoutes); // unauthenticated: the Medicines section
+fastify.register(formularyRoutes); // unauthenticated: the Formulary page
 fastify.register(drugsRoutes);
 fastify.register(interactionsRoutes);
 fastify.register(classesRoutes);

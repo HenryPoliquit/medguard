@@ -102,19 +102,48 @@ describe('Medicines browse page', () => {
     expect(listCalls().at(-1)).toBe('/api/public/medicines?limit=100&offset=0')
   })
 
+  const browseBy = (w, label) => w.findAll('button.browse-by').find((b) => b.text() === label).trigger('click')
+
   it('filters by first letter and by body system, keeping the country, and clears them', async () => {
     const w = await open()
     await w.findAll('.letter').find((l) => l.text() === 'W').trigger('click')
     await flushPromises()
     expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&limit=100&offset=0')
+    await w.findAll('.letter').find((l) => l.text() === 'All').trigger('click')
+    await browseBy(w, 'Body system')
     await w.findAll('.group').find((g) => g.text() === 'Skin').trigger('click')
     await flushPromises()
-    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&group=D&limit=100&offset=0')
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&group=D&limit=100&offset=0')
     await w.findAll('.group').find((g) => g.text() === 'No class on file').trigger('click')
     await flushPromises()
     expect(listCalls().at(-1)).toContain('group=none')
-    await w.findAll('.letter').find((l) => l.text() === 'All').trigger('click')
     await w.findAll('.group').find((g) => g.text() === 'All body systems').trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
+  })
+
+  // Page reorganisation (2026-10-31): what most visitors want comes first.
+  it('puts the search first, before the filters', async () => {
+    const html = (await open()).html()
+    expect(html.indexOf('id="med-search"')).toBeGreaterThan(-1)
+    expect(html.indexOf('id="med-search"')).toBeLessThan(html.indexOf('Country'))
+  })
+
+  it('browses by first letter or by body system, one at a time, letter first', async () => {
+    const w = await open()
+    expect(w.findAll('button.letter')).toHaveLength(27)
+    expect(w.findAll('button.group')).toHaveLength(0)
+    await browseBy(w, 'Body system')
+    expect(w.findAll('button.letter')).toHaveLength(0)
+    expect(w.findAll('button.group').length).toBeGreaterThan(0)
+    expect(w.findAll('button.browse-by').find((b) => b.text() === 'Body system').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('clears the hidden choice when switching, so it never narrows the list unseen', async () => {
+    const w = await open()
+    await w.findAll('.letter').find((l) => l.text() === 'B').trigger('click')
+    await flushPromises()
+    await browseBy(w, 'Body system')
     await flushPromises()
     expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
   })
