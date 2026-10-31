@@ -1586,6 +1586,84 @@ test("a brand string shared by different medicines lists the others, each with i
   assert.ok(usProfile.registrations.every((r) => r.kind === 'rxnorm'), JSON.stringify(usProfile.registrations));
 });
 
+// The US label facts (docs/audit/2026-10-29-us-labels-plan.md, Task 2), from the committed
+// openFDA harvest: a US product's own label, and a medicine's boxed warning from its
+// single-ingredient US products only.
+const productOf = async (brand, country) => (await pool.query(
+  'SELECT product_id FROM medguard.products WHERE brand = $1 AND country_code = $2 AND retired_at IS NULL',
+  [brand, country])).rows[0].product_id;
+
+test("a US product carries its own label's boxed warning and storage, through the public route", async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const { usLabel } = await getData(app, `/api/public/products/${await productOf('Jantoven', 'US')}`);
+  await app.close();
+  assert.ok(usLabel.boxedWarning.startsWith('WARNING: BLEEDING RISK'), usLabel.boxedWarning);
+  assert.ok(usLabel.storage, 'Jantoven states its storage');
+  assert.match(usLabel.effective, /^\d{4}-\d\d-\d\d$/);
+  assert.match(usLabel.setId, /^[0-9a-f-]{36}$/);
+});
+
+test('a Philippine product never carries a US label, even under a brand the US also lists', async (t) => {
+  if (!guard(t)) return;
+  // Coumadin is registered in the Philippines and is a US product with the same ingredient.
+  const app = buildApp((text, params) => pool.query(text, params));
+  const data = await getData(app, `/api/public/products/${await productOf('Coumadin', 'PH')}`);
+  await app.close();
+  assert.ok(data.countryCodes.includes('US'), 'Coumadin is on record in the US too');
+  assert.strictEqual(data.usLabel, null);
+  assert.strictEqual((await drugs.getPublicProfile(pg, { productId: await productOf('Warik', 'PH') })).usLabel, null);
+});
+
+test("a medicine's US boxed warning is its single-ingredient US products' latest, through the public route", async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  const { usBoxedWarning } = await getData(app, '/api/public/medicines/warfarin');
+  await app.close();
+  assert.ok(usBoxedWarning.text.startsWith('WARNING: BLEEDING RISK'), usBoxedWarning.text);
+  const { rows } = await pool.query(
+    `SELECT l.set_id, l.effective::text AS effective FROM medguard.us_labels l
+       JOIN medguard.product_labels pl USING (set_id) JOIN medguard.products p USING (product_id)
+       JOIN medguard.drugs d ON d.drug_id::text = p.ingredient_key
+      WHERE d.drug_name = 'Warfarin' AND p.country_code = 'US' AND p.retired_at IS NULL AND l.boxed_warning IS NOT NULL
+      ORDER BY l.effective DESC, l.set_id LIMIT 1`);
+  assert.deepStrictEqual([usBoxedWarning.setId, usBoxedWarning.effective], [rows[0].set_id, rows[0].effective]);
+});
+
+test("a combination's boxed warning never reaches a single ingredient's medicine page", async (t) => {
+  if (!guard(t)) return;
+  // Every drug whose US boxed warnings are all on combination labels: none may show one.
+  const { rows } = await pool.query(
+    `SELECT d.drug_name FROM medguard.drugs d
+      WHERE EXISTS (SELECT 1 FROM medguard.product_ingredients pi JOIN medguard.products p USING (product_id)
+                      JOIN medguard.product_labels pl USING (product_id) JOIN medguard.us_labels l USING (set_id)
+                     WHERE pi.drug_id = d.drug_id AND p.ingredient_key <> d.drug_id::text AND l.boxed_warning IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM medguard.products p JOIN medguard.product_labels pl USING (product_id)
+                          JOIN medguard.us_labels l USING (set_id)
+                         WHERE p.ingredient_key = d.drug_id::text AND l.boxed_warning IS NOT NULL)
+        AND d.drug_name NOT LIKE '%(%'
+      ORDER BY d.drug_name LIMIT 5`);
+  assert.ok(rows.length, 'some medicine has a boxed warning only on combination labels');
+  for (const { drug_name: name } of rows) {
+    const m = await getMedicine(pg, name);
+    if (m) assert.strictEqual(m.usBoxedWarning, null, name);
+  }
+});
+
+test("a product with several labels shows its latest, and each label's text is as the file has it", async (t) => {
+  if (!guard(t)) return;
+  const { rows: [many] } = await pool.query(
+    `SELECT pl.product_id FROM medguard.product_labels pl GROUP BY 1 HAVING count(*) > 2 ORDER BY count(*) DESC, 1 LIMIT 1`);
+  const { usLabel } = await drugs.getPublicProfile(pg, { productId: many.product_id });
+  const { rows } = await pool.query(
+    `SELECT l.set_id FROM medguard.product_labels pl JOIN medguard.us_labels l USING (set_id)
+      WHERE pl.product_id = $1 ORDER BY l.effective DESC, l.set_id LIMIT 1`, [many.product_id]);
+  assert.strictEqual(usLabel.setId, rows[0].set_id);
+  const { labels } = JSON.parse(fs.readFileSync(new URL('../db/data/openfda-labels.json', import.meta.url), 'utf8'));
+  const label = labels.find((l) => l.setId === usLabel.setId);
+  assert.deepStrictEqual([usLabel.boxedWarning, usLabel.storage, usLabel.effective], [label.boxedWarning, label.storage, label.effective]);
+});
+
 test('drugs.js never reads interactions', () => {
   const src = fs.readFileSync(new URL('../src/services/drugs.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);

@@ -240,6 +240,32 @@ CREATE TABLE IF NOT EXISTS medguard.product_registrations (
 );
 ALTER TABLE IF EXISTS medguard.product_registrations OWNER TO postgres;
 
+-- ---------- us_labels, product_labels ----------
+-- US prescribing labels as openFDA publishes them (db/data/openfda-labels.json, written by
+-- db/openfda-harvest.js, imported by db/import-openfda.js): each label's boxed warning and
+-- storage text as published, NULL when it has none, never summarised. A label reaches a
+-- product through the RxNorm branded drugs it covers (product_registrations, kind
+-- 'rxnorm'), so only US products have one: never a Philippine or Singapore box's label.
+CREATE TABLE IF NOT EXISTS medguard.us_labels (
+  set_id        TEXT NOT NULL,
+  effective     DATE NOT NULL,
+  boxed_warning TEXT,
+  storage       TEXT,
+  CONSTRAINT us_labels_pkey PRIMARY KEY (set_id)
+);
+ALTER TABLE IF EXISTS medguard.us_labels OWNER TO postgres;
+
+CREATE TABLE IF NOT EXISTS medguard.product_labels (
+  product_id INTEGER NOT NULL,
+  set_id     TEXT NOT NULL,
+  CONSTRAINT product_labels_pkey PRIMARY KEY (product_id, set_id),
+  CONSTRAINT fk_pl_product FOREIGN KEY (product_id)
+    REFERENCES medguard.products(product_id) ON DELETE CASCADE,
+  CONSTRAINT fk_pl_label FOREIGN KEY (set_id)
+    REFERENCES medguard.us_labels(set_id) ON DELETE CASCADE
+);
+ALTER TABLE IF EXISTS medguard.product_labels OWNER TO postgres;
+
 -- ---------- held_back_products ----------
 -- Registered brands MedGuard cannot check, because an ingredient is not a DDInter drug
 -- (docs/audit/2026-10-24-data-completion-spec.md §6.3). Kept apart from products on

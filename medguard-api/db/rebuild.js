@@ -23,6 +23,7 @@ const steps = [
   'seed-aliases.js',    // INN/BAN names
   'enrich-rxnorm.js',   // generic names and ATC classes (cache first)
   'import-rxnorm-products.js', // US products from RxNorm's own records (committed file)
+  'import-openfda.js',  // their US labels' boxed warnings and storage (committed openFDA harvest)
   'import-hsa.js',      // Singapore products and legal status, from the cached CSV
   'import-phfda.js',    // Philippine products and supply classes, from the committed FDA harvest
   'import-pndf.js',     // Philippine formulary listings; after enrich, which it reads classes from
