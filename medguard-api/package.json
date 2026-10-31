@@ -23,6 +23,7 @@
     "db:ddinter-site-harvest": "node db/ddinter-site-harvest.js",
     "db:pndf": "node db/import-pndf.js",
     "db:pndf-aliases": "node db/pndf-aliases.js",
+    "db:pndf-2022-extract": "node db/pndf-2022-extract.js",
     "db:rxnorm-products": "node db/rxnorm-products.js",
     "db:rxnorm-presentations": "node db/rxnorm-presentations.js",
     "db:review-missing": "node db/review-missing.js",

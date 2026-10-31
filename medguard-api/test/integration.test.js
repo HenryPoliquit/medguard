@@ -5,6 +5,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import '../src/config/env.js';
 // pg is CommonJS: `import { Pool } from 'pg'` resolves to undefined. Import the
 // namespace and destructure. Named `pgLib` because `pg` is the query-wrapper below.
@@ -1174,12 +1176,12 @@ test('the unpublished set is the complement of the eight files, not a remembered
 // lists only inside a combination.
 // ---------------------------------------------------------------------------
 
-async function flagged(names) {
+async function flagged(names, source = 'pndf') {
   const { rows } = await pool.query(
     `SELECT d.drug_name FROM medguard.drug_formulary f JOIN medguard.drugs d USING (drug_id)
-      WHERE f.country_code = 'PH' AND f.source = 'pndf' AND d.drug_name = ANY($1)
+      WHERE f.country_code = 'PH' AND f.source = $2 AND d.drug_name = ANY($1)
       ORDER BY 1`,
-    [names]
+    [names, source]
   );
   return rows.map((r) => r.drug_name);
 }
@@ -1237,9 +1239,58 @@ test('a look-alike never takes another medicine\'s PNDF name', async (t) => {
 
 test('the public profile names the formularies that list a medicine, and only those', async (t) => {
   if (!guard(t)) return;
-  // Looked up by a brand, as on Compare: Biogesic is acetaminophen.
-  assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Biogesic' })).formularies, ['pndf']);
+  // Looked up by a brand, as on Compare: Biogesic is acetaminophen, in both lists.
+  assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Biogesic' })).formularies, ['pndf', 'pndf-2022-11']);
   assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Sildenafil' })).formularies, []);
+});
+
+// The November 2022 list, a second source read from its PDF (db/pndf-2022-extract.js).
+test('the November 2022 list flags what it lists, by the same rules as the 2026 release', async (t) => {
+  if (!guard(t)) return;
+  // Paracetamol is in both lists; "Isosorbide-5-Mononitrate" is the mononitrate, never the
+  // parent nitrate; Chlorphenamine reaches Chlorpheniramine as the 2026 name does.
+  assert.deepEqual(await flagged(['Acetaminophen', 'Isosorbide mononitrate', 'Chlorpheniramine'], 'pndf-2022-11'), [
+    'Acetaminophen', 'Chlorpheniramine', 'Isosorbide mononitrate',
+  ]);
+  assert.deepEqual(await flagged(['Acetaminophen'], 'pndf'), ['Acetaminophen']);
+  assert.deepEqual(await flagged([
+    'Isosorbide', // the parent nitrate
+    'Scopolamine', // 2022 lists hyoscine butylbromide, another moiety
+    'Clavulanic acid', // only inside co-amoxiclav
+    'Dexamethasone (nasal)', // 2022 gives no routes, so no route variant is listed
+    'Sildenafil', // not listed
+  ], 'pndf-2022-11'), []);
+  // A combination is listed by its whole ingredient set, as in 2026: co-amoxiclav.
+  const { rows: sets } = await pool.query(
+    "SELECT name FROM medguard.formulary_combinations WHERE source = 'pndf-2022-11' AND name = 'Co-Amoxiclav'"
+  );
+  assert.equal(sets.length, 1);
+});
+
+// Every drug the 2022 list matches is also in the 2026 release (measured 2026-10-30), so this
+// guards a future change rather than a case the data holds today.
+test('the November 2022 list adds no class: every class from the PNDF is on a drug the 2026 release lists', async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pool.query(
+    `SELECT d.drug_name FROM medguard.drug_classes c JOIN medguard.drugs d USING (drug_id)
+      WHERE c.source = 'PNDF'
+        AND NOT EXISTS (SELECT 1 FROM medguard.drug_formulary f WHERE f.drug_id = c.drug_id AND f.source = 'pndf')`
+  );
+  assert.deepEqual(rows.map((r) => r.drug_name), []);
+});
+
+test('db:pndf --dry-run reports the November 2022 list and writes nothing', async (t) => {
+  if (!guard(t)) return;
+  const count = async () => (await pool.query(
+    `SELECT (SELECT count(*) FROM medguard.drug_formulary)::int AS f,
+            (SELECT count(*) FROM medguard.formulary_combinations)::int AS c,
+            (SELECT count(*) FROM medguard.drug_classes)::int AS k`
+  )).rows[0];
+  const before = await count();
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL('../db/import-pndf.js', import.meta.url)), '--dry-run'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /November 2022: \d+ drugs, \d+ combination sets, \d+ unmatched/);
+  assert.deepEqual(await count(), before);
 });
 
 test('the PNDF classes a drug that had no class, and never adds to one that had', async (t) => {
