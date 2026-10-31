@@ -24,6 +24,10 @@ import { CORRECTIONS } from '../db/pndf-normalise.js';
 import { CORRECTIONS as PHFDA_CORRECTIONS } from '../db/phfda-normalise.js';
 import { ingredientMatches, pickDrug } from '../db/products.js';
 import { buildApp, AUTH } from './helper.js';
+import Fastify from 'fastify';
+import errorHandler from '../src/plugins/errorHandler.js';
+import medicinesRoutes from '../src/routes/medicines.js';
+import formularyRoutes from '../src/routes/formulary.js';
 
 const { Pool } = pgLib;
 
@@ -1376,6 +1380,85 @@ test('every recorded circular has a date, a link and at least one medicine', asy
   assert.deepStrictEqual(rows, []);
   const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM medguard.formulary_changes');
   assert.ok(n > 0, 'circulars are recorded');
+});
+
+// The formulary's public route and the medicine page's record, through the routes themselves:
+// a field the response schema does not name is stripped silently, so the service alone proves
+// nothing about what the website receives. On the API's own login.
+const publicApp = () => {
+  const app = Fastify();
+  app.decorate('pg', { query: (text, params) => pool.query(text, params) });
+  app.register(errorHandler);
+  app.register(medicinesRoutes);
+  app.register(formularyRoutes);
+  return app;
+};
+const getData = async (app, url) => {
+  const res = await app.inject({ url });
+  assert.strictEqual(res.statusCode, 200, `${url}: ${res.payload}`);
+  return JSON.parse(res.payload).data;
+};
+const recordedChanges = () => JSON.parse(fs.readFileSync(new URL('../db/data/pndf-changes.json', import.meta.url), 'utf8')).changes;
+
+test('formulary.js never reads interactions', () => {
+  const src = fs.readFileSync(new URL('../src/services/formulary.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);
+});
+
+test("the formulary route lists the editions latest first, the changes newest first, and the chosen edition's names", async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  const latest = await getData(app, '/api/public/formulary');
+  assert.strictEqual(latest.edition, 'pndf');
+  assert.deepStrictEqual(latest.editions.map((e) => e.label), ['September 2026', 'November 2022']);
+  const issued = latest.changes.map((c) => c.issued);
+  assert.deepStrictEqual(issued, [...issued].sort().reverse());
+  assert.strictEqual(latest.changes.length, recordedChanges().length);
+  assert.strictEqual(latest.names.find((n) => n.name === 'Paracetamol').drugName, 'Acetaminophen');
+  assert.strictEqual(latest.names.find((n) => n.name === 'Dapagliflozin').added, '2023-04-11');
+  assert.strictEqual(latest.names.find((n) => n.name === 'Paracetamol').added, null);
+  const coAmoxiclav = latest.names.find((n) => n.parts?.some((p) => p.drugName === 'Clavulanic acid'));
+  assert.ok(coAmoxiclav.parts.some((p) => p.drugName === 'Amoxicillin'), JSON.stringify(coAmoxiclav));
+  const old = await getData(app, '/api/public/formulary?edition=pndf-2022-11');
+  assert.strictEqual(old.edition, 'pndf-2022-11');
+  assert.ok(old.names.some((n) => n.name === 'Calcium' && n.drugName === null && n.parts === null));
+  assert.ok(old.names.every((n) => n.added === null));
+  assert.deepStrictEqual(old.changes, latest.changes, 'the changes are the same whichever edition is picked');
+  await app.close();
+});
+
+// node-postgres reads a DATE as a local-time Date: in Manila, 11 April would arrive as the 10th.
+test("a circular's date reaches the website as printed", async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  const { changes } = await getData(app, '/api/public/formulary');
+  for (const c of recordedChanges()) assert.strictEqual(changes.find((x) => x.circular === c.circular)?.issued, c.issued, c.circular);
+  await app.close();
+});
+
+test('an unknown formulary edition is not found', async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  const res = await app.inject({ url: '/api/public/formulary?edition=pndf-1999' });
+  assert.strictEqual(res.statusCode, 404);
+  assert.strictEqual(JSON.parse(res.payload).error, 'No such formulary edition');
+  await app.close();
+});
+
+test('a medicine page carries its formulary record through the route', async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  assert.deepStrictEqual((await getData(app, '/api/public/medicines/acetaminophen')).formularyRecord, {
+    editions: [{ source: 'pndf-2022-11', label: 'November 2022' }, { source: 'pndf', label: 'September 2026' }],
+    added: null,
+  });
+  const dc = recordedChanges().find((c) => c.circular === 'DC 2023-0169');
+  assert.deepStrictEqual((await getData(app, '/api/public/medicines/dapagliflozin')).formularyRecord, {
+    editions: [{ source: 'pndf', label: 'September 2026' }],
+    added: { circular: 'DC 2023-0169', issued: dc.issued, url: dc.url },
+  });
+  assert.deepStrictEqual((await getData(app, '/api/public/medicines/sildenafil')).formularyRecord, { editions: [], added: null });
+  await app.close();
 });
 
 test('db:pndf --dry-run reports the November 2022 list and writes nothing', async (t) => {
