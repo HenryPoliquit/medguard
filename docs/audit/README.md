@@ -16,6 +16,11 @@ is have moved to [`archive/`](./archive/).
   its [plan](./2026-10-24-data-completion-plan.md) on 2026-10-24 and 25; the measured
   [record](./2026-10-25-data-completion.md) holds the figures. Demo-day steps:
   [`demo-runbook.md`](./demo-runbook.md).
+- **[`2026-10-31-formulary-record-spec.md`](./2026-10-31-formulary-record-spec.md) — the
+  formulary record.** A medicine page says what the published documents show about its PNDF
+  listing, and a Formulary page lists the changes by DOH circular and every name in either
+  edition. Built to its [plan](./2026-10-31-formulary-record-plan.md); the circulars read, and
+  what was left out and why, are the [record](./2026-10-31-formulary-record.md).
 - **[`report-notes.md`](./report-notes.md) — running notes for the December report**, one
   entry per change as it lands.
 

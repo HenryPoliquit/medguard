@@ -68,13 +68,17 @@
         <p>
           The <strong>Philippine National Drug Formulary</strong> is the Department of Health’s
           list of essential medicines and the reference for government purchasing. MedGuard
-          reads it from the formulary’s own data release and says when a medicine is listed.
-          The formulary names medicines, not brands. Philippine brands come from the FDA.
+          reads it from the formulary’s own data release and from its November 2022 list, says
+          when a medicine is listed, and dates the medicines the Department’s circulars have
+          added since, from each circular. The formulary names medicines, not brands.
+          Philippine brands come from the FDA.
         </p>
         <p class="prose-note">
           Contains information from the Philippine National Drug Formulary data release
-          (September 2026), Pharmaceutical Division, Department of Health, Republic of the
-          Philippines.
+          (September 2026) and the Philippine National Formulary Essential Medicines List, 8th
+          edition (as of November 02, 2022), Pharmaceutical Division, and from Department
+          Circulars of the Department of Health, Republic of the Philippines, as published by
+          the Health Technology Assessment Division.
         </p>
         <p>
           Philippine brands come from the <strong>Food and Drug Administration</strong>’s

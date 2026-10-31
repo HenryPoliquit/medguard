@@ -21,6 +21,9 @@ describe('About', () => {
     expect(w.findAll('a').some((a) => a.attributes('href') === 'https://verification.fda.gov.ph')).toBe(true)
     // DDInter's website is a source in its own right, under the same licence (2026-10-24).
     expect(w.findAll('a').some((a) => a.attributes('href') === 'https://ddinter2.scbdd.com')).toBe(true)
+    // Both formulary editions, and the circulars that date its changes (2026-10-31).
+    expect(text).toContain('Philippine National Formulary Essential Medicines List, 8th edition')
+    expect(text).toContain('Department Circulars')
     expect(text).toContain('2,276 drugs')
     expect(text).toContain('295,164 interactions')
   })
