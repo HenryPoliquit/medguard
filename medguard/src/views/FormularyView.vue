@@ -30,8 +30,7 @@
           <ul class="frm-changes">
             <li v-for="c in data.changes" :key="c.circular" class="frm-change">
               <p class="frm-change-head">
-                <a :href="c.url" target="_blank" rel="noopener noreferrer">DOH Department Circular {{ numberOf(c.circular) }}</a>
-                <span class="frm-date">· {{ inWords(c.issued) }}</span>
+                <a :href="c.url" target="_blank" rel="noopener noreferrer">DOH Department Circular {{ numberOf(c.circular) }}</a><span class="frm-date"> · {{ inWords(c.issued) }}</span>
               </p>
               <p class="frm-change-added">
                 Added <template v-for="(a, i) in c.added" :key="a.name"><span v-if="i">, </span><MedicineLink v-if="a.drugName" :name="a.drugName">{{ a.name }}</MedicineLink><span v-else>{{ a.name }}</span></template>

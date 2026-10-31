@@ -81,7 +81,7 @@ describe('Formulary page', () => {
     expect(circulars.map((a) => a.text())).toEqual(['DOH Department Circular 2025-0341', 'DOH Department Circular 2023-0169'])
     expect(circulars[0].attributes('href')).toBe('https://hta.dost.gov.ph/dc2025-0341.pdf')
     expect(circulars[0].attributes('rel')).toBe('noopener noreferrer')
-    expect(items[0].text()).toContain('11 August 2025')
+    expect(items[0].find('.frm-change-head').text()).toBe('DOH Department Circular 2025-0341 · 11 August 2025')
     expect(items[0].find('a[href="/medicines/Pretomanid"]').text()).toBe('Pretomanid')
     expect(items[0].text()).toContain('Pancreatin')
     expect(items[0].find('a[href="/medicines/Pancreatin"]').exists()).toBe(false)
