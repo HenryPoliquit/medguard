@@ -290,6 +290,14 @@ body {
   font-size: 0.8rem;
 }
 
+/* A US label's boxed warning, drawn as FDA prints it: ruled in ink. It is not a finding, so
+   it never takes a --sev-* colour (components/UsLabelNote.vue). */
+.us-label-box {
+  border: 2px solid var(--ink);
+  background: var(--surface-card);
+  padding: var(--space-4);
+}
+
 /* ---------- Cards ---------- */
 .paper-card {
   background: var(--surface-card);

@@ -123,6 +123,41 @@ describe('BrandView', () => {
     expect(text).not.toMatch(/registration number/i)
   })
 
+  it("shows a US product's own label: its boxed warning, then its storage, each marked as the US label", async () => {
+    const usLabel = {
+      setId: '19a69a72-ac5d-45d5-a94d-a5aaecbe4730', effective: '2025-07-08',
+      boxedWarning: 'WARNING: BLEEDING RISK Warfarin Sodium can cause major or fatal bleeding.',
+      storage: 'Store at 20° to 25°C (68° to 77°F). Protect from light and moisture.',
+    }
+    const w = await show({ ...panadol, brand: 'Jantoven', usLabel })
+    const box = w.findComponent({ name: 'UsLabelNote' })
+    expect(box.exists()).toBe(true)
+    expect(box.text()).toContain(usLabel.boxedWarning)
+    const storage = w.find('.us-storage')
+    expect(storage.text()).toContain('Storage (US label)')
+    expect(storage.text()).toContain(usLabel.storage)
+    expect(storage.text()).toContain('From the US prescribing label (FDA). Labels in the Philippines and Singapore may differ.')
+    // The warning comes first.
+    expect(w.html().indexOf('us-label-box')).toBeLessThan(w.html().indexOf('us-storage'))
+  })
+
+  it('shows a US label with storage only as storage, with no box', async () => {
+    const usLabel = { setId: 'a60cc18b-0631-4cf0-b021-9f52224ece65', effective: '2024-04-15', boxedWarning: null, storage: 'Store at 20-25°C.' }
+    const w = await show({ ...panadol, usLabel })
+    expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(false)
+    expect(w.find('.us-storage').text()).toContain('Store at 20-25°C.')
+    // With no box to carry it, the storage line links the label.
+    const a = w.find('.us-storage a')
+    expect(a.attributes('href')).toBe(`https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=${usLabel.setId}`)
+    expect(a.attributes('rel')).toBe('noopener noreferrer')
+  })
+
+  it('shows a Philippine product no US label at all, and no storage', async () => {
+    const w = await show({ ...artol, usLabel: null })
+    expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(false)
+    expect(w.text()).not.toMatch(/storage|US prescribing label/i)
+  })
+
   it('lists other medicines under the same name, each linking to its own page', async () => {
     const w = await show(artol)
     const other = w.find('a[href="/brands/77"]')

@@ -134,6 +134,22 @@ describe('Medicine page', () => {
   })
 
   // Page reorganisation (2026-10-31): a summary first, the long lists behind jumps.
+  it('shows the US boxed warning under the class line, as the US label, for every country', async () => {
+    const usBoxedWarning = { setId: '19a69a72-ac5d-45d5-a94d-a5aaecbe4730', effective: '2025-07-08', text: 'WARNING: BLEEDING RISK Warfarin Sodium can cause major or fatal bleeding.' }
+    const w = await show({ ...acetaminophen, usBoxedWarning })
+    const box = w.findComponent({ name: 'UsLabelNote' })
+    expect(box.text()).toContain(usBoxedWarning.text)
+    expect(box.text()).toContain('From the US prescribing label (FDA)')
+    expect(w.find('.med-identity').findComponent({ name: 'UsLabelNote' }).exists()).toBe(true)
+    await w.findAll('.country-tab')[1].trigger('click')
+    expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(true)
+  })
+
+  it('shows no box when no single-ingredient US product carries a boxed warning', async () => {
+    const w = await show({ ...acetaminophen, usBoxedWarning: null })
+    expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(false)
+  })
+
   it('shows one class, and the rest on request', async () => {
     const w = await show(acetaminophen)
     expect(w.text()).toContain('Anilides')
