@@ -10,7 +10,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 import NavBar from './NavBar.vue'
 
 const stubs = {
-  'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' },
+  'router-link': { props: ['to', 'activeClass'], template: '<a :href="to" :data-active="activeClass"><slot /></a>' },
   'v-navigation-drawer': { template: '<div class="drawer"><slot /></div>' },
   'v-app-bar-nav-icon': true, 'v-icon': true, 'v-list': { template: '<div><slot /></div>' },
   'v-list-item': { props: ['to', 'title'], template: '<a :href="to">{{ title }}<slot /></a>' },
@@ -40,6 +40,20 @@ describe('the menu and the admin link', () => {
     const text = bar(mount(NavBar, { global: { stubs } })).text()
     expect(text.indexOf('Check')).toBeLessThan(text.indexOf('Medicines'))
     expect(text).not.toContain('Home')
+  })
+
+  it('marks the page you are on with the highlighter', () => {
+    auth.isAdmin = false
+    const links = bar(mount(NavBar, { global: { stubs } })).findAll('a.nav-link')
+    expect(links.length).toBeGreaterThan(0)
+    for (const a of links) expect(a.attributes('data-active')).toBe('is-here')
+  })
+
+  it('heads the phone drawer in plain words, not capitals', () => {
+    auth.isAdmin = false
+    const drawer = mount(NavBar, { global: { stubs } }).find('.drawer')
+    expect(drawer.findAll('.drawer-heading').map((h) => h.text())).toEqual(['Tools', 'Reference', 'Account'])
+    expect(drawer.find('.label-eyebrow').exists()).toBe(false)
   })
 
   it('keeps Account and Sign out under one account menu, which shows the waiting count', () => {

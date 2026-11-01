@@ -153,20 +153,18 @@ body {
   font-family: var(--font-mono) !important;
   font-feature-settings: "ss02", "ss03";
 }
-/* Refined eyebrow: Inter, restrained uppercase (small accent), not mono-heavy. */
+/* Retired with the redesign (no labels above titles); kept plain until its last users go
+   (redesign plan, Task 10). */
 .label-eyebrow {
   font-family: var(--font-body);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--step-caption);
   color: var(--ink-muted);
-  font-weight: 600;
+  font-weight: 700;
 }
 /* Small utility/meta line — Inter, sentence case. Mono is reserved for data tokens. */
 .mono-line {
   font-family: var(--font-body);
-  font-size: 0.8rem;
-  letter-spacing: 0.01em;
+  font-size: var(--step-caption);
   color: var(--ink-muted);
 }
 /* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
@@ -198,8 +196,8 @@ body {
   font-family: var(--font-body) !important;
   letter-spacing: 0.01em !important;
   text-transform: none !important;
-  font-weight: 600;
-  font-size: 0.92rem !important;
+  font-weight: 700;
+  font-size: var(--step-small) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
@@ -260,14 +258,16 @@ body {
 .v-field--variant-plain .v-field__field,
 .v-field--variant-outlined .v-field__outline { border-radius: 0 !important; }
 
-.editorial-input .v-field {
-  border-bottom: 1px solid var(--ink) !important;
-  padding-bottom: var(--space-1);
+/* Every text field is a box ruled in ink, square, on the card surface (the framework's
+   underline and floating label are not the system). */
+.v-field--variant-plain {
+  border: 2px solid var(--ink) !important;
+  background: var(--surface-card) !important;
+  padding-inline: var(--space-3) !important;
 }
 .editorial-input .v-field__input {
   font-family: var(--font-body);
-  font-size: 1rem;
-  padding-top: var(--space-4) !important;
+  font-size: var(--step-body);
 }
 .editorial-input .v-label { color: var(--ink-muted) !important; opacity: 1 !important; }
 
@@ -275,10 +275,9 @@ body {
 .field-label {
   display: flex; align-items: baseline; gap: var(--space-3);
   font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-muted);
+  font-size: var(--step-small);
+  font-weight: 700;
+  color: var(--ink);
   margin-bottom: var(--space-1);
 }
 
@@ -289,7 +288,7 @@ body {
   background: var(--error-tint);
   color: var(--error);
   padding: var(--space-3) var(--space-4);
-  font-size: 0.8rem;
+  font-size: var(--step-small);
 }
 
 /* A result that was NOT looked up, which is not a failure: a name the reference data
@@ -301,7 +300,7 @@ body {
   background: var(--sev-caution-tint);
   color: var(--ink);
   padding: var(--space-3) var(--space-4);
-  font-size: 0.8rem;
+  font-size: var(--step-small);
 }
 
 /* The safety note under a page's heading: one place on every page (owner, 2026-11-01). */
@@ -314,6 +313,70 @@ body {
   background: var(--surface-card);
   padding: var(--space-4);
 }
+
+/* ---------- The redesign's shared pieces (docs/audit/2026-11-02-ui-redesign-spec.md) ---------- */
+
+/* Two widths, by rule: wide for pages with more than one column or a long list, narrow for
+   single-column pages. */
+.page-wide, .page-narrow {
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-6) var(--space-9);
+}
+.page-wide { max-width: 1180px; }
+.page-narrow { max-width: 760px; }
+@media (max-width: 560px) { .page-wide, .page-narrow { padding: var(--space-6) var(--space-5) var(--space-8); } }
+
+/* Three kinds of button and no others. Primary: the page's one action, in the accent with an
+   ink border (the pink's edge against the page is under 3:1 on its own). Secondary: an ink
+   outline. Quiet: underlined text. */
+.btn-primary, .btn-secondary, .btn-quiet {
+  font-family: var(--font-body); font-size: var(--step-small); font-weight: 700;
+  border-radius: 0; cursor: pointer; text-decoration: none;
+}
+.btn-primary {
+  background: var(--mark) !important; color: var(--ink) !important;
+  border: 2px solid var(--ink) !important; padding: var(--space-2) var(--space-4);
+}
+.btn-secondary {
+  background: var(--surface-card) !important; color: var(--ink) !important;
+  border: 2px solid var(--ink) !important; padding: var(--space-2) var(--space-4);
+}
+.btn-quiet {
+  background: none !important; border: none; color: var(--ink) !important; padding: var(--space-1) 0;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover { box-shadow: inset 0 0 0 999px rgba(26, 30, 48, 0.08) !important; }
+  .btn-secondary:hover { background: var(--surface-panel) !important; }
+}
+
+/* Facts as label and value rows: a summary, a registration, an account. */
+.facts { margin: 0; display: grid; border-top: 1px solid var(--rule); }
+.facts > div {
+  display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); gap: var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--step-small);
+}
+.facts dt { color: var(--ink-muted); }
+.facts dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .facts > div { grid-template-columns: 1fr; gap: 0; } }
+
+/* A segmented control: aria-pressed buttons drawn as one. */
+.seg { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--ink); max-width: 100%; }
+.seg > button {
+  background: var(--surface-card); color: var(--ink); border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; padding: var(--space-1) var(--space-3);
+}
+.seg > button + button { border-left: 2px solid var(--ink); }
+.seg > button[aria-pressed="true"] { background: var(--ink); color: var(--surface-page); }
+
+/* A row of letters to jump with (an A to Z list). */
+.az-jump { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.az-jump > button {
+  min-width: 2rem; min-height: 2rem; background: none; border: 2px solid transparent; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; color: var(--ink);
+}
+.az-jump > button[aria-pressed="true"] { border-color: var(--ink); }
+.az-jump > button:disabled { color: var(--ink-muted); cursor: default; opacity: 0.6; }
 
 /* ---------- Cards ---------- */
 .paper-card {
@@ -331,11 +394,9 @@ body {
   align-items: center;
   gap: var(--space-1);
   font-family: var(--font-body);
-  font-size: 0.68rem;
+  font-size: var(--step-caption);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 2px 7px;
+  padding: 0 var(--space-2);
   border: 1.5px solid transparent;
   white-space: nowrap;
 }
@@ -374,13 +435,13 @@ body {
 .editorial-prose h2:first-of-type { margin-top: var(--space-2); }
 .editorial-prose p,
 .editorial-prose li {
-  font-size: 1rem;
+  font-size: var(--step-body);
   line-height: 1.7;
   color: var(--ink-muted);
 }
 .editorial-prose p { margin: 0 0 var(--space-4); }
 .editorial-prose ul { margin: 0 0 var(--space-4); padding-left: var(--space-5); }
-.editorial-prose li { margin-bottom: 6px; }
+.editorial-prose li { margin-bottom: var(--space-2); }
 .editorial-prose li::marker { color: var(--brand); }
 .editorial-prose a {
   color: var(--brand);
@@ -389,10 +450,8 @@ body {
 }
 .editorial-prose strong { color: var(--ink); }
 .editorial-prose .prose-note {
-  font-family: var(--font-display);
-  font-style: italic;
   color: var(--ink-muted);
-  font-size: 0.92rem;
+  font-size: var(--step-small);
   border-top: 1px solid var(--rule);
   padding-top: var(--space-4);
   margin-top: var(--space-6);
@@ -463,7 +522,7 @@ body {
 }
 
 /* Compact modifier for .btn-ink / .btn-ghost. Shared once the second view needed it. */
-.btn-small { padding: 6px var(--space-4); font-size: 0.8rem; }
+.btn-small { padding: var(--space-1) var(--space-4); font-size: var(--step-caption); }
 /* A medicine's name as a link to its page: in the colour of the text around it, so it can sit in a
    finding without borrowing a severity colour, with a quiet dotted underline that goes solid on
    hover. Printed links are plain text (the print block below). */

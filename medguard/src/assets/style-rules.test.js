@@ -8,15 +8,12 @@ import { describe, expect, it } from 'vitest'
 // one type family. PENDING lists the files not yet converted; each task of the redesign plan
 // takes its files off, and the last leaves it empty.
 const PENDING = new Set([
-  'assets/medguard.css',
-  'components/AppFooter.vue',
   'components/EditorialEmptyState.vue',
   'components/EditorialHeader.vue',
   'components/FoldedText.vue',
   'components/InteractionReadout.vue',
   'components/MedicineFinder.vue',
   'components/MedicineSlot.vue',
-  'components/NavBar.vue',
   'components/ReferenceNote.vue',
   'components/SeverityBlock.vue',
   'components/UsLabelNote.vue',

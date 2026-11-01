@@ -6,9 +6,9 @@
           <BrandMark :size="30" variant="on-ink" />
           <span class="brand-word footer-mark">{{ site.name }}</span>
         </div>
-        <div class="mono-line mt-2">
-          A drug-interaction reference for healthcare professionals · Est. {{ site.establishedYear }}
-        </div>
+        <p class="footer-line footer-tagline">
+          A drug-interaction reference for healthcare professionals, since {{ site.establishedYear }}.
+        </p>
       </div>
 
       <nav
@@ -17,7 +17,7 @@
         class="footer-col"
         :aria-label="group.title"
       >
-        <div class="label-eyebrow mb-2">{{ group.title }}</div>
+        <div class="footer-heading">{{ group.title }}</div>
         <ul class="footer-list">
           <li v-for="link in group.links" :key="link.to">
             <router-link :to="link.to" class="footer-link">{{ link.label }}</router-link>
@@ -26,11 +26,11 @@
       </nav>
 
       <div class="footer-col footer-icons">
-        <div class="label-eyebrow mb-2">Contact</div>
-        <a :href="`mailto:${site.contactEmail}`" class="footer-email mono-line">
+        <div class="footer-heading">Contact</div>
+        <a :href="`mailto:${site.contactEmail}`" class="footer-email footer-line">
           {{ site.contactEmail }}
         </a>
-        <div class="d-flex mt-3" style="gap:14px;">
+        <div class="footer-socials">
           <a
             v-for="s in socials"
             :key="s.label"
@@ -48,7 +48,7 @@
 
     <div class="footer-rule"></div>
     <div class="footer-bottom">
-      <span class="mono-line">© {{ year }} · {{ site.legalEntity }} · All rights reserved</span>
+      <span class="footer-line">© {{ year }} {{ site.legalEntity }}</span>
     </div>
   </v-footer>
 </template>
@@ -68,7 +68,7 @@ const year = new Date().getFullYear()
   flex-direction: column;
   align-items: stretch !important;
 }
-.footer-shell .label-eyebrow { color: var(--on-ink-muted); }
+.footer-heading { margin-bottom: var(--space-2); font-size: var(--step-small); font-weight: 700; color: var(--surface-page); }
 .footer-row {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
@@ -82,17 +82,18 @@ const year = new Date().getFullYear()
   .footer-row { grid-template-columns: 1fr; gap: var(--space-5); }
 }
 .footer-brand { display: flex; align-items: center; gap: var(--space-3); }
-.footer-mark { font-size: 1.8rem; color: var(--surface-page); }
-.mono-line {
+.footer-mark { font-size: var(--step-section); color: var(--surface-page); }
+.footer-line {
   font-family: var(--font-body);
-  font-size: 0.82rem;
+  font-size: var(--step-caption);
   color: var(--on-ink-muted);
-  letter-spacing: 0.01em;
 }
+.footer-tagline { margin: var(--space-2) 0 0; }
+.footer-socials { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
 .footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
 .footer-link {
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--step-small);
   color: var(--on-ink-muted);
   text-decoration: none;
   border-bottom: 1px solid transparent;

@@ -1,5 +1,5 @@
 <template>
-  <div class="editorial-container editorial-container--narrow not-found">
+  <div class="page-narrow not-found">
     <!-- A real page for an unknown address, instead of a silent jump to Home. -->
     <h1 class="nf-title">There is no page at {{ route.path }}</h1>
     <p class="nf-say">Look the medicine up instead:</p>
