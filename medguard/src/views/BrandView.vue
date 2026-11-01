@@ -53,7 +53,7 @@
           <UsLabelNote v-if="usLabel.boxedWarning" :text="usLabel.boxedWarning" :set-id="usLabel.setId" :effective="usLabel.effective" />
           <div v-if="usLabel.storage" class="us-storage">
             <span class="brand-label mono-line">Storage (US label)</span>
-            <p class="us-storage-text">{{ usLabel.storage }}</p>
+            <FoldedText :text="usLabel.storage" more="Show all of it" class="us-storage-text" />
             <p class="reg-caption mono-line">
               {{ US_LABEL_NOTE }}
               <!-- The box links the label; with no box, the storage line does. -->
@@ -128,6 +128,7 @@ import { inWords } from '@/util/dates'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import MedicineLink from '@/components/MedicineLink.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
+import FoldedText from '@/components/FoldedText.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
 
 // One product's page (docs/audit/2026-10-29-brand-page-and-history-spec.md): identity only, from
@@ -257,7 +258,7 @@ function documentsOf(r) {
 }
 
 .us-label-box + .us-storage { margin-top: var(--space-5); }
-.us-storage-text { margin: 0 0 var(--space-2); font-size: 0.95rem; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.us-storage-text { margin: 0 0 var(--space-2); }
 
 .same-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: 0.95rem; }
 .same-where { font-size: 0.86rem; color: var(--ink-muted); }

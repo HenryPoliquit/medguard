@@ -182,6 +182,16 @@ describe('BrandView', () => {
     expect(a.attributes('rel')).toBe('noopener noreferrer')
   })
 
+  it('folds long storage text after whole sentences, as a long warning folds', async () => {
+    const storage = `${'Store the vials in the carton until use to protect from light. '.repeat(15)}Do not freeze.`
+    const usLabel = { setId: '23d2d448-a744-4877-9f2d-7e57c198da89', effective: '2024-01-01', boxedWarning: null, storage }
+    const w = await show({ ...panadol, usLabel })
+    const block = w.find('.us-storage')
+    expect(block.find('.fold-rest').element.style.display).toBe('none')
+    expect(block.find('button').text()).toBe('Show all of it')
+    expect(block.find('.fold-text').text().replace(/\s+/g, ' ')).toBe(storage)
+  })
+
   it('shows a Philippine product no US label at all, and no storage', async () => {
     const w = await show({ ...artol, usLabel: null })
     expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(false)

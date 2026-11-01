@@ -23,9 +23,14 @@ export function storageOf(result) {
   if (field) return field;
   const supplied = text(result.how_supplied);
   if (!supplied) return null;
-  const sentences = [...new Set(supplied.match(STORAGE_SENTENCE) ?? [])];
+  // Keeping a medicine from children is advice, not a storage condition.
+  const sentences = [...new Set(supplied.match(STORAGE_SENTENCE) ?? [])].filter((x) => !/reach of children/i.test(x));
   return sentences.length ? sentences.join(' ') : null;
 }
+
+// A boxed warning is a prescription label's (21 CFR 201.57). An over-the-counter label's
+// boxed-warning field holds other things, such as a tamper notice (CounterAct Pain), so it is not read.
+const isPrescription = (result) => (result.openfda?.product_type ?? []).includes('HUMAN PRESCRIPTION DRUG');
 
 /** One openFDA label result, reduced to what MedGuard keeps. */
 export function labelFacts(result) {
@@ -35,7 +40,7 @@ export function labelFacts(result) {
     effective: `${e.slice(0, 4)}-${e.slice(4, 6)}-${e.slice(6, 8)}`,
     rxcuis: result.openfda?.rxcui ?? [],
     ingredients: result.openfda?.substance_name ?? [],
-    boxedWarning: text(result.boxed_warning),
+    boxedWarning: isPrescription(result) ? text(result.boxed_warning) : null,
     storage: storageOf(result),
   };
 }

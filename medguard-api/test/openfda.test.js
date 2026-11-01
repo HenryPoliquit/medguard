@@ -13,7 +13,7 @@ const warfarin = {
   how_supplied: ['16 HOW SUPPLIED/STORAGE AND HANDLING Tablets JANTOVEN tablets are single scored. Store at 20° to 25°C (68° to 77°F). '
     + 'Excursions permitted to 15° to 30°C (59° to 86°F). [See USP Controlled Room Temperature.] Protect from light and moisture. '
     + 'Dispense in a tight, light-resistant container with a child-resistant closure. Do not freeze. Do not use if the seal is broken.'],
-  openfda: { substance_name: ['WARFARIN SODIUM'], rxcui: ['855288', '855292'] },
+  openfda: { product_type: ['HUMAN PRESCRIPTION DRUG'], substance_name: ['WARFARIN SODIUM'], rxcui: ['855288', '855292'] },
 };
 const howSuppliedOnly = {
   set_id: 'b0000000-0000-0000-0000-000000000002',
@@ -55,6 +55,25 @@ test('the storage field, when the label has one, is storage as published', () =>
   assert.strictEqual(labelFacts(withStorageField).storage, 'Store refrigerated at 2°C to 8°C (36°F to 46°F). Do not freeze.');
 });
 
+// CounterAct Pain's label (set 7faf76b4-…), an over-the-counter label whose boxed-warning field
+// holds a tamper notice. A boxed warning is a prescription label's (21 CFR 201.57).
+test("an over-the-counter label's boxed field is no boxed warning, and its storage still reads", () => {
+  const otc = {
+    ...howSuppliedOnly,
+    boxed_warning: ['TAMPER EVIDENT: DO NOT USE IF IMPRINTED SAFETY SEAL UNDER CAP IS BROKEN OR MISSING'],
+    openfda: { product_type: ['HUMAN OTC DRUG'], substance_name: ['ACETAMINOPHEN'], rxcui: ['1'] },
+  }
+  assert.strictEqual(labelFacts(otc).boxedWarning, null);
+  assert.strictEqual(labelFacts(otc).storage, 'Store at 20° to 25°C (68° to 77°F). Protect from light.');
+  assert.ok(labelFacts(warfarin).boxedWarning);
+});
+
+test('keeping out of the reach of children is not storage', () => {
+  const f = labelFacts({ ...neither, how_supplied: ['Bottles of 100. Keep out of reach of children. Store below 25°C. '
+    + 'Keep this and all medications out of the reach of children. Keep tightly closed.'] });
+  assert.strictEqual(f.storage, 'Store below 25°C. Keep tightly closed.');
+});
+
 test('a label with neither gives null for both', () => {
   const f = labelFacts(neither);
   assert.strictEqual(f.storage, null);
@@ -92,6 +111,16 @@ test('pages through a batch with more labels than one answer holds', async () =>
   assert.strictEqual(urls.length, 2);
   assert.ok(urls[1].includes('skip=100'));
   assert.strictEqual(written.labels.length, 150);
+});
+
+test('a label with no date or set id is skipped and counted, never a crash', async () => {
+  const good = { ...neither, set_id: 'a-set', openfda: { rxcui: ['1'] } };
+  const undated = { ...neither, set_id: 'b-set', effective_time: undefined, openfda: { rxcui: ['1'] } };
+  const unnamed = { ...neither, set_id: undefined, openfda: { rxcui: ['1'] } };
+  const { fetch } = api([page([good, undated, unnamed])]);
+  let written = null;
+  await harvest({ rxcuis: ['1'], fetch, write: (doc) => { written = doc; }, wait: noWait, log: quiet });
+  assert.deepStrictEqual([written.labels.map((l) => l.setId), written.skipped], [['a-set'], 2]);
 });
 
 test('a batch that keeps failing rejects, names the batch, and writes nothing', async () => {
