@@ -40,21 +40,21 @@ describe('UsLabelNote', () => {
     expect(long.length).toBeGreaterThan(600)
     const w = note(long)
     // By its style: isVisible() keeps its first answer for an element.
-    const rest = w.find('.us-label-rest').element
+    const rest = w.find('.fold-rest').element
     expect(rest.style.display).toBe('none')
-    expect(w.find('.us-label-lead').text()).toMatch(/\.$/)
+    expect(w.find('.fold-lead').text()).toMatch(/\.$/)
     const button = w.find('button')
     expect(button.text()).toBe('Show the full warning')
     expect(button.attributes('aria-expanded')).toBe('false')
     await button.trigger('click')
     expect(rest.style.display).toBe('')
-    expect(w.find('.us-label-text').text().replace(/\s+/g, ' ')).toBe(long)
+    expect(w.find('.fold-text').text().replace(/\s+/g, ' ')).toBe(long)
     expect(button.attributes('aria-expanded')).toBe('true')
   })
 
   it('shows a short warning whole, with nothing to unfold', () => {
     const w = note(short)
     expect(w.find('button').exists()).toBe(false)
-    expect(w.find('.us-label-text').text()).toBe(short)
+    expect(w.find('.fold-text').text()).toBe(short)
   })
 })

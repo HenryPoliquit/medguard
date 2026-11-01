@@ -6,7 +6,27 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 import { api } from '@/util/api'
 import {
   nameOf, labelOf, usePublicDrugProfile, verdictFor, countryName, supplyLabel, brandHeading, registeredIn,
+  titleOf, otherNamesOf, genericOf,
 } from './usePublicDrugProfile'
+
+// Philippine names (docs/audit/2026-11-01-deferred-items-plan.md, Task 2).
+describe('the name a medicine is shown by', () => {
+  const acetaminophen = { name: 'Acetaminophen', phName: 'Paracetamol', aliases: ['Paracetamol', 'APAP'] }
+  const warfarin = { name: 'Warfarin', phName: null, aliases: ['Warfarin Sodium'] }
+  it("titles it by its Philippine name where it has one, else by DDInter's", () => {
+    expect(titleOf(acetaminophen)).toBe('Paracetamol')
+    expect(titleOf(warfarin)).toBe('Warfarin')
+  })
+  it("lists DDInter's name first among the others, and never the title twice", () => {
+    expect(otherNamesOf(acetaminophen)).toEqual(['Acetaminophen', 'APAP'])
+    expect(otherNamesOf(warfarin)).toEqual(['Warfarin Sodium'])
+  })
+  it('writes an ingredient in lower case, as the generic names are, keeping capitals inside', () => {
+    expect(genericOf({ genericName: 'acetaminophen', phName: 'Paracetamol' })).toBe('paracetamol')
+    expect(genericOf({ genericName: 'hepatitis b immune globulin', phName: 'Hepatitis B immunoglobulin' })).toBe('hepatitis B immunoglobulin')
+    expect(genericOf({ genericName: 'warfarin', phName: null })).toBe('warfarin')
+  })
+})
 
 describe('nameOf', () => {
   it('reads the canonical value off a picked suggestion', () => {
@@ -157,6 +177,15 @@ describe('verdictFor with combinations', () => {
     expect(v.sources).toBe('Together, they are two sources of acetaminophen.')
     expect(v.glyph).toBeTruthy()
     expect(v.blockClass).toMatch(/^v-/)
+  })
+
+  it('names a shared ingredient by its Philippine name, while matching on the generic', () => {
+    const para = { genericName: 'acetaminophen', phName: 'Paracetamol', className: 'Anilides', classAtc: null }
+    const a = { kind: 'drug', drugName: 'Acetaminophen', genericName: 'acetaminophen', phName: 'Paracetamol', className: 'Anilides', ingredients: [para] }
+    const b = { kind: 'product', brand: 'Alaxan', ingredients: [para, { genericName: 'ibuprofen', phName: null, className: 'Propionic acid derivatives', classAtc: null }] }
+    const v = verdictFor(a, b)
+    expect(v.detail).toBe('Both contain paracetamol. Alaxan also contains ibuprofen.')
+    expect(verdictFor({ ...a, drugName: 'Biogesic' }, a).detail).toBe('Both are paracetamol.')
   })
 
   it('calls two combinations with the same ingredients the same medicine', () => {

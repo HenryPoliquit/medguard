@@ -26,6 +26,17 @@ export const labelOf = (v) => (v && typeof v === 'object' ? v.title : v) ?? null
 // This compares IDENTITY only and says nothing about whether two medicines are safe
 // together — that is interaction data, which the public view never receives. The
 // glyph carries the answer alongside the label so it never relies on colour.
+// A medicine's title where the Philippine formulary calls it otherwise (the API's `phName`:
+// Paracetamol for Acetaminophen), else DDInter's name; and its other names to list beneath,
+// DDInter's first and the title never twice (docs/audit/2026-11-01-deferred-items-plan.md).
+export const titleOf = (m) => m.phName ?? m.name
+export const otherNamesOf = (m) => (m.phName
+  ? [m.name, ...m.aliases.filter((a) => a.toLowerCase() !== m.phName.toLowerCase())]
+  : m.aliases)
+// An ingredient as a generic-name line writes it, lower case like RxNorm's generics: its
+// Philippine name where it has one, its first letter lowered ("hepatitis B immunoglobulin").
+export const genericOf = (i) => (i.phName ? i.phName[0].toLowerCase() + i.phName.slice(1) : i.genericName)
+
 export function verdictFor(a, b) {
   if (!a || !b) return null
   const gen = (p) => (p.genericName || '').toLowerCase()
@@ -34,7 +45,7 @@ export function verdictFor(a, b) {
   if (partsOf(a).length > 1 || partsOf(b).length > 1) return combinationVerdict(a, b, partsOf, gen)
 
   if (gen(a) && gen(a) === gen(b)) {
-    return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: `Both are ${a.genericName}.` }
+    return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: `Both are ${genericOf(a)}.` }
   }
   const shared = cls(a) && cls(a) === cls(b) ? a.className : sharedClass(a, b)
   if (shared) {
@@ -68,14 +79,16 @@ function sharedClass(a, b) {
 // they are two sources of X."
 function combinationVerdict(a, b, partsOf, gen) {
   const inB = new Set(partsOf(b).map(gen).filter(Boolean))
-  const shared = partsOf(a).filter((i) => gen(i) && inB.has(gen(i))).map((i) => i.genericName)
+  // Matched on the generic, written as the page writes an ingredient (genericOf).
+  const sharedParts = partsOf(a).filter((i) => gen(i) && inB.has(gen(i)))
+  const shared = sharedParts.map(genericOf)
   if (!shared.length) {
     return { blockClass: 'v-diff', glyph: '≠', label: 'Different medicines', detail: 'No active ingredient in common.' }
   }
   const both = `Both contain ${joinAnd(shared)}.`
-  const common = new Set(shared.map((s) => s.toLowerCase()))
+  const common = new Set(sharedParts.map(gen))
   const extras = [a, b]
-    .map((p) => [p, partsOf(p).filter((i) => !common.has(gen(i))).map((i) => i.genericName)])
+    .map((p) => [p, partsOf(p).filter((i) => !common.has(gen(i))).map(genericOf)])
     .filter(([, more]) => more.length)
   if (!extras.length) return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: both }
   return {
@@ -162,7 +175,8 @@ export function usePublicDrugProfile() {
         ? `/api/public/drugs/${encodeURIComponent(combinationNameOf(name) ?? name)}`
         : `/api/public/products/${id}`)
       // A product keeps its id, so its card can link to its brand page.
-      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id }; error.value = ''; failed.value = false }
+      // The product picked, else the one the API resolved a typed brand to (a drug's name has none).
+      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id ?? data.productId ?? null }; error.value = ''; failed.value = false }
     } catch (e) {
       if (mine === seq) {
         profile.value = null

@@ -20,6 +20,11 @@
 //                              matches no drug or several FAILS the run and writes nothing: a
 //                              combination name is never a guess.
 //
+// And last, medguard.drugs.ph_name from
+//   db/data/philippine-names.json    curated: the name the website titles a medicine by where
+//                              the Philippine formulary calls it otherwise (Paracetamol). Each
+//                              must be one of its drug's names seeded above, or the run FAILS.
+//
 // Usage:  node db/seed-aliases.js   (or npm run db:aliases)
 // Idempotent: every drug's alt_names and every combination name are cleared and rebuilt from
 // the files in one transaction, so a name taken out of a file leaves the database too.
@@ -73,6 +78,28 @@ async function seedCombinationNames(client) {
   return { seeded: rows.length, excluded };
 }
 
+// Replaces every drug's ph_name from db/data/philippine-names.json: the name a medicine is
+// titled by where the Philippine formulary calls it otherwise. Each must be its drug's exactly
+// and one of that drug's own names, already seeded, so a title is always a name search finds.
+// Throws, so the caller rolls back, on any that is not.
+async function seedPhilippineNames(client) {
+  const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'philippine-names.json'), 'utf8'));
+  delete raw._comment;
+  await client.query('UPDATE medguard.drugs SET ph_name = NULL WHERE ph_name IS NOT NULL');
+  const problems = [];
+  for (const [drugName, name] of Object.entries(raw)) {
+    const { rowCount } = await client.query(
+      `UPDATE medguard.drugs SET ph_name = $2
+        WHERE drug_name = $1 AND lower($2) = ANY (SELECT lower(a) FROM unnest(alt_names) a)`,
+      [drugName, name]);
+    if (rowCount !== 1) problems.push(`${drugName} -> ${name}`);
+  }
+  if (problems.length) {
+    throw new Error(`Philippine names not seeded (no such drug, or not one of its names):\n  ${problems.join('\n  ')}`);
+  }
+  return Object.keys(raw).length;
+}
+
 async function run() {
   // drug_name -> { names, files }: the curated names first, a name repeated in any case once.
   const merged = new Map();
@@ -95,6 +122,7 @@ async function run() {
   let applied = 0;
   let aliases = 0;
   let combinations = { seeded: 0, excluded: [] };
+  let phNames = 0;
   try {
     await client.query('BEGIN');
     await client.query('UPDATE medguard.drugs SET alt_names = NULL WHERE alt_names IS NOT NULL');
@@ -111,6 +139,7 @@ async function run() {
       }
     }
     combinations = await seedCombinationNames(client);
+    phNames = await seedPhilippineNames(client);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
@@ -122,6 +151,7 @@ async function run() {
 
   console.log(`Aliases seeded: ${aliases} name(s) across ${applied} of ${merged.size} drugs.`);
   console.log(`Combination names seeded: ${combinations.seeded}.`);
+  console.log(`Philippine names seeded: ${phNames} (db/data/philippine-names.json).`);
   if (combinations.excluded.length) {
     console.log(`${combinations.excluded.length} approved name(s) left out, by db/data/combination-names.json:`);
     for (const [name, why] of combinations.excluded) console.log(`  - ${name}: ${why}`);

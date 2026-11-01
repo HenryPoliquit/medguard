@@ -58,6 +58,16 @@ beforeEach(() => {
 })
 
 describe('Medicines browse page', () => {
+  it("lists a medicine by its Philippine name, with DDInter's name among the others", async () => {
+    acetaminophen.phName = 'Paracetamol'
+    try {
+      const w = await open()
+      const row = w.findAll('.med-row')[0]
+      expect(row.find('.med-name').text()).toBe('Paracetamol')
+      expect(row.find('.med-aka').text()).toBe('Acetaminophen')
+    } finally { delete acetaminophen.phName }
+  })
+
   it('opens on the reader\'s country, 100 medicines a page', async () => {
     const w = await open()
     expect(listCalls()[0]).toBe('/api/public/medicines?country=PH&limit=100&offset=0')

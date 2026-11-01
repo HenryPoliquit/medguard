@@ -242,7 +242,7 @@ test('a candidate carries its registration as the register wrote it, absent fiel
     packaging: 'HDPE Bottle (with Polypropylene Cap) x 100’s', category: 'Anticoagulant', leaflets,
   })], HARVESTED);
   assert.deepStrictEqual(candidates[0].registrations, [{
-    ref: 'DR-3745', kind: 'fda-ph', issued: '2025-05-25', expires: '2031-08-23', application: 'Renewal',
+    ref: 'DR-3745', kind: 'fda-ph', presentation: '5 mg Tablet', issued: '2025-05-25', expires: '2031-08-23', application: 'Renewal',
     manufacturer: 'Taro Pharmaceutical Industries Ltd.', manufacturerCountry: 'Israel',
     importer: 'A. Menarini Philippines, Inc.', distributor: null, trader: null,
     packaging: 'HDPE Bottle (with Polypropylene Cap) x 100’s', leaflets, asOf: HARVESTED,
@@ -250,7 +250,7 @@ test('a candidate carries its registration as the register wrote it, absent fiel
   // A row from before the re-harvest has none of the new fields.
   const [old] = productCandidates([row()], HARVESTED).candidates;
   assert.deepStrictEqual(old.registrations, [{
-    ref: 'DR-1', kind: 'fda-ph', issued: '2024-01-01', expires: '2030-01-01', application: 'Renewal',
+    ref: 'DR-1', kind: 'fda-ph', presentation: '500 mg Tablet', issued: '2024-01-01', expires: '2030-01-01', application: 'Renewal',
     manufacturer: null, manufacturerCountry: null, importer: null, distributor: null, trader: null,
     packaging: null, leaflets: null, asOf: HARVESTED,
   }]);

@@ -973,6 +973,14 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
     'Phenylephrine (nasal)': 'R01AA',
     // Not a catch-all to skip: the other class, V10XA, is iodine-131's.
     'Iobenguane (I-123)': 'V09IX',
+    // A07EA is the gut's locally acting corticosteroids: every other systemic class comes
+    // first (2026-11-01). Prednisone read as a gut steroid because A sorts before H.
+    Prednisone: 'H02AB',
+    Prednisolone: 'H02AB',
+    Hydrocortisone: 'H02AB',
+    Betamethasone: 'H02AB',
+    Budesonide: 'R03BA',
+    'Beclomethasone dipropionate': 'R03BA',
   };
   const { rows } = await pool.query(
     'SELECT drug_name, class_atc FROM medguard.drugs WHERE drug_name = ANY($1)',
@@ -980,6 +988,13 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
   );
   assert.equal(rows.length, Object.keys(expected).length, 'each name is a DDInter drug');
   for (const r of rows) assert.equal(r.class_atc, expected[r.drug_name], r.drug_name);
+});
+
+test('moving A07EA down the display order leaves duplications alone', async (t) => {
+  if (!guard(t)) return;
+  // A shared A07EA is still a shared class: display order is not duplication.
+  const { duplications } = await interactions.checkInteractions(pg, ['Hydrocortisone', 'Budesonide']);
+  assert.ok(duplications.map((d) => d.atc_code).includes('A07EA'), JSON.stringify(duplications));
 });
 
 // The old pair, drug_brands and drugs.brand_names, was pinned in both directions: a brand
@@ -1560,6 +1575,8 @@ test("a product's profile lists every registration of its brand, dated by the re
   assert.deepStrictEqual(data.registrations.map((r) => r.ref), [...data.registrations.map((r) => r.ref)].sort());
   for (const r of data.registrations) {
     assert.strictEqual(r.kind, 'fda-ph');
+    // Which box it is, as the register wrote it ("100 mg Tablet").
+    assert.match(r.presentation, /\d.*(Tablet|Capsule)/i, r.ref);
     assert.match(r.issued, /^\d{4}-\d\d-\d\d$/, r.ref);
     assert.match(r.expires, /^\d{4}-\d\d-\d\d$/, r.ref);
     assert.ok('leaflets' in r && 'manufacturerCountry' in r, r.ref);
@@ -2018,6 +2035,50 @@ test('counts.ALL is the number of bases', async (t) => {
     assert.strictEqual(counts[c], total, c);
     assert.ok(total > 0 && total < counts.ALL, `${c}: ${total}`);
   }
+});
+
+// Philippine names (docs/audit/2026-11-01-deferred-items-plan.md, Task 2): a medicine the
+// Philippine formulary names otherwise is titled by that name, from a hand-checked list.
+test('a medicine the Philippine formulary names otherwise carries that name, through the routes', async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  assert.strictEqual((await getData(app, '/api/public/medicines/acetaminophen')).phName, 'Paracetamol');
+  assert.strictEqual((await getData(app, '/api/public/medicines/warfarin')).phName, null);
+  const rows = await getData(app, '/api/public/medicines?letter=P');
+  await app.close();
+  // Listed, and filed, under the name it is titled by.
+  assert.deepStrictEqual(rows.filter((r) => r.name === 'Acetaminophen').map((r) => r.phName), ['Paracetamol']);
+  const api = buildApp((text, params) => pool.query(text, params));
+  const { data: biogesic } = JSON.parse((await api.inject({ url: '/api/public/drugs/Biogesic' })).payload);
+  const { data: decolgen } = JSON.parse((await api.inject({ url: '/api/public/drugs/Decolgen' })).payload);
+  await api.close();
+  assert.strictEqual(biogesic.phName, 'Paracetamol');
+  assert.strictEqual(biogesic.ingredients[0].phName, 'Paracetamol');
+  const byDrug = Object.fromEntries(decolgen.ingredients.map((i) => [i.drugName, i.phName]));
+  assert.deepStrictEqual([byDrug.Acetaminophen, byDrug.Chlorpheniramine, byDrug.Phenylephrine], ['Paracetamol', 'Chlorphenamine', null]);
+});
+
+test('a brand looked up by name names the product it resolved to, so Compare can link its page', async (t) => {
+  if (!guard(t)) return;
+  const api = buildApp((text, params) => pool.query(text, params));
+  const { data: biogesic } = JSON.parse((await api.inject({ url: '/api/public/drugs/Biogesic' })).payload);
+  const { data: warfarin } = JSON.parse((await api.inject({ url: '/api/public/drugs/Warfarin' })).payload);
+  await api.close();
+  const { rows } = await pool.query(
+    "SELECT brand FROM medguard.products WHERE product_id = $1 AND retired_at IS NULL", [biogesic.productId]);
+  assert.deepStrictEqual(rows, [{ brand: 'Biogesic' }]);
+  assert.strictEqual(warfarin.productId, undefined, 'a drug by its own name is no one product');
+});
+
+test('every Philippine name is one of its own drug\'s names, and the list is all on file', async (t) => {
+  if (!guard(t)) return;
+  const list = JSON.parse(fs.readFileSync(new URL('../db/data/philippine-names.json', import.meta.url), 'utf8'));
+  delete list._comment;
+  const { rows } = await pool.query(
+    `SELECT drug_name, ph_name FROM medguard.drugs WHERE ph_name IS NOT NULL
+        AND lower(ph_name) = ANY (SELECT lower(a) FROM unnest(alt_names) a) ORDER BY drug_name`);
+  assert.deepStrictEqual(Object.fromEntries(rows.map((r) => [r.drug_name, r.ph_name])),
+    Object.fromEntries(Object.entries(list).sort(([a], [b]) => (a < b ? -1 : 1))));
 });
 
 test('medicines.js never reads interactions', () => {

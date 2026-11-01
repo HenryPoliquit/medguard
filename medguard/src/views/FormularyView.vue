@@ -6,6 +6,8 @@
         The formulary is “{{ PURPOSE.text }}”, in the words of
         <a :href="PURPOSE.url" target="_blank" rel="noopener noreferrer">DOH Department Circular {{ PURPOSE.circular }}</a>.
       </p>
+      <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
+      <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
       <p v-if="loading && !data" class="mono-line" role="status">Loading…</p>
 
@@ -62,7 +64,6 @@
           </ul>
         </section>
 
-        <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="frm-note" />
       </template>
     </div>
   </div>
@@ -188,5 +189,4 @@ const shownNames = computed(() => {
 .frm-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: 0.95rem; color: var(--ink); overflow-wrap: anywhere; }
 .frm-added { font-size: 0.76rem; color: var(--ink-muted); }
 
-.frm-note { margin-top: var(--space-7); }
 </style>

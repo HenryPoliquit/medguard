@@ -403,7 +403,7 @@ function productCandidates(rows, harvested, opts) {
       ingredients,
       presentations: [{ ...presentationOf(row.form), strengths: strengths || null }],
       registrations: [{
-        ref: row.reg, kind: 'fda-ph', issued: row.issued, expires: row.expires, application: row.app || null,
+        ref: row.reg, kind: 'fda-ph', presentation: row.form || null, issued: row.issued, expires: row.expires, application: row.app || null,
         manufacturer: row.manufacturer ?? null, manufacturerCountry: row.madeIn ?? null, importer: row.importer ?? null,
         distributor: row.distributor ?? null, trader: row.trader ?? null, packaging: row.packaging ?? null,
         leaflets: row.leaflets ?? null, asOf: harvested,

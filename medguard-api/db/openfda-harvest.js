@@ -68,6 +68,7 @@ async function harvest({ rxcuis, fetch = globalThis.fetch, write, wait = sleep, 
 
   const labels = new Map(); // set id -> facts; one label can answer two batches
   let requests = 0;
+  let skipped = 0; // labels with no set id or no date: nothing to link them by or to order them by
   for (const [i, batch] of batches.entries()) {
     const what = `batch ${i + 1} of ${batches.length}`;
     let total = Infinity;
@@ -77,6 +78,7 @@ async function harvest({ rxcuis, fetch = globalThis.fetch, write, wait = sleep, 
       requests += 1;
       total = body.meta?.results?.total ?? 0;
       for (const result of body.results) {
+        if (!result.set_id || !/^\d{8}$/.test(result.effective_time ?? '')) { skipped += 1; continue; }
         const facts = labelFacts(result);
         facts.rxcuis = facts.rxcuis.filter((c) => wanted.has(c));
         const seen = labels.get(facts.setId);
@@ -87,17 +89,18 @@ async function harvest({ rxcuis, fetch = globalThis.fetch, write, wait = sleep, 
     if ((i + 1) % 20 === 0) log(`${i + 1}/${batches.length} batches, ${labels.size} labels so far`);
   }
   const sorted = [...labels.values()].sort((a, b) => (a.setId < b.setId ? -1 : a.setId > b.setId ? 1 : 0));
-  write({ source: 'openFDA drug label API', api: API, harvested: new Date().toISOString().slice(0, 10), requests, labels: sorted });
+  write({ source: 'openFDA drug label API', api: API, harvested: new Date().toISOString().slice(0, 10), requests, skipped, labels: sorted });
 }
 
 // One label per line, so the committed file's diff reads by label.
-function serialise({ source, api, harvested, requests, labels }) {
+function serialise({ source, api, harvested, requests, skipped, labels }) {
   return [
     '{',
     ` "source": ${JSON.stringify(source)},`,
     ` "api": ${JSON.stringify(api)},`,
     ` "harvested": ${JSON.stringify(harvested)},`,
     ` "requests": ${requests},`,
+    ` "skipped": ${skipped},`,
     ' "labels": [',
     labels.map((l) => JSON.stringify(l)).join(',\n'),
     ']',
@@ -120,7 +123,7 @@ async function main() {
     },
   });
   const covered = new Set(doc.labels.flatMap((l) => l.rxcuis));
-  console.log(`\nWrote ${OUT} (${doc.requests} requests)`);
+  console.log(`\nWrote ${OUT} (${doc.requests} requests; ${doc.skipped} labels with no set id or date, skipped)`);
   console.log(`labels ${doc.labels.length}; with a boxed warning ${doc.labels.filter((l) => l.boxedWarning).length}; `
     + `with storage ${doc.labels.filter((l) => l.storage).length}`);
   console.log(`branded drugs with a label ${covered.size} of ${new Set(rxcuis).size}`);

@@ -52,7 +52,7 @@ const COUNTRIES = ['PH', 'SG', 'US'];
 async function loadBases(pg, { products: withProducts = true } = {}) {
   const [drugs, products] = await Promise.all([
     pg.query(
-      `SELECT d.drug_id, d.ddinter_id, d.drug_name, COALESCE(d.alt_names, '{}') AS alt_names, d.class_atc, d.class_name,
+      `SELECT d.drug_id, d.ddinter_id, d.drug_name, COALESCE(d.alt_names, '{}') AS alt_names, d.class_atc, d.class_name, d.ph_name,
               EXISTS (SELECT 1 FROM medguard.drug_formulary f
                        WHERE f.drug_id = d.drug_id AND f.source = 'pndf') AS formulary
          FROM medguard.drugs d`),
@@ -105,7 +105,10 @@ export function assignSlugs(bases) {
   return bases;
 }
 
-const sortKey = (b) => b.name.toLowerCase();
+// A base is listed, filed by letter and sorted under the name it is titled by: its Philippine
+// name where it has one (Paracetamol), else DDInter's.
+const titleOf = (b) => b.lead.ph_name ?? b.name;
+const sortKey = (b) => titleOf(b).toLowerCase();
 
 // The browse list: one row per base medicine, sorted by name (code-point order, as COLLATE
 // "C"). `country` keeps the bases with a live product there and counts that country's
@@ -114,7 +117,7 @@ const sortKey = (b) => b.name.toLowerCase();
 // country under the same letter and group, for the country chips.
 export async function listMedicines(pg, { country = null, letter = null, group = null, limit = 100, offset = 0 } = {}) {
   const bases = (await loadBases(pg))
-    .filter((b) => !letter || b.name[0]?.toUpperCase() === letter.toUpperCase())
+    .filter((b) => !letter || titleOf(b)[0]?.toUpperCase() === letter.toUpperCase())
     .filter((b) => !group || (group === 'none' ? !b.lead.class_atc : b.lead.class_atc?.[0] === group))
     .sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0));
   const counts = { ALL: bases.length };
@@ -125,6 +128,7 @@ export async function listMedicines(pg, { country = null, letter = null, group =
   const rows = shown.slice(offset, offset + limit).map((b) => ({
     slug: b.slug,
     name: b.name,
+    phName: b.lead.ph_name,
     aliases: b.lead.alt_names,
     className: b.lead.class_name,
     classAtc: b.lead.class_atc,
@@ -216,6 +220,8 @@ export async function getMedicine(pg, key) {
   return {
     slug: base.slug,
     name: base.name,
+    // The name to title it by where the Philippine formulary calls it otherwise; null: `name`.
+    phName: base.lead.ph_name,
     aliases: base.lead.alt_names,
     classes: classes.rows,
     formulary: base.lead.formulary,

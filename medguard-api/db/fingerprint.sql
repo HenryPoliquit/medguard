@@ -12,7 +12,7 @@
 \pset footer off
 WITH d AS (SELECT drug_id, drug_name FROM medguard.drugs)
 SELECT 'ref', t, n, h FROM (
-  SELECT 'drugs' AS t, count(*) AS n, md5(string_agg(concat_ws('|', drug_name, ddinter_id, generic_name, class_atc, class_name,
+  SELECT 'drugs' AS t, count(*) AS n, md5(string_agg(concat_ws('|', drug_name, ddinter_id, generic_name, class_atc, class_name, ph_name,
            (SELECT string_agg(a, ';' ORDER BY a COLLATE "C") FROM unnest(alt_names) a), interactions_complete),
            E'\n' ORDER BY drug_name COLLATE "C")) AS h
     FROM medguard.drugs
@@ -54,7 +54,7 @@ SELECT 'ref', t, n, h FROM (
     SELECT concat_ws('|', p.brand, p.country_code, p.source,
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
                 FROM medguard.product_ingredients pi JOIN d USING (drug_id) WHERE pi.product_id = p.product_id),
-             r.ref, r.kind, r.holder, r.manufacturer, r.manufacturer_country, r.importer, r.distributor,
+             r.ref, r.kind, r.presentation, r.holder, r.manufacturer, r.manufacturer_country, r.importer, r.distributor,
              r.trader, r.packaging, r.issued, r.expires, r.application, r.leaflets::text, r.as_of) AS x
       FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)) s
   UNION ALL
