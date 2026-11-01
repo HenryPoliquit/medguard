@@ -83,6 +83,12 @@ describe('BrandView', () => {
     expect(document.title).toBe('Artol · MedGuard')
   })
 
+  it('writes its ingredient by its Philippine name where it has one, linking the medicine page', async () => {
+    const w = await show({ ...panadol, phName: 'Paracetamol' })
+    const a = w.find('.ingredient-row a')
+    expect([a.text(), a.attributes('href')]).toEqual(['paracetamol', '/medicines/Acetaminophen'])
+  })
+
   it('shows an FDA registration as the register wrote it, its dates in words, and no empty row', async () => {
     const w = await show(artol)
     const first = w.findAll('.reg')[0]

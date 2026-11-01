@@ -112,8 +112,8 @@
                   <ul class="ingredient-list">
                     <li v-for="i in p.ingredients" :key="i.genericName" class="ingredient-item">
                       <span class="ingredient-part">
-                        <MedicineLink v-if="i.drugName" :name="i.drugName">{{ i.genericName }}</MedicineLink>
-                        <template v-else>{{ i.genericName }}</template>
+                        <MedicineLink v-if="i.drugName" :name="i.drugName">{{ genericOf(i) }}</MedicineLink>
+                        <template v-else>{{ genericOf(i) }}</template>
                       </span>
                       <span v-if="i.className" class="class-badge mono-line">{{ i.className }}</span>
                     </li>
@@ -122,7 +122,7 @@
                 <template v-else>
                   <span class="ingredient-label mono-line">Active ingredient</span>
                   <div class="ingredient-name">
-                    <MedicineLink v-if="p.drugName && p.genericName" :name="p.drugName">{{ p.genericName }}</MedicineLink>
+                    <MedicineLink v-if="p.drugName && p.genericName" :name="p.drugName">{{ genericOf(p) }}</MedicineLink>
                     <template v-else>{{ p.genericName || 'Not recorded' }}</template>
                   </div>
                 </template>
@@ -168,7 +168,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
 import { medicineLink } from '@/util/medicineLink'
 import {
-  usePublicDrugProfile, nameOf, verdictFor, countryName, registeredIn,
+  usePublicDrugProfile, nameOf, verdictFor, countryName, registeredIn, genericOf,
 } from '@/composables/usePublicDrugProfile'
 import { api } from '@/util/api'
 import { formLabel, groupForms, inBoth, strengthMatch } from '@/util/presentation'

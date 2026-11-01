@@ -2035,6 +2035,38 @@ test('counts.ALL is the number of bases', async (t) => {
   }
 });
 
+// Philippine names (docs/audit/2026-11-01-deferred-items-plan.md, Task 2): a medicine the
+// Philippine formulary names otherwise is titled by that name, from a hand-checked list.
+test('a medicine the Philippine formulary names otherwise carries that name, through the routes', async (t) => {
+  if (!guard(t)) return;
+  const app = publicApp();
+  assert.strictEqual((await getData(app, '/api/public/medicines/acetaminophen')).phName, 'Paracetamol');
+  assert.strictEqual((await getData(app, '/api/public/medicines/warfarin')).phName, null);
+  const rows = await getData(app, '/api/public/medicines?letter=P');
+  await app.close();
+  // Listed, and filed, under the name it is titled by.
+  assert.deepStrictEqual(rows.filter((r) => r.name === 'Acetaminophen').map((r) => r.phName), ['Paracetamol']);
+  const api = buildApp((text, params) => pool.query(text, params));
+  const { data: biogesic } = JSON.parse((await api.inject({ url: '/api/public/drugs/Biogesic' })).payload);
+  const { data: decolgen } = JSON.parse((await api.inject({ url: '/api/public/drugs/Decolgen' })).payload);
+  await api.close();
+  assert.strictEqual(biogesic.phName, 'Paracetamol');
+  assert.strictEqual(biogesic.ingredients[0].phName, 'Paracetamol');
+  const byDrug = Object.fromEntries(decolgen.ingredients.map((i) => [i.drugName, i.phName]));
+  assert.deepStrictEqual([byDrug.Acetaminophen, byDrug.Chlorpheniramine, byDrug.Phenylephrine], ['Paracetamol', 'Chlorphenamine', null]);
+});
+
+test('every Philippine name is one of its own drug\'s names, and the list is all on file', async (t) => {
+  if (!guard(t)) return;
+  const list = JSON.parse(fs.readFileSync(new URL('../db/data/philippine-names.json', import.meta.url), 'utf8'));
+  delete list._comment;
+  const { rows } = await pool.query(
+    `SELECT drug_name, ph_name FROM medguard.drugs WHERE ph_name IS NOT NULL
+        AND lower(ph_name) = ANY (SELECT lower(a) FROM unnest(alt_names) a) ORDER BY drug_name`);
+  assert.deepStrictEqual(Object.fromEntries(rows.map((r) => [r.drug_name, r.ph_name])),
+    Object.fromEntries(Object.entries(list).sort(([a], [b]) => (a < b ? -1 : 1))));
+});
+
 test('medicines.js never reads interactions', () => {
   const src = fs.readFileSync(new URL('../src/services/medicines.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /medguard\.interactions|(FROM|JOIN)\s+interactions\b/i);

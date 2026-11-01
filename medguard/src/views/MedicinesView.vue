@@ -64,10 +64,10 @@
             <ul class="med-list">
               <li v-for="r in rows" :key="r.slug" class="med-row">
                 <div class="med-row-head">
-                  <RouterLink :to="`/medicines/${r.slug}`" class="med-name">{{ r.name }}</RouterLink>
+                  <RouterLink :to="`/medicines/${r.slug}`" class="med-name">{{ titleOf(r) }}</RouterLink>
                   <span v-if="r.formulary" class="pndf-mark" title="Listed in the Philippine National Drug Formulary">PNDF</span>
                 </div>
-                <p v-if="r.aliases.length" class="med-aka">{{ r.aliases.join(', ') }}</p>
+                <p v-if="otherNamesOf(r).length" class="med-aka">{{ otherNamesOf(r).join(', ') }}</p>
                 <p v-if="r.className" class="med-class">
                   {{ r.className }} <span class="class-code data-token">{{ r.classAtc }}</span>
                 </p>
@@ -100,6 +100,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ALL_MARKETS, MARKETS, PUBLIC_DISCLAIMER, countryLabel, defaultMarket } from '@/config/site'
 import { ATC_GROUPS } from '@/config/atcGroups'
+import { otherNamesOf, titleOf } from '@/composables/usePublicDrugProfile'
 import { api } from '@/util/api'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import MedicineFinder from '@/components/MedicineFinder.vue'

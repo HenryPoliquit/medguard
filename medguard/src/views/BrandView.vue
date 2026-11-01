@@ -22,7 +22,7 @@
           <span class="brand-label mono-line">{{ ingredients.length > 1 ? 'Active ingredients' : 'Active ingredient' }}</span>
           <ul class="ingredient-list">
             <li v-for="i in ingredients" :key="i.drugName" class="ingredient-row">
-              <MedicineLink :name="i.drugName">{{ i.genericName || i.drugName }}</MedicineLink>
+              <MedicineLink :name="i.drugName">{{ genericOf(i) || i.drugName }}</MedicineLink>
               <span v-if="i.className" class="class-name">{{ i.className }}</span>
             </li>
           </ul>
@@ -112,7 +112,7 @@
 import { computed, onActivated, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
-import { registeredIn } from '@/composables/usePublicDrugProfile'
+import { genericOf, registeredIn } from '@/composables/usePublicDrugProfile'
 import { api } from '@/util/api'
 import { formLabel, groupForms } from '@/util/presentation'
 import { productToken } from '@/util/selection'
@@ -162,7 +162,7 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
 
 // A one-ingredient product's profile is its drug's; a combination's lists its ingredients.
 const ingredients = computed(() => (product.value.kind === 'drug'
-  ? [{ drugName: product.value.drugName, genericName: product.value.genericName, className: product.value.className }]
+  ? [{ drugName: product.value.drugName, genericName: product.value.genericName, phName: product.value.phName, className: product.value.className }]
   : product.value.ingredients))
 const groups = computed(() => groupForms(product.value.presentations, { brand: product.value.brand }))
 const usLabel = computed(() => product.value.usLabel)

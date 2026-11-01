@@ -179,6 +179,16 @@ const neozep = {
 }
 
 describe('Compare, for a combination', () => {
+  it('writes an ingredient by its Philippine name where it has one, still linking its page', async () => {
+    const ph = { ...neozep, ingredients: neozep.ingredients.map((i) => ({ ...i, phName: { Acetaminophen: 'Paracetamol', Chlorpheniramine: 'Chlorphenamine' }[i.drugName] ?? null })) }
+    const w = await lookUp(ph)
+    expect(w.findAll('.ingredient-part a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['paracetamol', '/medicines/Acetaminophen'],
+      ['chlorphenamine', '/medicines/Chlorpheniramine'],
+      ['phenylephrine', '/medicines/Phenylephrine'],
+    ])
+  })
+
   it('links each active ingredient to its medicine page', async () => {
     const w = await lookUp(neozep)
     expect(w.findAll('.ingredient-part a').map((a) => [a.text(), a.attributes('href')])).toEqual([

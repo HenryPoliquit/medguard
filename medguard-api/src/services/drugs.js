@@ -185,7 +185,7 @@ const MARKET_BRAND_LIMIT = 10;
 // and its class tags.
 async function drugProfile(pg, drugId) {
   const res = await pg.query(
-    `SELECT d.drug_id, d.drug_name, d.ddinter_id, d.generic_name, d.class_atc, d.class_name,
+    `SELECT d.drug_id, d.drug_name, d.ddinter_id, d.generic_name, d.class_atc, d.class_name, d.ph_name,
             (SELECT array_agg(s.brand ORDER BY s.brand)
                FROM (SELECT DISTINCT ON (lower(p.brand)) p.brand::text AS brand
                        FROM medguard.products p
@@ -316,6 +316,8 @@ async function publicDrugProfile(pg, drugId) {
     kind: 'drug',
     drugName: drug.drug_name,
     genericName: drug.generic_name,
+    // The name the website titles it by where the Philippine formulary calls it otherwise.
+    phName: drug.ph_name,
     // Kept: the pooled, all-countries list the existing view already renders.
     brandNames: drug.brand_names || [],
     className: drug.class_name,
@@ -325,7 +327,9 @@ async function publicDrugProfile(pg, drugId) {
       .map((c) => ({ atc: c.atc_code, name: c.class_name })),
     markets,
     formularies: formularies.rows.map((r) => r.source),
-    ingredients: [{ drugName: drug.drug_name, genericName: drug.generic_name, className: drug.class_name, classAtc: drug.class_atc }],
+    ingredients: [{
+      drugName: drug.drug_name, genericName: drug.generic_name, phName: drug.ph_name, className: drug.class_name, classAtc: drug.class_atc,
+    }],
   };
 }
 
@@ -337,7 +341,7 @@ async function combinationProfile(pg, entry) {
   const key = keyOf(ids);
   const [ingredients, markets, formularies, products] = await Promise.all([
     pg.query(
-      `SELECT drug_name, COALESCE(generic_name, lower(drug_name)) AS generic_name, class_name, class_atc
+      `SELECT drug_name, COALESCE(generic_name, lower(drug_name)) AS generic_name, ph_name, class_name, class_atc
          FROM medguard.drugs WHERE drug_id = ANY($1) ORDER BY 2`,
       [ids]
     ),
@@ -357,7 +361,7 @@ async function combinationProfile(pg, entry) {
     kind: 'product',
     brand: entry.name,
     ingredients: ingredients.rows.map((r) => ({
-      drugName: r.drug_name, genericName: r.generic_name, className: r.class_name, classAtc: r.class_atc,
+      drugName: r.drug_name, genericName: r.generic_name, phName: r.ph_name, className: r.class_name, classAtc: r.class_atc,
     })),
     markets: markets.rows.map((r) => ({
       country: r.country_code, brands: r.brands, legalStatuses: [], products: products.get(r.country_code) ?? [],

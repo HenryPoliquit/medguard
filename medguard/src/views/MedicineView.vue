@@ -15,10 +15,10 @@
       <div v-else-if="error" class="error-strip mono-line" role="alert">⚠ {{ error }}</div>
 
       <template v-else-if="medicine">
-        <EditorialHeader eyebrow="Medicine" :title="medicine.name" size="heading" rule />
+        <EditorialHeader eyebrow="Medicine" :title="titleOf(medicine)" size="heading" rule />
 
         <div class="med-identity">
-          <p v-if="medicine.aliases.length" class="med-aka">Also known as {{ medicine.aliases.join(', ') }}</p>
+          <p v-if="otherNamesOf(medicine).length" class="med-aka">Also known as {{ otherNamesOf(medicine).join(', ') }}</p>
           <!-- One class, the display class (the API sends it first); the rest on request. -->
           <ul v-if="medicine.classes.length" class="med-classes">
             <li v-for="c in shownClasses" :key="c.atc_code ?? c.class_name">
@@ -150,7 +150,7 @@
 import { computed, nextTick, onActivated, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { PUBLIC_DISCLAIMER, countryLabel, countryName, defaultMarket, site } from '@/config/site'
-import { brandHeading, supplyLabel } from '@/composables/usePublicDrugProfile'
+import { brandHeading, otherNamesOf, supplyLabel, titleOf } from '@/composables/usePublicDrugProfile'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { formLabel, formsLine, formsTable } from '@/util/presentation'
@@ -212,7 +212,7 @@ function openCountry() {
 // the page left behind).
 // The router retitles the tab on every navigation; the page names the medicine again whenever
 // it is shown, including from the cache (review, 2026-10-27).
-const nameTab = () => { if (medicine.value) document.title = `${medicine.value.name} · ${site.name}` }
+const nameTab = () => { if (medicine.value) document.title = `${titleOf(medicine.value)} · ${site.name}` }
 onActivated(nameTab)
 // A jump down the page changes only the hash, and the router renames the tab on every navigation.
 // Only while this page is the one shown: it is kept alive, and leaving changes the hash too.
@@ -234,7 +234,7 @@ async function load(key) {
       await router.replace({ path: `/medicines/${data.slug}`, hash: data.requested ? `#${data.requested}` : route.hash })
     }
     // After the replace: the router sets the title from the route whenever it navigates.
-    document.title = `${data.name} · ${site.name}`
+    document.title = `${titleOf(data)} · ${site.name}`
   } catch (e) {
     if (mine !== seq) return
     if (e.status === 404) notFound.value = true

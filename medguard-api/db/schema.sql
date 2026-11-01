@@ -37,6 +37,10 @@ ALTER TABLE IF EXISTS medguard.drugs ADD COLUMN IF NOT EXISTS alt_names TEXT[];
 -- whatever its ATC categories; the "not checkable" rule applies only to drugs it is false
 -- for (src/services/classes.js, findUnpublishedCategoryDrugs).
 ALTER TABLE IF EXISTS medguard.drugs ADD COLUMN IF NOT EXISTS interactions_complete BOOLEAN NOT NULL DEFAULT false;
+-- The name the website titles the medicine by where the Philippine formulary calls it by a
+-- different name (Paracetamol for Acetaminophen); always one of alt_names. Seeded by
+-- db/seed-aliases.js from db/data/philippine-names.json; NULL titles it by drug_name.
+ALTER TABLE IF EXISTS medguard.drugs ADD COLUMN IF NOT EXISTS ph_name TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_drugs_drug_name ON medguard.drugs(drug_name);
 -- Case-insensitive lookup / prefix search on drug name.
 CREATE INDEX IF NOT EXISTS idx_drugs_drug_name_lower ON medguard.drugs(lower(drug_name));

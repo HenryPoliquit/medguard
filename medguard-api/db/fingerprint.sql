@@ -12,7 +12,7 @@
 \pset footer off
 WITH d AS (SELECT drug_id, drug_name FROM medguard.drugs)
 SELECT 'ref', t, n, h FROM (
-  SELECT 'drugs' AS t, count(*) AS n, md5(string_agg(concat_ws('|', drug_name, ddinter_id, generic_name, class_atc, class_name,
+  SELECT 'drugs' AS t, count(*) AS n, md5(string_agg(concat_ws('|', drug_name, ddinter_id, generic_name, class_atc, class_name, ph_name,
            (SELECT string_agg(a, ';' ORDER BY a COLLATE "C") FROM unnest(alt_names) a), interactions_complete),
            E'\n' ORDER BY drug_name COLLATE "C")) AS h
     FROM medguard.drugs

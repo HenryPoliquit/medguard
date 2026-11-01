@@ -134,6 +134,13 @@ describe('Medicine page', () => {
   })
 
   // Page reorganisation (2026-10-31): a summary first, the long lists behind jumps.
+  it("titles a medicine by its Philippine name, DDInter's name beneath, and names the tab so", async () => {
+    const w = await show({ ...acetaminophen, phName: 'Paracetamol' })
+    expect(w.find('h1').text()).toBe('Paracetamol')
+    expect(w.find('.med-aka').text()).toBe('Also known as Acetaminophen')
+    expect(document.title).toBe('Paracetamol · MedGuard')
+  })
+
   it('shows the US boxed warning under the class line, as the US label, for every country', async () => {
     const usBoxedWarning = { setId: '19a69a72-ac5d-45d5-a94d-a5aaecbe4730', effective: '2025-07-08', text: 'WARNING: BLEEDING RISK Warfarin Sodium can cause major or fatal bleeding.' }
     const w = await show({ ...acetaminophen, usBoxedWarning })

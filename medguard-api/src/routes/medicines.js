@@ -20,6 +20,7 @@ const medicineRow = {
   properties: {
     slug: { type: 'string', description: "The address of the medicine's page" },
     name: { type: 'string', description: 'The base medicine: a DDInter route entry is a section of its base, not a row' },
+    phName: { ...nullableString, description: 'The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name' },
     aliases: { type: 'array', items: { type: 'string' }, description: 'Other names (INN, BAN, the Philippine formulary)' },
     className: nullableString,
     classAtc: nullableString,
@@ -76,6 +77,7 @@ const medicine = {
   properties: {
     slug: { type: 'string' },
     name: { type: 'string' },
+    phName: { ...nullableString, description: 'The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name' },
     aliases: { type: 'array', items: { type: 'string' } },
     classes: {
       type: 'array',

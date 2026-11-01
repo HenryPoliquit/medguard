@@ -1,0 +1,33 @@
+{
+  "_comment": [
+    "The name a medicine is titled by on MedGuard's pages, where the Philippine National Drug",
+    "Formulary (September 2026) calls it by a different name from DDInter's: Paracetamol, not",
+    "Acetaminophen. Owner, 2026-11-01: a hand-checked list, not a rule. A rule on the formulary's",
+    "names would drop salts (Calcium carbonate is 'Calcium (as Carbonate)' there) and turn",
+    "spellings into new titles. Left out on purpose: a salt or a spelling of the same name",
+    "(Alendronate, Povidone Iodine, Interferon Alfa 2B), a vitamin's label (Vitamin C for",
+    "ascorbic acid), and a name the formulary splits in two (Penicillin G Benzathine and",
+    "Crystalline for benzylpenicillin).",
+    "",
+    "Key: DDInter's drug name, exactly. Value: the formulary's name in sentence case. Each value",
+    "must already be one of the drug's own names (db/data/inn-aliases.json or pndf-aliases.json),",
+    "so the title is always a name search finds; db:aliases fails and writes nothing otherwise."
+  ],
+  "Acetaminophen": "Paracetamol",
+  "Acetylsalicylic acid": "Aspirin",
+  "Acyclovir": "Aciclovir",
+  "Anti-inhibitor coagulant complex": "Factor VIII inhibitor bypassing activity",
+  "Cephalexin": "Cefalexin",
+  "Chlorpheniramine": "Chlorphenamine",
+  "Cyclosporine": "Ciclosporin",
+  "Dicyclomine": "Dicycloverine",
+  "Erythropoietin": "Epoetin alfa",
+  "Hepatitis B Immune Globulin": "Hepatitis B immunoglobulin",
+  "Human rabies virus immune globulin": "Rabies immunoglobulin",
+  "Leucovorin": "Calcium folinate",
+  "Leuprolide": "Leuprorelin",
+  "Meperidine": "Pethidine",
+  "Nitroglycerin": "Glyceryl trinitrate",
+  "Succinylcholine": "Suxamethonium",
+  "Tetanus Immune Globulin": "Tetanus immunoglobulin"
+}

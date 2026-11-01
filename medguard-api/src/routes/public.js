@@ -54,6 +54,7 @@ const publicProfile = {
         properties: {
           drugName: { type: 'string', description: "DDInter's name for it: the key of its medicine page" },
           genericName: nullableString,
+          phName: { ...nullableString, description: 'The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name' },
           className: nullableString,
           classAtc: nullableString,
         },
@@ -61,6 +62,7 @@ const publicProfile = {
     },
     drugName: { type: 'string' },
     genericName: { ...nullableString, description: 'Active ingredient' },
+    phName: { ...nullableString, description: 'The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name' },
     brandNames: {
       type: 'array',
       items: { type: 'string' },
