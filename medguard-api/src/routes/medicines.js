@@ -99,6 +99,16 @@ const medicine = {
         },
       },
     },
+    usBoxedWarning: {
+      type: ['object', 'null'],
+      description: "The boxed warning of the latest US prescribing label (openFDA) among the medicine's single-ingredient "
+        + 'US products, as published; null when none has one. A combination\'s label never counts',
+      properties: {
+        setId: { type: 'string', description: "The label's DailyMed set id" },
+        effective: { type: 'string', description: 'YYYY-MM-DD' },
+        text: { type: 'string' },
+      },
+    },
     requested: { ...nullableString, description: 'The section the key named, when it was a DDInter route entry ("Hydrocortisone (topical)" -> topical)' },
     sections: {
       type: 'array',

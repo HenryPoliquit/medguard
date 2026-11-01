@@ -427,6 +427,17 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
     profile.registrations = rows[0].registrations;
     profile.registerDate = rows[0].register_date;
     profile.sameBrand = same.rows;
+    // The picked product's own US label, the latest of its labels (db/schema.sql, us_labels).
+    // Only a US product has one: never the label of the brand's box in another country.
+    const label = await pg.query(
+      `SELECT l.set_id AS "setId", l.effective::text AS effective, l.boxed_warning AS "boxedWarning", l.storage
+         FROM medguard.product_labels pl JOIN medguard.us_labels l USING (set_id)
+         JOIN medguard.products p USING (product_id)
+        WHERE pl.product_id = $1 AND p.country_code = 'US'
+        ORDER BY l.effective DESC, l.set_id LIMIT 1`,
+      [entry.productId]
+    );
+    profile.usLabel = label.rows[0] ?? null;
   }
   return profile;
 }
