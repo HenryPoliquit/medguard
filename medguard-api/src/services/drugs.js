@@ -426,6 +426,8 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
     // Its brand too, single-ingredient or not: Compare reads a release named only in the
     // brand from it ("Tegretol CR 200" is a 200 mg film-coated tablet in Singapore's label).
     profile.brand = entry.name;
+    // The product it resolved to, so a brand typed by name can link its page.
+    profile.productId = entry.productId;
     profile.countryCodes = rows[0].codes ?? [];
     profile.presentations = rows[0].p;
     profile.registrations = rows[0].registrations;

@@ -175,7 +175,8 @@ export function usePublicDrugProfile() {
         ? `/api/public/drugs/${encodeURIComponent(combinationNameOf(name) ?? name)}`
         : `/api/public/products/${id}`)
       // A product keeps its id, so its card can link to its brand page.
-      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id }; error.value = ''; failed.value = false }
+      // The product picked, else the one the API resolved a typed brand to (a drug's name has none).
+      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id ?? data.productId ?? null }; error.value = ''; failed.value = false }
     } catch (e) {
       if (mine === seq) {
         profile.value = null

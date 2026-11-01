@@ -2058,6 +2058,18 @@ test('a medicine the Philippine formulary names otherwise carries that name, thr
   assert.deepStrictEqual([byDrug.Acetaminophen, byDrug.Chlorpheniramine, byDrug.Phenylephrine], ['Paracetamol', 'Chlorphenamine', null]);
 });
 
+test('a brand looked up by name names the product it resolved to, so Compare can link its page', async (t) => {
+  if (!guard(t)) return;
+  const api = buildApp((text, params) => pool.query(text, params));
+  const { data: biogesic } = JSON.parse((await api.inject({ url: '/api/public/drugs/Biogesic' })).payload);
+  const { data: warfarin } = JSON.parse((await api.inject({ url: '/api/public/drugs/Warfarin' })).payload);
+  await api.close();
+  const { rows } = await pool.query(
+    "SELECT brand FROM medguard.products WHERE product_id = $1 AND retired_at IS NULL", [biogesic.productId]);
+  assert.deepStrictEqual(rows, [{ brand: 'Biogesic' }]);
+  assert.strictEqual(warfarin.productId, undefined, 'a drug by its own name is no one product');
+});
+
 test('every Philippine name is one of its own drug\'s names, and the list is all on file', async (t) => {
   if (!guard(t)) return;
   const list = JSON.parse(fs.readFileSync(new URL('../db/data/philippine-names.json', import.meta.url), 'utf8'));

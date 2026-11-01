@@ -147,6 +147,7 @@ const publicProfile = {
         },
       },
     },
+    productId: { type: 'integer', description: 'A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug' },
     registerDate: { ...nullableString, description: 'The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration' },
     usLabel: {
       type: ['object', 'null'],

@@ -853,6 +853,10 @@
                             }
                           }
                         },
+                        "productId": {
+                          "type": "integer",
+                          "description": "A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug"
+                        },
                         "registerDate": {
                           "type": [
                             "null",
@@ -1405,6 +1409,10 @@
                               }
                             }
                           }
+                        },
+                        "productId": {
+                          "type": "integer",
+                          "description": "A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug"
                         },
                         "registerDate": {
                           "type": [

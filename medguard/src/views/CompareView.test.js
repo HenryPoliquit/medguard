@@ -353,6 +353,14 @@ describe('Compare, picks from the address', () => {
     expect(second.findAll('a').some((a) => a.text() === 'Brand details')).toBe(false)
   })
 
+  it('links a brand typed by name to its brand page, by the product the API resolved', async () => {
+    const w = await open({ a: 'Biogesic', b: 'Warfarin' }, {
+      '/api/public/drugs/Biogesic': { ...product, productId: 28928 }, '/api/public/drugs/Warfarin': warfarin,
+    })
+    const link = w.findAll('.med-card')[0].findAll('a').find((a) => a.text() === 'Brand details')
+    expect(link.attributes('href')).toBe('/brands/28928')
+  })
+
   it('takes both picks, and a plain drug name as typed', async () => {
     const w = await open({ a: 'product:28928', b: 'Warfarin' }, {
       '/api/public/products/28928': product,
