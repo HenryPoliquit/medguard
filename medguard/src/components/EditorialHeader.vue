@@ -49,9 +49,9 @@ defineProps({
   margin: 6px 0 0;
   color: var(--ink);
 }
-.eh-title--display { font-size: var(--step-display); }
+.eh-title--display { font-size: var(--step-title); }
 .eh-title--title   { font-size: var(--step-title); }
-.eh-title--heading { font-size: var(--step-heading); }
+.eh-title--heading { font-size: var(--step-title); }
 .eh-title :deep(em) {
   font-style: italic;
   color: var(--brand);

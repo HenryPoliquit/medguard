@@ -45,6 +45,7 @@ export default createVuetify({
           info:            '#3B4598', // --brand: information is not a severity
           success:         '#247448', // --sev-ok-text
           warning:         '#97570D', // --sev-caution-text, never the brand
+          mark:            '#FF4FA3', // --mark: the page's one primary action, never a finding
         },
       },
     },

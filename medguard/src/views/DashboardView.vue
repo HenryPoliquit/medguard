@@ -192,7 +192,7 @@ onMounted(() => store.load().catch(() => {}))
 .shelf-main { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 .shelf-name { font-family: var(--font-body); font-size: 1.05rem; font-weight: 600; color: var(--ink); }
 .shelf-generic { font-size: var(--step-small); color: var(--ink-muted); font-style: italic; }
-.shelf-class { font-size: var(--step-mono); color: var(--ink-muted); }
+.shelf-class { font-size: var(--step-caption); color: var(--ink-muted); }
 .shelf-remove {
   background: none; border: none; cursor: pointer;
   color: var(--ink-muted); line-height: 1;

@@ -121,7 +121,7 @@ const via = computed(() => {
   border: 1px solid var(--brand);
   padding: 0 5px;
 }
-.sev-level { font-size: var(--step-mono); color: var(--ink-muted); }
+.sev-level { font-size: var(--step-caption); color: var(--ink-muted); }
 .fold-mark { color: var(--ink-muted); transition: transform var(--dur-base) var(--ease-out); }
 .sev-row[open] .fold-mark { transform: rotate(90deg); }
 

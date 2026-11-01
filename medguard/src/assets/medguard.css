@@ -51,20 +51,28 @@
   --sev-gap:           #6A6E80;
   --sev-gap-stripe:    #E9EAF0;
 
-  /* Type families — change a face here, not in fifty scoped blocks. */
-  --font-display: 'Fraunces', 'Times New Roman', serif;
-  --font-body:    'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+  /* ---------- Accent ----------
+     A pharmacist's highlighter, with one job: marking what the reader is looking for. Never
+     on a finding. --mark fills the page's one primary action (ink text, a 2px ink border,
+     since its edge against the page is under 3:1); --mark-tint is the swash behind ink text. */
+  --mark:          #FF4FA3;
+  --mark-tint:     #FFC2DF;
 
-  /* Type scale — one documented ladder, used across every view instead of
-     re-picking clamp() values per component. */
-  --step-display: clamp(2.4rem, 6vw, 4.4rem);
-  --step-title:   clamp(1.8rem, 3.6vw, 2.6rem);
-  --step-lead:    clamp(1.4rem, 3vw, 2rem);
-  --step-heading: 1.65rem;
-  --step-body:    1rem;
-  --step-small:   0.82rem;
-  --step-mono:    0.72rem;
+  /* One type family (owner, 2026-11-02): Atkinson Hyperlegible, designed so look-alike
+     letters cannot be confused, and its Mono for codes. --font-display is an alias until
+     its last users are converted (redesign plan, Task 10). */
+  --font-body:    'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-mono:    'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+
+  /* Six text sizes and no others (style-rules.test.js): every page's title, a section
+     heading, running text, rows and lists, captions, and codes. */
+  --step-title:   clamp(1.6rem, 3.2vw, 1.9rem);
+  --step-section: 1.35rem;
+  --step-body:    1.0625rem;
+  --step-small:   0.9375rem;
+  --step-caption: 0.8125rem;
+  --step-code:    0.9375rem;
 
   /* Spacing: one scale for every margin, padding and gap. Off-scale values are a bug. */
   --space-1: 4px;
@@ -137,10 +145,9 @@ body {
 
 .font-display {
   font-family: var(--font-display) !important;
-  font-variation-settings: "opsz" 144, "SOFT" 50, "WONK" 1;
-  font-weight: 400;
-  letter-spacing: -0.025em;
-  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
 }
 .font-mono {
   font-family: var(--font-mono) !important;
@@ -165,16 +172,23 @@ body {
 /* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
 .data-token {
   font-family: var(--font-mono);
-  font-feature-settings: "ss02", "ss03";
-  letter-spacing: 0.02em;
+  font-size: var(--step-code);
+}
+
+/* The highlighter: a swash behind ink text marking what the reader is looking for. Never on
+   a finding, and only behind --ink (11:1); never behind muted text. */
+.hl {
+  background: linear-gradient(transparent 12%, var(--mark-tint) 12%, var(--mark-tint) 88%, transparent 88%);
+  color: var(--ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* ---------- Wordmark ----------
    "MedGuard" beside the mark. One setting, so the lockup reads the same everywhere. */
 .brand-word {
-  font-family: var(--font-display);
-  font-weight: 560;
-  font-variation-settings: "opsz" 144, "SOFT" 40, "WONK" 0;
+  font-family: var(--font-body);
+  font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -351,8 +365,8 @@ body {
 .editorial-prose { max-width: 68ch; }
 .editorial-prose h2 {
   font-family: var(--font-display);
-  font-size: var(--step-heading);
-  font-weight: 450;
+  font-size: var(--step-section);
+  font-weight: 700;
   letter-spacing: -0.02em;
   margin: var(--space-7) 0 var(--space-3);
   color: var(--ink);

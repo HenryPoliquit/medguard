@@ -40,6 +40,8 @@ const TEXT = [
   ['error', 'surface-card'], ['error', 'error-tint'],
   ['surface-card', 'error'], ['surface-card', 'error-strong'],
   ['surface-page', 'ink'], ['on-ink-muted', 'ink'],
+  // The accent: ink on the pink button, ink on the highlighter's swash.
+  ['ink', 'mark'], ['ink', 'mark-tint'],
 ]
 
 // Not text: the focus ring, and borders that outline a control (WCAG 1.4.11).
