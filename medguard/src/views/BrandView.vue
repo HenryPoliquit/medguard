@@ -45,6 +45,21 @@
           </div>
         </section>
 
+        <!-- A US product's own label, as published: its boxed warning, then its storage. The API
+             sends one only for a US product, never for a box registered elsewhere. -->
+        <section v-if="usLabel && (usLabel.boxedWarning || usLabel.storage)" class="brand-section">
+          <UsLabelNote v-if="usLabel.boxedWarning" :text="usLabel.boxedWarning" :set-id="usLabel.setId" :effective="usLabel.effective" />
+          <div v-if="usLabel.storage" class="us-storage">
+            <span class="brand-label mono-line">Storage (US label)</span>
+            <p class="us-storage-text">{{ usLabel.storage }}</p>
+            <p class="reg-caption mono-line">
+              {{ US_LABEL_NOTE }}
+              <!-- The box links the label; with no box, the storage line does. -->
+              <a v-if="!usLabel.boxedWarning" :href="dailyMedUrl(usLabel.setId)" target="_blank" rel="noopener noreferrer">The label of {{ inWords(usLabel.effective) }} on DailyMed</a>
+            </p>
+          </div>
+        </section>
+
         <!-- Each register's own record, as it wrote it; a field it does not state is left out.
              "On record", not "registered": a US product is a record of a product sold. -->
         <section v-if="registers.length || rxnorm.length" class="brand-section">
@@ -85,7 +100,7 @@
           <p class="brand-sources mono-line">
             Products: the Philippines from the FDA register, with the package inserts and leaflets the FDA
             publishes linked as it publishes them; Singapore from the HSA register (data.gov.sg); the US from
-            RxNorm. <RouterLink to="/about">Sources and licences</RouterLink>.
+            RxNorm, with a US product’s label from openFDA. <RouterLink to="/about">Sources and licences</RouterLink>.
           </p>
         </footer>
       </template>
@@ -96,7 +111,7 @@
 <script setup>
 import { computed, onActivated, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { PUBLIC_DISCLAIMER, countryLabel, site } from '@/config/site'
+import { PUBLIC_DISCLAIMER, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
 import { registeredIn } from '@/composables/usePublicDrugProfile'
 import { api } from '@/util/api'
 import { formLabel, groupForms } from '@/util/presentation'
@@ -105,6 +120,7 @@ import { inWords } from '@/util/dates'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import MedicineLink from '@/components/MedicineLink.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
+import UsLabelNote from '@/components/UsLabelNote.vue'
 
 // One product's page (docs/audit/2026-10-29-brand-page-and-history-spec.md): identity only, from
 // the public product endpoint, which never touches the interaction table.
@@ -149,6 +165,7 @@ const ingredients = computed(() => (product.value.kind === 'drug'
   ? [{ drugName: product.value.drugName, genericName: product.value.genericName, className: product.value.className }]
   : product.value.ingredients))
 const groups = computed(() => groupForms(product.value.presentations, { brand: product.value.brand }))
+const usLabel = computed(() => product.value.usLabel)
 
 // Each register's fields in its own words, in the order a reader looks for them.
 const FIELDS = {
@@ -185,7 +202,7 @@ function documentsOf(r) {
 .brand-crumb { margin: var(--space-6) 0 var(--space-4); font-size: 0.86rem; }
 .brand-missing { padding: var(--space-5); }
 .brand-missing .editorial-prose { margin: 0 0 var(--space-2); }
-.brand-crumb a, .brand-missing a, .brand-sources a, .brand-compare a, .same-row a, .reg-docs a {
+.brand-crumb a, .brand-missing a, .brand-sources a, .brand-compare a, .same-row a, .reg-docs a, .us-storage a {
   color: var(--brand); text-decoration: underline; text-underline-offset: 3px;
 }
 .brand-where { margin: var(--space-4) 0 0; font-size: 1.02rem; color: var(--ink); }
@@ -213,6 +230,9 @@ function documentsOf(r) {
 .reg-field dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .reg-docs { margin-top: var(--space-3); font-size: 0.92rem; font-weight: 600; }
 .reg-caption { margin: 0; }
+
+.us-label-box + .us-storage { margin-top: var(--space-5); }
+.us-storage-text { margin: 0 0 var(--space-2); font-size: 0.95rem; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
 
 .same-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: 0.95rem; }
 .same-where { font-size: 0.86rem; color: var(--ink-muted); }

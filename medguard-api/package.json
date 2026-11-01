@@ -27,6 +27,7 @@
     "db:rxnorm-products": "node db/rxnorm-products.js",
     "db:rxnorm-presentations": "node db/rxnorm-presentations.js",
     "db:review-missing": "node db/review-missing.js",
+    "db:openfda-harvest": "node db/openfda-harvest.js",
     "db:aliases": "node db/seed-aliases.js",
     "db:rebuild": "node db/rebuild.js"
   },

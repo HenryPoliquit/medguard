@@ -95,6 +95,18 @@ SELECT 'ref', t, n, h FROM (
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
                 FROM unnest(string_to_array(c.ingredient_key, '+')::int[]) k JOIN d ON d.drug_id = k)) AS x
       FROM medguard.combination_names c) s
+  UNION ALL
+  SELECT 'us_labels', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
+    SELECT concat_ws('|', l.set_id, l.effective, l.boxed_warning, l.storage) AS x
+      FROM medguard.us_labels l) s
+  UNION ALL
+  -- a label's product by brand, source and ingredient names: product ids differ between servers
+  SELECT 'product_labels', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
+    SELECT concat_ws('|', p.brand, p.country_code, p.source,
+             (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
+                FROM medguard.product_ingredients pi JOIN d USING (drug_id) WHERE pi.product_id = p.product_id),
+             pl.set_id) AS x
+      FROM medguard.product_labels pl JOIN medguard.products p USING (product_id)) s
 ) r
 UNION ALL
 SELECT 'acct', t, n, '' FROM (

@@ -93,6 +93,19 @@
           Republic of the Philippines, retrieved October 2026. The FDA has not reviewed or
           endorsed MedGuard.
         </p>
+        <p>
+          A US product’s page shows its <strong>US prescribing label</strong>’s boxed warning and
+          storage text, and a medicine’s page shows the boxed warning from the latest label of its
+          single-ingredient US products. The text is the label’s own, never summarised, and links
+          to the full label on DailyMed. It is always marked as the US label: Philippine and
+          Singapore labels may differ, and storage especially, since medicines for hotter climates
+          are tested at 30°C.
+        </p>
+        <p class="prose-note">
+          Data provided by the U.S. Food and Drug Administration, from the openFDA drug label API,
+          retrieved October 2026. openFDA data is in the public domain. The FDA has not reviewed or
+          endorsed MedGuard.
+        </p>
 
         <h2>What MedGuard is not</h2>
         <ul>

@@ -33,6 +33,12 @@
             <template v-if="formularyAtTop.kind === 'added'">Added to the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink> by <a :href="formularyAtTop.url" target="_blank" rel="noopener noreferrer" class="med-link">DOH Department Circular {{ formularyAtTop.circular }}</a>, dated {{ formularyAtTop.date }}.</template>
             <template v-else>Listed in the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink>{{ formularyAtTop.kind === 'editions' ? ` ${formularyAtTop.text}.` : '' }}</template>
           </p>
+          <!-- The latest US label's boxed warning among its single-ingredient US products, for
+               every country tab: it is labelled as the US label wherever it is read. -->
+          <UsLabelNote
+            v-if="medicine.usBoxedWarning" class="med-boxed"
+            :text="medicine.usBoxedWarning.text" :set-id="medicine.usBoxedWarning.setId" :effective="medicine.usBoxedWarning.effective"
+          />
         </div>
 
         <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country. -->
@@ -153,6 +159,7 @@ import { formularyLine } from '@/util/formulary'
 import { productToken } from '@/util/selection'
 import EditorialHeader from '@/components/EditorialHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
+import UsLabelNote from '@/components/UsLabelNote.vue'
 
 // One medicine's page (spec §7.3): identity only, from the public medicines endpoint, which
 // never touches the interaction table. A route entry's address ("Hydrocortisone (topical)")
@@ -313,6 +320,7 @@ const more = (list, which) => !all[which] && list.length > PAGE
 .med-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.95rem; color: var(--ink-muted); }
 .class-code { margin-left: 6px; font-size: 0.78rem; white-space: nowrap; }
 .formulary-line { margin: 0; font-size: 0.92rem; color: var(--ink); }
+.med-boxed { margin-top: var(--space-3); }
 .classes-more {
   padding: 0; border: none; background: none; cursor: pointer;
   font-family: var(--font-body); font-size: 0.9rem; color: var(--brand); text-decoration: underline; text-underline-offset: 3px;

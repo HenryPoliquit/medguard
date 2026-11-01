@@ -34,6 +34,12 @@ export const PUBLIC_DISCLAIMER =
   'This tells you what a medicine is and the forms it comes in. It does not tell you '
   + 'whether two medicines are safe to take together. For that, ask a pharmacist or doctor.'
 
+// Beside every fact from a US label (boxed warning, storage): it is the US label, never a
+// Philippine or Singapore box's own.
+export const US_LABEL_NOTE = 'From the US prescribing label (FDA). Labels in the Philippines and Singapore may differ.'
+// The full label, by its set id, on the National Library of Medicine's DailyMed.
+export const dailyMedUrl = (setId) => `https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=${encodeURIComponent(setId)}`
+
 // Countries MedGuard holds brand data for, in the order they are offered.
 //
 // This is a list of what has actually been IMPORTED, not a list of ambitions. A country

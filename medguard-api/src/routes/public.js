@@ -145,6 +145,17 @@ const publicProfile = {
       },
     },
     registerDate: { ...nullableString, description: 'The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration' },
+    usLabel: {
+      type: ['object', 'null'],
+      description: "A US product looked up as itself: the latest of its own US prescribing labels (openFDA), its text as "
+        + 'published; null for any other product, and never another country\'s box',
+      properties: {
+        setId: { type: 'string', description: "The label's DailyMed set id" },
+        effective: { type: 'string', description: 'YYYY-MM-DD' },
+        boxedWarning: nullableString,
+        storage: nullableString,
+      },
+    },
     sameBrand: {
       type: 'array',
       description: 'A product looked up as itself: other medicines under the same brand string, one per ingredient set',

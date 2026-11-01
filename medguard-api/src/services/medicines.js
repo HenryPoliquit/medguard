@@ -182,7 +182,7 @@ export async function getMedicine(pg, key) {
   if (!found) return null;
   const { base, requested } = found;
   const ids = base.entries.map((e) => e.drug_id);
-  const [classes, supply, products, formularyRecord] = await Promise.all([
+  const [classes, supply, products, formularyRecord, boxed] = await Promise.all([
     pg.query(
       `SELECT atc_code, class_name FROM medguard.drug_classes WHERE drug_id = $1
         ORDER BY (atc_code IS NOT DISTINCT FROM $2) DESC, atc_code`, [base.lead.drug_id, base.lead.class_atc]),
@@ -197,6 +197,15 @@ export async function getMedicine(pg, key) {
         WHERE pi.drug_id = ANY($1) AND p.retired_at IS NULL
         ORDER BY lower(p.brand), p.product_id`, [ids]),
     formularyRecordOf(pg, base.lead.drug_id),
+    // The latest US label's boxed warning among the medicine's single-ingredient US products
+    // (ingredient_key is the drug id alone): a combination's warning is never the medicine's.
+    pg.query(
+      `SELECT l.set_id AS "setId", l.effective::text AS effective, l.boxed_warning AS text
+         FROM medguard.products p JOIN medguard.product_labels pl USING (product_id)
+         JOIN medguard.us_labels l USING (set_id)
+        WHERE p.ingredient_key = $1::text AND p.country_code = 'US' AND p.retired_at IS NULL
+          AND l.boxed_warning IS NOT NULL
+        ORDER BY l.effective DESC, l.set_id LIMIT 1`, [base.lead.drug_id]),
   ]);
   // A single-ingredient product (no other ingredient) carries its presentations; a
   // combination carries its other ingredients instead.
@@ -212,6 +221,7 @@ export async function getMedicine(pg, key) {
     formulary: base.lead.formulary,
     // What the documents show about the base medicine's listing (the dated record).
     formularyRecord,
+    usBoxedWarning: boxed.rows[0] ?? null,
     requested,
     sections: base.entries.map((e) => ({
       section: e.section,
