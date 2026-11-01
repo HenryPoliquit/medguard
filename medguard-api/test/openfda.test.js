@@ -66,6 +66,9 @@ test("an over-the-counter label's boxed field is no boxed warning, and its stora
   assert.strictEqual(labelFacts(otc).boxedWarning, null);
   assert.strictEqual(labelFacts(otc).storage, 'Store at 20° to 25°C (68° to 77°F). Protect from light.');
   assert.ok(labelFacts(warfarin).boxedWarning);
+  // A biologic's label is a prescription label too: Yescarta's is typed CELLULAR THERAPY.
+  const yescarta = { ...warfarin, openfda: { ...warfarin.openfda, product_type: ['CELLULAR THERAPY'] } };
+  assert.ok(labelFacts(yescarta).boxedWarning);
 });
 
 test('keeping out of the reach of children is not storage', () => {
