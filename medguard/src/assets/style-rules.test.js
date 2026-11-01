@@ -30,7 +30,6 @@ const PENDING = new Set([
   'views/ContactView.vue',
   'views/DashboardView.vue',
   'views/FormularyView.vue',
-  'views/HomeView.vue',
   'views/InteractionsView.vue',
   'views/LoginView.vue',
   'views/MedicinesView.vue',
