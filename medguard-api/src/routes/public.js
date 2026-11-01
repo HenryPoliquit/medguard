@@ -128,6 +128,7 @@ const publicProfile = {
         properties: {
           ref: { type: 'string' },
           kind: { type: 'string', enum: ['fda-ph', 'hsa', 'rxnorm'] },
+          presentation: { ...nullableString, description: "Which box it is: the register's strength and form, as written" },
           holder: nullableString,
           manufacturer: nullableString,
           manufacturerCountry: nullableString,

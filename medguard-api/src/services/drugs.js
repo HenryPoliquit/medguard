@@ -400,7 +400,7 @@ async function getPublicProfile(pg, { name = null, productId = null } = {}) {
           WHERE lower(brand) = lower($1) AND ingredient_key = $2 AND retired_at IS NULL),
        regs AS (SELECT r.* FROM medguard.product_registrations r WHERE r.product_id IN (SELECT product_id FROM same))
        SELECT (SELECT array_agg(DISTINCT country_code::text ORDER BY country_code::text) FROM same) AS codes,
-              COALESCE((SELECT json_agg(json_build_object('ref', ref, 'kind', kind, 'holder', holder,
+              COALESCE((SELECT json_agg(json_build_object('ref', ref, 'kind', kind, 'presentation', presentation, 'holder', holder,
                           'manufacturer', manufacturer, 'manufacturerCountry', manufacturer_country,
                           'importer', importer, 'distributor', distributor, 'trader', trader,
                           'packaging', packaging, 'issued', issued, 'expires', expires,

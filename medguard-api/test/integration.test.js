@@ -1575,6 +1575,8 @@ test("a product's profile lists every registration of its brand, dated by the re
   assert.deepStrictEqual(data.registrations.map((r) => r.ref), [...data.registrations.map((r) => r.ref)].sort());
   for (const r of data.registrations) {
     assert.strictEqual(r.kind, 'fda-ph');
+    // Which box it is, as the register wrote it ("100 mg Tablet").
+    assert.match(r.presentation, /\d.*(Tablet|Capsule)/i, r.ref);
     assert.match(r.issued, /^\d{4}-\d\d-\d\d$/, r.ref);
     assert.match(r.expires, /^\d{4}-\d\d-\d\d$/, r.ref);
     assert.ok('leaflets' in r && 'manufacturerCountry' in r, r.ref);

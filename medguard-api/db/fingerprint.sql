@@ -54,7 +54,7 @@ SELECT 'ref', t, n, h FROM (
     SELECT concat_ws('|', p.brand, p.country_code, p.source,
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
                 FROM medguard.product_ingredients pi JOIN d USING (drug_id) WHERE pi.product_id = p.product_id),
-             r.ref, r.kind, r.holder, r.manufacturer, r.manufacturer_country, r.importer, r.distributor,
+             r.ref, r.kind, r.presentation, r.holder, r.manufacturer, r.manufacturer_country, r.importer, r.distributor,
              r.trader, r.packaging, r.issued, r.expires, r.application, r.leaflets::text, r.as_of) AS x
       FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)) s
   UNION ALL

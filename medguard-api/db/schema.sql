@@ -243,6 +243,10 @@ CREATE TABLE IF NOT EXISTS medguard.product_registrations (
   CONSTRAINT product_registrations_leaflets_chk CHECK (leaflets IS NULL OR jsonb_typeof(leaflets) = 'array')
 );
 ALTER TABLE IF EXISTS medguard.product_registrations OWNER TO postgres;
+-- Which box a registration is: the register's strength and form ("125 mg/ 5 mL Suspension
+-- (Orange Flavor)"; Singapore's strength and dosage form, the form in lower case). NULL when
+-- the register states none, and for RxNorm, whose products are named elsewhere.
+ALTER TABLE medguard.product_registrations ADD COLUMN IF NOT EXISTS presentation TEXT;
 
 -- ---------- us_labels, product_labels ----------
 -- US prescribing labels as openFDA publishes them (db/data/openfda-labels.json, written by

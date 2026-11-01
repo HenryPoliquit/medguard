@@ -351,7 +351,7 @@ export async function syncPresentations(client, { countryCode, source, products 
   return { stored: inserted.rowCount };
 }
 
-const REGISTRATION_FIELDS = ['ref', 'kind', 'holder', 'manufacturer', 'manufacturerCountry', 'importer',
+const REGISTRATION_FIELDS = ['ref', 'kind', 'presentation', 'holder', 'manufacturer', 'manufacturerCountry', 'importer',
   'distributor', 'trader', 'packaging', 'issued', 'expires', 'application', 'leaflets', 'asOf'];
 
 /**
@@ -379,14 +379,14 @@ export async function syncRegistrations(client, { countryCode, source, products 
   );
   const col = (f) => list.map((r) => (f === 'leaflets' ? (r.leaflets ? JSON.stringify(r.leaflets) : null) : r[f] ?? null));
   const inserted = await client.query(
-    `INSERT INTO medguard.product_registrations (product_id, ref, kind, holder, manufacturer,
+    `INSERT INTO medguard.product_registrations (product_id, ref, kind, presentation, holder, manufacturer,
        manufacturer_country, importer, distributor, trader, packaging, issued, expires, application, leaflets, as_of)
-     SELECT p.product_id, v.ref, v.kind, v.holder, v.manufacturer, v.mcountry, v.importer, v.distributor,
+     SELECT p.product_id, v.ref, v.kind, v.presentation, v.holder, v.manufacturer, v.mcountry, v.importer, v.distributor,
             v.trader, v.packaging, v.issued::date, v.expires::date, v.application, v.leaflets::jsonb, v.as_of::date
        FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[],
                    $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[], $17::text[],
-                   $18::text[])
-              AS v(brand, key, ref, kind, holder, manufacturer, mcountry, importer, distributor, trader,
+                   $18::text[], $19::text[])
+              AS v(brand, key, ref, kind, presentation, holder, manufacturer, mcountry, importer, distributor, trader,
                    packaging, issued, expires, application, leaflets, as_of)
        JOIN medguard.products p
          ON p.country_code = $1 AND p.source = $2 AND p.retired_at IS NULL

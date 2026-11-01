@@ -24,7 +24,7 @@ const pres = (country, label, dosage_form, strength) => ({
   label, dosage_form, route: 'oral', country, strengths: [{ ingredient: 'metoprolol', strength }],
 })
 const ph = (ref, over = {}) => ({
-  ref, kind: 'fda-ph', holder: null, manufacturer: 'Lloyd Laboratories, Inc.', manufacturerCountry: 'Philippines',
+  ref, kind: 'fda-ph', presentation: '100 mg Tablet', holder: null, manufacturer: 'Lloyd Laboratories, Inc.', manufacturerCountry: 'Philippines',
   importer: null, distributor: null, trader: null, packaging: 'Blister pack x 10', issued: '2026-02-21',
   expires: '2030-06-05', application: 'Renewal', leaflets: null, ...over,
 })
@@ -42,7 +42,7 @@ const artol = {
         { version: 'PIL_01', link: 'javascript:alert(1)' },
       ],
     }),
-    ph('DR-2', { issued: '2025-12-08', expires: '2030-10-13' }),
+    ph('DR-2', { presentation: '50 mg Tablet', issued: '2025-12-08', expires: '2030-10-13' }),
   ],
   sameBrand: [{ productId: 77, countryCodes: ['US'], ingredients: ['Vardenafil'] }],
 }
@@ -99,6 +99,30 @@ describe('BrandView', () => {
     expect(first.text()).toContain('Made inPhilippines')
     expect(first.text()).not.toContain('Importer')
     expect(w.text()).toContain('FDA register as of 22 October 2026')
+  })
+
+  it('says which box each registration is, its record folded beneath when there are several', async () => {
+    const w = await show(artol)
+    const [first, second] = w.findAll('.reg')
+    expect(first.find('.reg-head').text()).toBe('100 mg Tablet FDA registration number DR-1')
+    expect(second.find('.reg-head').text()).toBe('50 mg Tablet FDA registration number DR-2')
+    // Its documents stay in view; the rest of its record opens on request.
+    expect(first.findAll('.reg-docs a')).toHaveLength(2)
+    const fields = first.find('.reg-fields').element
+    expect(fields.style.display).toBe('none')
+    const button = first.find('button')
+    expect([button.text(), button.attributes('aria-expanded')]).toEqual(['Show details', 'false'])
+    await button.trigger('click')
+    expect(fields.style.display).toBe('')
+    expect([button.text(), button.attributes('aria-expanded')]).toEqual(['Hide details', 'true'])
+    expect(second.find('.reg-fields').element.style.display).toBe('none')
+  })
+
+  it('shows a lone registration whole, with nothing to unfold', async () => {
+    const w = await show({ ...artol, registrations: [artol.registrations[1]] })
+    const reg = w.find('.reg')
+    expect(reg.find('button').exists()).toBe(false)
+    expect(reg.find('.reg-fields').element.style.display).toBe('')
   })
 
   it('links each registration its own documents, numbered, in a new tab, https only', async () => {

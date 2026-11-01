@@ -763,6 +763,13 @@
                                   "rxnorm"
                                 ]
                               },
+                              "presentation": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "Which box it is: the register's strength and form, as written"
+                              },
                               "holder": {
                                 "type": [
                                   "null",
@@ -1308,6 +1315,13 @@
                                   "hsa",
                                   "rxnorm"
                                 ]
+                              },
+                              "presentation": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "Which box it is: the register's strength and form, as written"
                               },
                               "holder": {
                                 "type": [

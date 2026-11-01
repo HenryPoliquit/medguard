@@ -91,11 +91,11 @@ test('a Singapore candidate carries its licence as the register wrote it, empty 
     Manufacturer: 'HALEON PTY LTD', Countryofmanufacturer: 'AUSTRALIA', ...over,
   }]).candidates[0].registrations;
   assert.deepStrictEqual(reg({}), [{
-    ref: 'SIN00001P', kind: 'hsa', holder: 'HALEON SINGAPORE PTE. LTD.', manufacturer: 'HALEON PTY LTD',
+    ref: 'SIN00001P', kind: 'hsa', presentation: '500 mg tablet', holder: 'HALEON SINGAPORE PTE. LTD.', manufacturer: 'HALEON PTY LTD',
     manufacturerCountry: 'AUSTRALIA', issued: '1988-04-05',
   }]);
   assert.deepStrictEqual(reg({ Licenseholder: '', Manufacturer: ' ', Countryofmanufacturer: undefined, Approvaldate: '' }), [{
-    ref: 'SIN00001P', kind: 'hsa', holder: null, manufacturer: null, manufacturerCountry: null, issued: null,
+    ref: 'SIN00001P', kind: 'hsa', presentation: '500 mg tablet', holder: null, manufacturer: null, manufacturerCountry: null, issued: null,
   }]);
 });
 
