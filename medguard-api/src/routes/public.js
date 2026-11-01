@@ -54,6 +54,7 @@ const publicProfile = {
         properties: {
           drugName: { type: 'string', description: "DDInter's name for it: the key of its medicine page" },
           genericName: nullableString,
+          phName: { ...nullableString, description: 'The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name' },
           className: nullableString,
           classAtc: nullableString,
         },
@@ -61,6 +62,7 @@ const publicProfile = {
     },
     drugName: { type: 'string' },
     genericName: { ...nullableString, description: 'Active ingredient' },
+    phName: { ...nullableString, description: 'The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name' },
     brandNames: {
       type: 'array',
       items: { type: 'string' },
@@ -126,6 +128,7 @@ const publicProfile = {
         properties: {
           ref: { type: 'string' },
           kind: { type: 'string', enum: ['fda-ph', 'hsa', 'rxnorm'] },
+          presentation: { ...nullableString, description: "Which box it is: the register's strength and form, as written" },
           holder: nullableString,
           manufacturer: nullableString,
           manufacturerCountry: nullableString,
@@ -144,6 +147,7 @@ const publicProfile = {
         },
       },
     },
+    productId: { type: 'integer', description: 'A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug' },
     registerDate: { ...nullableString, description: 'The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration' },
     usLabel: {
       type: ['object', 'null'],

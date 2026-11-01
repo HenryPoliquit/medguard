@@ -70,5 +70,8 @@
   "Pyridoxine": ["Vitamin B6"],
   "Cyanocobalamin": ["Vitamin B12"],
   "Folic acid": ["Folate", "Vitamin B9"],
-  "Niacin": ["Nicotinic acid", "Vitamin B3"]
+  "Niacin": ["Nicotinic acid", "Vitamin B3"],
+  "Erythropoietin": ["Epoetin alfa"],
+  "Leuprolide": ["Leuprorelin"],
+  "Succinylcholine": ["Suxamethonium"]
 }

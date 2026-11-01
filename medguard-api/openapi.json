@@ -553,6 +553,13 @@
                                   "string"
                                 ]
                               },
+                              "phName": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                              },
                               "className": {
                                 "type": [
                                   "null",
@@ -577,6 +584,13 @@
                             "string"
                           ],
                           "description": "Active ingredient"
+                        },
+                        "phName": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
                         },
                         "brandNames": {
                           "type": "array",
@@ -749,6 +763,13 @@
                                   "rxnorm"
                                 ]
                               },
+                              "presentation": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "Which box it is: the register's strength and form, as written"
+                              },
                               "holder": {
                                 "type": [
                                   "null",
@@ -831,6 +852,10 @@
                               }
                             }
                           }
+                        },
+                        "productId": {
+                          "type": "integer",
+                          "description": "A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug"
                         },
                         "registerDate": {
                           "type": [
@@ -1085,6 +1110,13 @@
                                   "string"
                                 ]
                               },
+                              "phName": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                              },
                               "className": {
                                 "type": [
                                   "null",
@@ -1109,6 +1141,13 @@
                             "string"
                           ],
                           "description": "Active ingredient"
+                        },
+                        "phName": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
                         },
                         "brandNames": {
                           "type": "array",
@@ -1281,6 +1320,13 @@
                                   "rxnorm"
                                 ]
                               },
+                              "presentation": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ],
+                                "description": "Which box it is: the register's strength and form, as written"
+                              },
                               "holder": {
                                 "type": [
                                   "null",
@@ -1363,6 +1409,10 @@
                               }
                             }
                           }
+                        },
+                        "productId": {
+                          "type": "integer",
+                          "description": "A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug"
                         },
                         "registerDate": {
                           "type": [
@@ -1595,6 +1645,13 @@
                             "type": "string",
                             "description": "The base medicine: a DDInter route entry is a section of its base, not a row"
                           },
+                          "phName": {
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                          },
                           "aliases": {
                             "type": "array",
                             "items": {
@@ -1763,6 +1820,13 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "phName": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
                         },
                         "aliases": {
                           "type": "array",

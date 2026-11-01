@@ -134,6 +134,13 @@ describe('Medicine page', () => {
   })
 
   // Page reorganisation (2026-10-31): a summary first, the long lists behind jumps.
+  it("titles a medicine by its Philippine name, DDInter's name beneath, and names the tab so", async () => {
+    const w = await show({ ...acetaminophen, phName: 'Paracetamol' })
+    expect(w.find('h1').text()).toBe('Paracetamol')
+    expect(w.find('.med-aka').text()).toBe('Also known as Acetaminophen')
+    expect(document.title).toBe('Paracetamol · MedGuard')
+  })
+
   it('shows the US boxed warning under the class line, as the US label, for every country', async () => {
     const usBoxedWarning = { setId: '19a69a72-ac5d-45d5-a94d-a5aaecbe4730', effective: '2025-07-08', text: 'WARNING: BLEEDING RISK Warfarin Sodium can cause major or fatal bleeding.' }
     const w = await show({ ...acetaminophen, usBoxedWarning })
@@ -367,6 +374,14 @@ describe('Medicine page', () => {
     const w = await show(acetaminophen)
     expect(w.text()).not.toMatch(/interact/i)
     expect(w.text()).toContain(PUBLIC_DISCLAIMER)
+  })
+
+  it('puts the safety note under the heading, before the summary', async () => {
+    const w = await show(acetaminophen)
+    const before = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const note = w.find('.page-note')
+    expect(note.text()).toContain(PUBLIC_DISCLAIMER)
+    expect(before(w.find('h1'), note) && before(note, w.find('.med-identity'))).toBe(true)
   })
 
   it('points a signed-in patient to My list, and no one else', async () => {

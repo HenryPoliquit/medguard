@@ -7,6 +7,8 @@
         size="heading"
         lede="Ask in plain language. Every answer is built from MedGuard’s reference lookups."
       />
+      <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
+      <ReferenceNote variant="block" class="page-note" />
 
       <div class="ask-row mt-8">
         <div class="ask-field">
@@ -35,7 +37,6 @@
         {{ loading ? 'Looking up the reference data…' : '' }}
       </p>
 
-      <ReferenceNote variant="block" class="mt-6" />
 
       <div v-if="answer" class="answer-block">
         <p>{{ answer }}</p>

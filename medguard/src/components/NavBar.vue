@@ -124,7 +124,9 @@ const handleLogout = async () => {
   background: none; border: none; text-align: left; cursor: pointer;
 }
 .account-item:hover, .account-item:focus-visible { background: var(--brand-tint); }
-.drawer-heading { margin: var(--space-4) 0 var(--space-1); }
+/* Inset as the list items' text is (Vuetify pads each item 16px), so a heading lines up with
+   the links beneath it rather than sitting 16px to their left. */
+.drawer-heading { margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-4); }
 .drawer-heading:first-child { margin-top: 0; }
 .nav-link {
   font-family: var(--font-body);

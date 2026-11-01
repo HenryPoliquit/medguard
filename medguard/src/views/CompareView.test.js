@@ -179,6 +179,16 @@ const neozep = {
 }
 
 describe('Compare, for a combination', () => {
+  it('writes an ingredient by its Philippine name where it has one, still linking its page', async () => {
+    const ph = { ...neozep, ingredients: neozep.ingredients.map((i) => ({ ...i, phName: { Acetaminophen: 'Paracetamol', Chlorpheniramine: 'Chlorphenamine' }[i.drugName] ?? null })) }
+    const w = await lookUp(ph)
+    expect(w.findAll('.ingredient-part a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['paracetamol', '/medicines/Acetaminophen'],
+      ['chlorphenamine', '/medicines/Chlorpheniramine'],
+      ['phenylephrine', '/medicines/Phenylephrine'],
+    ])
+  })
+
   it('links each active ingredient to its medicine page', async () => {
     const w = await lookUp(neozep)
     expect(w.findAll('.ingredient-part a').map((a) => [a.text(), a.attributes('href')])).toEqual([
@@ -341,6 +351,14 @@ describe('Compare, picks from the address', () => {
     expect(link.attributes('href')).toBe('/brands/28928')
     // A drug looked up by its name is no one brand.
     expect(second.findAll('a').some((a) => a.text() === 'Brand details')).toBe(false)
+  })
+
+  it('links a brand typed by name to its brand page, by the product the API resolved', async () => {
+    const w = await open({ a: 'Biogesic', b: 'Warfarin' }, {
+      '/api/public/drugs/Biogesic': { ...product, productId: 28928 }, '/api/public/drugs/Warfarin': warfarin,
+    })
+    const link = w.findAll('.med-card')[0].findAll('a').find((a) => a.text() === 'Brand details')
+    expect(link.attributes('href')).toBe('/brands/28928')
   })
 
   it('takes both picks, and a plain drug name as typed', async () => {

@@ -268,7 +268,7 @@ function productCandidates(rows) {
       ingredients: unique,
       presentations: [{ ...presentationOf(label, { route: row.RouteofAdministration ?? '' }), strengths }],
       registrations: [{
-        ref: cell(row.LicenceNo), kind: 'hsa', holder: cell(row.Licenseholder), manufacturer: cell(row.Manufacturer),
+        ref: cell(row.LicenceNo), kind: 'hsa', presentation: label || null, holder: cell(row.Licenseholder), manufacturer: cell(row.Manufacturer),
         manufacturerCountry: cell(row.Countryofmanufacturer),
         issued: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : null,
       }],
