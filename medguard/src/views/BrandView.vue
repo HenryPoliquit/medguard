@@ -17,6 +17,8 @@
       <template v-else-if="product">
         <EditorialHeader eyebrow="Brand" :title="product.brand" size="heading" rule />
         <p v-if="product.countryCodes?.length" class="brand-where">{{ registeredIn(product.countryCodes) }}</p>
+        <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
+        <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
         <section class="brand-section">
           <span class="brand-label mono-line">{{ ingredients.length > 1 ? 'Active ingredients' : 'Active ingredient' }}</span>
@@ -103,7 +105,6 @@
         </p>
 
         <footer class="brand-foot">
-          <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" />
           <p class="brand-sources mono-line">
             Products: the Philippines from the FDA register, with the package inserts and leaflets the FDA
             publishes linked as it publishes them; Singapore from the HSA register (data.gov.sg); the US from

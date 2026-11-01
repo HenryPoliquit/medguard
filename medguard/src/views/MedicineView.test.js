@@ -376,6 +376,14 @@ describe('Medicine page', () => {
     expect(w.text()).toContain(PUBLIC_DISCLAIMER)
   })
 
+  it('puts the safety note under the heading, before the summary', async () => {
+    const w = await show(acetaminophen)
+    const before = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const note = w.find('.page-note')
+    expect(note.text()).toContain(PUBLIC_DISCLAIMER)
+    expect(before(w.find('h1'), note) && before(note, w.find('.med-identity'))).toBe(true)
+  })
+
   it('points a signed-in patient to My list, and no one else', async () => {
     expect((await show(acetaminophen)).find('a[href="/dashboard"]').exists()).toBe(false)
     auth.isAuthenticated = true

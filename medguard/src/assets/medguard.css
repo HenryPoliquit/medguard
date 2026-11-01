@@ -290,6 +290,9 @@ body {
   font-size: 0.8rem;
 }
 
+/* The safety note under a page's heading: one place on every page (owner, 2026-11-01). */
+.page-note { margin: var(--space-5) 0 0; }
+
 /* A US label's boxed warning, drawn as FDA prints it: ruled in ink. It is not a finding, so
    it never takes a --sev-* colour (components/UsLabelNote.vue). */
 .us-label-box {

@@ -211,6 +211,14 @@ describe('Formulary page', () => {
     expect(insulin.text()).toBe(ratio)
   })
 
+  it('puts the safety note under the heading and what the formulary is, before the editions', async () => {
+    const w = await show(latest)
+    const before = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const note = w.find('.page-note')
+    expect(note.text()).toContain(PUBLIC_DISCLAIMER)
+    expect(before(w.find('.frm-purpose'), note) && before(note, w.find('.frm-tabs'))).toBe(true)
+  })
+
   it('never says removed or discontinued, and carries the public disclaimer', async () => {
     const w = await show(latest, older)
     await w.findAll('[aria-label="Edition"] button')[1].trigger('click')

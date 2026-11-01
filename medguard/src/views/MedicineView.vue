@@ -16,6 +16,8 @@
 
       <template v-else-if="medicine">
         <EditorialHeader eyebrow="Medicine" :title="titleOf(medicine)" size="heading" rule />
+        <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
+        <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
         <div class="med-identity">
           <p v-if="otherNamesOf(medicine).length" class="med-aka">Also known as {{ otherNamesOf(medicine).join(', ') }}</p>
@@ -131,7 +133,6 @@
         </section>
 
         <footer class="med-foot">
-          <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" />
           <p v-if="auth.isAuthenticated && !auth.isPharmacist" class="med-patient">
             <RouterLink to="/dashboard">My list</RouterLink> checks the medicines you take.
           </p>

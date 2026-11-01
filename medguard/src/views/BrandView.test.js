@@ -196,6 +196,14 @@ describe('BrandView', () => {
     expect(w.find('a[href="/compare?a=product:5"]').exists()).toBe(true)
   })
 
+  it('puts the safety note under the heading, before the ingredients', async () => {
+    const w = await show(artol)
+    const before = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const note = w.find('.page-note')
+    expect(note.text()).toContain(PUBLIC_DISCLAIMER)
+    expect(before(w.find('.brand-where'), note) && before(note, w.find('.ingredient-list'))).toBe(true)
+  })
+
   it('says identity only, never interactions', async () => {
     const w = await show(artol)
     expect(w.text()).toContain(PUBLIC_DISCLAIMER)
