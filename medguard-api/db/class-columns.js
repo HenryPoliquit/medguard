@@ -15,7 +15,10 @@ import { ROUTE_ATC } from '../src/services/classes.js';
 //      the vaginal G02CC;
 //   3. an "Other ..." catch-all, except in V, where one holds specific agents: V09IX is
 //      iobenguane I-123's own class, and its alternative, V10XA, is iodine-131's;
-//   4. then the code, so the choice is stable.
+//   4. A07EA, the gut's locally acting corticosteroids: display only, so prednisone, which
+//      is also H02AB, reads as a glucocorticoid, not a gut steroid (2026-11-01). It stays
+//      out of ROUTE_ATC, so two corticosteroids sharing it are still a shared class;
+//   5. then the code, so the choice is stable.
 // Only rows that change are written, so the count it reports is what changed.
 export const SET_DISPLAY_CLASS = `
   UPDATE medguard.drugs d
@@ -34,6 +37,7 @@ export const SET_DISPLAY_CLASS = `
                     END,
                     c.atc_code ~ '${ROUTE_ATC}',
                     c.class_name ~ '^(Other|Various) ' AND c.atc_code !~ '^V',
+                    c.atc_code ~ '^A07EA',
                     c.atc_code) p
    WHERE p.drug_id = d.drug_id
      AND (d.class_atc, d.class_name) IS DISTINCT FROM (p.atc_code, p.class_name)`;

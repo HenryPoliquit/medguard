@@ -973,6 +973,14 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
     'Phenylephrine (nasal)': 'R01AA',
     // Not a catch-all to skip: the other class, V10XA, is iodine-131's.
     'Iobenguane (I-123)': 'V09IX',
+    // A07EA is the gut's locally acting corticosteroids: every other systemic class comes
+    // first (2026-11-01). Prednisone read as a gut steroid because A sorts before H.
+    Prednisone: 'H02AB',
+    Prednisolone: 'H02AB',
+    Hydrocortisone: 'H02AB',
+    Betamethasone: 'H02AB',
+    Budesonide: 'R03BA',
+    'Beclomethasone dipropionate': 'R03BA',
   };
   const { rows } = await pool.query(
     'SELECT drug_name, class_atc FROM medguard.drugs WHERE drug_name = ANY($1)',
@@ -980,6 +988,13 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
   );
   assert.equal(rows.length, Object.keys(expected).length, 'each name is a DDInter drug');
   for (const r of rows) assert.equal(r.class_atc, expected[r.drug_name], r.drug_name);
+});
+
+test('moving A07EA down the display order leaves duplications alone', async (t) => {
+  if (!guard(t)) return;
+  // A shared A07EA is still a shared class: display order is not duplication.
+  const { duplications } = await interactions.checkInteractions(pg, ['Hydrocortisone', 'Budesonide']);
+  assert.ok(duplications.map((d) => d.atc_code).includes('A07EA'), JSON.stringify(duplications));
 });
 
 // The old pair, drug_brands and drugs.brand_names, was pinned in both directions: a brand
