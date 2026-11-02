@@ -274,8 +274,8 @@ body {
 }
 /* The framework dims a field's text and its placeholder; both must hold AA. */
 .v-field--variant-plain .v-field__input { opacity: 1 !important; color: var(--ink); }
-.v-field--variant-plain .v-field__input input::placeholder,
-.v-field--variant-plain .v-field__input textarea::placeholder { color: var(--ink-muted); opacity: 1; }
+.v-field--variant-plain input::placeholder,
+.v-field--variant-plain textarea::placeholder { color: var(--ink-muted); opacity: 1; }
 .editorial-input .v-label { color: var(--ink-muted) !important; opacity: 1 !important; }
 
 /* Form field label — shared by the Login / Contact / Chat / Compare fields. */
@@ -357,6 +357,16 @@ body {
   .btn-secondary:hover { background: var(--surface-panel) !important; }
 }
 
+/* A button that cannot be pressed yet: flat and quiet. The framework would otherwise darken
+   the pink with an overlay, which reads as pressed. */
+.btn-primary:disabled, .btn-primary.v-btn--disabled,
+.btn-secondary:disabled, .btn-secondary.v-btn--disabled {
+  background: var(--surface-panel) !important; color: var(--ink-muted) !important;
+  border-color: var(--rule-strong) !important; box-shadow: none !important; opacity: 1 !important; cursor: default;
+}
+.btn-primary.v-btn--disabled .v-btn__overlay,
+.btn-secondary.v-btn--disabled .v-btn__overlay { opacity: 0 !important; }
+
 /* Facts as label and value rows: a summary, a registration, an account. */
 .facts { margin: 0; display: grid; border-top: 1px solid var(--rule); }
 .facts > div {
@@ -388,6 +398,17 @@ body {
 }
 .seg > button + button { border-left: 2px solid var(--ink); }
 .seg > button[aria-pressed="true"] { background: var(--ink); color: var(--surface-page); }
+
+/* A form on a working page: one field after another, a note, the line beneath it. */
+.field-block { margin-bottom: var(--space-5); }
+.form-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--rule); font-size: var(--step-small); color: var(--ink-muted); }
+.form-link { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.form-note { margin: var(--space-5) 0 0; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
+.form-reveal {
+  margin-left: auto; padding: 0; background: none; border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--step-caption); font-weight: 400; color: var(--brand);
+  text-decoration: underline; text-underline-offset: 3px;
+}
 
 /* A search box that is not a framework field, ruled as they are (a brand filter, a name filter,
    the medicine finder). */

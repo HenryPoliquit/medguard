@@ -40,6 +40,14 @@ const mountPage = async () => {
 }
 
 describe('Applying for professional access', () => {
+  it('sets the account out as facts, label and value', async () => {
+    const w = await mountPage()
+    expect(w.find('.facts').exists()).toBe(true)
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).toContain('Professional access')
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).toContain('Delete your account')
+    expect(w.find('.facts .delete-trigger').exists()).toBe(true)
+  })
+
   it('asks doctors, nurses and pharmacists, and offers exactly those three', async () => {
     const w = await mountPage()
     expect(w.find('.access-block').text()).toMatch(/doctor, nurse or pharmacist/i)
@@ -90,7 +98,7 @@ describe('Applying for professional access', () => {
 
   it('speaks of professional access, not pharmacist access', async () => {
     const w = await mountPage()
-    expect(w.find('.access-block .label-eyebrow').text()).toBe('Professional access')
+    expect(w.find('.access-block dt').text()).toBe('Professional access')
   })
 })
 

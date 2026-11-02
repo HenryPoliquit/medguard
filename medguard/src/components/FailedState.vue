@@ -2,7 +2,7 @@
   <div class="error-strip failed-state" role="alert">
     <!-- A request that did not work: what happened, what was kept, and a way to try again.
          Red, because it is a failure; never worded or coloured like a finding. -->
-    <p class="failed-say">{{ failureMessage(error) }}<template v-if="kept"> {{ kept }}</template></p>
+    <p class="failed-say">{{ message || failureMessage(error) }}<template v-if="kept"> {{ kept }}</template></p>
     <button type="button" class="failed-retry" @click="$emit('retry')">Try again</button>
   </div>
 </template>
@@ -13,6 +13,8 @@ import { failureMessage } from '@/util/states'
 defineProps({
   error: { type: [Object, Error], default: null },
   kept: { type: String, default: '' },
+  // A page's own words, when the API's say more than the shared ones (Ask).
+  message: { type: String, default: '' },
 })
 defineEmits(['retry'])
 </script>

@@ -1,20 +1,19 @@
 <template>
   <div>
-    <div class="editorial-container admin-page">
-      <EditorialHeader
-        eyebrow="Administrator"
+    <div class="page-wide">
+      <PageHeader
         title="Applications"
-        size="heading"
-        rule
-        lede="Check each licence on the PRC's register, then approve or reject it. A decision takes effect on the person's next visit."
+        description="Check each licence on the PRC's register, then approve or reject it. A decision takes effect on the person's next visit."
       />
 
-      <div v-if="error" class="error-strip mono-line" role="alert">⚠ {{ error }}</div>
-      <p v-if="loading" class="mono-line" role="status">Loading…</p>
+      <LoadingLine v-if="loading" what="the applications" class="admin-state" />
+      <!-- Applications that could not be read are never an empty list. -->
+      <FailedState v-else-if="failure" :error="failure" class="admin-state" @retry="load" />
 
       <template v-else>
+        <p v-if="error" class="error-strip admin-state" role="alert">{{ error }}</p>
         <section class="admin-section">
-          <h2 class="section-title">Waiting <span class="count mono-line">{{ data.pending.length }} waiting</span></h2>
+          <h2 class="section-title">Waiting <span class="count">{{ data.pending.length }} waiting</span></h2>
           <p v-if="!data.pending.length" class="admin-none">Nothing waiting.</p>
           <ul class="app-list">
             <li v-for="a in data.pending" :key="a.user_id" class="app-row is-pending">
@@ -22,7 +21,7 @@
                 <strong class="app-name">{{ a.full_name || '(no name given)' }}</strong>
                 <span class="app-prof">{{ professionOf(a) }}</span>
               </div>
-              <dl class="app-facts">
+              <dl class="facts app-facts">
                 <div><dt>PRC licence</dt><dd class="data-token">{{ a.licence_no || 'Not given' }}</dd></div>
                 <div><dt>Email</dt><dd>{{ a.email }}</dd></div>
                 <div v-if="a.institution"><dt>Workplace</dt><dd>{{ a.institution }}</dd></div>
@@ -33,13 +32,13 @@
               </p>
               <div class="app-actions">
                 <a :href="PRC_LOOKUP" target="_blank" rel="noopener" class="prc-link">Look up on the PRC site</a>
-                <button type="button" class="btn-ink btn-small approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
-                <button type="button" class="btn-danger-ghost btn-small reject" @click="open(a, 'reject')">Reject</button>
+                <button type="button" class="btn-primary approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
+                <button type="button" class="btn-danger-ghost reject" @click="open(a, 'reject')">Reject</button>
               </div>
               <div v-if="asking === key(a, 'reject')" class="app-reason">
                 <label class="field-label" :for="`reason-${a.user_id}`">Reason, shown to the applicant (optional)</label>
-                <input :id="`reason-${a.user_id}`" v-model="reason" maxlength="200" class="reason-input">
-                <button type="button" class="btn-danger btn-small confirm-reject" :disabled="busy === a.user_id" @click="act(a, 'reject')">Confirm rejection</button>
+                <input :id="`reason-${a.user_id}`" v-model="reason" maxlength="200" class="search-input reason-input">
+                <button type="button" class="btn-danger confirm-reject" :disabled="busy === a.user_id" @click="act(a, 'reject')">Confirm rejection</button>
               </div>
             </li>
           </ul>
@@ -54,18 +53,18 @@
                 <strong class="app-name">{{ a.full_name || a.email }}</strong>
                 <span class="app-prof">{{ professionOf(a) }}</span>
               </div>
-              <dl class="app-facts">
+              <dl class="facts app-facts">
                 <div v-if="a.licence_no"><dt>PRC licence</dt><dd class="data-token">{{ a.licence_no }}</dd></div>
                 <div><dt>Email</dt><dd>{{ a.email }}</dd></div>
                 <div><dt>Approved</dt><dd>{{ a.decided_at ? dateOf(a.decided_at) : 'by work-email domain' }}</dd></div>
               </dl>
               <div class="app-actions">
-                <button type="button" class="btn-danger-ghost btn-small revoke" @click="open(a, 'revoke')">Revoke</button>
+                <button type="button" class="btn-danger-ghost revoke" @click="open(a, 'revoke')">Revoke</button>
               </div>
               <div v-if="asking === key(a, 'revoke')" class="app-reason">
                 <label class="field-label" :for="`revoke-${a.user_id}`">Reason, shown to them (optional)</label>
-                <input :id="`revoke-${a.user_id}`" v-model="reason" maxlength="200" class="reason-input">
-                <button type="button" class="btn-danger btn-small confirm-revoke" :disabled="busy === a.user_id" @click="act(a, 'revoke')">Confirm revoke</button>
+                <input :id="`revoke-${a.user_id}`" v-model="reason" maxlength="200" class="search-input reason-input">
+                <button type="button" class="btn-danger confirm-revoke" :disabled="busy === a.user_id" @click="act(a, 'revoke')">Confirm revoke</button>
               </div>
             </li>
           </ul>
@@ -79,7 +78,7 @@
                 <strong class="app-name">{{ a.full_name || a.email }}</strong>
                 <span class="app-prof">{{ professionOf(a) }}</span>
               </div>
-              <dl class="app-facts">
+              <dl class="facts app-facts">
                 <div v-if="a.licence_no"><dt>PRC licence</dt><dd class="data-token">{{ a.licence_no }}</dd></div>
                 <div><dt>Email</dt><dd>{{ a.email }}</dd></div>
                 <div v-if="a.decision_reason"><dt>Reason</dt><dd>{{ a.decision_reason }}</dd></div>
@@ -88,7 +87,7 @@
               <!-- A mistaken rejection is undone here, without the person applying again. -->
               <div class="app-actions">
                 <a :href="PRC_LOOKUP" target="_blank" rel="noopener" class="prc-link">Look up on the PRC site</a>
-                <button type="button" class="btn-ghost btn-small approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
+                <button type="button" class="btn-secondary approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
               </div>
             </li>
           </ul>
@@ -98,7 +97,7 @@
           <h2 class="section-title">Work-email domains</h2>
           <p class="admin-note">A verified email on one of these is approved without a licence check. They are changed from the command line, not here.</p>
           <ul class="domain-list">
-            <li v-for="d in domains" :key="d.domain"><span class="data-token">{{ d.domain }}</span><span v-if="d.institution"> · {{ d.institution }}</span></li>
+            <li v-for="d in domains" :key="d.domain"><span class="data-token">{{ d.domain }}</span><span v-if="d.institution">, {{ d.institution }}</span></li>
             <li v-if="!domains.length" class="admin-none">None.</li>
           </ul>
         </section>
@@ -111,7 +110,9 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
-import EditorialHeader from '@/components/EditorialHeader.vue'
+import FailedState from '@/components/FailedState.vue'
+import LoadingLine from '@/components/LoadingLine.vue'
+import PageHeader from '@/components/PageHeader.vue'
 
 // The site administrator's page (docs/audit/2026-10-27-professional-access-spec.md §6): the
 // professional applications, decided here, and the work-email domains, read-only. The route guard
@@ -123,7 +124,8 @@ const auth = useAuthStore()
 const data = reactive({ pending: [], approved: [], rejected: [] })
 const domains = ref([])
 const loading = ref(true)
-const error = ref('')
+const failure = ref(null) // the lists could not be read
+const error = ref('') // a decision could not be recorded
 const busy = ref(null)
 const asking = ref(null)
 const reason = ref('')
@@ -133,13 +135,15 @@ const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeri
 const key = (a, kind) => `${kind}:${a.user_id}`
 
 async function load() {
+  loading.value = true
+  failure.value = null
   try {
     const [apps, doms] = await Promise.all([api.get('/api/admin/applications'), api.get('/api/admin/domains')])
     Object.assign(data, { pending: apps.data.pending, approved: apps.data.approved, rejected: apps.data.rejected })
     domains.value = doms.data
     auth.pendingApplications = data.pending.length
   } catch (e) {
-    error.value = e.message || 'Could not load the applications.'
+    failure.value = e
   } finally {
     loading.value = false
   }
@@ -171,28 +175,22 @@ async function act(a, decision) {
 </script>
 
 <style scoped>
-.admin-page { padding-bottom: var(--space-8); }
+.admin-state { margin-top: var(--space-5); }
 .admin-section { margin-top: var(--space-6); }
-.section-title { display: flex; align-items: baseline; gap: var(--space-3); font-size: 1.15rem; font-weight: 600; color: var(--ink); margin: 0 0 var(--space-3); }
-.count { font-weight: 400; }
-.admin-none, .admin-note { color: var(--ink-muted); font-size: 0.92rem; margin: 0 0 var(--space-3); }
-.app-list, .domain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-.app-row { background: var(--surface-card); border: 1px solid var(--rule); padding: var(--space-4) var(--space-4); }
-.app-row.is-pending { border-left: 3px solid var(--brand); }
-.app-who { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
-.app-name { font-size: 1rem; color: var(--ink); }
-.app-prof { font-size: 0.86rem; color: var(--ink-muted); }
-.app-facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: var(--space-2) 0 0; }
-.app-facts dt { font-size: 0.74rem; color: var(--ink-muted); }
-.app-facts dd { margin: 0; font-size: 0.92rem; color: var(--ink); overflow-wrap: anywhere; }
-.app-before { margin: var(--space-3) 0 0; padding: 6px var(--space-3); background: var(--surface-panel); border-left: 3px solid var(--rule-strong); font-size: 0.88rem; color: var(--ink); }
-.app-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
-.prc-link { color: var(--brand); font-size: 0.88rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; margin-right: auto; }
+.section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0 0 var(--space-3); font-family: var(--font-body); font-size: var(--step-section); font-weight: 700; color: var(--ink); }
+.count { font-size: var(--step-small); font-weight: 400; color: var(--ink-muted); }
+.admin-none, .admin-note { margin: 0 0 var(--space-3); font-size: var(--step-small); color: var(--ink-muted); }
+.app-list, .domain-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.app-list { border-top: 1px solid var(--rule); }
+.domain-list { gap: var(--space-1); font-size: var(--step-small); color: var(--ink); }
+.app-row { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+.app-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.app-name { font-size: var(--step-body); color: var(--ink); }
+.app-prof { font-size: var(--step-small); color: var(--ink-muted); }
+.app-before { margin: var(--space-3) 0 0; font-size: var(--step-small); color: var(--ink); }
+.app-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-3); }
+.prc-link { margin-right: auto; font-size: var(--step-small); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .app-reason { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
 .app-reason .field-label { flex-basis: 100%; }
-.reason-input {
-  flex: 1 1 260px; padding: var(--space-2) var(--space-3); border: 1px solid var(--rule-strong); background: var(--surface-card);
-  font-family: var(--font-body); font-size: 0.92rem; color: var(--ink);
-}
-.domain-list li { font-size: 0.92rem; color: var(--ink); }
+.reason-input { flex: 1 1 260px; width: auto; }
 </style>

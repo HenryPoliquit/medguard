@@ -26,6 +26,14 @@ describe('FailedState', () => {
   })
 })
 
+describe("FailedState, with a page's own words", () => {
+  it('says them instead of the shared message', () => {
+    const w = mount(FailedState, { props: { error: { kind: 'failed' }, message: 'No lookup was performed.' } })
+    expect(w.text()).toContain('No lookup was performed.')
+    expect(w.text()).not.toContain('could not reach')
+  })
+})
+
 describe('LoadingLine', () => {
   it('names what is loading, as a status', () => {
     const w = mount(LoadingLine, { props: { what: 'Paracetamol' } })

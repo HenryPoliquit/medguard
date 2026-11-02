@@ -11,13 +11,7 @@ const PENDING = new Set([
   'components/EditorialEmptyState.vue',
   'components/EditorialHeader.vue',
   'views/AboutView.vue',
-  'views/AccountView.vue',
-  'views/AdminView.vue',
-  'views/ChatView.vue',
   'views/ContactView.vue',
-  'views/DashboardView.vue',
-  'views/LoginView.vue',
-  'views/SignupView.vue',
 ])
 
 // The suite runs from the package folder (vitest's root), whatever URL scheme a test sees.

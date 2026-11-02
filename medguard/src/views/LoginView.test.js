@@ -20,6 +20,13 @@ describe('Sign in', () => {
   // Google sign-in is not enabled on the project, and a Google-branded button that cannot
   // work, on a free Firebase address, is what got the sign-in page flagged as phishing
   // (Safe Browsing, 2026-10-26). It comes back when the provider is switched on.
+  it('is one narrow column under the shared title', () => {
+    const w = mount(LoginView, { global: { stubs } })
+    expect(w.classes()).toContain('page-narrow')
+    expect(w.find('h1').text()).toBe('Welcome back')
+    expect(w.find('.btn-primary').text()).toBe('Sign in')
+  })
+
   it('offers email and password only, no Google button', () => {
     const w = mount(LoginView, { global: { stubs } })
     expect(w.text()).toContain('Sign in')
