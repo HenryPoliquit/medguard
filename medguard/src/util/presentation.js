@@ -63,12 +63,22 @@ const paired = (p) => p.strengths?.length > 0
 const plain = (p, mr) => paired(p) && Boolean(p.dosage_form) && !mr && !isModifiedRelease(p.label)
 const releaseByBrand = (side) => isModifiedRelease(side?.brand)
 
+// A label as the register wrote it, for a reader: Singapore's data file joins the amounts of one
+// presentation with "&&" ("600 mcg/patch&&6 mg/patch patch"), which is its delimiter and no part
+// of the strength. Only for showing: a form, a release or a match is never read from this text.
+export const asWritten = (label) => label?.replace(/\s*&&\s*/g, ' + ') ?? null
+
 // How one presentation's strength reads: the paired strength (a combination's with its
-// ingredients, "ibuprofen 200 mg + acetaminophen 325 mg", in the stored order), else its label.
+// ingredients, "acetaminophen 325 mg + ibuprofen 200 mg"), else its label. By ingredient, not the
+// register's order, so two registrations that list one tablet's strengths differently (Decolgen)
+// are one entry, and nearly always in the order of the ingredient list beside it, which sorts by
+// DDInter's name where this sorts by the generic.
 const strengthText = (p, mr) => {
-  if (!plain(p, mr)) return p.label
+  if (!plain(p, mr)) return asWritten(p.label)
   if (p.strengths.length === 1) return p.strengths[0].strength
-  return p.strengths.map((s) => `${phGeneric(s.ingredient)} ${s.strength}`).join(' + ')
+  return [...p.strengths]
+    .sort((a, b) => a.ingredient.localeCompare(b.ingredient))
+    .map((s) => `${phGeneric(s.ingredient)} ${s.strength}`).join(' + ')
 }
 
 // A medicine's forms by country (codes sorted), then by form and route, each with its
@@ -119,7 +129,7 @@ const withArticle = (s) => {
 
 // A presentation in a sentence: "500 mg tablet", else its label as written, so two sides that
 // differ never read the same.
-const phrase = (p, mr) => (plain(p, mr) ? `${strengthText(p, mr)} ${formLabel(p.dosage_form, p.route)}` : p.label)
+const phrase = (p, mr) => (plain(p, mr) ? `${strengthText(p, mr)} ${formLabel(p.dosage_form, p.route)}` : asWritten(p.label))
 
 // Two presentations match when their form and route are known and equal, their paired
 // strengths are the same set of ingredient=strength, and neither is a modified release by its
@@ -209,7 +219,7 @@ export function formsLine(presentations, { max = 3, brand, combination = false }
   const ordered = [...(presentations ?? [])].sort((a, b) => SOLID.has(b.dosage_form) - SOLID.has(a.dosage_form))
   const texts = [...new Set(ordered.map((p) => {
     if (plain(p, mr)) return `${formLabel(p.dosage_form, p.route)} ${strengthText(p, mr)}`
-    return combination && byPosition(p, mr) ? formOnly(p, mr) : p.label
+    return combination && byPosition(p, mr) ? formOnly(p, mr) : asWritten(p.label)
   }).filter(Boolean))]
   const all = combination ? texts.filter((t) => !texts.some((other) => other.startsWith(`${t} `))) : texts
   const rest = all.length - max

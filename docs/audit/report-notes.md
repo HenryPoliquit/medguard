@@ -637,3 +637,13 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   Pairing stays NULL unless another register confirms it, so the fix is in how the text is shown.
 - **What changed.** The line beneath a combination's name gives its form alone. The brand page and
   Compare keep the register's text and say its order may not match the ingredients.
+
+### Two display leftovers from the registers (2026-11-02)
+
+- **One tablet listed twice.** Decolgen has two registrations, "10 mg/2 mg/500 mg" and "2 mg/10 mg/500 mg",
+  which pair to the same strengths in another order, and the two strings were listed as two entries.
+  Five Philippine products had this, measured locally on 2026-11-02. A paired combination's strengths
+  now read by ingredient. Both registrations stay on record, since each is real.
+- **Singapore's "&&".** HSA's data file joins the amounts of one presentation with "&&", and 408
+  presentations on 332 products showed it. It now reads as " + " on the website, and the stored data
+  is unchanged.

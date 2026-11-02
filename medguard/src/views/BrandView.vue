@@ -84,7 +84,7 @@
             <h2 class="section-title">On record</h2>
             <div v-for="r in registers" :key="r.ref" class="reg">
               <!-- Which box it is, then its number, so a registration matches the box in hand. -->
-              <p class="reg-head"><strong v-if="r.presentation" class="reg-what">{{ r.presentation }}</strong> <span class="reg-ref">{{ REF_LABEL[r.kind] }} <span class="data-token">{{ r.ref }}</span></span></p>
+              <p class="reg-head"><strong v-if="r.presentation" class="reg-what">{{ asWritten(r.presentation) }}</strong> <span class="reg-ref">{{ REF_LABEL[r.kind] }} <span class="data-token">{{ r.ref }}</span></span></p>
               <!-- The FDA's own documents for this registration, linked, never read. -->
               <ul v-if="documentsOf(r).length" class="reg-docs">
                 <li v-for="d in documentsOf(r)" :key="d.link">
@@ -140,7 +140,7 @@ import { PUBLIC_DISCLAIMER, STRENGTHS_BY_POSITION, US_LABEL_NOTE, countryLabel, 
 import { genericOf, registeredIn } from '@/composables/usePublicDrugProfile'
 import { phName } from '@/util/phNames'
 import { api } from '@/util/api'
-import { formLabel, groupForms, strengthsByPosition } from '@/util/presentation'
+import { asWritten, formLabel, groupForms, strengthsByPosition } from '@/util/presentation'
 import { productToken } from '@/util/selection'
 import { inWords } from '@/util/dates'
 import EmptyState from '@/components/EmptyState.vue'
