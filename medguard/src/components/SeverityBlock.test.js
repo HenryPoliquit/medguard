@@ -87,7 +87,7 @@ describe('compact interaction row', () => {
       drug_1: 'Acetaminophen', drug_2: 'Chlorpheniramine', severity: 'caution', level: 'Unknown',
       between: [['Biogesic', 'Neozep']], inside: ['Neozep'],
     })
-    expect(w.find('.sev-pair-via').text()).toBe('Biogesic + Neozep · also inside Neozep')
+    expect(w.find('.sev-pair-via').text()).toBe('Biogesic + Neozep; also inside Neozep')
   })
 
   it('lists every pair of products that brings it together', () => {
@@ -95,7 +95,7 @@ describe('compact interaction row', () => {
       drug_1: 'Acetaminophen', drug_2: 'Ibuprofen', severity: 'caution', level: 'Unknown',
       between: [['Biogesic', 'Medicol'], ['Medicol', 'Neozep']], inside: [],
     })
-    expect(w.find('.sev-pair-via').text()).toBe('Biogesic + Medicol · Medicol + Neozep')
+    expect(w.find('.sev-pair-via').text()).toBe('Biogesic + Medicol; Medicol + Neozep')
   })
 
   it('adds no products line for two medicines entered as themselves', () => {

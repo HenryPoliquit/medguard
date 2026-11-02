@@ -196,7 +196,7 @@ describe('the summary bar', () => {
     const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
     const fold = (rows) => readout({ interactions: rows, foldCautions: true }).find('.caution-fold summary').text()
     expect(fold([ungraded])).toBe('▸ 1 Not graded')
-    expect(fold([critical, caution, ungraded])).toBe('▸ 1 Caution · 1 Not graded')
+    expect(fold([critical, caution, ungraded])).toBe('▸ 1 Caution, 1 Not graded')
     expect(fold([caution])).not.toMatch(/non-critical/)
   })
 
@@ -282,8 +282,8 @@ describe('one combination on its own', () => {
   })
 
   it('counts one medicine as one on the printed sheet', () => {
-    expect(readout({ entries: alaxan, subjectCount: 1 }).find('.print-meta').text()).toMatch(/· 1 medicine(?!s)/)
-    expect(readout({ subjectCount: 3 }).find('.print-meta').text()).toContain('· 3 medicines')
+    expect(readout({ entries: alaxan, subjectCount: 1 }).find('.print-meta').text()).toMatch(/, 1 medicine(?!s)/)
+    expect(readout({ subjectCount: 3 }).find('.print-meta').text()).toContain(', 3 medicines')
   })
 })
 
@@ -356,7 +356,7 @@ describe('products: Biogesic, Neozep and Medicol', () => {
 
   it('lists each ingredient pair once, with the products that bring it together', () => {
     const w = checked()
-    expect(w.text()).toContain('Biogesic + Neozep · also inside Neozep')
+    expect(w.text()).toContain('Biogesic + Neozep; also inside Neozep')
     expect(w.find('.summary-bar').text()).toMatch(/3 interactions found/)
   })
 

@@ -269,6 +269,10 @@ body {
   font-family: var(--font-body);
   font-size: var(--step-body);
 }
+/* The framework dims a field's text and its placeholder; both must hold AA. */
+.v-field--variant-plain .v-field__input { opacity: 1 !important; color: var(--ink); }
+.v-field--variant-plain .v-field__input input::placeholder,
+.v-field--variant-plain .v-field__input textarea::placeholder { color: var(--ink-muted); opacity: 1; }
 .editorial-input .v-label { color: var(--ink-muted) !important; opacity: 1 !important; }
 
 /* Form field label — shared by the Login / Contact / Chat / Compare fields. */
@@ -500,7 +504,7 @@ body {
   .check-bench,
   .cmp-bench { display: none !important; }
 
-  .editorial-container { max-width: none; padding: 0; }
+  .editorial-container, .page-wide, .page-narrow { max-width: none; padding: 0; }
 
   /* Never split a finding across a page break — half an interaction is a misread one. */
   .sev-row,

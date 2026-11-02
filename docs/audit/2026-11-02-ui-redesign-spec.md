@@ -148,7 +148,7 @@ next, with the action there.
 | State | When | Form | Words (example) |
 |---|---|---|---|
 | Loading | A lookup is under way | A `role="status"` line naming what loads; the page keeps its shape; a refreshed result stays, dimmed (Check's and the Formulary's pattern) | "Loading Paracetamol…" |
-| Empty | Nothing to show yet | A sentence that invites the action, with its control beside it and focused. No illustration | "Add two or more medicines and MedGuard checks every pair." |
+| Empty | Nothing to show yet | A sentence that invites the action, with its control beside it. No illustration, and no auto-focus: focusing a search field opens its whole list over the page, and on a phone the keyboard | "Add two or more medicines and MedGuard checks every pair." |
 | Not in the reference data | A name MedGuard does not hold, or holds back | `.warn-strip` (amber), as now | "Solmux is registered in the Philippines, but DDInter has no data for its ingredient, carbocisteine, so nothing was checked for it." |
 | More than one match | An ambiguous brand | `.warn-strip` with the choices inside, as buttons | "Voltaren is more than one product. Pick the one you mean:" |
 | Failed | The API did not answer, or answered 5xx | `.error-strip` (red) with a Try again button that repeats the request, on every page; says what was kept | "MedGuard could not reach its data, so nothing was checked. Your medicines are still here." |

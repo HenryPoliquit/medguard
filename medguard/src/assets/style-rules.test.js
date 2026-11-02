@@ -11,14 +11,10 @@ const PENDING = new Set([
   'components/EditorialEmptyState.vue',
   'components/EditorialHeader.vue',
   'components/FoldedText.vue',
-  'components/InteractionReadout.vue',
   'components/MedicineFinder.vue',
-  'components/MedicineSlot.vue',
   'components/ReferenceNote.vue',
-  'components/SeverityBlock.vue',
   'components/UsLabelNote.vue',
   'composables/usePublicDrugProfile.js',
-  'config/severity.js',
   'config/site.js',
   'util/presentation.js',
   'views/AboutView.vue',
@@ -30,7 +26,6 @@ const PENDING = new Set([
   'views/ContactView.vue',
   'views/DashboardView.vue',
   'views/FormularyView.vue',
-  'views/InteractionsView.vue',
   'views/LoginView.vue',
   'views/MedicinesView.vue',
   'views/MedicineView.vue',
@@ -58,17 +53,20 @@ function values(text, property) {
     .filter(Boolean)
 }
 const offenders = (test) => checked.flatMap((f) => test(f, read(f)).map((v) => `${f}: ${v}`))
+// The style a file sets: a stylesheet, or a component without its script (a `gap:` key in a
+// JavaScript object is not spacing).
+const styleOf = (f, t) => (f.endsWith('.js') ? '' : t.replace(/<script[\s\S]*?<\/script>/g, ''))
 
 describe('style rules', () => {
   it('sets every text size from the six steps', () => {
-    expect(offenders((f, t) => values(t, 'font-size').filter((v) => !/^(var\(--step-[a-z]+\)|inherit)$/.test(v)))).toEqual([])
+    expect(offenders((f, t) => values(styleOf(f, t), 'font-size').filter((v) => !/^(var\(--step-[a-z]+\)|inherit)$/.test(v)))).toEqual([])
   })
 
   it('keeps every margin, padding and gap on the spacing scale', () => {
     // A border's overlap (-1px, -2px) and a printed page's margins (mm) are not spacing.
     const ok = /^(var\(--space-[1-9]\)|0|auto|inherit|-1px|-2px|\d+mm)$/
     const prop = 'margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?|gap|row-gap|column-gap'
-    expect(offenders((f, t) => values(t, prop).filter((v) => v.split(/\s+/).some((x) => !ok.test(x))))).toEqual([])
+    expect(offenders((f, t) => values(styleOf(f, t), prop).filter((v) => v.split(/\s+/).some((x) => !ok.test(x))))).toEqual([])
   })
 
   it('never capitalises a label', () => {

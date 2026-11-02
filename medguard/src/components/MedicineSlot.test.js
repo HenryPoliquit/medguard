@@ -14,6 +14,27 @@ const ROWS = [
 ]
 
 describe('MedicineSlot', () => {
+  // A plain list row (docs/audit/2026-11-02-ui-redesign-spec.md, Check): no letter, an empty
+  // slot is the field to add a medicine, a filled one its name, what it is, and Remove.
+  it('has no letter, and an empty slot is the field labelled Add a medicine', () => {
+    const w = mount(MedicineSlot, { props: { index: 0 }, global: { plugins: [createVuetify()] } })
+    expect(w.find('.slot-letter').exists()).toBe(false)
+    expect(w.text()).not.toMatch(/Medicine [AB]/)
+    expect(w.find('input').attributes('aria-label')).toBe('Add a medicine')
+  })
+
+  it('shows a filled slot by its name and what it is, with Remove', async () => {
+    const w = mount(MedicineSlot, {
+      props: { index: 1, modelValue: 'product:1', label: 'Alaxan', detail: 'Philippines, ibuprofen and paracetamol' },
+      global: { plugins: [createVuetify()] },
+    })
+    expect(w.find('.slot-ref').text()).toBe('Philippines, ibuprofen and paracetamol')
+    const remove = w.find('button.slot-remove')
+    expect(remove.text()).toBe('Remove')
+    await remove.trigger('click')
+    expect(w.emitted('remove')).toHaveLength(1)
+  })
+
   // A pasted name that matches several products arrives as `query`: it must stay in the box,
   // and the list must hold what it matches, for the pharmacist to pick (2026-10-26: pasting
   // "Voltaren 25mg BD" left slot B empty).
@@ -22,7 +43,7 @@ describe('MedicineSlot', () => {
     try {
       api.get.mockResolvedValue({ data: ROWS })
       const w = mount(MedicineSlot, {
-        props: { letter: 'B', query: 'voltaren' },
+        props: { index: 1, query: 'voltaren' },
         global: { plugins: [createVuetify()] },
         attachTo: document.body,
       })
@@ -49,7 +70,7 @@ describe('MedicineSlot', () => {
   it('says why a pasted pick was made, until another is picked', async () => {
     api.get.mockResolvedValue({ data: ROWS })
     const w = mount(MedicineSlot, {
-      props: { letter: 'B', modelValue: 'product:1', label: 'Voltaren', note: 'Picked by the 25mg in the prescription.' },
+      props: { index: 1, modelValue: 'product:1', label: 'Voltaren', note: 'Picked by the 25mg in the prescription.' },
       global: { plugins: [createVuetify()] },
     })
     expect(w.find('.slot-why').text()).toBe('Picked by the 25mg in the prescription.')
@@ -60,7 +81,7 @@ describe('MedicineSlot', () => {
 
   it('drops the note once a product is picked', async () => {
     api.get.mockResolvedValue({ data: ROWS })
-    const w = mount(MedicineSlot, { props: { letter: 'B', query: 'voltaren' }, global: { plugins: [createVuetify()] } })
+    const w = mount(MedicineSlot, { props: { index: 1, query: 'voltaren' }, global: { plugins: [createVuetify()] } })
     await flushPromises()
     await w.setProps({ modelValue: 'product:1' })
     expect(w.find('.slot-pick').exists()).toBe(false)
