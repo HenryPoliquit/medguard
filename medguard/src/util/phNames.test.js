@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { phName, setPhNames } from './phNames'
+import { phGeneric, phName, setPhNames } from './phNames'
 
 afterEach(() => setPhNames({}))
 
@@ -13,5 +13,12 @@ describe('phName', () => {
     expect(phName('Acetaminophen')).toBe('Paracetamol')
     expect(phName('Warfarin')).toBe('Warfarin')
     expect(phName('Biogesic')).toBe('Biogesic')
+  })
+
+  it('reads an ingredient in lower case the same way, as a strength names it', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol', 'Hepatitis B Immune Globulin': 'Hepatitis B immunoglobulin' })
+    expect(phGeneric('acetaminophen')).toBe('paracetamol')
+    expect(phGeneric('hepatitis b immune globulin')).toBe('hepatitis B immunoglobulin')
+    expect(phGeneric('ibuprofen')).toBe('ibuprofen')
   })
 })

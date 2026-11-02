@@ -138,7 +138,7 @@
                       <span class="brand-name">{{ c.brand }}</span>
                       <span class="brand-forms">with
                         <template v-for="(o, i) in c.others" :key="o">
-                          <RouterLink :to="medicineLink(o)">{{ o }}</RouterLink><template v-if="i < c.others.length - 1">, </template>
+                          <RouterLink :to="medicineLink(o)">{{ phName(o) }}</RouterLink><template v-if="i < c.others.length - 1">, </template>
                         </template>
                       </span>
                     </li>
@@ -177,6 +177,7 @@ import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { formLabel, formsLine, formsTable } from '@/util/presentation'
 import { medicineLink } from '@/util/medicineLink'
+import { phName } from '@/util/phNames'
 import { formularyLine } from '@/util/formulary'
 import { productToken } from '@/util/selection'
 import EmptyState from '@/components/EmptyState.vue'

@@ -1,6 +1,6 @@
 import { joinAnd } from '@/config/severity'
 import { countryLabel } from '@/config/site'
-import { phName } from './phNames'
+import { phGeneric, phName } from './phNames'
 
 // What a product comes as, read from the presentations the public API serves:
 // { label, dosage_form, route, country, strengths }, where `strengths` is
@@ -68,7 +68,7 @@ const releaseByBrand = (side) => isModifiedRelease(side?.brand)
 const strengthText = (p, mr) => {
   if (!plain(p, mr)) return p.label
   if (p.strengths.length === 1) return p.strengths[0].strength
-  return p.strengths.map((s) => `${s.ingredient} ${s.strength}`).join(' + ')
+  return p.strengths.map((s) => `${phGeneric(s.ingredient)} ${s.strength}`).join(' + ')
 }
 
 // A medicine's forms by country (codes sorted), then by form and route, each with its
