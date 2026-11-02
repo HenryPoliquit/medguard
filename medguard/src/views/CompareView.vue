@@ -42,7 +42,7 @@
       <ul v-if="warning.choices.length" class="cmp-choices">
         <li v-for="c in warning.choices" :key="c.productId">
           <button type="button" class="cmp-choice" @click="pick(c)">
-            <span class="cmp-choice-what">{{ c.ingredients.join(' + ') }}</span> {{ registeredIn(c.countryCodes) }}
+            <span class="cmp-choice-what">{{ c.ingredients.map(phName).join(' + ') }}</span> {{ registeredIn(c.countryCodes) }}
           </button>
         </li>
       </ul>
@@ -153,6 +153,7 @@
 </template>
 
 <script setup>
+import { phName } from '@/util/phNames'
 import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER, countryLabel } from '@/config/site'

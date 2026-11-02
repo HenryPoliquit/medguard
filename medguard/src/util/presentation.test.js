@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, strengthMatch } from './presentation'
+import { afterEach, describe, expect, it } from 'vitest'
+import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, productDetail, strengthMatch } from './presentation'
+import { setPhNames } from './phNames'
 
 // A presentation as the public API serves it.
 const pres = (label, dosage_form, route, country, strengths) => ({ label, dosage_form, route, country, strengths })
@@ -603,5 +604,15 @@ describe('formsTable', () => {
       pres('PH', '100 mg Tab', 'tablet', 'oral', '100 mg'), pres('PH', 'Something', null, null, null))], 'PH')
     expect(table[0].strengths).toEqual(['5 mg', '10 mg', '100 mg'])
     expect(table.at(-1).dosageForm).toBeNull()
+  })
+})
+
+describe('productDetail, with Philippine names', () => {
+  afterEach(() => setPhNames({}))
+
+  it('says what a brand contains by them', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    expect(productDetail({ ingredients: ['Acetaminophen', 'Phenylephrine'], country_codes: ['PH'], presentations: [] }))
+      .toBe('Paracetamol + Phenylephrine; Philippines')
   })
 })

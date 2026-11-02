@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { RouterLinkStub, mount } from '@vue/test-utils'
 import SeverityBlock from './SeverityBlock.vue'
+import { setPhNames } from '@/util/phNames'
 
 const base = { drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical', level: 'Major' }
 const row = (over = {}, props = {}) => mount(SeverityBlock, {
@@ -108,5 +109,32 @@ describe('compact interaction row', () => {
     const w = row({ class_atc_1: 'B01AA', class_name_1: 'Vitamin K antagonists' })
     expect(w.find('summary').text()).not.toContain('Vitamin K antagonists')
     expect(w.find('.sev-row-body').text()).toContain('Vitamin K antagonists')
+  })
+})
+
+describe('Philippine names', () => {
+  afterEach(() => setPhNames({}))
+
+  it("heads the pair by them, with DDInter's pair beneath and the links on DDInter's names", () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = row({ drug_1: 'Acetaminophen', drug_2: 'Warfarin' })
+    expect(w.find('summary').text()).toContain('Paracetamol + Warfarin')
+    expect(w.find('.sev-pair-ref').text()).toBe('Acetaminophen + Warfarin')
+    const links = w.find('.class-list').findAllComponents(RouterLinkStub)
+    expect(links.map((l) => [l.text(), l.props('to')])).toEqual([
+      ['Paracetamol', '/medicines/Acetaminophen'], ['Warfarin', '/medicines/Warfarin'],
+    ])
+  })
+
+  it('names a drug entered as itself by them in the line of what brought the pair together', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = row({ drug_1: 'Acetaminophen', drug_2: 'Warfarin', between: [['Acetaminophen', 'Warfarin'], ['Biogesic', 'Warfarin']] })
+    expect(w.text()).toContain('Paracetamol + Warfarin; Biogesic + Warfarin')
+  })
+
+  it('lets the name the reader picked it by win', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = row({ drug_1: 'Acetaminophen', drug_2: 'Warfarin' }, { labels: { Acetaminophen: 'Tylenol' } })
+    expect(w.find('summary').text()).toContain('Tylenol + Warfarin')
   })
 })

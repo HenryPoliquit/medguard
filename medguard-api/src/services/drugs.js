@@ -584,4 +584,12 @@ async function parsePrescription(pg, text) {
   return rows;
 }
 
-export { searchDrugs, getDrug, getPublicProfile, parsePrescription, PRESENTATIONS_BY_PRODUCT_SQL };
+// The name the website shows a medicine by where the Philippine formulary calls it otherwise,
+// keyed by DDInter's name (Acetaminophen: Paracetamol). The hand-checked list in
+// db/data/philippine-names.json. Display only: everything is still looked up by DDInter's name.
+async function philippineNames(pg) {
+  const { rows } = await pg.query('SELECT drug_name, ph_name FROM medguard.drugs WHERE ph_name IS NOT NULL');
+  return Object.fromEntries(rows.map((r) => [r.drug_name, r.ph_name]));
+}
+
+export { searchDrugs, getDrug, getPublicProfile, parsePrescription, philippineNames, PRESENTATIONS_BY_PRODUCT_SQL };

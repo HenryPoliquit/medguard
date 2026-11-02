@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { RouterLinkStub, mount } from '@vue/test-utils'
 import InteractionReadout from './InteractionReadout.vue'
+import { setPhNames } from '@/util/phNames'
 
 // Vuetify's <v-icon> is the only Vuetify component in here; stub it so these mount
 // without the plugin.
@@ -425,5 +426,34 @@ describe('products: Biogesic, Neozep and Medicol', () => {
     expect(strip.text()).toContain('Excedrin')
     expect(strip.text()).toMatch(/several products/)
     expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+})
+
+// A medicine nobody typed, such as the paracetamol inside Biogesic, reads by its Philippine name.
+describe('Philippine names', () => {
+  afterEach(() => setPhNames({}))
+
+  it('titles the same-ingredient strip by it, and still links by DDInter\'s name', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = readout({ sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }] })
+    expect(w.find('.same-strip').text()).toBe('Paracetamol is in Biogesic and Neozep.')
+    expect(w.find('.same-strip').findComponent(RouterLinkStub).props('to')).toBe('/medicines/Acetaminophen')
+  })
+
+  it('lets the name the reader picked it by win', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = readout({
+      sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }],
+      labels: { Acetaminophen: 'Acetaminophen' },
+    })
+    expect(w.find('.same-strip').text()).toBe('Acetaminophen is in Biogesic and Neozep.')
+  })
+
+  it('uses it on a pair only inside one combination that has no row', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = readout({
+      entries: [{ name: 'Neozep', kind: 'product', productId: 1, ingredients: ['Acetaminophen', 'Phenylephrine'] }],
+    })
+    expect(w.find('.inside-group .panel-drugs').text()).toBe('Paracetamol + Phenylephrine')
   })
 })

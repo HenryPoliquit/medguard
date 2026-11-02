@@ -108,6 +108,7 @@ import { useDrugSearch } from '@/composables/useDrugSearch'
 import { PATIENT_DISCLAIMER } from '@/config/site'
 import { loneCombination } from '@/config/severity'
 import { failureWords } from '@/util/states'
+import { phName } from '@/util/phNames'
 
 // window.print() is not a template global in Vue, so it needs a real handler.
 // The browser's print-to-PDF is the export; no PDF library is involved.
@@ -136,7 +137,7 @@ const headOf = (m) => m.label || m.brand || m.name || m.drug_name
 // reference name when it was picked by another, else the generic. Nothing when it would only
 // repeat the headline.
 function refName(m) {
-  if (m.kind === 'product' || m.kind === 'combination') return (m.ingredients || []).join(' + ') || null
+  if (m.kind === 'product' || m.kind === 'combination') return (m.ingredients || []).map(phName).join(' + ') || null
   const head = headOf(m).toLowerCase()
   return [m.drug_name, m.generic_name].find((n) => n && n.toLowerCase() !== head) || null
 }

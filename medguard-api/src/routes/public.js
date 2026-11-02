@@ -1,4 +1,4 @@
-import { searchDrugs, getPublicProfile } from '../services/drugs.js';
+import { searchDrugs, getPublicProfile, philippineNames } from '../services/drugs.js';
 import { searchHeldBack } from '../services/heldBack.js';
 import {
   nameParams, searchSchema, nullableString, ambiguousResponse,
@@ -246,6 +246,20 @@ async function routes(fastify) {
     const data = await searchHeldBack(fastify.pg, request.query.q, request.query.limit);
     return { success: true, data, count: data.length };
   });
+
+  // GET /api/public/philippine-names — DDInter's name to the Philippine one, so a page can say
+  // Paracetamol where it names an ingredient nobody typed (one inside Biogesic). Names only.
+  fastify.get('/api/public/philippine-names', {
+    schema: {
+      tags: ['Public'],
+      summary: 'The name each medicine goes by in the Philippines, where it differs (no auth)',
+      description:
+        'A map of DDInter drug name to the name the Philippine National Drug Formulary gives it. '
+        + 'Identity only. Rate limited to 120/min.',
+      response: { 200: objectResponse({ type: 'object', additionalProperties: { type: 'string' } }), ...publicErrors },
+    },
+    config: publicRateLimit,
+  }, async () => ({ success: true, data: await philippineNames(fastify.pg) }));
 
   // GET /api/public/drugs/:name — identity profile: active ingredient, class, and the
   // other brands the same medicine is sold as. No interaction/severity data.

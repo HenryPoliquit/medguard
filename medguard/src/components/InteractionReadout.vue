@@ -168,7 +168,7 @@
                   <v-icon size="14" aria-hidden="true">{{ compatible.icon }}</v-icon>
                   {{ compatible.label }}
                 </span>
-                <span class="panel-drugs"><MedicineLink :name="p.drug_1" new-tab /> + <MedicineLink :name="p.drug_2" new-tab /></span>
+                <span class="panel-drugs"><MedicineLink :name="p.drug_1" new-tab>{{ nameFor(p.drug_1) }}</MedicineLink> + <MedicineLink :name="p.drug_2" new-tab>{{ nameFor(p.drug_2) }}</MedicineLink></span>
               </div>
             </template>
           </div>
@@ -183,6 +183,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mdiCheckDecagram } from '@mdi/js'
 import BrandMark from '@/components/BrandMark.vue'
 import MedicineLink from '@/components/MedicineLink.vue'
+import { phName } from '@/util/phNames'
 import SeverityBlock from '@/components/SeverityBlock.vue'
 import SeverityCounts from '@/components/SeverityCounts.vue'
 import {
@@ -278,7 +279,9 @@ const props = defineProps({
   entries: { type: Array, default: () => [] },
 })
 
-const nameFor = (n) => props.labels[n] || n
+// The name it was picked by, else the Philippine name: the paracetamol inside Biogesic was not
+// picked by any name.
+const nameFor = (n) => props.labels[n] || phName(n)
 const compatible = severityDisplay.compatible
 
 // "is in Biogesic and Neozep." — or "is also in Neozep." when the drug was entered as
