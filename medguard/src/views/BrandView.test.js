@@ -231,9 +231,20 @@ describe('BrandView', () => {
       expect(w.find('#forms .forms-note').text()).toBe(STRENGTHS_BY_POSITION)
     })
 
+    it("reads Singapore's joined amounts with a plus, in the forms and on record", async () => {
+      const w = await show({
+        ...alaxan(null),
+        registrations: [{ ...ph('SIN1', { kind: 'hsa' }), presentation: '600 mcg/patch&&6 mg/patch patch' }],
+        presentations: [{ label: '600 mcg/patch&&6 mg/patch patch', dosage_form: 'patch', route: 'transdermal', country: 'SG', strengths: null }],
+      })
+      expect(w.find('#forms').text()).toContain('600 mcg/patch + 6 mg/patch patch')
+      expect(w.find('#on-record .reg-what').text()).toBe('600 mcg/patch + 6 mg/patch patch')
+      expect(w.text()).not.toContain('&&')
+    })
+
     it('says nothing when each strength names its ingredient', async () => {
       const w = await show(alaxan([{ ingredient: 'ibuprofen', strength: '200 mg' }, { ingredient: 'acetaminophen', strength: '325 mg' }]))
-      expect(w.find('#forms').text()).toContain('ibuprofen 200 mg + acetaminophen 325 mg')
+      expect(w.find('#forms').text()).toContain('acetaminophen 325 mg + ibuprofen 200 mg')
       expect(w.find('.forms-note').exists()).toBe(false)
     })
   })
