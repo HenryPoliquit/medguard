@@ -2,6 +2,7 @@
   <v-app>
     <NavBar />
     <v-main>
+      <OfflineBanner />
       <router-view v-slot="{ Component }">
         <transition name="page">
           <keep-alive :exclude="['InteractionsView']">
@@ -17,4 +18,5 @@
 <script setup>
 import NavBar from '@/components/NavBar.vue'
 import AppFooter from '@/components/AppFooter.vue'
+import OfflineBanner from '@/components/OfflineBanner.vue'
 </script>

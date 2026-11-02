@@ -16,7 +16,8 @@ export default createVuetify({
     sets: { mdi },
   },
   defaults: {
-    VBtn: { rounded: 0 },
+    // No ripple and no elevation: a button is drawn by the system's three kinds (medguard.css).
+    VBtn: { rounded: 0, ripple: false, elevation: 0 },
     VCard: { rounded: 0, flat: true },
     // Plain, borderless variant is the editorial default for every text input;
     // set once here so the ~9 fields don't each repeat variant="plain".
@@ -45,6 +46,7 @@ export default createVuetify({
           info:            '#3B4598', // --brand: information is not a severity
           success:         '#247448', // --sev-ok-text
           warning:         '#97570D', // --sev-caution-text, never the brand
+          mark:            '#FF4FA3', // --mark: the page's one primary action, never a finding
         },
       },
     },

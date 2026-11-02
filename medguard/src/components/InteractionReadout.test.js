@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { RouterLinkStub, mount } from '@vue/test-utils'
 import InteractionReadout from './InteractionReadout.vue'
+import { setPhNames } from '@/util/phNames'
 
 // Vuetify's <v-icon> is the only Vuetify component in here; stub it so these mount
 // without the plugin.
@@ -196,7 +197,7 @@ describe('the summary bar', () => {
     const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
     const fold = (rows) => readout({ interactions: rows, foldCautions: true }).find('.caution-fold summary').text()
     expect(fold([ungraded])).toBe('▸ 1 Not graded')
-    expect(fold([critical, caution, ungraded])).toBe('▸ 1 Caution · 1 Not graded')
+    expect(fold([critical, caution, ungraded])).toBe('▸ 1 Caution, 1 Not graded')
     expect(fold([caution])).not.toMatch(/non-critical/)
   })
 
@@ -282,8 +283,8 @@ describe('one combination on its own', () => {
   })
 
   it('counts one medicine as one on the printed sheet', () => {
-    expect(readout({ entries: alaxan, subjectCount: 1 }).find('.print-meta').text()).toMatch(/· 1 medicine(?!s)/)
-    expect(readout({ subjectCount: 3 }).find('.print-meta').text()).toContain('· 3 medicines')
+    expect(readout({ entries: alaxan, subjectCount: 1 }).find('.print-meta').text()).toMatch(/, 1 medicine(?!s)/)
+    expect(readout({ subjectCount: 3 }).find('.print-meta').text()).toContain(', 3 medicines')
   })
 })
 
@@ -356,7 +357,7 @@ describe('products: Biogesic, Neozep and Medicol', () => {
 
   it('lists each ingredient pair once, with the products that bring it together', () => {
     const w = checked()
-    expect(w.text()).toContain('Biogesic + Neozep · also inside Neozep')
+    expect(w.text()).toContain('Biogesic + Neozep; also inside Neozep')
     expect(w.find('.summary-bar').text()).toMatch(/3 interactions found/)
   })
 
@@ -425,5 +426,34 @@ describe('products: Biogesic, Neozep and Medicol', () => {
     expect(strip.text()).toContain('Excedrin')
     expect(strip.text()).toMatch(/several products/)
     expect(w.find('.cleared-panel').exists()).toBe(false)
+  })
+})
+
+// A medicine nobody typed, such as the paracetamol inside Biogesic, reads by its Philippine name.
+describe('Philippine names', () => {
+  afterEach(() => setPhNames({}))
+
+  it('titles the same-ingredient strip by it, and still links by DDInter\'s name', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = readout({ sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }] })
+    expect(w.find('.same-strip').text()).toBe('Paracetamol is in Biogesic and Neozep.')
+    expect(w.find('.same-strip').findComponent(RouterLinkStub).props('to')).toBe('/medicines/Acetaminophen')
+  })
+
+  it('lets the name the reader picked it by win', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = readout({
+      sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }],
+      labels: { Acetaminophen: 'Acetaminophen' },
+    })
+    expect(w.find('.same-strip').text()).toBe('Acetaminophen is in Biogesic and Neozep.')
+  })
+
+  it('uses it on a pair only inside one combination that has no row', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = readout({
+      entries: [{ name: 'Neozep', kind: 'product', productId: 1, ingredients: ['Acetaminophen', 'Phenylephrine'] }],
+    })
+    expect(w.find('.inside-group .panel-drugs').text()).toBe('Paracetamol + Phenylephrine')
   })
 })

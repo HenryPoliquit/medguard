@@ -205,6 +205,12 @@ test('an INN the source data lacks resolves to the drug it names', async (t) => 
   assert.equal(rows.length, 1);
 });
 
+test('the Philippine names are the hand-checked list, whole', async (t) => {
+  if (!guard(t)) return;
+  const { _comment, ...list } = JSON.parse(fs.readFileSync(new URL('../db/data/philippine-names.json', import.meta.url)));
+  assert.deepEqual(await drugs.philippineNames(pg), list);
+});
+
 test('an alias is reported as an alias, never as a brand', async (t) => {
   if (!guard(t)) return;
   const [hit] = await drugs.searchDrugs(pg, 'Paracetamol', 5);

@@ -51,20 +51,26 @@
   --sev-gap:           #6A6E80;
   --sev-gap-stripe:    #E9EAF0;
 
-  /* Type families — change a face here, not in fifty scoped blocks. */
-  --font-display: 'Fraunces', 'Times New Roman', serif;
-  --font-body:    'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+  /* ---------- Accent ----------
+     A pharmacist's highlighter, with one job: marking what the reader is looking for. Never
+     on a finding. --mark fills the page's one primary action (ink text, a 2px ink border,
+     since its edge against the page is under 3:1); --mark-tint is the swash behind ink text. */
+  --mark:          #FF4FA3;
+  --mark-tint:     #FFC2DF;
 
-  /* Type scale — one documented ladder, used across every view instead of
-     re-picking clamp() values per component. */
-  --step-display: clamp(2.4rem, 6vw, 4.4rem);
-  --step-title:   clamp(1.8rem, 3.6vw, 2.6rem);
-  --step-lead:    clamp(1.4rem, 3vw, 2rem);
-  --step-heading: 1.65rem;
-  --step-body:    1rem;
-  --step-small:   0.82rem;
-  --step-mono:    0.72rem;
+  /* One type family (owner, 2026-11-02): Atkinson Hyperlegible, designed so look-alike
+     letters cannot be confused, and its Mono for codes. */
+  --font-body:   'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-mono:    'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+
+  /* Six text sizes and no others (style-rules.test.js): every page's title, a section
+     heading, running text, rows and lists, captions, and codes. */
+  --step-title:   clamp(1.6rem, 3.2vw, 1.9rem);
+  --step-section: 1.35rem;
+  --step-body:    1.0625rem;
+  --step-small:   0.9375rem;
+  --step-caption: 0.8125rem;
+  --step-code:    0.9375rem;
 
   /* Spacing: one scale for every margin, padding and gap. Off-scale values are a bug. */
   --space-1: 4px;
@@ -89,16 +95,6 @@
   --dur-tint:  600ms;
 }
 
-/* ---------- Editorial page container ---------- */
-/* Replaces the per-view .*-wrap { max-width; margin; padding } blocks. */
-.editorial-container {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-6) var(--space-9);
-}
-@media (max-width: 560px) { .editorial-container { padding: var(--space-7) var(--space-5) var(--space-8); } }
-.editorial-container--narrow { max-width: 760px; }
-
 /* ---------- Quality floor ---------- */
 /* Visible keyboard focus everywhere interactive. */
 :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible,
@@ -121,8 +117,6 @@
   }
   /* Kept: a colour change that marks what the last re-check added. */
   .sev-row.is-fresh { animation-duration: var(--dur-tint) !important; }
-  .btn-ink:active,
-  .btn-ghost:active,
   .btn-danger:active,
   .btn-danger-ghost:active { transform: none !important; }
 }
@@ -135,46 +129,38 @@ body {
   background: var(--surface-page);
 }
 
-.font-display {
-  font-family: var(--font-display) !important;
-  font-variation-settings: "opsz" 144, "SOFT" 50, "WONK" 1;
-  font-weight: 400;
-  letter-spacing: -0.025em;
-  line-height: 0.95;
-}
 .font-mono {
   font-family: var(--font-mono) !important;
   font-feature-settings: "ss02", "ss03";
 }
-/* Refined eyebrow: Inter, restrained uppercase (small accent), not mono-heavy. */
-.label-eyebrow {
+/* Retired with the redesign (no labels above titles); kept plain until its last users go
+   (redesign plan, Task 10). */
+/* A small line beneath something: a source, a date, a count. */
+.caption {
   font-family: var(--font-body);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  font-weight: 600;
-}
-/* Small utility/meta line — Inter, sentence case. Mono is reserved for data tokens. */
-.mono-line {
-  font-family: var(--font-body);
-  font-size: 0.8rem;
-  letter-spacing: 0.01em;
+  font-size: var(--step-caption);
   color: var(--ink-muted);
 }
 /* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
 .data-token {
   font-family: var(--font-mono);
-  font-feature-settings: "ss02", "ss03";
-  letter-spacing: 0.02em;
+  font-size: var(--step-code);
+}
+
+/* The highlighter: a swash behind ink text marking what the reader is looking for. Never on
+   a finding, and only behind --ink (11:1); never behind muted text. */
+.hl {
+  background: linear-gradient(transparent 12%, var(--mark-tint) 12%, var(--mark-tint) 88%, transparent 88%);
+  color: var(--ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* ---------- Wordmark ----------
    "MedGuard" beside the mark. One setting, so the lockup reads the same everywhere. */
 .brand-word {
-  font-family: var(--font-display);
-  font-weight: 560;
-  font-variation-settings: "opsz" 144, "SOFT" 40, "WONK" 0;
+  font-family: var(--font-body);
+  font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -184,35 +170,11 @@ body {
   font-family: var(--font-body) !important;
   letter-spacing: 0.01em !important;
   text-transform: none !important;
-  font-weight: 600;
-  font-size: 0.92rem !important;
+  font-weight: 700;
+  font-size: var(--step-small) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-
-/* Primary action. Named for the ink fill it had before the palette changed; renaming the
-   class would touch every view for no change in behaviour. The transitions are !important
-   because Vuetify's own .v-btn transition loads after this file. */
-.btn-ink {
-  background: var(--brand) !important;
-  color: var(--surface-card) !important;
-  border: 1px solid var(--brand);
-  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out) !important;
-}
-.btn-ghost {
-  background: transparent !important;
-  color: var(--brand) !important;
-  border: 1px solid var(--brand) !important;
-  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out) !important;
-}
-/* Hover only where the pointer can hover: on a touch screen it sticks after the tap.
-   The press is for everyone. */
-@media (hover: hover) and (pointer: fine) {
-  .btn-ink:hover { background: var(--brand-strong) !important; }
-  .btn-ghost:hover { background: var(--brand-tint) !important; }
-}
-.btn-ink:active,
-.btn-ghost:active { transform: scale(0.97); }
 
 /* Destructive actions: deleting an account, rejecting or revoking access. Red, the colour a
    reader already reads as "this cannot be undone"; the solid one confirms, the outlined one
@@ -246,36 +208,44 @@ body {
 .v-field--variant-plain .v-field__field,
 .v-field--variant-outlined .v-field__outline { border-radius: 0 !important; }
 
-.editorial-input .v-field {
-  border-bottom: 1px solid var(--ink) !important;
-  padding-bottom: var(--space-1);
+/* Every text field is a box ruled in ink, square, on the card surface (the framework's
+   underline and floating label are not the system). */
+.v-field--variant-plain {
+  border: 2px solid var(--ink) !important;
+  background: var(--surface-card) !important;
+  padding-inline: var(--space-3) !important;
+  /* The framework leaves room above the text for a floating label, which these fields have not. */
+  --v-input-padding-top: 4px;
+  --v-field-padding-bottom: 8px;
 }
-.editorial-input .v-field__input {
+.field-input .v-field__input {
   font-family: var(--font-body);
-  font-size: 1rem;
-  padding-top: var(--space-4) !important;
+  font-size: var(--step-body);
 }
-.editorial-input .v-label { color: var(--ink-muted) !important; opacity: 1 !important; }
+/* The framework dims a field's text and its placeholder; both must hold AA. */
+.v-field--variant-plain .v-field__input { opacity: 1 !important; color: var(--ink); }
+.v-field--variant-plain input::placeholder,
+.v-field--variant-plain textarea::placeholder { color: var(--ink-muted) !important; opacity: 1 !important; }
+.field-input .v-label { color: var(--ink-muted) !important; opacity: 1 !important; }
 
 /* Form field label — shared by the Login / Contact / Chat / Compare fields. */
 .field-label {
   display: flex; align-items: baseline; gap: var(--space-3);
   font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-muted);
+  font-size: var(--step-small);
+  font-weight: 700;
+  color: var(--ink);
   margin-bottom: var(--space-1);
 }
 
 /* A request that failed. --error, never a severity colour: a failure is not a finding.
-   Pair with .mono-line for the meta typography. */
+   */
 .error-strip {
   border: 1px solid var(--error);
   background: var(--error-tint);
   color: var(--error);
   padding: var(--space-3) var(--space-4);
-  font-size: 0.8rem;
+  font-size: var(--step-small);
 }
 
 /* A result that was NOT looked up, which is not a failure: a name the reference data
@@ -287,7 +257,7 @@ body {
   background: var(--sev-caution-tint);
   color: var(--ink);
   padding: var(--space-3) var(--space-4);
-  font-size: 0.8rem;
+  font-size: var(--step-small);
 }
 
 /* The safety note under a page's heading: one place on every page (owner, 2026-11-01). */
@@ -300,6 +270,124 @@ body {
   background: var(--surface-card);
   padding: var(--space-4);
 }
+
+/* ---------- The redesign's shared pieces (docs/audit/2026-11-02-ui-redesign-spec.md) ---------- */
+
+/* Two widths, by rule: wide for pages with more than one column or a long list, narrow for
+   single-column pages. */
+.page-wide, .page-narrow {
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-6) var(--space-9);
+}
+.page-wide { max-width: 1180px; }
+.page-narrow { max-width: 760px; }
+@media (max-width: 560px) { .page-wide, .page-narrow { padding: var(--space-6) var(--space-5) var(--space-8); } }
+
+/* Three kinds of button and no others. Primary: the page's one action, in the accent with an
+   ink border (the pink's edge against the page is under 3:1 on its own). Secondary: an ink
+   outline. Quiet: underlined text. */
+.btn-primary, .btn-secondary, .btn-quiet {
+  font-family: var(--font-body); font-size: var(--step-small); font-weight: 700;
+  border-radius: 0; cursor: pointer; text-decoration: none;
+}
+.btn-primary {
+  background: var(--mark) !important; color: var(--ink) !important;
+  border: 2px solid var(--ink) !important; padding: var(--space-2) var(--space-4);
+}
+.btn-secondary {
+  background: var(--surface-card) !important; color: var(--ink) !important;
+  border: 2px solid var(--ink) !important; padding: var(--space-2) var(--space-4);
+}
+.btn-quiet {
+  background: none !important; border: none; color: var(--ink) !important; padding: var(--space-1) 0;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover { box-shadow: inset 0 0 0 999px rgba(26, 30, 48, 0.08) !important; }
+  .btn-secondary:hover { background: var(--surface-panel) !important; }
+}
+
+/* The framework takes the outline off a menu row; inset, since the drawer's edge clips it. */
+.v-list-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* A button that cannot be pressed yet: flat and quiet. The framework would otherwise darken
+   the pink with an overlay, which reads as pressed. */
+.btn-primary:disabled, .btn-primary.v-btn--disabled,
+.btn-secondary:disabled, .btn-secondary.v-btn--disabled {
+  background: var(--surface-panel) !important; color: var(--ink-muted) !important;
+  border-color: var(--rule-strong) !important; box-shadow: none !important; opacity: 1 !important; cursor: default;
+}
+.btn-primary.v-btn--disabled .v-btn__overlay,
+.btn-secondary.v-btn--disabled .v-btn__overlay { opacity: 0 !important; }
+
+/* Facts as label and value rows: a summary, a registration, an account. */
+.facts { margin: 0; display: grid; border-top: 1px solid var(--rule); }
+.facts > div {
+  display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); gap: var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--step-small);
+}
+.facts dt { color: var(--ink-muted); }
+.facts dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .facts > div { grid-template-columns: 1fr; gap: 0; } }
+
+/* A long page: its contents stay in view in a left column, and are one jump row on a phone.
+   The main column keeps its place when a country has nothing to jump to. */
+.with-contents { display: grid; gap: var(--space-5); margin-top: var(--space-6); }
+.contents-main { min-width: 0; }
+.med-jump { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--step-small); }
+.med-jump a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.med-anchor { scroll-margin-top: var(--space-9); }
+@media (min-width: 960px) {
+  .with-contents { grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-7); align-items: start; }
+  .med-jump { position: sticky; top: var(--space-9); flex-direction: column; flex-wrap: nowrap; }
+  .contents-main { grid-column: 2; }
+}
+
+/* A segmented control: aria-pressed buttons drawn as one. */
+.seg { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--ink); max-width: 100%; }
+.seg > button {
+  background: var(--surface-card); color: var(--ink); border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; padding: var(--space-1) var(--space-3);
+}
+.seg > button + button { border-left: 2px solid var(--ink); }
+.seg > button[aria-pressed="true"] { background: var(--ink); color: var(--surface-page); }
+
+/* A reading page: its date, then its sections, one link each, then its text. */
+.prose-meta { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
+.page-contents { margin-top: var(--space-5); font-size: var(--step-small); }
+.page-contents ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.page-contents a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.prose { margin-top: var(--space-6); }
+.prose h2 { scroll-margin-top: var(--space-9); }
+
+/* A form on a working page: one field after another, a note, the line beneath it. */
+.field-block { margin-bottom: var(--space-5); }
+.form-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--rule); font-size: var(--step-small); color: var(--ink-muted); }
+.form-link { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.form-note { margin: var(--space-5) 0 0; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
+.form-reveal {
+  margin-left: auto; padding: 0; background: none; border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--step-caption); font-weight: 400; color: var(--brand);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* A search box that is not a framework field, ruled as they are (a brand filter, a name filter,
+   the medicine finder). */
+.search-input {
+  display: block; width: 100%; padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--ink); background: var(--surface-card);
+  font-family: var(--font-body); font-size: var(--step-body); color: var(--ink);
+}
+.search-input::placeholder { color: var(--ink-muted); opacity: 1; }
+
+/* A row of letters to jump with (an A to Z list). */
+.az-jump { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.az-jump > button {
+  min-width: 2rem; min-height: 2rem; background: none; border: 2px solid transparent; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; color: var(--ink);
+}
+.az-jump > button[aria-pressed="true"] { border-color: var(--ink); }
+.az-jump > button:disabled { color: var(--ink-muted); cursor: default; opacity: 0.6; }
 
 /* ---------- Cards ---------- */
 .paper-card {
@@ -317,11 +405,9 @@ body {
   align-items: center;
   gap: var(--space-1);
   font-family: var(--font-body);
-  font-size: 0.68rem;
+  font-size: var(--step-caption);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 2px 7px;
+  padding: 0 var(--space-2);
   border: 1.5px solid transparent;
   white-space: nowrap;
 }
@@ -348,37 +434,35 @@ body {
 ::selection { background: var(--brand-tint); color: var(--ink); }
 
 /* ---------- Long-form prose (About / Privacy / Terms) ---------- */
-.editorial-prose { max-width: 68ch; }
-.editorial-prose h2 {
-  font-family: var(--font-display);
-  font-size: var(--step-heading);
-  font-weight: 450;
+.prose { max-width: 68ch; }
+.prose h2 {
+  font-family: var(--font-body);
+  font-size: var(--step-section);
+  font-weight: 700;
   letter-spacing: -0.02em;
   margin: var(--space-7) 0 var(--space-3);
   color: var(--ink);
 }
-.editorial-prose h2:first-of-type { margin-top: var(--space-2); }
-.editorial-prose p,
-.editorial-prose li {
-  font-size: 1rem;
+.prose h2:first-of-type { margin-top: var(--space-2); }
+.prose p,
+.prose li {
+  font-size: var(--step-body);
   line-height: 1.7;
   color: var(--ink-muted);
 }
-.editorial-prose p { margin: 0 0 var(--space-4); }
-.editorial-prose ul { margin: 0 0 var(--space-4); padding-left: var(--space-5); }
-.editorial-prose li { margin-bottom: 6px; }
-.editorial-prose li::marker { color: var(--brand); }
-.editorial-prose a {
+.prose p { margin: 0 0 var(--space-4); }
+.prose ul { margin: 0 0 var(--space-4); padding-left: var(--space-5); }
+.prose li { margin-bottom: var(--space-2); }
+.prose li::marker { color: var(--brand); }
+.prose a {
   color: var(--brand);
   text-decoration: none;
   border-bottom: 1px solid var(--brand);
 }
-.editorial-prose strong { color: var(--ink); }
-.editorial-prose .prose-note {
-  font-family: var(--font-display);
-  font-style: italic;
+.prose strong { color: var(--ink); }
+.prose .prose-note {
   color: var(--ink-muted);
-  font-size: 0.92rem;
+  font-size: var(--step-small);
   border-top: 1px solid var(--rule);
   padding-top: var(--space-4);
   margin-top: var(--space-6);
@@ -422,12 +506,13 @@ body {
 
   /* The worktable is a two-column layout for a screen; on paper the findings are the
      whole document. */
-  .check-worktable,
-  .cmp-worktable { display: block !important; }
+  .check-worktable { display: block !important; }
   .check-bench,
-  .cmp-bench { display: none !important; }
+  .cmp-fields { display: none !important; }
 
-  .editorial-container { max-width: none; padding: 0; }
+  .page-wide, .page-narrow { max-width: none; padding: 0; }
+  .with-contents { display: block; }
+  .med-jump { display: none; }
 
   /* Never split a finding across a page break — half an interaction is a misread one. */
   .sev-row,
@@ -448,8 +533,6 @@ body {
   @page { margin: 18mm 16mm; }
 }
 
-/* Compact modifier for .btn-ink / .btn-ghost. Shared once the second view needed it. */
-.btn-small { padding: 6px var(--space-4); font-size: 0.8rem; }
 /* A medicine's name as a link to its page: in the colour of the text around it, so it can sit in a
    finding without borrowing a severity colour, with a quiet dotted underline that goes solid on
    hover. Printed links are plain text (the print block below). */

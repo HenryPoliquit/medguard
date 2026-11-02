@@ -1,32 +1,22 @@
 <template>
   <div class="med-slot" :class="{ 'is-filled': !!model, 'is-pending': !model && !!pending }">
-    <div class="slot-head">
-      <span class="slot-letter" aria-hidden="true">{{ letter }}</span>
-      <span class="slot-label">Medicine {{ letter }}</span>
-      <button
-        v-if="removable"
-        type="button"
-        class="slot-remove"
-        :aria-label="`Remove medicine ${letter}`"
-        @click="$emit('remove')"
-      ><v-icon size="18">{{ mdiClose }}</v-icon></button>
-    </div>
-
-    <div class="slot-field">
-      <v-icon class="slot-icon" aria-hidden="true">{{ mdiMagnify }}</v-icon>
+    <!-- A row of the list (docs/audit/2026-11-02-ui-redesign-spec.md, Check): empty, the field
+         to add a medicine; filled, its name, what it is beneath, and Remove. -->
+    <div class="slot-row">
       <DrugSearchField
         v-model="model"
         v-model:search="search"
         :items="visibleItems"
         :loading="loading"
-        :aria-label="`Medicine ${letter}`"
+        :aria-label="model ? `Medicine ${index + 1}` : 'Add a medicine'"
         :placeholder="placeholder"
         class="slot-input"
         @search="onSearch"
         @focus="loadInitial"
       />
+      <button v-if="removable || model" type="button" class="slot-remove" @click="$emit('remove')">Remove</button>
     </div>
-    <!-- Picked by a brand or alias: what it is, beneath — the reference name it resolved
+    <!-- Picked by a brand or alias: what it is, beneath: the reference name it resolved
          to, or what a product contains. -->
     <p v-if="model && detail" class="slot-ref">{{ detail }}</p>
     <!-- Why a pasted name was filled without asking: the dose beside it settled it. -->
@@ -36,7 +26,6 @@
 </template>
 
 <script setup>
-import { mdiClose, mdiMagnify } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import DrugSearchField from '@/components/DrugSearchField.vue'
@@ -51,9 +40,10 @@ const detail = defineModel('detail', { default: null })
 const note = defineModel('note', { default: null })
 
 const props = defineProps({
-  letter: { type: String, required: true },
+  // Its place in the list, from 0, for the field's name once a medicine is picked.
+  index: { type: Number, required: true },
   removable: { type: Boolean, default: false },
-  placeholder: { type: String, default: 'Click to browse, or type a generic or brand name…' },
+  placeholder: { type: String, default: 'Add a medicine' },
   exclude: { type: Array, default: () => [] }, // drugs already chosen in other slots
   // Words to search for on arrival, so the list offers what they match: a pasted name
   // that matches several products, for the pharmacist to pick from.
@@ -97,66 +87,22 @@ const visibleItems = computed(() => {
 </script>
 
 <style scoped>
-.med-slot {
-  background: var(--surface-card);
-  border: 1px solid var(--rule-strong);
-  border-left: 3px solid var(--rule-strong);
-  box-shadow: var(--shadow-soft);
-  padding: var(--space-3) var(--space-4) 6px;
-  transition: border-color var(--dur-fast) var(--ease-out);
-}
-/* A chosen slot takes the brand on its left edge, so filled vs empty reads at a glance. */
-.med-slot.is-filled { border-left-color: var(--brand); }
+.med-slot { padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+.slot-row { display: flex; align-items: center; gap: var(--space-3); }
+.slot-input { flex: 1; min-width: 0; }
+/* A filled slot reads as a line of the list, not a box: the name in bold, no frame. */
+.med-slot.is-filled .slot-input :deep(.v-field) { border-color: transparent !important; background: none !important; padding-inline: 0 !important; }
+.med-slot.is-filled .slot-input :deep(.v-field__input) { font-weight: 700; }
+.slot-input :deep(.v-field__input) { font-family: var(--font-body); font-size: var(--step-body); min-height: 44px; }
 /* Waiting for a pick, as a pasted name matching several products does: the caution family a
    non-lookup takes (.warn-strip), never a finding. */
-.med-slot.is-pending { border-left-color: var(--sev-caution); }
-.slot-ref.slot-pick { color: var(--sev-caution-text); font-weight: 600; }
-.med-slot:focus-within { border-left-color: var(--focus); box-shadow: var(--shadow-lift); }
-
-.slot-head {
-  display: flex; align-items: center; gap: var(--space-3);
-  margin-bottom: 6px;
-}
-.slot-letter {
-  flex: none;
-  width: 24px; height: 24px;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--brand);
-  color: var(--surface-card);
-  font-family: var(--font-body);
-  font-size: 0.74rem;
-  font-weight: 600;
-  border-radius: 50%;
-}
-.slot-label {
-  font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--ink-muted);
-}
+.med-slot.is-pending .slot-input :deep(.v-field) { border-color: var(--sev-caution-text) !important; }
 .slot-remove {
-  margin-left: auto;
-  background: none; border: none; cursor: pointer;
-  color: var(--ink-muted);
-  display: flex; align-items: center;
-  transition: color var(--dur-fast) var(--ease-out);
+  flex: none; background: none; border: none; cursor: pointer; padding: var(--space-1) 0;
+  font-family: var(--font-body); font-size: var(--step-small); color: var(--ink-muted);
+  text-decoration: underline; text-underline-offset: 3px;
 }
-.slot-remove:hover { color: var(--error); }
-
-.slot-field {
-  display: flex; align-items: center; gap: var(--space-2);
-  border-top: 1px solid var(--rule);
-  padding-top: 2px;
-}
-.slot-icon { color: var(--ink-muted); flex: none; }
-/* Aligned with the field's text, past the search icon. */
-.slot-ref { margin: -4px 0 6px var(--space-6); font-size: 0.8rem; color: var(--ink-muted); }
-.slot-input { flex: 1; }
-.slot-input :deep(.v-field) { border-bottom: none !important; padding-bottom: 0; }
-.slot-input :deep(.v-field__input) {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  padding-top: 0 !important;
-  min-height: 44px;
-}
+.slot-remove:hover { color: var(--ink); }
+.slot-ref { margin: 0; font-size: var(--step-small); color: var(--ink-muted); }
+.slot-ref.slot-pick { color: var(--sev-caution-text); font-weight: 700; }
 </style>

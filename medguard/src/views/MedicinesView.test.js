@@ -22,13 +22,13 @@ const diclofenac = {
 }
 const COUNTS = { PH: 767, SG: 831, US: 1311, ALL: 2165 }
 
-// The list endpoint answers 100 rows a page out of `total`; everything else is searched.
+// The list endpoint answers up to `limit` rows out of `total`; everything else is searched.
 let total
 const reply = (path) => {
   const url = new URL(path, 'http://x')
   if (url.pathname === '/api/public/medicines') {
     const offset = Number(url.searchParams.get('offset') ?? 0)
-    const n = Math.min(100, total - offset)
+    const n = Math.min(Number(url.searchParams.get('limit') ?? 100), total - offset)
     const rows = Array.from({ length: n }, (_, i) => (offset + i === 0 ? acetaminophen : offset + i === 1 ? diclofenac
       : { ...diclofenac, slug: `m-${offset + i}`, name: `Medicine ${offset + i}` }))
     return { data: rows, total, counts: COUNTS }
@@ -52,7 +52,7 @@ async function open() {
 beforeEach(() => {
   vi.clearAllMocks()
   market.value = 'PH'
-  total = 767
+  total = 68
   answers = { drugs: [], heldBack: [] }
   api.get.mockImplementation((path) => Promise.resolve(reply(path)))
 })
@@ -68,16 +68,17 @@ describe('Medicines browse page', () => {
     } finally { delete acetaminophen.phName }
   })
 
-  it('opens on the reader\'s country, 100 medicines a page', async () => {
+  it('opens on the reader\'s country, on the letter A under its heading', async () => {
     const w = await open()
-    expect(listCalls()[0]).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
+    expect(listCalls()[0]).toBe('/api/public/medicines?country=PH&letter=A&limit=200&offset=0')
+    expect(w.find('.meds-heading').text()).toBe('A')
     expect(w.find('[aria-pressed="true"]').text()).toContain('Philippines')
   })
 
   it('opens on every country for a reader elsewhere', async () => {
     market.value = 'ALL'
     const w = await open()
-    expect(listCalls()[0]).toBe('/api/public/medicines?limit=100&offset=0')
+    expect(listCalls()[0]).toBe('/api/public/medicines?letter=A&limit=200&offset=0')
     expect(w.find('[aria-pressed="true"]').text()).toContain('All countries')
   })
 
@@ -99,17 +100,17 @@ describe('Medicines browse page', () => {
     const w = await open()
     const chips = w.findAll('.country-chip').map((c) => c.text())
     expect(chips).toEqual(['All countries 2,165', 'Philippines 767', 'Singapore 831', 'US 1,311'])
-    expect(w.text()).toContain('767 medicines')
+    expect(w.text()).toContain('68 medicines')
   })
 
   it('changes country, and goes back to every country', async () => {
     const w = await open()
     await w.findAll('.country-chip').find((c) => c.text().startsWith('Singapore')).trigger('click')
     await flushPromises()
-    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=SG&limit=100&offset=0')
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=SG&letter=A&limit=200&offset=0')
     await w.findAll('.country-chip').find((c) => c.text().startsWith('All')).trigger('click')
     await flushPromises()
-    expect(listCalls().at(-1)).toBe('/api/public/medicines?limit=100&offset=0')
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?letter=A&limit=200&offset=0')
   })
 
   const browseBy = (w, label) => w.findAll('button.browse-by').find((b) => b.text() === label).trigger('click')
@@ -118,9 +119,8 @@ describe('Medicines browse page', () => {
     const w = await open()
     await w.findAll('.letter').find((l) => l.text() === 'W').trigger('click')
     await flushPromises()
-    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&limit=100&offset=0')
-    await w.findAll('.letter').find((l) => l.text() === 'All').trigger('click')
-    await browseBy(w, 'Body system')
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&limit=200&offset=0')
+    await browseBy(w, 'By body system')
     await w.findAll('.group').find((g) => g.text() === 'Skin').trigger('click')
     await flushPromises()
     expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&group=D&limit=100&offset=0')
@@ -139,27 +139,103 @@ describe('Medicines browse page', () => {
     expect(html.indexOf('id="med-search"')).toBeLessThan(html.indexOf('Country'))
   })
 
-  it('browses by first letter or by body system, one at a time, letter first', async () => {
+  it('browses by name or by body system, one at a time, name first', async () => {
     const w = await open()
-    expect(w.findAll('button.letter')).toHaveLength(27)
+    expect(w.findAll('button.letter')).toHaveLength(26)
+    expect(w.find('.az-jump').exists()).toBe(true)
     expect(w.findAll('button.group')).toHaveLength(0)
-    await browseBy(w, 'Body system')
+    await browseBy(w, 'By body system')
     expect(w.findAll('button.letter')).toHaveLength(0)
     expect(w.findAll('button.group').length).toBeGreaterThan(0)
-    expect(w.findAll('button.browse-by').find((b) => b.text() === 'Body system').attributes('aria-pressed')).toBe('true')
+    expect(w.findAll('button.browse-by').find((b) => b.text() === 'By body system').attributes('aria-pressed')).toBe('true')
+    expect(w.find('.meds-heading').text()).toBe('All body systems')
+  })
+
+  // C has 209 medicines, and the endpoint gives 200 a request.
+  it('shows a whole letter, asking until it has them all', async () => {
+    total = 209
+    const w = await open()
+    api.get.mockClear()
+    await w.findAll('.letter').find((l) => l.text() === 'C').trigger('click')
+    await flushPromises()
+    expect(listCalls()).toEqual([
+      '/api/public/medicines?country=PH&letter=C&limit=200&offset=0',
+      '/api/public/medicines?country=PH&letter=C&limit=200&offset=200',
+    ])
+    expect(w.findAll('.med-row')).toHaveLength(209)
+    expect(w.find('nav[aria-label="Pages"]').exists()).toBe(false)
+    expect(w.find('.meds-heading').text()).toBe('C')
+  })
+
+  it('stops asking for a letter once another is chosen', async () => {
+    total = 209
+    const w = await open()
+    api.get.mockClear()
+    let answerSecond
+    api.get.mockImplementation((path) => (path.includes('letter=C') && path.includes('offset=200')
+      ? new Promise((resolve) => { answerSecond = () => resolve(reply(path)) })
+      : Promise.resolve(reply(path))))
+    await w.findAll('.letter').find((l) => l.text() === 'C').trigger('click')
+    await flushPromises()
+    total = 3
+    await w.findAll('.letter').find((l) => l.text() === 'D').trigger('click')
+    await flushPromises()
+    answerSecond()
+    await flushPromises()
+    expect(w.findAll('.med-row')).toHaveLength(3)
+    expect(w.find('.meds-heading').text()).toBe('D')
+  })
+
+  it('files a medicine under the name it shows', async () => {
+    const w = await open()
+    api.get.mockImplementation((path) => Promise.resolve(path.includes('letter=P')
+      ? { data: [{ ...acetaminophen, phName: 'Paracetamol' }], total: 1, counts: COUNTS } : reply(path)))
+    await w.findAll('.letter').find((l) => l.text() === 'P').trigger('click')
+    await flushPromises()
+    expect(w.find('.meds-heading').text()).toBe('P')
+    expect(w.find('.med-name').text()).toBe('Paracetamol')
+  })
+
+  it('says a letter has nothing in the chosen country, rather than showing a blank', async () => {
+    const w = await open()
+    total = 0
+    await w.findAll('.letter').find((l) => l.text() === 'J').trigger('click')
+    await flushPromises()
+    expect(w.find('.empty-say').text()).toBe('No medicines under J in the Philippines.')
+  })
+
+  it('says a failed load failed, shows no list from before it, and Try again asks again', async () => {
+    const w = await open()
+    api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
+    await w.findAll('.letter').find((l) => l.text() === 'C').trigger('click')
+    await flushPromises()
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
+    expect(w.find('.med-row').exists()).toBe(false)
+    expect(w.find('.empty-say').exists()).toBe(false)
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=C&limit=200&offset=0')
+    expect(w.find('.error-strip').exists()).toBe(false)
+    expect(w.findAll('.med-row')).toHaveLength(68)
   })
 
   it('clears the hidden choice when switching, so it never narrows the list unseen', async () => {
     const w = await open()
     await w.findAll('.letter').find((l) => l.text() === 'B').trigger('click')
     await flushPromises()
-    await browseBy(w, 'Body system')
+    await browseBy(w, 'By body system')
     await flushPromises()
     expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
   })
 
-  // Owner, 2026-10-27: pages, not a list that keeps growing.
+  // Owner, 2026-10-27: pages, not a list that keeps growing. A letter shows whole; a body system pages.
   describe('pages', () => {
+    const openBySystem = async () => {
+      const w = await open()
+      await browseBy(w, 'By body system')
+      await flushPromises()
+      return w
+    }
     const pager = (w) => w.find('nav[aria-label="Pages"]')
     const go = async (w, label) => {
       await pager(w).findAll('button').find((b) => b.text() === label).trigger('click')
@@ -168,7 +244,7 @@ describe('Medicines browse page', () => {
 
     it('shows a hundred a page, says which, and moves between pages', async () => {
       total = 250
-      const w = await open()
+      const w = await openBySystem()
       expect(w.findAll('.med-row')).toHaveLength(100)
       expect(w.text()).toContain('Showing 1–100 of 250')
       expect(pager(w).find('[aria-current="page"]').text()).toBe('1')
@@ -187,13 +263,13 @@ describe('Medicines browse page', () => {
 
     it('cannot go back from the first page', async () => {
       total = 250
-      const w = await open()
+      const w = await openBySystem()
       expect(pager(w).findAll('button').find((b) => b.text() === 'Previous').attributes('disabled')).toBeDefined()
     })
 
     it('shows the first, the last and the pages around the current one, with gaps marked', async () => {
       total = 767
-      const w = await open()
+      const w = await openBySystem()
       const labels = () => pager(w).findAll('.page-item').map((b) => b.text())
       expect(labels()).toEqual(['1', '2', '…', '8'])
       await go(w, '8')
@@ -206,19 +282,20 @@ describe('Medicines browse page', () => {
 
     it('goes back to the first page when a filter changes', async () => {
       total = 250
-      const w = await open()
+      const w = await openBySystem()
       await go(w, '3')
-      await w.findAll('.letter').find((l) => l.text() === 'W').trigger('click')
+      await w.findAll('.group').find((g) => g.text() === 'Skin').trigger('click')
       await flushPromises()
-      expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&letter=W&limit=100&offset=0')
+      expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&group=D&limit=100&offset=0')
       expect(pager(w).find('[aria-current="page"]').text()).toBe('1')
     })
 
     it('has no pages to offer when everything fits on one', async () => {
       total = 100
-      const w = await open()
+      const w = await openBySystem()
       expect(pager(w).exists()).toBe(false)
-      expect(w.text()).toContain('Showing 1–100 of 100')
+      expect(w.text()).toContain('100 medicines')
+      expect(w.text()).not.toContain('Showing')
     })
   })
 
@@ -267,7 +344,7 @@ describe('Medicines search', () => {
       '/medicines/Diclofenac', '/brands/7', '/brands/9',
     ])
     expect(rows[1].text()).toContain('Voltaren')
-    expect(rows[1].text()).toContain('Philippines · Singapore')
+    expect(rows[1].text()).toContain('Philippines; Singapore')
     expect(w.find('.med-row').exists()).toBe(false) // the search replaces the list
   })
 

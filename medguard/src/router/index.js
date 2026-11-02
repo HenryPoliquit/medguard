@@ -122,8 +122,13 @@ const router = createRouter({
       component: () => import('../views/TermsView.vue'),
       meta: { title: `Terms · ${site.name}` },
     },
-    // Unknown paths fall back to the index.
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    // An unknown address says so, with the search (it used to redirect to Home silently).
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('../views/NotFoundView.vue'),
+      meta: { title: `Page not found · ${site.name}` },
+    },
   ],
 })
 

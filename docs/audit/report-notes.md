@@ -588,3 +588,62 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   another drug than the record expects.
 - **Scoped out:** new strengths and forms of listed medicines (owner, 2026-10-30), and the 7th
   edition and older.
+
+### The UI redesign (2026-11-02)
+
+- **Why.** The owner read every page as AI-generated or as a framework. The audit
+  (`2026-11-01-ui-audit.md`) measured why: 41 distinct font sizes, three typefaces with overlapping
+  jobs, page titles in three unrelated sizes, and the page furniture of a generated site, such as
+  capitalised labels over headings, text strung on middle dots and arrows on buttons.
+- **What changed.** One type family, Atkinson Hyperlegible Next, chosen because look-alike letters
+  cannot be confused, which matters for medicine names, and its Mono only for codes. Six text sizes.
+  A highlighter-pink accent that marks what the reader is looking for, and never a finding: colour
+  stays a clinical signal first. Each page's layout came from a reference for that kind of page
+  (GOV.UK's search-first structure for Home, the BNF and NHS for a medicine, NHS A to Z for lists,
+  a comparison table for Compare).
+- **Rules that hold themselves.** `style-rules.test.js` fails the build on an off-scale size or
+  margin, a capitalised label, an arrow on a control, a middle dot between phrases or a retired
+  class, across every file, so the system cannot drift unnoticed.
+- **Designed states, and what they found.** Loading, empty, failed, too many lookups, offline and
+  not found are each one component with one set of words. Building them exposed two pages that
+  showed an empty list when the data could not be read ("Nothing recorded", "Nothing waiting"), which is
+  the same class of error the three negatives exist to prevent, and raw limiter and browser text
+  reaching readers. A demo room shares one network, so "Too many lookups" had to be readable.
+- **Evidence of method.** A browser pass at 1280 and 390 measured every route: no sideways scroll,
+  including a real 98-character brand name, and every page title at one size and height. It also
+  caught what the tests could not, because they do not load the CSS: placeholder text at 38%
+  opacity, under AA, where the framework's stylesheet overrode the fix; a single-ingredient brand
+  sending a one-item list, which hid Compare's class row; focus removed from the drawer's rows.
+- **Scoped out.** No API, database, MCP or agent change. The report's own screenshots predate this.
+
+### Philippine names on Check (2026-11-02)
+
+- **Why.** Check titled a medicine by the name it was picked by, so an ingredient nobody typed fell
+  back to DDInter's: "Acetaminophen is in Biogesic and Neozep", on a tool built for Philippine
+  pharmacies, where the formulary and the boxes say paracetamol.
+- **What changed.** One small public route gives the hand-checked list of 17 names, and the website
+  shows them wherever it names a medicine the reader did not. DDInter's pair stays beneath a finding,
+  so the source's own name is still on the page.
+- **Why it cannot affect a finding.** It is display only: lookups, links and keys stay on DDInter's
+  name, and a failed load leaves DDInter's names on screen. The MCP and the agent are unchanged.
+
+### A combination's strengths beside its ingredients (2026-11-02)
+
+- **What was wrong.** Alaxan's line read "Paracetamol + Ibuprofen; Philippines: 200 mg/325 mg Tablet".
+  The register lists it as "Ibuprofen + Paracetamol" at those strengths, so the line read as paracetamol
+  200 mg. Each half was true; only side by side did they mislead. It affected 1,903 Philippine
+  presentations on 1,622 products, measured locally on 2026-11-02.
+- **Why not pair them.** The register's own order cannot be trusted: Saphdecon's says paracetamol 25 mg.
+  Pairing stays NULL unless another register confirms it, so the fix is in how the text is shown.
+- **What changed.** The line beneath a combination's name gives its form alone. The brand page and
+  Compare keep the register's text and say its order may not match the ingredients.
+
+### Two display leftovers from the registers (2026-11-02)
+
+- **One tablet listed twice.** Decolgen has two registrations, "10 mg/2 mg/500 mg" and "2 mg/10 mg/500 mg",
+  which pair to the same strengths in another order, and the two strings were listed as two entries.
+  Five Philippine products had this, measured locally on 2026-11-02. A paired combination's strengths
+  now read by ingredient. Both registrations stay on record, since each is real.
+- **Singapore's "&&".** HSA's data file joins the amounts of one presentation with "&&", and 408
+  presentations on 332 products showed it. It now reads as " + " on the website, and the stored data
+  is unchanged.

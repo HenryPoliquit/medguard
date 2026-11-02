@@ -11,8 +11,8 @@ import { countryName } from '@/config/site'
 export const nameOf = (v) => (v && typeof v === 'object' ? v.value : v)
 
 // The name the reader looked it up BY: a picked suggestion's title (the brand or alias it
-// was found as), or the text they typed. "You looked up" echoes this, not the reference
-// name, which the card shows as the active ingredient.
+// was found as), or the text they typed. Compare's column heads echo this, not the reference
+// name, which the table shows as the active ingredient.
 export const labelOf = (v) => (v && typeof v === 'object' ? v.title : v) ?? null
 
 // Compare's verdict for two identity profiles: same active ingredient = the same
@@ -24,8 +24,8 @@ export const labelOf = (v) => (v && typeof v === 'object' ? v.title : v) ?? null
 // common is different. "Same drug class" stays for two single medicines.
 //
 // This compares IDENTITY only and says nothing about whether two medicines are safe
-// together — that is interaction data, which the public view never receives. The
-// glyph carries the answer alongside the label so it never relies on colour.
+// together — that is interaction data, which the public view never receives. The label
+// says the answer in words, so it never relies on colour.
 // A medicine's title where the Philippine formulary calls it otherwise (the API's `phName`:
 // Paracetamol for Acetaminophen), else DDInter's name; and its other names to list beneath,
 // DDInter's first and the title never twice (docs/audit/2026-11-01-deferred-items-plan.md).
@@ -37,28 +37,31 @@ export const otherNamesOf = (m) => (m.phName
 // Philippine name where it has one, its first letter lowered ("hepatitis B immunoglobulin").
 export const genericOf = (i) => (i.phName ? i.phName[0].toLowerCase() + i.phName.slice(1) : i.genericName)
 
+// A medicine's parts, its ingredients or itself, each matched on its generic.
+export const partsOf = (p) => p.ingredients || [p]
+const gen = (p) => (p.genericName || '').toLowerCase()
+// Whether an ingredient is also in the other medicine (none while there is no other).
+export function sharedWith(other) {
+  const names = new Set(other ? partsOf(other).map(gen).filter(Boolean) : [])
+  return (part) => names.has(gen(part))
+}
+
 export function verdictFor(a, b) {
   if (!a || !b) return null
-  const gen = (p) => (p.genericName || '').toLowerCase()
   const cls = (p) => (p.className || '').toLowerCase()
-  const partsOf = (p) => p.ingredients || [p]
-  if (partsOf(a).length > 1 || partsOf(b).length > 1) return combinationVerdict(a, b, partsOf, gen)
+  if (partsOf(a).length > 1 || partsOf(b).length > 1) return combinationVerdict(a, b)
 
   if (gen(a) && gen(a) === gen(b)) {
-    return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: `Both are ${genericOf(a)}.` }
+    return { label: 'Same medicine', detail: `Both are ${genericOf(a)}.` }
   }
   const shared = cls(a) && cls(a) === cls(b) ? a.className : sharedClass(a, b)
   if (shared) {
     return {
-      blockClass: 'v-class',
-      glyph: '≈',
       label: 'Same drug class',
       detail: `Different active ingredients, both in ${shared}.`,
     }
   }
   return {
-    blockClass: 'v-diff',
-    glyph: '≠',
     label: 'Different medicines',
     detail: 'Different active ingredients and drug classes.',
   }
@@ -77,23 +80,21 @@ function sharedClass(a, b) {
 
 // The shared line is a fact about the boxes, never about taking them (owner): "Together,
 // they are two sources of X."
-function combinationVerdict(a, b, partsOf, gen) {
+function combinationVerdict(a, b) {
   const inB = new Set(partsOf(b).map(gen).filter(Boolean))
   // Matched on the generic, written as the page writes an ingredient (genericOf).
   const sharedParts = partsOf(a).filter((i) => gen(i) && inB.has(gen(i)))
   const shared = sharedParts.map(genericOf)
   if (!shared.length) {
-    return { blockClass: 'v-diff', glyph: '≠', label: 'Different medicines', detail: 'No active ingredient in common.' }
+    return { label: 'Different medicines', detail: 'No active ingredient in common.' }
   }
   const both = `Both contain ${joinAnd(shared)}.`
   const common = new Set(sharedParts.map(gen))
   const extras = [a, b]
     .map((p) => [p, partsOf(p).filter((i) => !common.has(gen(i))).map(genericOf)])
     .filter(([, more]) => more.length)
-  if (!extras.length) return { blockClass: 'v-same', glyph: '=', label: 'Same medicine', detail: both }
+  if (!extras.length) return { label: 'Same medicine', detail: both }
   return {
-    blockClass: 'v-shared',
-    glyph: '∩',
     label: 'Shares an ingredient',
     detail: [both, ...extras.map(([p, more]) => `${p.brand || p.lookedUp || p.drugName} also contains ${joinAnd(more)}.`)].join(' '),
     sources: `Together, they are two sources of ${joinAnd(shared)}.`,
@@ -135,12 +136,12 @@ const BRAND_VERBS = { PH: 'Registered in', SG: 'Registered in', US: 'Sold in' }
 const verbOf = (country) => BRAND_VERBS[country] || 'Registered in'
 export const brandHeading = (country) => `${verbOf(country)} ${countryName(country)} as`
 
-// Where a product is on record, in the same words, each verb once: Compare's card heading,
-// "Registered in the Philippines and Singapore · Sold in the US".
+// Where a product is on record, in the same words, each verb once:
+// "Registered in the Philippines and Singapore; sold in the US".
 export function registeredIn(codes) {
   const byVerb = new Map()
   for (const c of codes) byVerb.set(verbOf(c), [...(byVerb.get(verbOf(c)) ?? []), countryName(c)])
-  return [...byVerb].map(([verb, names]) => `${verb} ${joinAnd(names)}`).join(' · ')
+  return [...byVerb].map(([verb, names], i) => `${i ? verb.toLowerCase() : verb} ${joinAnd(names)}`).join('; ')
 }
 
 // One public "Compare medicines" field: the drug-name typeahead (public endpoint)
@@ -156,11 +157,14 @@ export function usePublicDrugProfile() {
   const profile = ref(null)
   const loading = ref(false)
   const error = ref('')
-  // True only when the lookup itself failed. A 404 (not in the reference data) and a 409 (several
-  // products) are answers about the name, shown in amber; a failure is shown in red and must
-  // never read as "couldn't find" (2026-10-31).
-  const failed = ref(false)
+  // The products a 409 says the name could mean.
+  const choices = ref([])
+  // The error, only when the lookup itself failed. A 404 (not in the reference data) and a 409
+  // (several products) are answers about the name, shown in amber; a failure is shown in red and
+  // must never read as "couldn't find" (2026-10-31).
+  const failure = ref(null)
   let seq = 0
+  let last = null
 
   // The label is captured with the request, so a heading always names the medicine whose
   // profile is beneath it, even while the next lookup is still in flight.
@@ -168,7 +172,9 @@ export function usePublicDrugProfile() {
   // name (Co-amoxiclav) by the name its token carries.
   async function lookup(name, label) {
     const mine = ++seq
+    last = [name, label]
     loading.value = true
+    failure.value = null
     try {
       const id = productIdOf(name)
       const { data } = await api.get(id === null
@@ -176,16 +182,17 @@ export function usePublicDrugProfile() {
         : `/api/public/products/${id}`)
       // A product keeps its id, so its card can link to its brand page.
       // The product picked, else the one the API resolved a typed brand to (a drug's name has none).
-      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id ?? data.productId ?? null }; error.value = ''; failed.value = false }
+      if (mine === seq) { profile.value = { ...data, lookedUp: label, productId: id ?? data.productId ?? null }; error.value = ''; choices.value = [] }
     } catch (e) {
       if (mine === seq) {
         profile.value = null
-        failed.value = e.status !== 404 && e.status !== 409
+        choices.value = e.candidates ?? []
+        failure.value = e.status === 404 || e.status === 409 ? null : e
         error.value = e.status === 409
-          ? 'That name matches several products. Pick the one you mean from the list.'
+          ? 'That name matches several products. Pick the one you mean.'
           : e.status === 404
           ? 'We couldn’t find that medicine. Check the spelling, or pick one from the list.'
-          : 'MedGuard could not look that up. Try again.'
+          : ''
       }
     } finally {
       if (mine === seq) loading.value = false
@@ -193,10 +200,12 @@ export function usePublicDrugProfile() {
   }
 
   const runLookup = debounce(lookup, 300)
+  const retry = () => lookup(...last)
 
   watch(value, (v) => {
     error.value = ''
-    failed.value = false
+    choices.value = []
+    failure.value = null
     const name = nameOf(v)
     if (!name) {
       runLookup.cancel()
@@ -206,5 +215,5 @@ export function usePublicDrugProfile() {
     runLookup(name, labelOf(v))
   })
 
-  return { value, profile, loading, error, failed, items, onSearch, loadInitial }
+  return { value, profile, loading, error, choices, failure, retry, items, onSearch, loadInitial }
 }

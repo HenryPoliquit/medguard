@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, strengthMatch } from './presentation'
+import { afterEach, describe, expect, it } from 'vitest'
+import { asWritten, formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, productDetail, strengthMatch, strengthsByPosition } from './presentation'
+import { setPhNames } from './phNames'
 
 // A presentation as the public API serves it.
 const pres = (label, dosage_form, route, country, strengths) => ({ label, dosage_form, route, country, strengths })
@@ -22,6 +23,18 @@ const ALAXAN = [
   pres('200 mg/325 mg Tablet', 'tablet', 'oral', 'PH', [
     { ingredient: 'ibuprofen', strength: '200 mg' },
     { ingredient: 'acetaminophen', strength: '325 mg' },
+  ]),
+]
+const REORDERED = [
+  pres('10 mg/2 mg/500 mg Tablet', 'tablet', 'oral', 'PH', [
+    { ingredient: 'phenylephrine', strength: '10 mg' },
+    { ingredient: 'chlorpheniramine', strength: '2 mg' },
+    { ingredient: 'acetaminophen', strength: '500 mg' },
+  ]),
+  pres('2 mg/10 mg/500 mg Tablet', 'tablet', 'oral', 'PH', [
+    { ingredient: 'chlorpheniramine', strength: '2 mg' },
+    { ingredient: 'phenylephrine', strength: '10 mg' },
+    { ingredient: 'acetaminophen', strength: '500 mg' },
   ]),
 ]
 const TYLENOL = [pres('650 mg Extended-Release Tablet', 'tablet', 'oral', 'US', one('650 mg'))]
@@ -152,8 +165,14 @@ describe('groupForms', () => {
       .toEqual([['tablet', 'oral'], ['solution', 'parenteral']])
   })
 
-  it('joins a combination its ingredients and strengths, in the stored order', () => {
-    expect(groupForms(ALAXAN)[0].forms[0].strengths).toEqual(['ibuprofen 200 mg + acetaminophen 325 mg'])
+  it('joins a combination its ingredients and strengths, by ingredient, whatever order the register used', () => {
+    expect(groupForms(ALAXAN)[0].forms[0].strengths).toEqual(['acetaminophen 325 mg + ibuprofen 200 mg'])
+  })
+
+  // Decolgen's two registrations are "10 mg/2 mg/500 mg" and "2 mg/10 mg/500 mg": one tablet.
+  it('lists one combination once when two registrations give its strengths in another order', () => {
+    expect(groupForms(REORDERED)[0].forms[0].strengths)
+      .toEqual(['acetaminophen 500 mg + chlorpheniramine 2 mg + phenylephrine 10 mg'])
   })
 
   it('gives the label exactly as written when no strength was paired', () => {
@@ -269,8 +288,8 @@ describe('strengthMatch', () => {
 
   it('names a combination by its ingredients and strengths, and an for a vowel', () => {
     const { shared, line } = strengthMatch({ presentations: ALAXAN }, { presentations: ALAXAN })
-    expect(shared).toEqual([{ dosageForm: 'tablet', route: 'oral', strength: 'ibuprofen 200 mg + acetaminophen 325 mg' }])
-    expect(line).toBe('Both come as an ibuprofen 200 mg + acetaminophen 325 mg tablet.')
+    expect(shared).toEqual([{ dosageForm: 'tablet', route: 'oral', strength: 'acetaminophen 325 mg + ibuprofen 200 mg' }])
+    expect(line).toBe('Both come as an acetaminophen 325 mg + ibuprofen 200 mg tablet.')
   })
 
   it('matches a combination whichever order the other register lists its ingredients', () => {
@@ -368,7 +387,7 @@ describe('strengthMatch', () => {
     const alaxan = { brand: 'Alaxan', presentations: ALAXAN }
     expect(strengthMatch(alaxan, biogesic)).toEqual({
       shared: [],
-      line: 'Alaxan is an ibuprofen 200 mg + acetaminophen 325 mg tablet; Biogesic is a 500 mg tablet or a 120 mg/5 mL syrup.',
+      line: 'Alaxan is an acetaminophen 325 mg + ibuprofen 200 mg tablet; Biogesic is a 500 mg tablet or a 120 mg/5 mL syrup.',
     })
   })
 
@@ -382,7 +401,7 @@ describe('strengthMatch', () => {
     ]
     const { line } = strengthMatch({ brand: 'Many', presentations: many }, { brand: 'Few', presentations: ALAXAN })
     expect(line).toBe(
-      'Many is a 500 mg tablet, a 250 mg capsule or 2 more; Few is an ibuprofen 200 mg + acetaminophen 325 mg tablet.',
+      'Many is a 500 mg tablet, a 250 mg capsule or 2 more; Few is an acetaminophen 325 mg + ibuprofen 200 mg tablet.',
     )
   })
 
@@ -508,7 +527,7 @@ describe('formsLine', () => {
   it('stops at max and counts the rest', () => {
     expect(formsLine(PANADOL, { max: 1 })).toBe('tablet 500 mg + 1 more')
     expect(formsLine([...BIOGESIC, ...VOLTAREN, ...ALAXAN], { max: 3 }))
-      .toBe('tablet 500 mg, 25 mg Enteric Coated Tablet, tablet ibuprofen 200 mg + acetaminophen 325 mg + 2 more')
+      .toBe('tablet 500 mg, 25 mg Enteric Coated Tablet, tablet acetaminophen 325 mg + ibuprofen 200 mg + 2 more')
   })
 
   // A capped line must not hide the form most people mean behind the register's alphabetical
@@ -522,8 +541,12 @@ describe('formsLine', () => {
     ], { max: 2 })).toBe('capsule 500 mg, tablet 500 mg + 2 more')
   })
 
+  it('lists one combination once when two registrations give its strengths in another order', () => {
+    expect(formsLine(REORDERED)).toBe('tablet acetaminophen 500 mg + chlorpheniramine 2 mg + phenylephrine 10 mg')
+  })
+
   it('shows a combination its ingredients and the label when a strength was not paired', () => {
-    expect(formsLine(ALAXAN)).toBe('tablet ibuprofen 200 mg + acetaminophen 325 mg')
+    expect(formsLine(ALAXAN)).toBe('tablet acetaminophen 325 mg + ibuprofen 200 mg')
     expect(formsLine([pres('1 g/2 mL Ampoule', 'solution', 'parenteral', 'SG', null)])).toBe('1 g/2 mL Ampoule')
   })
 
@@ -603,5 +626,119 @@ describe('formsTable', () => {
       pres('PH', '100 mg Tab', 'tablet', 'oral', '100 mg'), pres('PH', 'Something', null, null, null))], 'PH')
     expect(table[0].strengths).toEqual(['5 mg', '10 mg', '100 mg'])
     expect(table.at(-1).dosageForm).toBeNull()
+  })
+})
+
+describe('productDetail, with Philippine names', () => {
+  afterEach(() => setPhNames({}))
+
+  it('says a paired strength by them too', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    expect(productDetail({ ingredients: ['Acetaminophen', 'Ibuprofen'], country_codes: ['PH'], presentations: ALAXAN }))
+      .toBe('Paracetamol + Ibuprofen; Philippines: tablet paracetamol 325 mg + ibuprofen 200 mg')
+  })
+
+  it('still matches two presentations, and marks them, with the names loaded', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const a = { brand: 'Alaxan', presentations: ALAXAN }
+    const b = { brand: 'Other', presentations: ALAXAN }
+    expect(strengthMatch(a, b).line).toBe('Both come as a paracetamol 325 mg + ibuprofen 200 mg tablet.')
+    const [g] = groupForms(ALAXAN)
+    expect(inBoth(a, b)(g.forms[0], g.forms[0].strengths[0])).toBe(true)
+  })
+
+  it('says what a brand contains by them', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    expect(productDetail({ ingredients: ['Acetaminophen', 'Phenylephrine'], country_codes: ['PH'], presentations: [] }))
+      .toBe('Paracetamol + Phenylephrine; Philippines')
+  })
+})
+
+// A combination's label gives its amounts in the register's order and does not say which ingredient
+// each is, while MedGuard lists the ingredients in its own: Alaxan is ibuprofen 200 mg and
+// paracetamol 325 mg on the register, and "Paracetamol + Ibuprofen; 200 mg/325 mg Tablet" read as
+// the reverse (owner, 2026-11-02).
+describe('a combination whose label gives its amounts by position', () => {
+  const UNPAIRED = pres('200 mg/325 mg Tablet', 'tablet', 'oral', 'PH', null)
+  const row = (presentations, ingredients = ['Acetaminophen', 'Ibuprofen']) => ({ ingredients, country_codes: ['PH'], presentations })
+
+  it('says only the form on a line beside its ingredients', () => {
+    expect(productDetail(row([UNPAIRED]))).toBe('Acetaminophen + Ibuprofen; Philippines: tablet')
+  })
+
+  it('keeps a paired strength, which names each ingredient', () => {
+    expect(productDetail(row(ALAXAN))).toBe('Acetaminophen + Ibuprofen; Philippines: tablet acetaminophen 325 mg + ibuprofen 200 mg')
+  })
+
+  it("keeps a US label as written, since RxNorm's names each ingredient", () => {
+    const us = pres('12 HR amoxicillin 1000 MG / clavulanate 62.5 MG Extended Release Oral Tablet', 'tablet', 'oral', 'US', null)
+    expect(formsLine([us], { combination: true })).toBe(us.label)
+  })
+
+  it('never reads a modified release as the plain form, by its label or its brand', () => {
+    const paired = [{ ingredient: 'bupropion', strength: '90 mg' }, { ingredient: 'naltrexone', strength: '8 mg' }]
+    expect(formsLine([pres('90 mg/ 8 mg Extended Release Tablet', 'tablet', 'oral', 'PH', paired)], { combination: true }))
+      .toBe('modified-release tablet')
+    expect(formsLine([UNPAIRED], { combination: true, brand: 'Alaxan CR' })).toBe('modified-release tablet')
+  })
+
+  it('lists a form once, and not beside a paired strength of the same form', () => {
+    const other = pres('325 mg/200 mg Tablet', 'tablet', 'oral', 'PH', null)
+    const syrup = pres('100 mg/125 mg per 5 mL Syrup', 'syrup', 'oral', 'PH', null)
+    expect(formsLine([UNPAIRED, other, syrup], { combination: true })).toBe('tablet, syrup')
+    expect(formsLine([UNPAIRED, ...ALAXAN], { combination: true })).toBe('tablet acetaminophen 325 mg + ibuprofen 200 mg')
+  })
+
+  it('leaves out a label whose form MedGuard could not read', () => {
+    const unknown = pres('10mg/1g Film-Coated Table', null, null, 'PH', null)
+    expect(productDetail(row([unknown]))).toBe('Acetaminophen + Ibuprofen; Philippines')
+  })
+
+  it('leaves a single medicine as written, where there is no order to misread', () => {
+    const single = pres('25 mg Enteric Coated Tablet', 'tablet', 'oral', 'PH', one('25 mg', 'diclofenac'))
+    expect(productDetail(row([single], ['Diclofenac']))).toBe('Diclofenac; Philippines: 25 mg Enteric Coated Tablet')
+  })
+
+  it('tells a full page when it must say so, and only then', () => {
+    const ingredients = [{ drugName: 'Acetaminophen' }, { drugName: 'Ibuprofen' }]
+    expect(strengthsByPosition({ ingredients, presentations: [UNPAIRED] })).toBe(true)
+    expect(strengthsByPosition({ ingredients, presentations: ALAXAN })).toBe(false)
+    expect(strengthsByPosition({ ingredients: ingredients.slice(0, 1), presentations: [UNPAIRED] })).toBe(false)
+    expect(strengthsByPosition({ ingredients, presentations: [pres('amoxicillin 500 MG / clavulanate 125 MG Extended Release Oral Tablet', 'tablet', 'oral', 'US', null)] })).toBe(false)
+    expect(strengthsByPosition(null)).toBe(false)
+  })
+})
+
+// HSA's data file joins the amounts of one presentation with "&&". That is its delimiter, not
+// part of the strength, so a reader never sees it.
+describe("Singapore's joined amounts", () => {
+  const EVRA = pres('600 mcg/patch&&6 mg/patch patch', 'patch', 'transdermal', 'SG', null)
+  const PACK = pres('125 mg&&80 mg capsule', 'capsule', 'oral', 'SG', null)
+
+  it('reads them with a plus, spaced alike however the register spaced them', () => {
+    expect(asWritten('30 mg&&20 mg&&10 mg tablet, film coated')).toBe('30 mg + 20 mg + 10 mg tablet, film coated')
+    expect(asWritten('0.5 g/vial &&1.5 g/vial injection, powder, for solution'))
+      .toBe('0.5 g/vial + 1.5 g/vial injection, powder, for solution')
+  })
+
+  it('changes nothing else in a label', () => {
+    expect(asWritten('3.000mg & 3.250mg tablet, multilayer, extended release'))
+      .toBe('3.000mg & 3.250mg tablet, multilayer, extended release')
+    expect(asWritten(null)).toBeNull()
+  })
+
+  it('reads them so on a full page, in a compact list and in a sentence', () => {
+    expect(groupForms([EVRA])[0].forms[0].strengths).toEqual(['600 mcg/patch + 6 mg/patch patch'])
+    expect(formsLine([PACK])).toBe('125 mg + 80 mg capsule')
+    expect(strengthMatch({ brand: 'Evra', presentations: [EVRA] }, { brand: 'Biogesic', presentations: BIOGESIC }).line)
+      .toContain('Evra is a 600 mcg/patch + 6 mg/patch patch;')
+  })
+
+  it('still reads a release from the label', () => {
+    const release = pres('2.5 mg&&5 mg tablet, film coated, extended release', 'tablet', 'oral', 'SG', [
+      { ingredient: 'naloxone', strength: '2.5 mg' },
+      { ingredient: 'oxycodone', strength: '5 mg' },
+    ])
+    expect(groupForms([release])[0].forms[0].strengths).toEqual(['2.5 mg + 5 mg tablet, film coated, extended release'])
   })
 })

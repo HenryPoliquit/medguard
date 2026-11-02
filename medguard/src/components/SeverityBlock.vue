@@ -47,6 +47,7 @@
 import { computed } from 'vue'
 import { badgeFor, joinAnd } from '@/config/severity'
 import MedicineLink from '@/components/MedicineLink.vue'
+import { phName } from '@/util/phNames'
 
 const props = defineProps({
   interaction: { type: Object, required: true },
@@ -57,29 +58,30 @@ const props = defineProps({
 })
 
 const badge = computed(() => badgeFor(props.interaction))
-const name1 = computed(() => props.labels[props.interaction.drug_1] || props.interaction.drug_1)
-const name2 = computed(() => props.labels[props.interaction.drug_2] || props.interaction.drug_2)
+// The name it was picked by, else the Philippine name; DDInter's pair stays beneath when either differs.
+const nameOf = (n) => props.labels[n] || phName(n)
+const name1 = computed(() => nameOf(props.interaction.drug_1))
+const name2 = computed(() => nameOf(props.interaction.drug_2))
 const renamed = computed(() => name1.value !== props.interaction.drug_1 || name2.value !== props.interaction.drug_2)
 const members = computed(() => [
   { drug: props.interaction.drug_1, name: name1.value, className: props.interaction.class_name_1, atc: props.interaction.class_atc_1 },
   { drug: props.interaction.drug_2, name: name2.value, className: props.interaction.class_name_2, atc: props.interaction.class_atc_2 },
 ])
 
-// "Biogesic + Neozep · also inside Neozep": the pairs of entries that bring the two drugs
+// "Biogesic + Neozep; also inside Neozep": the pairs of entries that bring the two drugs
 // together (`between`), then any entry holding both itself (`inside`). Left out when the
 // only pair is the two drugs entered as themselves, which the line would just repeat.
 const via = computed(() => {
   const { drug_1: a, drug_2: b } = props.interaction
   const between = props.interaction.between || []
   const inside = props.interaction.inside || []
-  const nameOf = (n) => props.labels[n] || n
   const themselves = between.length === 1 && !inside.length
     && [a, b].sort().join('\u0001') === [...between[0]].sort().join('\u0001')
   if (!between.length || themselves) return ''
   return [
     ...between.map(([x, y]) => `${nameOf(x)} + ${nameOf(y)}`),
     ...(inside.length ? [`also inside ${joinAnd(inside)}`] : []),
-  ].join(' · ')
+  ].join('; ')
 })
 </script>
 
@@ -101,41 +103,42 @@ const via = computed(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px var(--space-3);
+  gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-4);
   cursor: pointer;
   list-style: none;
 }
 .sev-row-head::-webkit-details-marker { display: none; }
+/* Every badge the same width, so the pairs of a list start at one edge and line up. */
+.sev-row-head .sev-badge { min-width: 7.5rem; justify-content: center; }
 .sev-pair { flex: 1 1 12rem; overflow-wrap: anywhere; }
 .sev-pair-names { display: block; font-weight: 600; color: var(--ink); }
 .sev-pair-ref,
-.sev-pair-via { display: block; font-size: 0.8rem; color: var(--ink-muted); }
+.sev-pair-via { display: block; font-size: var(--step-caption); color: var(--ink-muted); }
 .sev-new {
-  font-size: 0.66rem;
+  font-size: var(--step-caption);
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--brand-strong);
   background: var(--brand-tint);
   border: 1px solid var(--brand);
-  padding: 0 5px;
+  padding: 0 var(--space-1);
 }
-.sev-level { font-size: var(--step-mono); color: var(--ink-muted); }
+.sev-level { font-size: var(--step-caption); color: var(--ink-muted); }
 .fold-mark { color: var(--ink-muted); transition: transform var(--dur-base) var(--ease-out); }
 .sev-row[open] .fold-mark { transform: rotate(90deg); }
 
 .sev-row-body { padding: 0 var(--space-4) var(--space-3); }
-.sev-note { font-size: 0.9rem; line-height: 1.5; color: var(--ink-muted); margin: 0 0 var(--space-2); }
+.sev-note { font-size: var(--step-small); line-height: 1.5; color: var(--ink-muted); margin: 0 0 var(--space-2); }
 .class-list {
   display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4);
-  margin: 0; font-size: 0.9rem; line-height: 1.45;
+  margin: 0; font-size: var(--step-small); line-height: 1.45;
 }
 .class-list dt { font-weight: 600; color: var(--ink); }
 .class-list dd { margin: 0; color: var(--ink-muted); }
-.class-code { margin-left: 6px; font-size: 0.76rem; white-space: nowrap; }
+.class-code { margin-left: var(--space-2); font-size: var(--step-caption); white-space: nowrap; }
 @media (max-width: 600px) {
   .class-list { grid-template-columns: 1fr; gap: 0; }
-  .class-list dd + dt { margin-top: 6px; }
+  .class-list dd + dt { margin-top: var(--space-2); }
 }
 </style>

@@ -15,6 +15,8 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 
 import { api } from '@/util/api'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
+import { setPhNames } from '@/util/phNames'
+import { STRENGTHS_BY_POSITION } from '@/config/site'
 import BrandView from './BrandView.vue'
 
 const route = hold.route
@@ -206,12 +208,79 @@ describe('BrandView', () => {
     expect(w.find('a[href="/compare?a=product:5"]').exists()).toBe(true)
   })
 
+  it('says what another medicine under the same name contains by the Philippine name', async () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = await show({ ...artol, sameBrand: [{ productId: 77, countryCodes: ['US'], ingredients: ['Acetaminophen'] }] })
+    expect(w.find('a[href="/brands/77"]').text()).toBe('Paracetamol')
+    setPhNames({})
+  })
+
+  describe('a combination whose strengths are as the register writes them', () => {
+    const ingredients = [
+      { drugName: 'Acetaminophen', genericName: 'acetaminophen', phName: 'Paracetamol', className: 'Anilides' },
+      { drugName: 'Ibuprofen', genericName: 'ibuprofen', className: 'Propionic acid derivatives' },
+    ]
+    const alaxan = (strengths) => ({
+      kind: 'product', brand: 'Alaxan', formularies: [], countryCodes: ['PH'], registerDate: null, registrations: [], sameBrand: [], ingredients,
+      presentations: [{ label: '200 mg/325 mg Tablet', dosage_form: 'tablet', route: 'oral', country: 'PH', strengths }],
+    })
+
+    it('says their order may not match the ingredients, beside the strengths', async () => {
+      const w = await show(alaxan(null))
+      expect(w.find('#forms').text()).toContain('200 mg/325 mg Tablet')
+      expect(w.find('#forms .forms-note').text()).toBe(STRENGTHS_BY_POSITION)
+    })
+
+    it("reads Singapore's joined amounts with a plus, in the forms and on record", async () => {
+      const w = await show({
+        ...alaxan(null),
+        registrations: [{ ...ph('SIN1', { kind: 'hsa' }), presentation: '600 mcg/patch&&6 mg/patch patch' }],
+        presentations: [{ label: '600 mcg/patch&&6 mg/patch patch', dosage_form: 'patch', route: 'transdermal', country: 'SG', strengths: null }],
+      })
+      expect(w.find('#forms').text()).toContain('600 mcg/patch + 6 mg/patch patch')
+      expect(w.find('#on-record .reg-what').text()).toBe('600 mcg/patch + 6 mg/patch patch')
+      expect(w.text()).not.toContain('&&')
+    })
+
+    it('says nothing when each strength names its ingredient', async () => {
+      const w = await show(alaxan([{ ingredient: 'ibuprofen', strength: '200 mg' }, { ingredient: 'acetaminophen', strength: '325 mg' }]))
+      expect(w.find('#forms').text()).toContain('acetaminophen 325 mg + ibuprofen 200 mg')
+      expect(w.find('.forms-note').exists()).toBe(false)
+    })
+  })
+
+  it('says nothing about order on a single medicine', async () => {
+    const w = await show(artol)
+    expect(w.find('.forms-note').exists()).toBe(false)
+  })
+
   it('puts the safety note under the heading, before the ingredients', async () => {
     const w = await show(artol)
     const before = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
     const note = w.find('.page-note')
     expect(note.text()).toContain(PUBLIC_DISCLAIMER)
-    expect(before(w.find('.brand-where'), note) && before(note, w.find('.ingredient-list'))).toBe(true)
+    expect(before(w.find('h1'), note) && before(note, w.find('.ingredient-list'))).toBe(true)
+  })
+
+  it('sums the product up as facts, with contents beside it', async () => {
+    const w = await show(artol)
+    expect(w.findAll('.brand-summary .facts dt').map((d) => d.text())).toEqual(['Where on record', 'Active ingredient', 'Formulary'])
+    expect(w.find('nav.med-jump').findAll('a').map((a) => a.text())).toEqual(['Summary', 'Forms and strengths', 'On record', 'Also under this name'])
+  })
+
+  it('sets only registration numbers in the monospace', async () => {
+    const w = await show(artol)
+    expect(w.findAll('.data-token').map((c) => c.text())).toEqual(['DR-1', 'DR-2'])
+  })
+
+  it('says a failed load failed, and Try again asks again', async () => {
+    const w = await show(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
+    api.get.mockReset()
+    api.get.mockResolvedValue({ data: artol })
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(w.find('h1').text()).toBe('Artol')
   })
 
   it('says identity only, never interactions', async () => {

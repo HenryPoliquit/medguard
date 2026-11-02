@@ -5,6 +5,7 @@ import {
   EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser,
 } from 'firebase/auth'
 import { auth, googleProvider } from '@/util/firebase'
+import { failureWords } from '@/util/states'
 import { api } from '@/util/api'
 import { combinationNameOf, productIdOf, splitSelection } from '@/util/selection'
 
@@ -183,6 +184,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const hasResult = ref(false)
   const loading = ref(false)
   const error = ref(null)
+  // The whole error, so a page can word the failure by its kind (util/states.js).
+  const failure = ref(null)
 
   // Drug search/browse for the selector lives in useDrugSearch (per-instance so
   // several slot dropdowns don't share results); this store owns the check itself.
@@ -198,6 +201,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
     loading.value = true
     error.value = null
+    failure.value = null
     try {
       const { drugs, products } = splitSelection(values)
       const res = await api.post('/api/interactions/check', products.length ? { drugs, products } : { drugs })
@@ -212,6 +216,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
       return res.data
     } catch (e) {
       error.value = e.message
+      failure.value = e
       throw e
     } finally {
       loading.value = false
@@ -230,11 +235,12 @@ export const useInteractionsStore = defineStore('interactions', () => {
     entries.value = []
     hasResult.value = false
     error.value = null
+    failure.value = null
   }
 
   return {
     interactions, unresolved, duplications, unpublished, sameIngredient, ambiguous, entries,
-    hasResult, loading, error, checkInteractions, clear,
+    hasResult, loading, error, failure, checkInteractions, clear,
   }
 })
 
@@ -310,7 +316,7 @@ export const useMedicationsStore = defineStore('medications', () => {
       return null
     } catch (e) {
       error.value = e.message
-      return e.message
+      return failureWords(e)
     }
   }
 

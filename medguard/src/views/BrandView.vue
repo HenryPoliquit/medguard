@@ -1,132 +1,153 @@
 <template>
-  <div>
-    <div class="editorial-container brand-page">
-      <nav class="brand-crumb" aria-label="Breadcrumb">
-        <RouterLink to="/medicines">Medicines</RouterLink>
-      </nav>
+  <div class="page-wide">
+    <PageHeader :title="product ? product.brand : notFound ? 'Product not found' : 'Brand'">
+      <template #crumb><nav aria-label="Breadcrumb"><RouterLink to="/medicines">Medicines</RouterLink></nav></template>
+    </PageHeader>
 
-      <p v-if="loading" class="mono-line" role="status">Loading…</p>
+    <LoadingLine v-if="loading" what="this product" class="brand-state" />
 
-      <div v-else-if="notFound" class="paper-card brand-missing" role="status">
-        <p class="editorial-prose">We could not find that product.</p>
-        <RouterLink to="/medicines">Browse all medicines</RouterLink>
-      </div>
+    <EmptyState v-else-if="notFound" class="brand-state">
+      We could not find that product.
+      <template #action><RouterLink to="/medicines" class="btn-quiet">Browse all medicines</RouterLink></template>
+    </EmptyState>
 
-      <div v-else-if="error" class="error-strip mono-line" role="alert">⚠ {{ error }}</div>
+    <FailedState v-else-if="failure" :error="failure" class="brand-state" @retry="load(route.params.id)" />
 
-      <template v-else-if="product">
-        <EditorialHeader eyebrow="Brand" :title="product.brand" size="heading" rule />
-        <p v-if="product.countryCodes?.length" class="brand-where">{{ registeredIn(product.countryCodes) }}</p>
-        <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
-        <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
+    <template v-else-if="product">
+      <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
+      <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
-        <section class="brand-section">
-          <span class="brand-label mono-line">{{ ingredients.length > 1 ? 'Active ingredients' : 'Active ingredient' }}</span>
-          <ul class="ingredient-list">
-            <li v-for="i in ingredients" :key="i.drugName" class="ingredient-row">
-              <MedicineLink :name="i.drugName">{{ genericOf(i) || i.drugName }}</MedicineLink>
-              <span v-if="i.className" class="class-name">{{ i.className }}</span>
-            </li>
-          </ul>
-          <!-- Shown only when a listing was matched: no line is not "unlisted". -->
-          <p v-if="product.formularies?.includes('pndf')" class="formulary-line">
-            Listed in the Philippine National Drug Formulary
-          </p>
-        </section>
+      <div class="with-contents">
+        <nav v-if="jumps.length" class="med-jump" aria-label="On this page">
+          <a v-for="j in jumps" :key="j.href" :href="j.href">{{ j.label }}</a>
+        </nav>
 
-        <section v-if="groups.length" class="brand-section">
-          <span class="brand-label mono-line">Forms and strengths</span>
-          <div v-for="g in groups" :key="g.country" class="forms-country">
-            <span v-if="groups.length > 1" class="forms-country-name">{{ countryLabel(g.country) }}</span>
-            <ul class="form-list">
-              <li v-for="f in g.forms" :key="`${f.dosageForm}|${f.route}`" class="form-row">
-                <span class="form-name">{{ formLabel(f.dosageForm, f.route) }}</span>
-                <span v-for="s in f.strengths" :key="s" class="form-strength">{{ s }}</span>
-              </li>
-            </ul>
-          </div>
-        </section>
+        <div class="contents-main">
+          <section id="summary" class="brand-summary med-anchor">
+            <dl class="facts">
+              <div v-if="product.countryCodes?.length">
+                <dt>Where on record</dt>
+                <dd class="brand-where">{{ registeredIn(product.countryCodes) }}</dd>
+              </div>
+              <div>
+                <dt>{{ ingredients.length > 1 ? 'Active ingredients' : 'Active ingredient' }}</dt>
+                <dd>
+                  <ul class="ingredient-list">
+                    <li v-for="i in ingredients" :key="i.drugName" class="ingredient-row">
+                      <MedicineLink :name="i.drugName">{{ genericOf(i) || i.drugName }}</MedicineLink>
+                      <span v-if="i.className" class="class-name">{{ i.className }}</span>
+                    </li>
+                  </ul>
+                </dd>
+              </div>
+              <!-- Shown only when a listing was matched: no line is not "unlisted". -->
+              <div v-if="product.formularies?.includes('pndf')">
+                <dt>Formulary</dt>
+                <dd class="formulary-line">Listed in the Philippine National Drug Formulary</dd>
+              </div>
+            </dl>
 
-        <!-- A US product's own label, as published: its boxed warning, then its storage. The API
-             sends one only for a US product, never for a box registered elsewhere. -->
-        <section v-if="usLabel && (usLabel.boxedWarning || usLabel.storage)" class="brand-section">
-          <UsLabelNote v-if="usLabel.boxedWarning" :text="usLabel.boxedWarning" :set-id="usLabel.setId" :effective="usLabel.effective" />
-          <div v-if="usLabel.storage" class="us-storage">
-            <span class="brand-label mono-line">Storage (US label)</span>
+            <!-- A US product's own label, as published. The API sends one only for a US product,
+                 never for a box registered elsewhere. -->
+            <div v-if="usLabel?.boxedWarning" id="us-label" class="med-anchor">
+              <UsLabelNote :text="usLabel.boxedWarning" :set-id="usLabel.setId" :effective="usLabel.effective" />
+            </div>
+          </section>
+
+          <section v-if="groups.length" id="forms" class="brand-section med-anchor">
+            <h2 class="section-title">Forms and strengths</h2>
+            <div v-for="g in groups" :key="g.country" class="forms-country">
+              <h3 v-if="groups.length > 1" class="forms-country-name">{{ countryLabel(g.country) }}</h3>
+              <ul class="form-list">
+                <li v-for="f in g.forms" :key="`${f.dosageForm}|${f.route}`" class="form-row">
+                  <span class="form-name">{{ formLabel(f.dosageForm, f.route) }}</span>
+                  <span v-for="s in f.strengths" :key="s" class="form-strength">{{ s }}</span>
+                </li>
+              </ul>
+            </div>
+            <p v-if="strengthsByPosition(product)" class="caption forms-note">{{ STRENGTHS_BY_POSITION }}</p>
+          </section>
+
+          <section v-if="usLabel?.storage" id="storage" class="brand-section us-storage med-anchor">
+            <h2 class="section-title">Storage (US label)</h2>
             <FoldedText :text="usLabel.storage" more="Show all of it" class="us-storage-text" />
-            <p class="reg-caption mono-line">
+            <p class="reg-caption">
               {{ US_LABEL_NOTE }}
               <!-- The box links the label; with no box, the storage line does. -->
               <a v-if="!usLabel.boxedWarning" :href="dailyMedUrl(usLabel.setId)" target="_blank" rel="noopener noreferrer">The label of {{ inWords(usLabel.effective) }} on DailyMed</a>
             </p>
-          </div>
-        </section>
+          </section>
 
-        <!-- Each register's own record, as it wrote it; a field it does not state is left out.
-             "On record", not "registered": a US product is a record of a product sold. -->
-        <section v-if="registers.length || rxnorm.length" class="brand-section">
-          <h2 class="section-title">On record</h2>
-          <div v-for="r in registers" :key="r.ref" class="reg">
-            <!-- Which box it is, then its number, so a registration matches the box in hand. -->
-            <p class="reg-head"><strong v-if="r.presentation" class="reg-what">{{ r.presentation }}</strong> <span class="reg-ref">{{ REF_LABEL[r.kind] }} {{ r.ref }}</span></p>
-            <!-- The FDA's own documents for this registration, linked, never read. -->
-            <ul v-if="documentsOf(r).length" class="reg-docs">
-              <li v-for="d in documentsOf(r)" :key="d.link">
-                <a :href="d.link" target="_blank" rel="noopener noreferrer">{{ d.text }}</a>
+          <!-- Each register's own record, as it wrote it; a field it does not state is left out.
+               "On record", not "registered": a US product is a record of a product sold. -->
+          <section v-if="registers.length || rxnorm.length" id="on-record" class="brand-section med-anchor">
+            <h2 class="section-title">On record</h2>
+            <div v-for="r in registers" :key="r.ref" class="reg">
+              <!-- Which box it is, then its number, so a registration matches the box in hand. -->
+              <p class="reg-head"><strong v-if="r.presentation" class="reg-what">{{ asWritten(r.presentation) }}</strong> <span class="reg-ref">{{ REF_LABEL[r.kind] }} <span class="data-token">{{ r.ref }}</span></span></p>
+              <!-- The FDA's own documents for this registration, linked, never read. -->
+              <ul v-if="documentsOf(r).length" class="reg-docs">
+                <li v-for="d in documentsOf(r)" :key="d.link">
+                  <a :href="d.link" target="_blank" rel="noopener noreferrer">{{ d.text }}</a>
+                </li>
+              </ul>
+              <!-- The rest of its record, folded when the brand has several registrations. -->
+              <button
+                v-if="folded" type="button" class="reg-more btn-quiet"
+                :aria-expanded="String(opened.has(r.ref))" @click="toggle(r.ref)"
+              >{{ opened.has(r.ref) ? 'Hide details' : 'Show details' }}</button>
+              <dl v-show="!folded || opened.has(r.ref)" class="facts reg-fields">
+                <div v-for="f in rowsOf(r)" :key="f.label"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
+              </dl>
+            </div>
+            <dl v-if="rxnorm.length" class="reg facts reg-fields">
+              <div><dt>RxNorm product</dt><dd><span class="data-token">{{ rxnorm.join(', ') }}</span></dd></div>
+            </dl>
+            <p v-if="product.registerDate" class="reg-caption">FDA register as of {{ inWords(product.registerDate) }}</p>
+          </section>
+
+          <section v-if="product.sameBrand?.length" id="same-name" class="brand-section med-anchor">
+            <h2 class="section-title">Also on record under this name</h2>
+            <ul class="same-list">
+              <li v-for="s in product.sameBrand" :key="s.productId" class="same-row">
+                <RouterLink :to="`/brands/${s.productId}`">{{ s.ingredients.map(phName).join(' + ') }}</RouterLink>
+                <span class="same-where">{{ registeredIn(s.countryCodes) }}</span>
               </li>
             </ul>
-            <!-- The rest of its record, folded when the brand has several registrations. -->
-            <button
-              v-if="folded" type="button" class="reg-more"
-              :aria-expanded="String(opened.has(r.ref))" @click="toggle(r.ref)"
-            >{{ opened.has(r.ref) ? 'Hide details' : 'Show details' }}</button>
-            <dl v-show="!folded || opened.has(r.ref)" class="reg-fields">
-              <div v-for="f in rowsOf(r)" :key="f.label" class="reg-field"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
-            </dl>
-          </div>
-          <dl v-if="rxnorm.length" class="reg reg-fields">
-            <div class="reg-field"><dt>RxNorm product</dt><dd>{{ rxnorm.join(', ') }}</dd></div>
-          </dl>
-          <p v-if="product.registerDate" class="reg-caption mono-line">FDA register as of {{ inWords(product.registerDate) }}</p>
-        </section>
+          </section>
 
-        <section v-if="product.sameBrand?.length" class="brand-section">
-          <span class="brand-label mono-line">Also on record under this name</span>
-          <ul class="same-list">
-            <li v-for="s in product.sameBrand" :key="s.productId" class="same-row">
-              <RouterLink :to="`/brands/${s.productId}`">{{ s.ingredients.join(' + ') }}</RouterLink>
-              <span class="same-where">{{ registeredIn(s.countryCodes) }}</span>
-            </li>
-          </ul>
-        </section>
-
-        <p class="brand-compare">
-          <RouterLink :to="`/compare?a=${productToken(route.params.id)}`">Compare with another medicine</RouterLink>
-        </p>
-
-        <footer class="brand-foot">
-          <p class="brand-sources mono-line">
-            Products: the Philippines from the FDA register, with the package inserts and leaflets the FDA
-            publishes linked as it publishes them; Singapore from the HSA register (data.gov.sg); the US from
-            RxNorm, with a US product’s label from openFDA. <RouterLink to="/about">Sources and licences</RouterLink>.
+          <p class="brand-compare">
+            <RouterLink :to="`/compare?a=${productToken(route.params.id)}`">Compare with another medicine</RouterLink>
           </p>
-        </footer>
-      </template>
-    </div>
+
+          <footer class="brand-foot">
+            <p class="brand-sources">
+              Products: the Philippines from the FDA register, with the package inserts and leaflets the FDA
+              publishes linked as it publishes them; Singapore from the HSA register (data.gov.sg); the US from
+              RxNorm, with a US product’s label from openFDA. <RouterLink to="/about">Sources and licences</RouterLink>.
+            </p>
+          </footer>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onActivated, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { PUBLIC_DISCLAIMER, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
+import { PUBLIC_DISCLAIMER, STRENGTHS_BY_POSITION, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
 import { genericOf, registeredIn } from '@/composables/usePublicDrugProfile'
+import { phName } from '@/util/phNames'
 import { api } from '@/util/api'
-import { formLabel, groupForms } from '@/util/presentation'
+import { asWritten, formLabel, groupForms, strengthsByPosition } from '@/util/presentation'
 import { productToken } from '@/util/selection'
 import { inWords } from '@/util/dates'
-import EditorialHeader from '@/components/EditorialHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import FailedState from '@/components/FailedState.vue'
+import LoadingLine from '@/components/LoadingLine.vue'
 import MedicineLink from '@/components/MedicineLink.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import FoldedText from '@/components/FoldedText.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
@@ -138,7 +159,7 @@ const route = useRoute()
 const product = ref(null)
 const loading = ref(false)
 const notFound = ref(false)
-const error = ref('')
+const failure = ref(null)
 let seq = 0
 
 // The router retitles the tab on every navigation; the page names the brand whenever it is shown.
@@ -150,7 +171,7 @@ async function load(id) {
   const mine = ++seq
   product.value = null
   notFound.value = false
-  error.value = ''
+  failure.value = null
   if (!/^[1-9]\d*$/.test(id)) { notFound.value = true; return }
   loading.value = true
   try {
@@ -161,7 +182,7 @@ async function load(id) {
   } catch (e) {
     if (mine !== seq) return
     if (e.status === 404) notFound.value = true
-    else error.value = e.message || 'Could not load this product.'
+    else failure.value = e
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -175,6 +196,18 @@ const ingredients = computed(() => (product.value.kind === 'drug'
   : product.value.ingredients))
 const groups = computed(() => groupForms(product.value.presentations, { brand: product.value.brand }))
 const usLabel = computed(() => product.value.usLabel)
+
+// The contents, when the page has more than its summary.
+const jumps = computed(() => {
+  const rest = [
+    usLabel.value?.boxedWarning && { label: 'US label', href: '#us-label' },
+    groups.value.length && { label: 'Forms and strengths', href: '#forms' },
+    usLabel.value?.storage && { label: 'Storage', href: '#storage' },
+    (registers.value.length || rxnorm.value.length) && { label: 'On record', href: '#on-record' },
+    product.value.sameBrand?.length && { label: 'Also under this name', href: '#same-name' },
+  ].filter(Boolean)
+  return rest.length ? [{ label: 'Summary', href: '#summary' }, ...rest] : []
+})
 
 // Each register's fields in its own words, in the order a reader looks for them.
 const REF_LABEL = { 'fda-ph': 'FDA registration number', hsa: 'Licence number' }
@@ -212,62 +245,48 @@ function documentsOf(r) {
 </script>
 
 <style scoped>
-.brand-page { padding-bottom: var(--space-8); }
-.brand-crumb { margin: var(--space-6) 0 var(--space-4); font-size: 0.86rem; }
-.brand-missing { padding: var(--space-5); }
-.brand-missing .editorial-prose { margin: 0 0 var(--space-2); }
-.brand-crumb a, .brand-missing a, .brand-sources a, .brand-compare a, .same-row a, .reg-docs a, .us-storage a {
+.brand-state { margin-top: var(--space-6); }
+.brand-sources a, .brand-compare a, .same-row a, .reg-docs a, .us-storage a {
   color: var(--brand); text-decoration: underline; text-underline-offset: 3px;
 }
-.brand-where { margin: var(--space-4) 0 0; font-size: 1.02rem; color: var(--ink); }
 
-.brand-section { padding: var(--space-5) 0 0; }
-.brand-label { display: block; margin: 0 0 var(--space-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
-.section-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; margin: 0 0 var(--space-3); color: var(--ink); }
+.brand-summary { display: grid; gap: var(--space-4); }
+.brand-section { padding-top: var(--space-6); }
+.section-title { margin: 0 0 var(--space-3); font-family: var(--font-body); font-size: var(--step-section); font-weight: 700; color: var(--ink); }
 
-.ingredient-list, .form-list, .same-list, .reg-docs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-.ingredient-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: 1.02rem; }
-.class-name { font-size: 0.9rem; color: var(--ink-muted); }
-.formulary-line { margin: var(--space-2) 0 0; font-size: 0.92rem; color: var(--ink); }
+.forms-note { margin: var(--space-2) 0 0; }
+.ingredient-list, .form-list, .same-list, .reg-docs { list-style: none; margin: 0; padding: 0; display: grid; }
+.ingredient-list, .reg-docs { gap: var(--space-1); }
+.ingredient-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.class-name { color: var(--ink-muted); }
 
-.forms-country + .forms-country { margin-top: var(--space-3); }
-.forms-country-name { display: block; margin-bottom: var(--space-1); font-size: 0.86rem; font-weight: 600; color: var(--ink-muted); }
-.form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: 0.95rem; color: var(--ink); }
-.form-name { font-weight: 700; }
-.form-name::first-letter { text-transform: uppercase; }
-.form-strength + .form-strength::before { content: "· "; color: var(--ink-muted); }
-
-.reg { margin: 0 0 var(--space-4); padding: 0 0 var(--space-4); border-bottom: 1px solid var(--rule); }
-.reg-fields { display: grid; gap: var(--space-1); margin: 0; }
-.reg-field { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: var(--space-3); font-size: 0.95rem; }
-.reg-field dt { color: var(--ink-muted); }
-.reg-field dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-.reg-docs { margin-top: var(--space-3); font-size: 0.92rem; font-weight: 600; }
-.reg-caption { margin: 0; }
-.reg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: 0.98rem; color: var(--ink); }
-.reg-ref { font-size: 0.9rem; color: var(--ink-muted); }
-.reg-docs + .reg-more, .reg-docs + .reg-fields { margin-top: var(--space-2); }
-.reg-more {
-  display: block; margin: 0 0 var(--space-2); padding: var(--space-1) 0; background: none; border: none; cursor: pointer;
-  font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px;
+.forms-country + .forms-country { margin-top: var(--space-5); }
+.forms-country-name { margin: 0 0 var(--space-2); font-family: var(--font-body); font-size: var(--step-body); font-weight: 700; color: var(--ink); }
+.form-list, .same-list { border-top: 1px solid var(--rule); }
+.form-row, .same-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--step-small); color: var(--ink);
 }
+.form-name { font-weight: 700; }
+.form-name::first-letter { text-transform: capitalize; }
+.form-strength:has(+ .form-strength)::after { content: ","; }
+
+.reg { margin: 0 0 var(--space-5); }
+.reg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: var(--step-body); color: var(--ink); }
+.reg-ref { font-size: var(--step-small); color: var(--ink-muted); }
+.reg-docs { margin-bottom: var(--space-2); font-size: var(--step-small); font-weight: 700; }
+.reg-more { display: block; margin-bottom: var(--space-2); }
+.reg-caption { margin: 0; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
 /* A folded record prints whole. */
 @media print {
   .reg-fields { display: grid !important; }
   .reg-more { display: none; }
 }
 
-.us-label-box + .us-storage { margin-top: var(--space-5); }
 .us-storage-text { margin: 0 0 var(--space-2); }
+.same-where { font-size: var(--step-caption); color: var(--ink-muted); }
 
-.same-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: 0.95rem; }
-.same-where { font-size: 0.86rem; color: var(--ink-muted); }
-
-.brand-compare { margin: var(--space-6) 0 0; font-size: 0.92rem; font-weight: 600; }
-.brand-foot { margin-top: var(--space-7); display: grid; gap: var(--space-4); }
-.brand-sources { margin: 0; line-height: 1.6; }
-
-@media (max-width: 480px) {
-  .reg-field { grid-template-columns: 1fr; gap: 0; }
-}
+.brand-compare { margin: var(--space-6) 0 0; font-size: var(--step-small); font-weight: 700; }
+.brand-foot { margin-top: var(--space-7); }
+.brand-sources { margin: 0; max-width: 64ch; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
 </style>
