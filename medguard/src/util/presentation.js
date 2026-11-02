@@ -161,8 +161,8 @@ export function strengthMatch(a, b) {
 
 // The highlighter on one Compare column: a predicate over that column's groupForms entries,
 // (form, strength) => whether the other side also comes as it. It is strengthMatch's own
-// match, read back in this card's text, so a combination the other register lists in
-// another order is still marked, and nothing is compared across the two cards as text.
+// match, read back in this column's text, so a combination the other register lists in
+// another order is still marked, and nothing is compared across the two columns as text.
 export function inBoth(side, other) {
   const marked = new Set(matching(side, other).map((p) => `${p.dosage_form}|${p.route}|${strengthText(p, false)}`))
   return (form, strength) => marked.has(`${form.dosageForm}|${form.route}|${strength}`)
