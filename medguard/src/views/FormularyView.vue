@@ -53,7 +53,7 @@
         <input v-model="q" type="search" class="search-input frm-filter" aria-label="Filter names" placeholder="Filter names">
         <div class="az-jump frm-jump" role="group" aria-label="First letter">
           <button
-            v-for="l in jumpLetters" :key="l" type="button"
+            v-for="l in jumpLetters" :key="l" type="button" class="letter"
             :disabled="!present.has(l)" :aria-pressed="!filtering && letter === l" @click="chooseLetter(l)"
           >{{ l }}</button>
         </div>

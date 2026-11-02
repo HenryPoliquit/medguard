@@ -647,3 +647,20 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **Singapore's "&&".** HSA's data file joins the amounts of one presentation with "&&", and 408
   presentations on 332 products showed it. It now reads as " + " on the website, and the stored data
   is unchanged.
+
+### Softer controls, after the owner's review of the live redesign (2026-11-02)
+
+- **What the owner said.** The accent was underused and looked wrong under the menu, the black
+  selected filters and the outlines caught the eye too much, corners were too sharp, button spacing
+  was inconsistent, and `/admin` looked messy.
+- **What was measured.** Reject and Revoke were 26px tall with no padding beside a 43px Approve,
+  because the danger classes sat outside the shared button rule; fields were 52px against 44px
+  buttons; and a framework field showed no focus ring at all, against the page's own rule.
+- **What changed.** One selected look in soft pink, thin grey edges, a small scale of corners, one
+  height for buttons and fields, an eye icon for passwords, and `/admin`'s decided people in one
+  table. Tests now hold corners, outlines and button sizing.
+- **Form errors.** Sign-in and sign-up rules ran but showed nothing: `hide-details` hid the words and
+  the outline's own rule hid the red, so pressing Sign in with a mistyped address did nothing at all,
+  on the live site too. Every form now says what is wrong beneath the field and takes the reader there.
+  Found only by pressing the button in a browser; the tests stubbed the framework's fields, so a test
+  file now mounts the real ones.

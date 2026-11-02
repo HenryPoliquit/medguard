@@ -36,7 +36,7 @@ describe('Admin page', () => {
     const w = await open()
     const first = w.findAll('.app-row.is-pending')[0]
     for (const s of ['Ana Reyes', 'Nurse', '0123456', 'ana@gmail.com', 'PGH']) expect(first.text()).toContain(s)
-    expect(w.text()).toContain('2 waiting')
+    expect(w.find('.count').text()).toBe('2')
     const prc = first.find('a.prc-link')
     expect(prc.attributes('href')).toBe('https://verification.prc.gov.ph/')
     expect(prc.attributes('target')).toBe('_blank')
@@ -51,7 +51,7 @@ describe('Admin page', () => {
     expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/approve', {})
     expect(w.findAll('.app-row.is-pending')).toHaveLength(1)
     expect(w.findAll('.app-row.is-approved').map((r) => r.text()).join(' ')).toContain('Ana Reyes')
-    expect(w.text()).toContain('1 waiting')
+    expect(w.find('.count').text()).toBe('1')
     expect(auth.pendingApplications).toBe(1)
   })
 
@@ -107,6 +107,37 @@ describe('Admin page', () => {
     const w = await open({ ...DATA, rejected: [row({ user_id: 9, status: 'rejected', decision_reason: '<b>x</b>' })] })
     expect(w.find('.app-row.is-rejected').text()).toContain('<b>x</b>')
     expect(w.find('.app-row.is-rejected b').exists()).toBe(false)
+  })
+
+  // Owner, 2026-11-02: each approved person was a stack of ruled rows with a button floating
+  // beneath it. One table, one header, one row a person.
+  it('lists the approved in one table, with its columns named once', async () => {
+    const w = await open()
+    const table = w.find('.is-approved').element.closest('table')
+    expect([...table.querySelectorAll('th')].map((th) => th.textContent.trim()))
+      .toEqual(['Name', 'PRC licence', 'Email', 'Approved', 'Action'])
+    const cells = w.find('.app-row.is-approved').findAll('td').map((td) => td.text())
+    expect(cells[0]).toContain('Cy Lim')
+    expect(cells[0]).toContain('Pharmacist')
+    expect(cells[1]).toBe('0123456')
+    expect(cells[2]).toBe('cy@gmail.com')
+    expect(cells[3]).toBe('27 Oct 2026')
+  })
+
+  it('says how someone approved by their work email was approved, once', async () => {
+    const byDomain = row({ user_id: 5, email: 'a@pgh.gov.ph', full_name: null, licence_no: null, profession: null, status: 'approved' })
+    const w = await open({ ...DATA, approved: [byDomain] })
+    const cells = w.find('.app-row.is-approved').findAll('td').map((td) => td.text())
+    expect(cells[0]).toBe('(no name given)')
+    expect(cells[3]).toBe('By work-email domain')
+    expect(w.find('.app-row.is-approved').text().match(/work-email domain/gi)).toHaveLength(1)
+  })
+
+  it('gives each row action a real button, in the size for a row', async () => {
+    const w = await open()
+    expect(w.find('.revoke').classes()).toEqual(expect.arrayContaining(['btn-danger-ghost', 'btn-small']))
+    expect(w.find('.reject').classes()).toContain('btn-danger-ghost')
+    expect(w.find('.reject').classes()).not.toContain('btn-small')
   })
 
   it('shows the work-email domains, with no way to change them here', async () => {

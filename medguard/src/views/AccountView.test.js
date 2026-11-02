@@ -13,9 +13,13 @@ vi.mock('@/util/firebase', () => ({ POPUP_CANCELLED: new Set() }))
 import AccountView from './AccountView.vue'
 
 const field = {
-  props: ['modelValue'],
+  inheritAttrs: false,
+  props: ['modelValue', 'errorMessages'],
   emits: ['update:modelValue'],
-  template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
+  template: `<div>
+    <input v-bind="$attrs" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)">
+    <p v-if="errorMessages" class="field-said">{{ errorMessages }}</p>
+  </div>`,
 }
 const stubs = {
   'v-btn': { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] },
@@ -67,6 +71,43 @@ describe('Applying for professional access', () => {
     await flushPromises()
     expect(stores.auth.applyForPharmacist).toHaveBeenCalledWith(
       expect.objectContaining({ profession: 'nurse', fullName: 'Ana Reyes', licenceNo: '0123456' }))
+  })
+
+  // Owner, 2026-11-02: a button left grey says nothing about what it is waiting for.
+  it('can be pressed before it is filled in, says what is missing, and sends nothing', async () => {
+    const w = await mountPage()
+    await w.find('.access-block button').trigger('click')
+    const submit = w.findAll('.access-block button').find((b) => b.text() === 'Submit')
+    expect(submit.attributes('disabled')).toBeUndefined()
+    await submit.trigger('click')
+    await flushPromises()
+    expect(w.findAll('.field-said').map((p) => p.text())).toEqual(['Enter your name as it is on your licence.', 'Enter your PRC licence number.'])
+    expect(w.find('.field-error').text()).toBe('Choose your profession.')
+    expect(w.find('#apply-profession').attributes('aria-invalid')).toBe('true')
+    expect(stores.auth.applyForPharmacist).not.toHaveBeenCalled()
+  })
+
+  it('takes each message away as its field is filled, and never asks for the workplace', async () => {
+    const w = await mountPage()
+    await w.find('.access-block button').trigger('click')
+    await w.findAll('.access-block button').find((b) => b.text() === 'Submit').trigger('click')
+    await w.find('#apply-profession').setValue('nurse')
+    await w.find('#apply-name').setValue('Ana Reyes')
+    expect(w.find('.field-error').exists()).toBe(false)
+    expect(w.find('#apply-profession').attributes('aria-invalid')).toBeUndefined()
+    expect(w.findAll('.field-said').map((p) => p.text())).toEqual(['Enter your PRC licence number.'])
+  })
+
+  it('counts a licence number of only spaces as missing', async () => {
+    const w = await mountPage()
+    await w.find('.access-block button').trigger('click')
+    await w.find('#apply-profession').setValue('nurse')
+    await w.find('#apply-name').setValue('Ana Reyes')
+    await w.find('#apply-licence').setValue('   ')
+    await w.findAll('.access-block button').find((b) => b.text() === 'Submit').trigger('click')
+    await flushPromises()
+    expect(stores.auth.applyForPharmacist).not.toHaveBeenCalled()
+    expect(w.findAll('.field-said').map((p) => p.text())).toEqual(['Enter your PRC licence number.'])
   })
 
   it('says an application failed in the words every page uses, keeping a reason the API gave', async () => {

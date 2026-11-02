@@ -8,6 +8,12 @@ vi.mock('vue-router', () => ({ RouterLink: { props: ['to'], template: '<a :href=
 import SignupView from './SignupView.vue'
 
 describe('Create an account', () => {
+  it('shows and hides the password with the eye in its field, not a word beside its label', () => {
+    const w = mount(SignupView, { global: { stubs: { 'v-form': { template: '<form><slot /></form>' }, 'v-text-field': true, 'v-icon': true, 'v-btn': true } } })
+    expect(w.findComponent({ name: 'PasswordField' }).exists()).toBe(true)
+    expect(w.text()).not.toContain('reveal')
+  })
+
   // Patients sign up for their list; doctors, nurses and pharmacists sign up, then apply.
   it('tells doctors, nurses and pharmacists how to get professional access', () => {
     const w = mount(SignupView, { global: { stubs: { 'v-form': { template: '<form><slot /></form>' }, 'v-text-field': true, 'v-icon': true, 'v-btn': { template: '<button><slot /></button>' }, BrandMark: true } } })

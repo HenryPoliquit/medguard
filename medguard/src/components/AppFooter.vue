@@ -62,7 +62,7 @@ const year = new Date().getFullYear()
 
 <style scoped>
 .footer-shell {
-  border-top: 3px solid var(--brand);
+  border-top: 3px solid var(--mark);
   background-color: var(--ink) !important;
   color: var(--surface-page);
   flex-direction: column;
@@ -99,22 +99,23 @@ const year = new Date().getFullYear()
   border-bottom: 1px solid transparent;
   transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.footer-link:hover { color: var(--surface-page); border-bottom-color: var(--surface-page); }
+.footer-link:hover { color: var(--surface-page); border-bottom-color: var(--mark-light); }
 .footer-email {
   color: var(--surface-page);
   text-decoration: none;
   border-bottom: 1px solid rgba(250, 251, 254, 0.3);
 }
-.footer-email:hover { border-bottom-color: var(--surface-page); }
+.footer-email:hover { border-bottom-color: var(--mark-light); }
 .footer-icon {
   width: 36px; height: 36px;
   border: 1px solid rgba(250, 251, 254, 0.35);
+  border-radius: var(--radius);
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--on-ink-muted);
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
 }
-.footer-icon:hover { background: var(--surface-page); color: var(--ink); border-color: var(--surface-page); }
+.footer-icon:hover { background: var(--mark-tint); color: var(--ink); border-color: var(--mark-tint); }
 .footer-rule {
   border-top: 1px solid rgba(250, 251, 254, 0.2);
   margin-top: var(--space-5);

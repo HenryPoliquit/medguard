@@ -50,21 +50,27 @@
           <template v-else>
             <div class="field-block">
               <label class="field-label" for="apply-profession">Profession</label>
-              <select id="apply-profession" v-model="applyProfession" class="search-input apply-select">
+              <select
+                id="apply-profession" v-model="applyProfession" class="search-input apply-select"
+                aria-describedby="apply-profession-error" :aria-invalid="applyMissing.profession ? 'true' : undefined"
+              >
                 <option value="" disabled>Choose one</option>
                 <option value="doctor">Doctor</option>
                 <option value="nurse">Nurse</option>
                 <option value="pharmacist">Pharmacist</option>
               </select>
+              <p v-if="applyMissing.profession" id="apply-profession-error" class="field-error" role="alert">{{ applyMissing.profession }}</p>
             </div>
             <div class="field-block">
               <label class="field-label" for="apply-name">Name, exactly as on your PRC licence</label>
-              <v-text-field id="apply-name" v-model="applyName" hide-details
+              <v-text-field id="apply-name" v-model="applyName" hide-details="auto"
+                            aria-describedby="apply-name-messages" :error-messages="applyMissing.name"
                             class="field-input" placeholder="Juan dela Cruz" />
             </div>
             <div class="field-block">
               <label class="field-label" for="apply-licence">PRC licence number</label>
-              <v-text-field id="apply-licence" v-model="applyLicence" hide-details
+              <v-text-field id="apply-licence" v-model="applyLicence" hide-details="auto"
+                            aria-describedby="apply-licence-messages" :error-messages="applyMissing.licence"
                             class="field-input" placeholder="0000000" />
             </div>
             <div class="field-block">
@@ -74,9 +80,8 @@
             </div>
             <p v-if="applyError" class="error-strip" role="alert">{{ applyError }}</p>
             <div class="form-actions">
-              <v-btn class="btn-secondary" @click="applyOpen = false">Cancel</v-btn>
-              <v-btn class="btn-primary" :loading="applying"
-                     :disabled="!applyProfession || !applyName || !applyLicence" @click="submitApplication">
+              <v-btn class="btn-secondary" @click="applyOpen = false; applyTried = false">Cancel</v-btn>
+              <v-btn class="btn-primary" :loading="applying" @click="submitApplication">
                 Submit
               </v-btn>
             </div>
@@ -104,8 +109,7 @@
         </p>
         <div v-if="authStore.isPasswordAccount" class="confirm-field">
           <label class="field-label" for="delete-password">Your password, to confirm it is you</label>
-          <v-text-field id="delete-password" v-model="deletePassword" type="password"
-                        autocomplete="current-password" hide-details class="field-input" />
+          <PasswordField id="delete-password" v-model="deletePassword" autocomplete="current-password" />
         </div>
         <p v-else class="confirm-text">Google will ask you to confirm it is you.</p>
         <p v-if="deleteError" class="error-strip confirm-field" role="alert">{{ deleteError }}</p>
@@ -121,11 +125,13 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
+import PasswordField from '@/components/PasswordField.vue'
 import { useAuthStore, useMedicationsStore } from '@/stores/store'
 import { POPUP_CANCELLED } from '@/util/firebase'
+import { focusFirstError } from '@/util/forms'
 import { failureWords } from '@/util/states'
 
 const authStore = useAuthStore()
@@ -143,8 +149,20 @@ const applyInstitution = ref('')
 const applyProfession = ref('')
 const applying = ref(false)
 const applyError = ref('')
+// Said once the form has been sent, and gone as soon as the field is filled. The workplace is optional.
+const applyTried = ref(false)
+const applyMissing = computed(() => (applyTried.value ? {
+  profession: applyProfession.value ? undefined : 'Choose your profession.',
+  name: applyName.value.trim() ? undefined : 'Enter your name as it is on your licence.',
+  licence: applyLicence.value.trim() ? undefined : 'Enter your PRC licence number.',
+} : {}))
 
 async function submitApplication() {
+  applyTried.value = true
+  if (Object.values(applyMissing.value).some(Boolean)) {
+    focusFirstError()
+    return
+  }
   applying.value = true
   applyError.value = ''
   try {

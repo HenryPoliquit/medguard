@@ -18,7 +18,7 @@
         class="field-input"
         placeholder="e.g. Does warfarin interact with aspirin?"
       ></v-textarea>
-      <v-btn class="btn-primary ask-button" size="large" :disabled="!question || loading" @click="ask">
+      <v-btn class="btn-primary ask-button" :disabled="!question || loading" @click="ask">
         {{ loading ? 'Asking…' : 'Ask' }}
       </v-btn>
     </div>
@@ -90,7 +90,7 @@ async function ask() {
 
 <style scoped>
 .ask-form { margin-top: var(--space-6); }
-.ask-button { margin-top: var(--space-3); }
+.ask-button { margin-top: var(--space-4); }
 
 /* 3 px indeterminate line under the question: linear, so it reads as waiting rather than
    as progress toward an end nobody knows. Duration fixed by the spec. */

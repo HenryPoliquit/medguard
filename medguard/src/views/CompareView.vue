@@ -145,7 +145,7 @@
         <div class="example-chips">
           <button
             v-for="ex in examples" :key="ex.join()"
-            type="button" class="example-chip btn-secondary" @click="tryExample(ex)"
+            type="button" class="example-chip btn-secondary btn-small" @click="tryExample(ex)"
           >{{ ex[0] }} and {{ ex[1] }}</button>
         </div>
       </template>
@@ -281,7 +281,7 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
   padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: 1px solid var(--rule);
   text-align: left; vertical-align: top; font-weight: 400; color: var(--ink); overflow-wrap: anywhere;
 }
-.cmp-table thead th, .cmp-table thead td { border-bottom: 2px solid var(--ink); }
+.cmp-table thead th, .cmp-table thead td { border-bottom: 1px solid var(--rule-strong); }
 .cmp-corner, .cmp-table tbody th { width: 11rem; }
 .cmp-table tbody th { color: var(--ink-muted); }
 .cmp-name { display: block; font-size: var(--step-section); font-weight: 800; line-height: 1.2; }

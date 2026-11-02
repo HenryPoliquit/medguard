@@ -358,10 +358,11 @@ onUnmounted(() => {
   transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 .bench-tabs [role="tab"]:hover { color: var(--ink); }
-.bench-tabs [role="tab"][aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.bench-tabs [role="tab"]:not([aria-selected="true"]):hover { border-bottom-color: var(--mark-tint); }
+.bench-tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--mark); }
 .tab-count {
   display: inline-block; min-width: 1.25rem; margin-left: var(--space-1); padding: 0 var(--space-1);
-  background: var(--brand-tint); color: var(--brand);
+  background: var(--brand-tint); color: var(--brand); border-radius: var(--radius-full);
   font-size: var(--step-caption); text-align: center;
 }
 @media (max-width: 900px) {
@@ -370,8 +371,8 @@ onUnmounted(() => {
 }
 
 /* The paste area as a ruled sheet, its action in the footer. */
-.rx-sheet { background: var(--surface-card); border: 1px solid var(--rule-strong); box-shadow: var(--shadow-soft); }
-.rx-sheet:focus-within { border-color: var(--focus); }
+.rx-sheet { overflow: hidden; background: var(--surface-card); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+.rx-sheet:focus-within { border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark), 0 0 0 4px var(--mark-ring); }
 .rx-sheet textarea {
   display: block; width: 100%; resize: vertical; border: none; outline: none;
   padding: var(--space-3) var(--space-4); min-height: 9.5em;
@@ -388,7 +389,7 @@ onUnmounted(() => {
 .rx-fill { margin-left: auto; }
 
 /* What was read: the pasted text, its recognised names marked. */
-.readback { background: var(--surface-card); border: 1px solid var(--rule); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+.readback { background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
 .readback-head { display: flex; align-items: center; gap: var(--space-3); font-size: var(--step-caption); font-weight: 700; color: var(--ink-muted); margin-bottom: var(--space-1); }
 .readback-head > span { margin-right: auto; }
 .readback-edit {
@@ -397,7 +398,8 @@ onUnmounted(() => {
   text-decoration: underline; text-underline-offset: 3px;
 }
 .readback-close { background: none; border: none; cursor: pointer; color: var(--ink-muted); display: flex; padding: var(--space-1); }
-.readback-close:hover { color: var(--ink); }
+.readback-close { border-radius: var(--radius-sm); }
+.readback-close:hover { color: var(--ink); background: var(--mark-hover); }
 .readback-text { margin: 0; white-space: pre-wrap; font-size: var(--step-small); line-height: 1.8; overflow-wrap: anywhere; }
 /* Recognised names take the highlighter; one matching several products stays amber. */
 .readback-text mark { font-weight: 700; padding: 0 var(--space-1); }

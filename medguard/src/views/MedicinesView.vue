@@ -236,7 +236,7 @@ const searching = ref('')
 .med-row p { margin: 0; }
 .med-row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
 .med-name { font-size: var(--step-body); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
-.pndf-mark { padding: 0 var(--space-1); border: 1px solid var(--rule-strong); font-size: var(--step-caption); font-weight: 700; color: var(--ink-muted); }
+.pndf-mark { padding: 0 var(--space-1); border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); font-size: var(--step-caption); font-weight: 700; color: var(--ink-muted); }
 .med-aka, .med-class { color: var(--ink-muted); overflow-wrap: anywhere; }
 .class-code { margin-left: var(--space-1); white-space: nowrap; }
 .med-counts { grid-column: 3; color: var(--ink); }
@@ -247,11 +247,16 @@ const searching = ref('')
 
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-5); }
 .page-item, .page-step {
-  min-width: 2rem; min-height: 2rem; padding: var(--space-1) var(--space-2); background: none; border: 2px solid transparent; cursor: pointer;
+  min-width: 2rem; min-height: 2rem; padding: var(--space-1) var(--space-2); background: none; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer;
   font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; color: var(--ink);
 }
 .page-step { text-decoration: underline; text-underline-offset: 3px; }
-.page-item[aria-current="page"] { border-color: var(--ink); }
+.page-item[aria-current="page"] { background: var(--mark-soft); border-color: var(--mark); }
+@media (hover: hover) and (pointer: fine) {
+  .page-item:not([aria-current="page"]):not(.page-gap):hover,
+  .page-step:not(:disabled):hover { background: var(--mark-hover); }
+  .page-item[aria-current="page"]:hover { background: var(--mark-tint); }
+}
 .page-step:disabled { color: var(--ink-muted); text-decoration: none; cursor: default; }
 .page-gap { cursor: default; color: var(--ink-muted); text-align: center; }
 </style>

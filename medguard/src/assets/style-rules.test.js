@@ -67,4 +67,75 @@ describe('style rules', () => {
     expect(offenders((f, t) => (/Fraunces|JetBrains/.test(t) ? ['retired face'] : []))).toEqual([])
   })
 
+  // Owner, 2026-11-02: the square corners and black outlines caught the eye before the content.
+  it('takes every corner from the radius tokens', () => {
+    const ok = /^(var\(--radius(-sm|-lg|-full)?\)|0)$/
+    expect(offenders((f, t) => values(styleOf(f, t), 'border-radius').filter((v) => v.split(/\s+/).some((x) => !ok.test(x))))).toEqual([])
+  })
+
+  it('draws no heavy ink outline, except a US boxed warning, which FDA prints as a ruled box', () => {
+    const bare = (t) => t.replace(/\.us-label-box\s*{[^}]*}/g, '')
+    expect(offenders((f, t) => (/2px solid var\(--ink\)/.test(bare(styleOf(f, t))) ? ['2px ink outline'] : []))).toEqual([])
+  })
+
+  // Revoke had no padding at all because the danger classes sat outside the shared button rule.
+  it('gives every kind of button one height and padding, from one rule', () => {
+    const css = read('assets/medguard.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const base = css.match(/\.btn-primary,\s*\.btn-secondary,\s*\.btn-danger,\s*\.btn-danger-ghost\s*{([^}]*)}/)
+    expect(base, 'the shared button rule').not.toBeNull()
+    expect(base[1]).toContain('min-height: var(--control-height)')
+    expect(base[1]).toMatch(/padding: var\(--space-2\) var\(--space-5\)/)
+  })
+
+  // Owner, 2026-11-02: hovering uses the accent too, lighter than what is selected.
+  it('never fills a hovered control with the grey panel', () => {
+    const grey = /:hover[^{}]*{[^}]*(?:background|background-color):\s*var\(--surface-panel\)/
+    expect(offenders((f, t) => (grey.test(styleOf(f, t).replace(/\/\*[\s\S]*?\*\//g, '')) ? ['grey hover'] : []))).toEqual([])
+  })
+
+  // Owner, 2026-11-02: every button answers the pointer, by colour or otherwise. A button in a
+  // .seg, an .az-jump or a row of tabs takes its hover from the group, so it is named here.
+  it('gives every button a hover', () => {
+    const inAGroup = new Set(['frm-tab', 'country-tab', 'country-chip', 'browse-by', 'letter', 'group'])
+    const hovered = new Set(files.flatMap((f) => [...styleOf(f, read(f)).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([\w-]+)[^{},]*:hover/g)].map((m) => m[1])))
+    const tags = (t) => [...t.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/<(?:button|v-btn)\b[^>]*>/g)].map((m) => m[0])
+    expect(offenders((f, t) => (f.endsWith('.vue') ? tags(t) : []).filter((tag) => {
+      if (/role="tab"/.test(tag)) return false
+      const classes = tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? []
+      return !classes.some((c) => hovered.has(c) || inAGroup.has(c))
+    }))).toEqual([])
+  })
+
+  // Owner, 2026-11-02: a field being typed in takes the accent, its icons too. Links and buttons
+  // keep --focus, the keyboard's ring.
+  it('gives a field being typed in the accent, on its edge and its icons', () => {
+    const css = read('assets/medguard.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = (selector) => css.match(new RegExp(`${selector}[^{]*{([^}]*)}`))?.[1] ?? ''
+    expect(rule(String.raw`\.v-field--variant-plain\.v-field--focused \{`.slice(0, -3))).toContain('var(--mark)')
+    expect(rule(String.raw`\.search-input:focus`)).toContain('var(--mark)')
+    expect(rule(String.raw`\.v-field--focused \.v-field__prepend-inner \.v-icon`)).toContain('color: var(--mark)')
+    expect(rule(String.raw`\.search-input\[type="search"\]:focus`)).toContain('%23FF4FA3')
+  })
+
+  // Owner, 2026-11-02: a form that refuses must say why. A field that can be wrong never hides its
+  // message, and red beats the accent while it is wrong.
+  it('never hides the message of a field that can be wrong', () => {
+    const tags = (t) => [...t.matchAll(/<(?:v-text-field|v-textarea)\b[^>]*>/g)].map((m) => m[0])
+    expect(offenders((f, t) => (f.endsWith('.vue') ? tags(t) : [])
+      .filter((tag) => /:rules|:error-messages/.test(tag) && /\shide-details(?!="auto")/.test(tag)))).toEqual([])
+    expect(read('components/PasswordField.vue')).toContain('hide-details="auto"')
+  })
+
+  it('draws a field that is wrong in red, even while it is being typed in', () => {
+    const css = read('assets/medguard.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const at = (selector) => css.indexOf(selector)
+    expect(at('.v-field--variant-plain.v-field--error')).toBeGreaterThan(at('.v-field--variant-plain.v-field--focused'))
+    expect(css).toMatch(/\.v-field--variant-plain\.v-field--error\s*{[^}]*border-color: var\(--error\)/)
+    expect(css).toMatch(/\.v-field--variant-plain\.v-field--error\.v-field--focused\s*{[^}]*var\(--error\)/)
+  })
+
+  it('never sizes a button on its own', () => {
+    expect(offenders((f, t) => (/<v-btn\b[^>]*\bsize=/.test(t) ? ['size on a v-btn'] : []))).toEqual([])
+  })
+
 })

@@ -47,7 +47,9 @@
           <v-text-field
             id="contact-subject"
             v-model="subject"
-            hide-details
+            hide-details="auto"
+            aria-describedby="contact-subject-messages"
+            :error-messages="subjectError"
             class="field-input"
             placeholder="e.g. A brand name MedGuard couldn’t find"
           ></v-text-field>
@@ -60,13 +62,15 @@
             v-model="message"
             rows="5"
             auto-grow
-            hide-details
+            hide-details="auto"
+            aria-describedby="contact-message-messages"
+            :error-messages="messageError"
             class="field-input"
             placeholder="Write your note here…"
           ></v-textarea>
         </div>
 
-        <v-btn type="submit" class="btn-primary" size="large" :disabled="!canSend">
+        <v-btn type="submit" class="btn-primary">
           Compose in your mail app
         </v-btn>
         <p class="contact-note">
@@ -81,6 +85,7 @@
 import { computed, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { site, socials } from '@/config/site'
+import { focusFirstError } from '@/util/forms'
 
 // The address has its own row above.
 const elsewhere = socials.filter((s) => !s.href.startsWith('mailto:'))
@@ -89,10 +94,17 @@ const name = ref('')
 const subject = ref('')
 const message = ref('')
 
-const canSend = computed(() => subject.value.trim() && message.value.trim())
+// Said once the form has been sent, and gone as soon as the field is filled. The name is optional.
+const tried = ref(false)
+const subjectError = computed(() => (tried.value && !subject.value.trim() ? 'Add a subject.' : undefined))
+const messageError = computed(() => (tried.value && !message.value.trim() ? 'Write your message.' : undefined))
 
 function send() {
-  if (!canSend.value) return
+  tried.value = true
+  if (subjectError.value || messageError.value) {
+    focusFirstError()
+    return
+  }
   const signoff = name.value ? `\n\nFrom, ${name.value}` : ''
   const body = `${message.value}${signoff}`
   const href = `mailto:${site.contactEmail}`
