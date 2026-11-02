@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, productDetail, strengthMatch } from './presentation'
+import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, productDetail, strengthMatch, strengthsByPosition } from './presentation'
 import { setPhNames } from './phNames'
 
 // A presentation as the public API serves it.
@@ -629,5 +629,60 @@ describe('productDetail, with Philippine names', () => {
     setPhNames({ Acetaminophen: 'Paracetamol' })
     expect(productDetail({ ingredients: ['Acetaminophen', 'Phenylephrine'], country_codes: ['PH'], presentations: [] }))
       .toBe('Paracetamol + Phenylephrine; Philippines')
+  })
+})
+
+// A combination's label gives its amounts in the register's order and does not say which ingredient
+// each is, while MedGuard lists the ingredients in its own: Alaxan is ibuprofen 200 mg and
+// paracetamol 325 mg on the register, and "Paracetamol + Ibuprofen; 200 mg/325 mg Tablet" read as
+// the reverse (owner, 2026-11-02).
+describe('a combination whose label gives its amounts by position', () => {
+  const UNPAIRED = pres('200 mg/325 mg Tablet', 'tablet', 'oral', 'PH', null)
+  const row = (presentations, ingredients = ['Acetaminophen', 'Ibuprofen']) => ({ ingredients, country_codes: ['PH'], presentations })
+
+  it('says only the form on a line beside its ingredients', () => {
+    expect(productDetail(row([UNPAIRED]))).toBe('Acetaminophen + Ibuprofen; Philippines: tablet')
+  })
+
+  it('keeps a paired strength, which names each ingredient', () => {
+    expect(productDetail(row(ALAXAN))).toBe('Acetaminophen + Ibuprofen; Philippines: tablet ibuprofen 200 mg + acetaminophen 325 mg')
+  })
+
+  it("keeps a US label as written, since RxNorm's names each ingredient", () => {
+    const us = pres('12 HR amoxicillin 1000 MG / clavulanate 62.5 MG Extended Release Oral Tablet', 'tablet', 'oral', 'US', null)
+    expect(formsLine([us], { combination: true })).toBe(us.label)
+  })
+
+  it('never reads a modified release as the plain form, by its label or its brand', () => {
+    const paired = [{ ingredient: 'bupropion', strength: '90 mg' }, { ingredient: 'naltrexone', strength: '8 mg' }]
+    expect(formsLine([pres('90 mg/ 8 mg Extended Release Tablet', 'tablet', 'oral', 'PH', paired)], { combination: true }))
+      .toBe('modified-release tablet')
+    expect(formsLine([UNPAIRED], { combination: true, brand: 'Alaxan CR' })).toBe('modified-release tablet')
+  })
+
+  it('lists a form once, and not beside a paired strength of the same form', () => {
+    const other = pres('325 mg/200 mg Tablet', 'tablet', 'oral', 'PH', null)
+    const syrup = pres('100 mg/125 mg per 5 mL Syrup', 'syrup', 'oral', 'PH', null)
+    expect(formsLine([UNPAIRED, other, syrup], { combination: true })).toBe('tablet, syrup')
+    expect(formsLine([UNPAIRED, ...ALAXAN], { combination: true })).toBe('tablet ibuprofen 200 mg + acetaminophen 325 mg')
+  })
+
+  it('leaves out a label whose form MedGuard could not read', () => {
+    const unknown = pres('10mg/1g Film-Coated Table', null, null, 'PH', null)
+    expect(productDetail(row([unknown]))).toBe('Acetaminophen + Ibuprofen; Philippines')
+  })
+
+  it('leaves a single medicine as written, where there is no order to misread', () => {
+    const single = pres('25 mg Enteric Coated Tablet', 'tablet', 'oral', 'PH', one('25 mg', 'diclofenac'))
+    expect(productDetail(row([single], ['Diclofenac']))).toBe('Diclofenac; Philippines: 25 mg Enteric Coated Tablet')
+  })
+
+  it('tells a full page when it must say so, and only then', () => {
+    const ingredients = [{ drugName: 'Acetaminophen' }, { drugName: 'Ibuprofen' }]
+    expect(strengthsByPosition({ ingredients, presentations: [UNPAIRED] })).toBe(true)
+    expect(strengthsByPosition({ ingredients, presentations: ALAXAN })).toBe(false)
+    expect(strengthsByPosition({ ingredients: ingredients.slice(0, 1), presentations: [UNPAIRED] })).toBe(false)
+    expect(strengthsByPosition({ ingredients, presentations: [pres('amoxicillin 500 MG / clavulanate 125 MG Extended Release Oral Tablet', 'tablet', 'oral', 'US', null)] })).toBe(false)
+    expect(strengthsByPosition(null)).toBe(false)
   })
 })

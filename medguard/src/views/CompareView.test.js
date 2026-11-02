@@ -20,6 +20,7 @@ vi.mock('@/components/DrugSearchField.vue', () => ({ default: { template: '<div 
 
 import { api } from '@/util/api'
 import { setPhNames } from '@/util/phNames'
+import { STRENGTHS_BY_POSITION } from '@/config/site'
 import CompareView from './CompareView.vue'
 
 const route = hold.route
@@ -383,6 +384,18 @@ describe('Compare, as one table', () => {
     ])
     // The class row is for single medicines: a combination's classes sit beside its ingredients.
     expect(cells(w, 'Class').map((c) => c.text())).toEqual(['Anilides', ''])
+  })
+
+  it('says a strength with no ingredient named may not match the order of the ingredients', async () => {
+    const unpaired = { ...alaxan, presentations: [{ label: '200 mg/325 mg Tablet', dosage_form: 'tablet', route: 'oral', country: 'PH', strengths: null }] }
+    const w = await compare({ Biogesic: paracetamol, Alaxan: unpaired })
+    expect(cells(w, 'Forms and strengths')[1].text()).toContain('200 mg/325 mg Tablet')
+    expect(w.find('.cmp-order-note').text()).toBe(STRENGTHS_BY_POSITION)
+  })
+
+  it('says nothing about order when no strength could be misread', async () => {
+    const w = await compare({ Biogesic: paracetamol, Alaxan: alaxan })
+    expect(w.find('.cmp-order-note').exists()).toBe(false)
   })
 
   it('shows one medicine as one column and asks for the second', async () => {

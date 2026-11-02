@@ -37,6 +37,8 @@ export const PUBLIC_DISCLAIMER =
 // Beside every fact from a US label (boxed warning, storage): it is the US label, never a
 // Philippine or Singapore box's own.
 export const US_LABEL_NOTE = 'From the US prescribing label (FDA). Labels in the Philippines and Singapore may differ.'
+// Beside a combination's strengths when one gives its amounts by position ("200 mg/325 mg Tablet").
+export const STRENGTHS_BY_POSITION = 'A strength that names no ingredient is as the register writes it. Its order may not match the ingredients here.'
 // The full label, by its set id, on the National Library of Medicine's DailyMed.
 export const dailyMedUrl = (setId) => `https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=${encodeURIComponent(setId)}`
 

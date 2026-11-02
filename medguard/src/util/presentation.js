@@ -179,18 +179,39 @@ function comesAs(side) {
   return more ? `${shown.join(', ')} or ${more} more` : shown.join(' or ')
 }
 
+// Whether a combination's label gives its amounts by position. A Philippine or Singapore label
+// does not say which ingredient each amount is ("200 mg/325 mg Tablet" is Alaxan's ibuprofen
+// first), and MedGuard lists the ingredients in its own order, so beside that list it reads as
+// the wrong dose for each; the register's own order cannot be trusted either (db/strength.js,
+// Saphdecon). RxNorm's labels name each ingredient, so a US one cannot be misread.
+const byPosition = (p, mr) => p.country !== 'US' && !plain(p, mr)
+
+// Whether a full page, which shows these labels as written, must say so beside them.
+export const strengthsByPosition = (side) => side?.ingredients?.length > 1
+  && ps(side).some((p) => byPosition(p, releaseByBrand(side)))
+
+// A combination's form with no amounts, for a line beside its ingredients. A release is named
+// (a modified-release tablet is not the plain one); a label whose form could not be read is left
+// out rather than guessed.
+const formOnly = (p, mr) => (p.dosage_form
+  ? `${mr || isModifiedRelease(p.label) ? 'modified-release ' : ''}${formLabel(p.dosage_form, p.route)}`
+  : null)
+
 // A compact list for a chooser: "tablet 25 mg, injection 25 mg/mL", each distinct form and
 // strength once whichever country lists it, the first `max` and then "+ N more". Tablets and
 // capsules come first, since the register's alphabetical order would push the form most people
 // mean (Biogesic's 500 mg tablet) behind its suspensions. A presentation that is not plain
-// (see above, `brand` included) is its label as written.
+// (see above, `brand` included) is its label as written, except a `combination`'s that gives
+// its amounts by position, which is its form alone, unless a paired strength already says it.
 const SOLID = new Set(['tablet', 'capsule'])
-export function formsLine(presentations, { max = 3, brand } = {}) {
+export function formsLine(presentations, { max = 3, brand, combination = false } = {}) {
   const mr = isModifiedRelease(brand)
   const ordered = [...(presentations ?? [])].sort((a, b) => SOLID.has(b.dosage_form) - SOLID.has(a.dosage_form))
-  const all = [...new Set(ordered.map((p) => (plain(p, mr)
-    ? `${formLabel(p.dosage_form, p.route)} ${strengthText(p, mr)}`
-    : p.label)))]
+  const texts = [...new Set(ordered.map((p) => {
+    if (plain(p, mr)) return `${formLabel(p.dosage_form, p.route)} ${strengthText(p, mr)}`
+    return combination && byPosition(p, mr) ? formOnly(p, mr) : p.label
+  }).filter(Boolean))]
+  const all = combination ? texts.filter((t) => !texts.some((other) => other.startsWith(`${t} `))) : texts
   const rest = all.length - max
   return all.slice(0, max).join(', ') + (rest > 0 ? ` + ${rest} more` : '')
 }
@@ -200,7 +221,8 @@ export function formsLine(presentations, { max = 3, brand } = {}) {
 // must never read as the other's. With one country, all its forms are that country's.
 function whereAndForms(row) {
   const codes = row.country_codes || []
-  const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand })
+  const combination = row.ingredients?.length > 1
+  const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand, combination })
   if (codes.length < 2) return [[codes.map(countryLabel).join(''), forms()].filter(Boolean).join(': ')]
   return codes.map((c) => [countryLabel(c), forms(c)].filter(Boolean).join(': '))
 }

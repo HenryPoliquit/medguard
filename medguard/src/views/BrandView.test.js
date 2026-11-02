@@ -16,6 +16,7 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 import { api } from '@/util/api'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
 import { setPhNames } from '@/util/phNames'
+import { STRENGTHS_BY_POSITION } from '@/config/site'
 import BrandView from './BrandView.vue'
 
 const route = hold.route
@@ -212,6 +213,34 @@ describe('BrandView', () => {
     const w = await show({ ...artol, sameBrand: [{ productId: 77, countryCodes: ['US'], ingredients: ['Acetaminophen'] }] })
     expect(w.find('a[href="/brands/77"]').text()).toBe('Paracetamol')
     setPhNames({})
+  })
+
+  describe('a combination whose strengths are as the register writes them', () => {
+    const ingredients = [
+      { drugName: 'Acetaminophen', genericName: 'acetaminophen', phName: 'Paracetamol', className: 'Anilides' },
+      { drugName: 'Ibuprofen', genericName: 'ibuprofen', className: 'Propionic acid derivatives' },
+    ]
+    const alaxan = (strengths) => ({
+      kind: 'product', brand: 'Alaxan', formularies: [], countryCodes: ['PH'], registerDate: null, registrations: [], sameBrand: [], ingredients,
+      presentations: [{ label: '200 mg/325 mg Tablet', dosage_form: 'tablet', route: 'oral', country: 'PH', strengths }],
+    })
+
+    it('says their order may not match the ingredients, beside the strengths', async () => {
+      const w = await show(alaxan(null))
+      expect(w.find('#forms').text()).toContain('200 mg/325 mg Tablet')
+      expect(w.find('#forms .forms-note').text()).toBe(STRENGTHS_BY_POSITION)
+    })
+
+    it('says nothing when each strength names its ingredient', async () => {
+      const w = await show(alaxan([{ ingredient: 'ibuprofen', strength: '200 mg' }, { ingredient: 'acetaminophen', strength: '325 mg' }]))
+      expect(w.find('#forms').text()).toContain('ibuprofen 200 mg + acetaminophen 325 mg')
+      expect(w.find('.forms-note').exists()).toBe(false)
+    })
+  })
+
+  it('says nothing about order on a single medicine', async () => {
+    const w = await show(artol)
+    expect(w.find('.forms-note').exists()).toBe(false)
   })
 
   it('puts the safety note under the heading, before the ingredients', async () => {
