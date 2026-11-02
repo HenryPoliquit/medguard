@@ -65,7 +65,7 @@ describe('My list', () => {
     stores.meds.medications = [{ kind: 'drug', drug_id: 3, drug_name: 'Warfarin', label: null, ingredients: ['Warfarin'] }]
     const w = await mountPage()
     const remove = w.find('.shelf-remove')
-    expect(remove.text()).toBe('Remove')
+    expect(remove.text()).toBe('')
     expect(remove.attributes('aria-label')).toBe('Remove Warfarin')
     await remove.trigger('click')
     expect(stores.meds.remove).toHaveBeenCalled()

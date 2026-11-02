@@ -67,7 +67,7 @@
               </div>
             </v-form>
 
-    <p class="form-note">Every severity comes from DDInter 2.0, looked up and shown as published. None is generated.</p>
+    <p class="form-note">Every severity comes from DDInter 2.0, looked up and shown as published.</p>
   </div>
 </template>
 

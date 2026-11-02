@@ -68,7 +68,7 @@
       <!-- A body system pages, a hundred at a time (owner, 2026-10-27): the first and last pages,
            the pages beside this one, and a gap marked where pages are left out. A letter shows whole. -->
       <nav v-if="pageCount > 1" class="pager" aria-label="Pages">
-        <button type="button" class="page-step" :disabled="page === 1" @click="goTo(page - 1)">Previous</button>
+        <IconButton class="page-step" :icon="mdiChevronLeft" label="Previous page" :disabled="page === 1" @click="goTo(page - 1)" />
         <template v-for="(p, i) in pageItems" :key="`${i}-${p}`">
           <span v-if="p === GAP" class="page-item page-gap" aria-hidden="true">…</span>
           <button
@@ -76,13 +76,15 @@
             @click="goTo(p)"
           >{{ p }}</button>
         </template>
-        <button type="button" class="page-step" :disabled="page === pageCount" @click="goTo(page + 1)">Next</button>
+        <IconButton class="page-step" :icon="mdiChevronRight" label="Next page" :disabled="page === pageCount" @click="goTo(page + 1)" />
       </nav>
     </template>
   </div>
 </template>
 
 <script setup>
+import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
+import IconButton from '@/components/IconButton.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ALL_MARKETS, LETTERS, MARKETS, PUBLIC_DISCLAIMER, countryLabel, countryName, defaultMarket } from '@/config/site'
@@ -246,17 +248,14 @@ const searching = ref('')
 }
 
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-5); }
-.page-item, .page-step {
+.page-item {
   min-width: 2rem; min-height: 2rem; padding: var(--space-1) var(--space-2); background: none; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer;
   font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; color: var(--ink);
 }
-.page-step { text-decoration: underline; text-underline-offset: 3px; }
 .page-item[aria-current="page"] { background: var(--mark-soft); border-color: var(--mark); }
 @media (hover: hover) and (pointer: fine) {
-  .page-item:not([aria-current="page"]):not(.page-gap):hover,
-  .page-step:not(:disabled):hover { background: var(--mark-hover); }
+  .page-item:not([aria-current="page"]):not(.page-gap):hover { background: var(--mark-hover); }
   .page-item[aria-current="page"]:hover { background: var(--mark-tint); }
 }
-.page-step:disabled { color: var(--ink-muted); text-decoration: none; cursor: default; }
 .page-gap { cursor: default; color: var(--ink-muted); text-align: center; }
 </style>

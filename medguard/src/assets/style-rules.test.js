@@ -134,6 +134,19 @@ describe('style rules', () => {
     expect(css).toMatch(/\.v-field--variant-plain\.v-field--error\.v-field--focused\s*{[^}]*var\(--error\)/)
   })
 
+  // Owner, 2026-11-03: the pages say what a severity is, looked up in published data, and leave out
+  // what it is not. The framing stays; only the disclaiming sentence goes.
+  it('never says a severity is not generated', () => {
+    const said = /None is\s+generated|never\s+generated|not\s+generated/i
+    expect(offenders((f, t) => (said.test(f.endsWith('.js') && !f.startsWith('config/') ? '' : t) ? [t.match(said)[0]] : []))).toEqual([])
+  })
+
+  // An icon with no words must still name itself, to a screen reader and in its tooltip.
+  it('gives every icon button a label', () => {
+    const tags = (t) => [...t.matchAll(/<IconButton\b[^>]*>/g)].map((m) => m[0])
+    expect(offenders((f, t) => (f.endsWith('.vue') ? tags(t) : []).filter((tag) => !/\s:?label=/.test(tag)))).toEqual([])
+  })
+
   it('never sizes a button on its own', () => {
     expect(offenders((f, t) => (/<v-btn\b[^>]*\bsize=/.test(t) ? ['size on a v-btn'] : []))).toEqual([])
   })
