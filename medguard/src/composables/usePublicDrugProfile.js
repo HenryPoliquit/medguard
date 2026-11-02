@@ -11,8 +11,8 @@ import { countryName } from '@/config/site'
 export const nameOf = (v) => (v && typeof v === 'object' ? v.value : v)
 
 // The name the reader looked it up BY: a picked suggestion's title (the brand or alias it
-// was found as), or the text they typed. "You looked up" echoes this, not the reference
-// name, which the card shows as the active ingredient.
+// was found as), or the text they typed. Compare's column heads echo this, not the reference
+// name, which the table shows as the active ingredient.
 export const labelOf = (v) => (v && typeof v === 'object' ? v.title : v) ?? null
 
 // Compare's verdict for two identity profiles: same active ingredient = the same

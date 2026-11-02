@@ -159,7 +159,7 @@ export function strengthMatch(a, b) {
   return { shared: [], line: `${nameOf(a)} is ${comesAs(a)}; ${nameOf(b)} is ${comesAs(b)}.` }
 }
 
-// The "in both" mark on one card: a predicate over that card's groupForms entries,
+// The highlighter on one Compare column: a predicate over that column's groupForms entries,
 // (form, strength) => whether the other side also comes as it. It is strengthMatch's own
 // match, read back in this card's text, so a combination the other register lists in
 // another order is still marked, and nothing is compared across the two cards as text.

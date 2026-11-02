@@ -592,8 +592,9 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 ### The UI redesign (2026-11-02)
 
 - **Why.** The owner read every page as AI-generated or as a framework. The audit
-  (`2026-11-01-ui-audit.md`) measured why: 24 font sizes, two typefaces fighting, three page
-  headers, capitalised labels over every heading, text strung on middle dots, arrows on buttons.
+  (`2026-11-01-ui-audit.md`) measured why: 41 distinct font sizes, three typefaces with overlapping
+  jobs, page titles in three unrelated sizes, and the page furniture of a generated site, such as
+  capitalised labels over headings, text strung on middle dots and arrows on buttons.
 - **What changed.** One type family, Atkinson Hyperlegible Next, chosen because look-alike letters
   cannot be confused, which matters for medicine names, and its Mono only for codes. Six text sizes.
   A highlighter-pink accent that marks what the reader is looking for, and never a finding: colour
