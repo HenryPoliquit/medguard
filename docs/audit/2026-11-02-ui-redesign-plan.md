@@ -8,7 +8,7 @@
 
 **Tech Stack:** Vue 3, Vuetify 3 (kept, restyled), Vite, vitest + @vue/test-utils, Google Fonts (Atkinson Hyperlegible Next and Mono).
 
-**Spec:** `docs/audit/2026-11-02-ui-redesign-spec.md` (approved by the owner, 2026-11-02). Measurements: `docs/audit/2026-11-01-ui-audit.md`. Sketches: https://claude.ai/artifact/H1X4rKkeRkp65MgGLj95Bh.
+**Spec:** `docs/audit/2026-11-02-ui-redesign-spec.md` (approved by the owner, 2026-11-02). Measurements: `docs/audit/2026-11-01-ui-audit.md`. Sketches: https://claude.ai/artifact/V72VmLVvntgD8jveJN9g7N.
 
 ## Global Constraints
 

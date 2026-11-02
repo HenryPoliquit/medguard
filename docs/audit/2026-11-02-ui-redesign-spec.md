@@ -3,7 +3,7 @@
 Status: written 2026-11-02 for the owner's approval. Nothing is built until it is approved.
 
 Research: `2026-11-01-ui-audit.md` (the measurements). Reference board with sketches:
-https://claude.ai/artifact/H1X4rKkeRkp65MgGLj95Bh (private to the owner).
+https://claude.ai/artifact/V72VmLVvntgD8jveJN9g7N (private to the owner).
 
 ## Why
 
