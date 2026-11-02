@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/medicnes' }) }))
+// NotFoundView imports MedicineFinder, whose API client starts Firebase, and CI has no key for it.
+vi.mock('@/util/firebase', () => ({ auth: {} }))
 
 import FailedState from './FailedState.vue'
 import LoadingLine from './LoadingLine.vue'
