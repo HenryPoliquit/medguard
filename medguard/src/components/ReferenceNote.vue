@@ -32,7 +32,7 @@ defineProps({
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
-  border-left: 3px solid var(--brand);
+  border-radius: var(--radius-lg);
   background: var(--brand-tint);
   padding: var(--space-4) var(--space-4);
 }

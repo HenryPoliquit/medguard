@@ -27,6 +27,12 @@ describe('Sign in', () => {
     expect(w.find('.btn-primary').text()).toBe('Sign in')
   })
 
+  it('shows and hides the password with the eye in its field, not a word beside its label', () => {
+    const w = mount(LoginView, { global: { stubs } })
+    expect(w.findComponent({ name: 'PasswordField' }).exists()).toBe(true)
+    expect(w.text()).not.toContain('reveal')
+  })
+
   it('offers email and password only, no Google button', () => {
     const w = mount(LoginView, { global: { stubs } })
     expect(w.text()).toContain('Sign in')

@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-const { auth } = vi.hoisted(() => ({
+const { auth, route } = vi.hoisted(() => ({
   auth: { isAuthenticated: true, role: 'pharmacist', isAdmin: false, pendingApplications: 0, logout: async () => {} },
+  route: { meta: {} },
 }))
 vi.mock('@/stores/store', () => ({ useAuthStore: () => auth }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), useRoute: () => route }))
 
 import NavBar from './NavBar.vue'
 
@@ -13,7 +14,7 @@ const stubs = {
   'router-link': { props: ['to', 'activeClass'], template: '<a :href="to" :data-active="activeClass"><slot /></a>' },
   'v-navigation-drawer': { template: '<div class="drawer"><slot /></div>' },
   'v-app-bar-nav-icon': true, 'v-icon': true, 'v-list': { template: '<div><slot /></div>' },
-  'v-list-item': { props: ['to', 'title'], template: '<a :href="to">{{ title }}<slot /></a>' },
+  'v-list-item': { props: ['to', 'title', 'active'], template: '<a :href="to" :data-on="active">{{ title }}<slot /></a>' },
   'v-menu': { template: '<div class="menu"><slot name="activator" :props="{}" /><slot /></div>' },
   BrandMark: true,
 }
@@ -47,6 +48,25 @@ describe('the menu and the admin link', () => {
     const links = bar(mount(NavBar, { global: { stubs } })).findAll('a.nav-link')
     expect(links.length).toBeGreaterThan(0)
     for (const a of links) expect(a.attributes('data-active')).toBe('is-here')
+  })
+
+  // Owner, 2026-11-02: one medicine's page, or one brand's, is still in Medicines.
+  it('keeps Medicines marked on a page within it, and nothing else', () => {
+    route.meta = { section: '/medicines' }
+    const w = mount(NavBar, { global: { stubs } })
+    const links = bar(w).findAll('a.nav-link')
+    const marked = links.filter((a) => a.classes('is-here')).map((a) => a.attributes('href'))
+    expect(marked).toEqual(['/medicines'])
+    expect(links.find((a) => a.attributes('href') === '/medicines').attributes('aria-current')).toBe('true')
+    expect(w.find('.drawer a[href="/medicines"]').attributes('data-on')).toBe('true')
+    route.meta = {}
+  })
+
+  it('marks nothing extra on a page outside any section', () => {
+    route.meta = {}
+    const w = mount(NavBar, { global: { stubs } })
+    expect(bar(w).findAll('a.nav-link').filter((a) => a.classes('is-here'))).toHaveLength(0)
+    expect(w.find('.drawer a[href="/medicines"]').attributes('data-on')).toBeUndefined()
   })
 
   it('heads the phone drawer in plain words, not capitals', () => {

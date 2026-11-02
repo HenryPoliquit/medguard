@@ -116,13 +116,13 @@ watch(query, (v) => {
 </script>
 
 <style scoped>
-.finder-input { margin-bottom: var(--space-4); padding: var(--space-3); }
+.finder-input { margin-bottom: var(--space-4); }
 .finder-none { margin: 0; font-size: var(--step-small); color: var(--ink-muted); }
 .hit-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
 .hit { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
 .hit-name { font-size: var(--step-body); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .hit.is-held .hit-name { color: var(--ink); text-decoration: none; }
 .hit-sub { display: block; margin-top: var(--space-1); font-size: var(--step-small); color: var(--ink-muted); overflow-wrap: anywhere; }
-.held-tag { margin-left: var(--space-2); padding: 0 var(--space-1); border: 1px dashed var(--ink-muted); font-size: var(--step-caption); font-weight: 700; color: var(--ink); }
+.held-tag { margin-left: var(--space-2); padding: 0 var(--space-1); border: 1px dashed var(--ink-muted); border-radius: var(--radius-sm); font-size: var(--step-caption); font-weight: 700; color: var(--ink); }
 .held-reasons { margin: var(--space-1) 0 0; padding-left: var(--space-4); font-size: var(--step-small); color: var(--ink-muted); }
 </style>

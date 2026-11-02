@@ -73,7 +73,7 @@ const router = createRouter({
       path: '/medicines/:key',
       name: 'medicine',
       component: () => import('../views/MedicineView.vue'),
-      meta: { title: `Medicine · ${site.name}` },
+      meta: { section: '/medicines', title: `Medicine · ${site.name}` },
     },
     // The Philippine National Drug Formulary (no auth): its editions, changes and names.
     {
@@ -87,7 +87,7 @@ const router = createRouter({
       path: '/brands/:id',
       name: 'brand',
       component: () => import('../views/BrandView.vue'),
-      meta: { title: `Brand · ${site.name}` },
+      meta: { section: '/medicines', title: `Brand · ${site.name}` },
     },
     // The site administrator's page (no menu entry for anyone else); the API refuses its routes
     // to everyone else, so this guard is a courtesy.

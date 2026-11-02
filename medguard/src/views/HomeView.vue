@@ -7,7 +7,7 @@
           description="Its brands in each country, the forms it comes in, and the Philippine formulary's listing."
         />
         <MedicineFinder id="home-search" class="home-finder" />
-        <v-btn v-if="cta" class="btn-primary home-cta" size="large" @click="router.push(cta.to)">{{ cta.label }}</v-btn>
+        <v-btn v-if="cta" class="btn-primary home-cta" @click="router.push(cta.to)">{{ cta.label }}</v-btn>
         <dl class="facts home-routes">
           <div>
             <dt>For pharmacists, doctors and nurses</dt>

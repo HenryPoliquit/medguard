@@ -90,6 +90,7 @@ const via = computed(() => {
   background: var(--surface-card);
   border: 1px solid var(--rule);
   border-left: 4px solid var(--rule);
+  border-radius: var(--radius);
 }
 .sev-row--critical { border-left-color: var(--sev-critical); }
 .sev-row--caution { border-left-color: var(--sev-caution); }
@@ -122,11 +123,13 @@ const via = computed(() => {
   color: var(--brand-strong);
   background: var(--brand-tint);
   border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
   padding: 0 var(--space-1);
 }
 .sev-level { font-size: var(--step-caption); color: var(--ink-muted); }
 .fold-mark { color: var(--ink-muted); transition: transform var(--dur-base) var(--ease-out); }
 .sev-row[open] .fold-mark { transform: rotate(90deg); }
+.sev-row-head:hover .fold-mark { color: var(--ink); }
 
 .sev-row-body { padding: 0 var(--space-4) var(--space-3); }
 .sev-note { font-size: var(--step-small); line-height: 1.5; color: var(--ink-muted); margin: 0 0 var(--space-2); }

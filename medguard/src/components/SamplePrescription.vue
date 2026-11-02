@@ -34,7 +34,7 @@ const sweep = computed(() => props.animate && !reduced)
 <style scoped>
 .sample-rx {
   margin: 0; display: grid; gap: var(--space-3); padding: var(--space-5);
-  background: var(--surface-card); border: 2px solid var(--ink); border-left-width: var(--space-2);
+  background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft);
 }
 .rx-head { margin: 0; font-size: var(--step-small); font-weight: 700; color: var(--ink-muted); }
 .rx-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); font-size: var(--step-body); line-height: 1.5; color: var(--ink); }

@@ -93,7 +93,8 @@ const visibleItems = computed(() => {
 /* A filled slot reads as a line of the list, not a box: the name in bold, no frame. */
 .med-slot.is-filled .slot-input :deep(.v-field) { border-color: transparent !important; background: none !important; padding-inline: 0 !important; }
 .med-slot.is-filled .slot-input :deep(.v-field__input) { font-weight: 700; }
-.slot-input :deep(.v-field__input) { font-family: var(--font-body); font-size: var(--step-body); min-height: 44px; }
+.med-slot.is-filled .slot-input :deep(.v-field__prepend-inner) { display: none; }
+.slot-input :deep(.v-field__input) { font-family: var(--font-body); font-size: var(--step-body); }
 /* Waiting for a pick, as a pasted name matching several products does: the caution family a
    non-lookup takes (.warn-strip), never a finding. */
 .med-slot.is-pending .slot-input :deep(.v-field) { border-color: var(--sev-caution-text) !important; }

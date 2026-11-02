@@ -2,7 +2,9 @@
   <div class="page-narrow">
     <PageHeader title="Welcome back" description="Sign in to your medicine list, or to the interaction checker." />
 
-    <v-form @submit.prevent="login" ref="form" class="login-form">
+    <!-- A field is judged when it is left or the form is sent, and again as it is typed in only
+         once it is wrong: nobody is told off for an address they have not finished typing. -->
+    <v-form @submit.prevent="login" ref="form" class="login-form" validate-on="invalid-input lazy">
               <div class="field-block">
                 <label class="field-label" for="login-email">
                   Email address
@@ -12,7 +14,8 @@
                   v-model="email"
                   type="email"
                   autocomplete="email"
-                  hide-details
+                  hide-details="auto"
+                  aria-describedby="login-email-messages"
                   class="field-input"
                   placeholder="name@institution.org"
                   :rules="[rules.email]"
@@ -21,23 +24,15 @@
               </div>
 
               <div class="field-block">
-                <label class="field-label" for="login-password">
-                  Password
-                  <button type="button" class="form-reveal" @click="showPassword = !showPassword">
-                    {{ showPassword ? 'hide' : 'reveal' }}
-                  </button>
-                </label>
-                <v-text-field
+                <label class="field-label" for="login-password">Password</label>
+                <PasswordField
                   id="login-password"
                   v-model="password"
                   autocomplete="current-password"
-                  hide-details
-                  class="field-input"
-                  :type="showPassword ? 'text' : 'password'"
-                  placeholder="•••••••••"
+                  aria-describedby="login-password-messages"
                   :rules="[rules.password]"
                   required
-                ></v-text-field>
+                />
               </div>
 
               <v-alert
@@ -53,8 +48,7 @@
               <v-btn
                 type="submit"
                 block
-                class="btn-primary login-submit"
-                size="large"
+                class="btn-primary"
                 :loading="loading"
               >
                 Sign in
@@ -81,12 +75,13 @@
 import { ref, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/store'
+import { focusFirstError } from '@/util/forms'
 import { validateEmail, validatePassword } from '@/util/validation'
 import PageHeader from '@/components/PageHeader.vue'
+import PasswordField from '@/components/PasswordField.vue'
 
 const email = ref('')
 const password = ref('')
-const showPassword = ref(false)
 const errorMessage = ref('')
 const loading = ref(false)
 const router = useRouter()
@@ -123,7 +118,10 @@ const LOGIN_ERRORS = {
 const login = async () => {
   errorMessage.value = ''
   const isValid = await form.value?.validate()
-  if (!isValid?.valid) return
+  if (!isValid?.valid) {
+    focusFirstError()
+    return
+  }
 
   loading.value = true
   try {
@@ -139,7 +137,6 @@ const login = async () => {
 
 <style scoped>
 .login-form { margin-top: var(--space-6); }
-.login-submit { margin-top: var(--space-2); }
 .error-note { margin: var(--space-3) 0; border-color: var(--error) !important; }
 .consent-note { margin: 0 0 var(--space-3); font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
 .verify-note { margin: var(--space-5) 0 0; font-size: var(--step-small); color: var(--ink); }
