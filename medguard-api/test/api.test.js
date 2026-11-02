@@ -358,6 +358,14 @@ test('chat rejects an empty question before reaching the agent', async () => {
   assert.equal(res.statusCode, 400);
 });
 
+test('the Philippine names are public, and are names only', async () => {
+  const rows = [{ drug_name: 'Acetaminophen', ph_name: 'Paracetamol', severity: 'critical', drug_id: 1 }];
+  const app = buildApp(async () => ({ rows, rowCount: rows.length }));
+  const res = await app.inject({ method: 'GET', url: '/api/public/philippine-names' }); // no auth header
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(JSON.parse(res.payload), { success: true, data: { Acetaminophen: 'Paracetamol' } });
+});
+
 test('public drugs search works WITHOUT a token', async () => {
   const rows = [{ drug_id: 1, drug_name: 'Paracetamol', generic_name: 'acetaminophen' }];
   const app = buildApp(async () => ({ rows, rowCount: rows.length }));

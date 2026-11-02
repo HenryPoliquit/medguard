@@ -19,6 +19,7 @@ vi.mock('vue-router', async () => {
 vi.mock('@/components/DrugSearchField.vue', () => ({ default: { template: '<div />' } }))
 
 import { api } from '@/util/api'
+import { setPhNames } from '@/util/phNames'
 import CompareView from './CompareView.vue'
 
 const route = hold.route
@@ -552,6 +553,27 @@ describe('Compare, for a combination name', () => {
       expect(rowOf(w, 'Forms and strengths')).toBeUndefined()
     } finally {
       vi.useRealTimers()
+    }
+  })
+})
+
+describe('a name matching several products, with Philippine names', () => {
+  it('says what each choice contains by them', async () => {
+    vi.useFakeTimers()
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    try {
+      api.get.mockRejectedValue(Object.assign(new Error('ambiguous'), {
+        status: 409,
+        candidates: [{ productId: 1, brand: 'Norgesic', countryCodes: ['US'], ingredients: ['Acetaminophen', 'Orphenadrine'] }],
+      }))
+      const w = mount(CompareView, { global: { stubs } })
+      w.vm.nameA = 'Norgesic'
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      expect(w.find('.warn-strip .cmp-choice').text()).toContain('Paracetamol + Orphenadrine')
+    } finally {
+      vi.useRealTimers()
+      setPhNames({})
     }
   })
 })

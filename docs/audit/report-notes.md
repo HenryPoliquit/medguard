@@ -615,3 +615,14 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   opacity, under AA, where the framework's stylesheet overrode the fix; a single-ingredient brand
   sending a one-item list, which hid Compare's class row; focus removed from the drawer's rows.
 - **Scoped out.** No API, database, MCP or agent change. The report's own screenshots predate this.
+
+### Philippine names on Check (2026-11-02)
+
+- **Why.** Check titled a medicine by the name it was picked by, so an ingredient nobody typed fell
+  back to DDInter's: "Acetaminophen is in Biogesic and Neozep", on a tool built for Philippine
+  pharmacies, where the formulary and the boxes say paracetamol.
+- **What changed.** One small public route gives the hand-checked list of 17 names, and the website
+  shows them wherever it names a medicine the reader did not. DDInter's pair stays beneath a finding,
+  so the source's own name is still on the page.
+- **Why it cannot affect a finding.** It is display only: lookups, links and keys stay on DDInter's
+  name, and a failed load leaves DDInter's names on screen. The MCP and the agent are unchanged.

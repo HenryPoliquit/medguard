@@ -15,6 +15,7 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 
 import { api } from '@/util/api'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
+import { setPhNames } from '@/util/phNames'
 import BrandView from './BrandView.vue'
 
 const route = hold.route
@@ -204,6 +205,13 @@ describe('BrandView', () => {
     expect(other.text()).toBe('Vardenafil')
     expect(w.text()).toContain('Also on record under this name')
     expect(w.find('a[href="/compare?a=product:5"]').exists()).toBe(true)
+  })
+
+  it('says what another medicine under the same name contains by the Philippine name', async () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const w = await show({ ...artol, sameBrand: [{ productId: 77, countryCodes: ['US'], ingredients: ['Acetaminophen'] }] })
+    expect(w.find('a[href="/brands/77"]').text()).toBe('Paracetamol')
+    setPhNames({})
   })
 
   it('puts the safety note under the heading, before the ingredients', async () => {

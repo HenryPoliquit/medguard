@@ -34,4 +34,6 @@ it('a signed-in user who reloads a signed-in page stays on it', async () => {
   const { default: router } = await import('./router')
   await router.isReady()
   expect(router.currentRoute.value.path).toBe('/dashboard')
+  const { api } = await import('@/util/api')
+  expect(api.get).toHaveBeenCalledWith('/api/public/philippine-names')
 })

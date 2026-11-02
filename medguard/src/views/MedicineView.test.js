@@ -22,6 +22,7 @@ vi.mock('@/config/site', async (orig) => ({ ...(await orig()), defaultMarket: ()
 
 import { api } from '@/util/api'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
+import { setPhNames } from '@/util/phNames'
 import MedicineView from './MedicineView.vue'
 
 const route = hold.route
@@ -271,6 +272,15 @@ describe('Medicine page', () => {
       ['Chlorpheniramine', '/medicines/Chlorpheniramine'],
       ['Phenylephrine', '/medicines/Phenylephrine'],
     ])
+  })
+
+  it('names a combination\'s other ingredients by their Philippine names, linking by DDInter\'s', async () => {
+    setPhNames({ Chlorpheniramine: 'Chlorphenamine' })
+    const w = await show(acetaminophen)
+    const neozep = w.findAll('.combo-row').find((r) => r.text().includes('Neozep'))
+    expect(neozep.findAll('a').map((a) => [a.text(), a.attributes('href')])[0])
+      .toEqual(['Chlorphenamine', '/medicines/Chlorpheniramine'])
+    setPhNames({})
   })
 
   it('shows another country\'s tab, and says plainly when nothing is on file there', async () => {

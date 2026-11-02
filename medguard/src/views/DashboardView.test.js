@@ -11,6 +11,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/util/firebase', () => ({ POPUP_CANCELLED: new Set() }))
 vi.mock('@/util/api', () => ({ api: { get: vi.fn(async () => ({ data: [] })) } }))
 
+import { setPhNames } from '@/util/phNames'
 import DashboardView from './DashboardView.vue'
 
 const field = {
@@ -96,6 +97,16 @@ describe('My list', () => {
 })
 
 describe('A combination name on the list', () => {
+  it('says what a brand contains by the Philippine name', async () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    stores.meds.medications = [
+      { kind: 'product', product_id: 9, brand: 'Biogesic', label: 'Biogesic', drug_id: null, ingredients: ['Acetaminophen'] },
+    ]
+    const w = await mountPage()
+    setPhNames({})
+    expect(w.find('.shelf-generic').text()).toBe('Paracetamol')
+  })
+
   it('shows its name, with its ingredients beneath', async () => {
     stores.meds.medications = [
       { kind: 'combination', name: 'Co-amoxiclav', label: 'Co-amoxiclav', drug_id: null, product_id: null, ingredients: ['Amoxicillin', 'Clavulanic acid'] },

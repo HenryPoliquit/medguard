@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, strengthMatch } from './presentation'
+import { afterEach, describe, expect, it } from 'vitest'
+import { formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, productDetail, strengthMatch } from './presentation'
+import { setPhNames } from './phNames'
 
 // A presentation as the public API serves it.
 const pres = (label, dosage_form, route, country, strengths) => ({ label, dosage_form, route, country, strengths })
@@ -603,5 +604,30 @@ describe('formsTable', () => {
       pres('PH', '100 mg Tab', 'tablet', 'oral', '100 mg'), pres('PH', 'Something', null, null, null))], 'PH')
     expect(table[0].strengths).toEqual(['5 mg', '10 mg', '100 mg'])
     expect(table.at(-1).dosageForm).toBeNull()
+  })
+})
+
+describe('productDetail, with Philippine names', () => {
+  afterEach(() => setPhNames({}))
+
+  it('says a paired strength by them too', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    expect(productDetail({ ingredients: ['Acetaminophen', 'Ibuprofen'], country_codes: ['PH'], presentations: ALAXAN }))
+      .toBe('Paracetamol + Ibuprofen; Philippines: tablet ibuprofen 200 mg + paracetamol 325 mg')
+  })
+
+  it('still matches two presentations, and marks them, with the names loaded', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    const a = { brand: 'Alaxan', presentations: ALAXAN }
+    const b = { brand: 'Other', presentations: ALAXAN }
+    expect(strengthMatch(a, b).line).toBe('Both come as an ibuprofen 200 mg + paracetamol 325 mg tablet.')
+    const [g] = groupForms(ALAXAN)
+    expect(inBoth(a, b)(g.forms[0], g.forms[0].strengths[0])).toBe(true)
+  })
+
+  it('says what a brand contains by them', () => {
+    setPhNames({ Acetaminophen: 'Paracetamol' })
+    expect(productDetail({ ingredients: ['Acetaminophen', 'Phenylephrine'], country_codes: ['PH'], presentations: [] }))
+      .toBe('Paracetamol + Phenylephrine; Philippines')
   })
 })

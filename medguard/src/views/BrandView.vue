@@ -109,7 +109,7 @@
             <h2 class="section-title">Also on record under this name</h2>
             <ul class="same-list">
               <li v-for="s in product.sameBrand" :key="s.productId" class="same-row">
-                <RouterLink :to="`/brands/${s.productId}`">{{ s.ingredients.join(' + ') }}</RouterLink>
+                <RouterLink :to="`/brands/${s.productId}`">{{ s.ingredients.map(phName).join(' + ') }}</RouterLink>
                 <span class="same-where">{{ registeredIn(s.countryCodes) }}</span>
               </li>
             </ul>
@@ -137,6 +137,7 @@ import { computed, onActivated, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
 import { genericOf, registeredIn } from '@/composables/usePublicDrugProfile'
+import { phName } from '@/util/phNames'
 import { api } from '@/util/api'
 import { formLabel, groupForms } from '@/util/presentation'
 import { productToken } from '@/util/selection'

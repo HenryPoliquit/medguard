@@ -47,6 +47,7 @@
 import { computed } from 'vue'
 import { badgeFor, joinAnd } from '@/config/severity'
 import MedicineLink from '@/components/MedicineLink.vue'
+import { phName } from '@/util/phNames'
 
 const props = defineProps({
   interaction: { type: Object, required: true },
@@ -57,8 +58,10 @@ const props = defineProps({
 })
 
 const badge = computed(() => badgeFor(props.interaction))
-const name1 = computed(() => props.labels[props.interaction.drug_1] || props.interaction.drug_1)
-const name2 = computed(() => props.labels[props.interaction.drug_2] || props.interaction.drug_2)
+// The name it was picked by, else the Philippine name; DDInter's pair stays beneath when either differs.
+const nameOf = (n) => props.labels[n] || phName(n)
+const name1 = computed(() => nameOf(props.interaction.drug_1))
+const name2 = computed(() => nameOf(props.interaction.drug_2))
 const renamed = computed(() => name1.value !== props.interaction.drug_1 || name2.value !== props.interaction.drug_2)
 const members = computed(() => [
   { drug: props.interaction.drug_1, name: name1.value, className: props.interaction.class_name_1, atc: props.interaction.class_atc_1 },
@@ -72,7 +75,6 @@ const via = computed(() => {
   const { drug_1: a, drug_2: b } = props.interaction
   const between = props.interaction.between || []
   const inside = props.interaction.inside || []
-  const nameOf = (n) => props.labels[n] || n
   const themselves = between.length === 1 && !inside.length
     && [a, b].sort().join('\u0001') === [...between[0]].sort().join('\u0001')
   if (!between.length || themselves) return ''

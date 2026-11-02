@@ -1,5 +1,6 @@
 import { joinAnd } from '@/config/severity'
 import { countryLabel } from '@/config/site'
+import { phGeneric, phName } from './phNames'
 
 // What a product comes as, read from the presentations the public API serves:
 // { label, dosage_form, route, country, strengths }, where `strengths` is
@@ -67,7 +68,7 @@ const releaseByBrand = (side) => isModifiedRelease(side?.brand)
 const strengthText = (p, mr) => {
   if (!plain(p, mr)) return p.label
   if (p.strengths.length === 1) return p.strengths[0].strength
-  return p.strengths.map((s) => `${s.ingredient} ${s.strength}`).join(' + ')
+  return p.strengths.map((s) => `${phGeneric(s.ingredient)} ${s.strength}`).join(' + ')
 }
 
 // A medicine's forms by country (codes sorted), then by form and route, each with its
@@ -206,7 +207,7 @@ function whereAndForms(row) {
 
 // A product's line beneath its name: its ingredients, then its countries with their forms, each
 // part only when there is one: "Diclofenac; Philippines: tablet 25 mg; Singapore: suppository 12.5 mg".
-export const productDetail = (row) => [(row.ingredients || []).join(' + '), ...whereAndForms(row)].filter(Boolean).join('; ')
+export const productDetail = (row) => [(row.ingredients || []).map(phName).join(' + '), ...whereAndForms(row)].filter(Boolean).join('; ')
 
 // A medicine page's forms table for one country: every form its single-ingredient brands come
 // in, once, with the strengths they list for it and how many brands come that way. Built from
