@@ -112,7 +112,7 @@
                 <div v-if="e.brands.length" :id="single ? 'brands' : undefined" class="med-list med-anchor">
                   <component :is="listHeading" class="list-title">{{ brandHeading(country) }}</component>
                   <input
-                    v-if="e.brands.length > PAGE" v-model="filters[keyOf(s)]" type="search" class="brand-filter"
+                    v-if="e.brands.length > PAGE" v-model="filters[keyOf(s)]" type="search" class="search-input brand-filter"
                     aria-label="Filter brands by name" placeholder="Filter brands"
                   >
                   <p v-if="filters[keyOf(s)]?.trim() && !matching(e.brands, s).length" class="brand-none">
@@ -381,12 +381,7 @@ h3.list-title { font-size: var(--step-body); }
 .form-strength:has(+ .form-strength)::after { content: ","; }
 .form-count { margin-left: auto; font-size: var(--step-caption); color: var(--ink-muted); }
 
-.brand-filter {
-  width: 100%; max-width: 320px; margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--ink); background: var(--surface-card);
-  font-family: var(--font-body); font-size: var(--step-small); color: var(--ink);
-}
-.brand-filter::placeholder { color: var(--ink-muted); opacity: 1; }
+.brand-filter { max-width: 320px; margin-bottom: var(--space-3); }
 .brand-name { font-weight: 700; color: var(--ink); }
 .brand-forms { color: var(--ink-muted); }
 .brand-forms a { color: var(--ink); }

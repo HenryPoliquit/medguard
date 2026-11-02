@@ -389,6 +389,15 @@ body {
 .seg > button + button { border-left: 2px solid var(--ink); }
 .seg > button[aria-pressed="true"] { background: var(--ink); color: var(--surface-page); }
 
+/* A search box that is not a framework field, ruled as they are (a brand filter, a name filter,
+   the medicine finder). */
+.search-input {
+  display: block; width: 100%; padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--ink); background: var(--surface-card);
+  font-family: var(--font-body); font-size: var(--step-body); color: var(--ink);
+}
+.search-input::placeholder { color: var(--ink-muted); opacity: 1; }
+
 /* A row of letters to jump with (an A to Z list). */
 .az-jump { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .az-jump > button {

@@ -10,16 +10,13 @@ import { describe, expect, it } from 'vitest'
 const PENDING = new Set([
   'components/EditorialEmptyState.vue',
   'components/EditorialHeader.vue',
-  'components/MedicineFinder.vue',
   'views/AboutView.vue',
   'views/AccountView.vue',
   'views/AdminView.vue',
   'views/ChatView.vue',
   'views/ContactView.vue',
   'views/DashboardView.vue',
-  'views/FormularyView.vue',
   'views/LoginView.vue',
-  'views/MedicinesView.vue',
   'views/SignupView.vue',
 ])
 
