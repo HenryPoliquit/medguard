@@ -16,9 +16,9 @@ export default createVuetify({
     sets: { mdi },
   },
   defaults: {
-    // No ripple and no elevation: a button is drawn by the system's three kinds (medguard.css).
-    VBtn: { rounded: 0, ripple: false, elevation: 0 },
-    VCard: { rounded: 0, flat: true },
+    // No ripple and no elevation: a button is drawn by the system's own kinds (medguard.css).
+    VBtn: { ripple: false, elevation: 0 },
+    VCard: { flat: true },
     // Plain, borderless variant is the editorial default for every text input;
     // set once here so the ~9 fields don't each repeat variant="plain".
     VTextField: { variant: 'plain', color: 'primary' },

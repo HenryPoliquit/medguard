@@ -9,6 +9,7 @@
     variant="plain"
     hide-details
     :menu-icon="mdiChevronDown"
+    :prepend-inner-icon="mdiMagnify"
     class="field-input"
     :item-props="(item) => ({ subtitle: item.subtitle, lines: false })"
     v-model:search="search"
@@ -28,7 +29,7 @@
 </template>
 
 <script setup>
-import { mdiChevronDown } from '@mdi/js'
+import { mdiChevronDown, mdiMagnify } from '@mdi/js'
 import { VAutocomplete, VCombobox } from 'vuetify/components'
 
 // One editorial drug-name field. Both tool views need the same typeahead look and

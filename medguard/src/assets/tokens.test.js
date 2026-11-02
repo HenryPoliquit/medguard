@@ -37,11 +37,11 @@ const TEXT = [
   ['ink', 'sev-caution'], ['ink', 'sev-caution-tint'], ['sev-caution-text', 'surface-card'],
   ['sev-ok-text', 'surface-card'], ['sev-ok-text', 'sev-ok-tint'],
   ['ink', 'sev-gap-stripe'],
-  ['error', 'surface-card'], ['error', 'error-tint'],
+  ['error', 'surface-card'], ['error', 'surface-page'], ['error', 'error-tint'],
   ['surface-card', 'error'], ['surface-card', 'error-strong'],
   ['surface-page', 'ink'], ['on-ink-muted', 'ink'],
   // The accent: ink on the pink button, ink on the highlighter's swash.
-  ['ink', 'mark'], ['ink', 'mark-tint'],
+  ['ink', 'mark'], ['ink', 'mark-tint'], ['ink', 'mark-soft'], ['ink', 'mark-hover'], ['ink', 'mark-light'],
 ]
 
 // Not text: the focus ring, and borders that outline a control (WCAG 1.4.11).
@@ -49,6 +49,8 @@ const UI = [
   ['focus', 'surface-page'], ['focus', 'surface-card'],
   ['rule-strong', 'surface-page'], ['rule-strong', 'surface-card'],
   ['sev-gap', 'surface-card'],
+  // The edge that says a filter or a letter is the one selected.
+  ['mark', 'surface-card'],
 ]
 
 describe('palette contrast', () => {

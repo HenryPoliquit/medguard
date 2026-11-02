@@ -23,7 +23,6 @@
           />
           <v-btn
             class="btn-primary add-button"
-            size="large"
             :disabled="!picked"
             :loading="adding"
             @click="addPicked"
@@ -188,7 +187,7 @@ onMounted(loadList)
 .dash-worktable { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--space-7); margin-top: var(--space-6); }
 @media (max-width: 900px) { .dash-worktable { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
 
-.add-button { margin-top: var(--space-3); }
+.add-button { margin-top: var(--space-4); }
 .dash-strip { margin-top: var(--space-3); }
 .shelf-added { margin: var(--space-3) 0 0; font-size: var(--step-small); color: var(--ink); }
 
@@ -201,5 +200,4 @@ onMounted(loadList)
 .shelf-name { font-size: var(--step-body); font-weight: 700; color: var(--ink); }
 .shelf-generic { font-size: var(--step-small); color: var(--ink-muted); }
 .shelf-class { color: var(--ink-muted); }
-.print-btn { margin-top: var(--space-4); }
 </style>
