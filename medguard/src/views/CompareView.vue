@@ -134,6 +134,7 @@
         </tbody>
       </table>
       <p v-if="anyMarked" class="cmp-key"><mark class="hl">Marked</mark> means both have it.</p>
+      <p v-if="columns.some(({ p }) => strengthsByPosition(p))" class="cmp-key cmp-order-note">{{ STRENGTHS_BY_POSITION }}</p>
     </template>
 
     <EmptyState v-else-if="!loadingA && !loadingB" class="cmp-state">
@@ -156,13 +157,13 @@
 import { phName } from '@/util/phNames'
 import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { PUBLIC_DISCLAIMER, countryLabel } from '@/config/site'
+import { PUBLIC_DISCLAIMER, STRENGTHS_BY_POSITION, countryLabel } from '@/config/site'
 import { medicineLink } from '@/util/medicineLink'
 import {
   usePublicDrugProfile, nameOf, verdictFor, registeredIn, genericOf, partsOf, sharedWith,
 } from '@/composables/usePublicDrugProfile'
 import { api } from '@/util/api'
-import { formLabel, groupForms, inBoth, strengthMatch } from '@/util/presentation'
+import { formLabel, groupForms, inBoth, strengthMatch, strengthsByPosition } from '@/util/presentation'
 import { productIdOf, productToken } from '@/util/selection'
 import EmptyState from '@/components/EmptyState.vue'
 import FailedState from '@/components/FailedState.vue'

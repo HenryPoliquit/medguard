@@ -626,3 +626,14 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   so the source's own name is still on the page.
 - **Why it cannot affect a finding.** It is display only: lookups, links and keys stay on DDInter's
   name, and a failed load leaves DDInter's names on screen. The MCP and the agent are unchanged.
+
+### A combination's strengths beside its ingredients (2026-11-02)
+
+- **What was wrong.** Alaxan's line read "Paracetamol + Ibuprofen; Philippines: 200 mg/325 mg Tablet".
+  The register lists it as "Ibuprofen + Paracetamol" at those strengths, so the line read as paracetamol
+  200 mg. Each half was true; only side by side did they mislead. It affected 1,903 Philippine
+  presentations on 1,622 products, measured locally on 2026-11-02.
+- **Why not pair them.** The register's own order cannot be trusted: Saphdecon's says paracetamol 25 mg.
+  Pairing stays NULL unless another register confirms it, so the fix is in how the text is shown.
+- **What changed.** The line beneath a combination's name gives its form alone. The brand page and
+  Compare keep the register's text and say its order may not match the ingredients.

@@ -65,6 +65,7 @@
                 </li>
               </ul>
             </div>
+            <p v-if="strengthsByPosition(product)" class="caption forms-note">{{ STRENGTHS_BY_POSITION }}</p>
           </section>
 
           <section v-if="usLabel?.storage" id="storage" class="brand-section us-storage med-anchor">
@@ -135,11 +136,11 @@
 <script setup>
 import { computed, onActivated, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { PUBLIC_DISCLAIMER, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
+import { PUBLIC_DISCLAIMER, STRENGTHS_BY_POSITION, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
 import { genericOf, registeredIn } from '@/composables/usePublicDrugProfile'
 import { phName } from '@/util/phNames'
 import { api } from '@/util/api'
-import { formLabel, groupForms } from '@/util/presentation'
+import { formLabel, groupForms, strengthsByPosition } from '@/util/presentation'
 import { productToken } from '@/util/selection'
 import { inWords } from '@/util/dates'
 import EmptyState from '@/components/EmptyState.vue'
@@ -253,6 +254,7 @@ function documentsOf(r) {
 .brand-section { padding-top: var(--space-6); }
 .section-title { margin: 0 0 var(--space-3); font-family: var(--font-body); font-size: var(--step-section); font-weight: 700; color: var(--ink); }
 
+.forms-note { margin: var(--space-2) 0 0; }
 .ingredient-list, .form-list, .same-list, .reg-docs { list-style: none; margin: 0; padding: 0; display: grid; }
 .ingredient-list, .reg-docs { gap: var(--space-1); }
 .ingredient-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
