@@ -21,7 +21,6 @@ const stubs = {
   'v-btn': { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] },
   'v-text-field': field,
   'v-dialog': true,
-  EditorialHeader: true,
 }
 
 beforeEach(() => {
@@ -68,6 +67,23 @@ describe('Applying for professional access', () => {
     await flushPromises()
     expect(stores.auth.applyForPharmacist).toHaveBeenCalledWith(
       expect.objectContaining({ profession: 'nurse', fullName: 'Ana Reyes', licenceNo: '0123456' }))
+  })
+
+  it('says an application failed in the words every page uses, keeping a reason the API gave', async () => {
+    const submit = async (error) => {
+      stores.auth.applyForPharmacist = vi.fn(async () => { throw error })
+      const w = await mountPage()
+      await w.find('.access-block button').trigger('click')
+      await w.find('#apply-profession').setValue('nurse')
+      const inputs = w.findAll('.access-block input')
+      await inputs[0].setValue('Ana Reyes')
+      await inputs[1].setValue('0012345')
+      await w.findAll('.access-block button').find((b) => b.text() === 'Submit').trigger('click')
+      await flushPromises()
+      return w.find('.access-block .error-strip').text()
+    }
+    expect(await submit(Object.assign(new Error('Failed to fetch'), { kind: 'offline' }))).toContain("You're offline")
+    expect(await submit(Object.assign(new Error('That licence is already on file.'), { status: 400, kind: 'invalid' }))).toBe('That licence is already on file.')
   })
 
   it('tells a rejected applicant, with the reason, and lets them apply again', async () => {

@@ -110,6 +110,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
+import { failureWords } from '@/util/states'
 import FailedState from '@/components/FailedState.vue'
 import LoadingLine from '@/components/LoadingLine.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -167,7 +168,7 @@ async function act(a, decision) {
     auth.pendingApplications = data.pending.length
     asking.value = null
   } catch (e) {
-    error.value = e.message || 'Could not record that decision.'
+    error.value = failureWords(e)
   } finally {
     busy.value = null
   }

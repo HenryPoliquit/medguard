@@ -15,7 +15,7 @@
                       type="email"
                       autocomplete="email"
                       hide-details
-                      class="editorial-input"
+                      class="field-input"
                       placeholder="name@institution.org"
                       :rules="[rules.email]"
                       required
@@ -34,7 +34,7 @@
                       v-model="password"
                       autocomplete="new-password"
                       hide-details
-                      class="editorial-input"
+                      class="field-input"
                       :type="showPassword ? 'text' : 'password'"
                       placeholder="•••••••••"
                       :rules="[rules.password]"

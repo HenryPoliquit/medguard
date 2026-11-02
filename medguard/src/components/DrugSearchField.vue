@@ -9,7 +9,7 @@
     variant="plain"
     hide-details
     :menu-icon="mdiChevronDown"
-    class="editorial-input"
+    class="field-input"
     :item-props="(item) => ({ subtitle: item.subtitle, lines: false })"
     v-model:search="search"
     @update:search="$emit('search', $event)"

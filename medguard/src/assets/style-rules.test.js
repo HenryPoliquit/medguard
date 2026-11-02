@@ -1,18 +1,11 @@
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 
 // The rules every page keeps (docs/audit/2026-11-02-ui-redesign-spec.md): six text sizes, the
 // spacing scale, no capitalised labels, no arrows on controls, no phrases strung on middle dots,
-// one type family. PENDING lists the files not yet converted; each task of the redesign plan
-// takes its files off, and the last leaves it empty.
-const PENDING = new Set([
-  'components/EditorialEmptyState.vue',
-  'components/EditorialHeader.vue',
-  'views/AboutView.vue',
-  'views/ContactView.vue',
-])
+// one type family.
 
 // The suite runs from the package folder (vitest's root), whatever URL scheme a test sees.
 const SRC = join(process.cwd(), 'src')
@@ -24,7 +17,6 @@ const files = []
     else if (/\.(vue|css|js)$/.test(name) && !/\.test\.js$/.test(name)) files.push(relative(SRC, path).split(sep).join('/'))
   }
 })(SRC)
-const checked = files.filter((f) => !PENDING.has(f))
 const read = (f) => readFileSync(join(SRC, f), 'utf8')
 
 // Every value a property takes, as written, outside comments.
@@ -34,7 +26,7 @@ function values(text, property) {
     .map((m) => m[1].replace(/!important/, '').trim())
     .filter(Boolean)
 }
-const offenders = (test) => checked.flatMap((f) => test(f, read(f)).map((v) => `${f}: ${v}`))
+const offenders = (test) => files.flatMap((f) => test(f, read(f)).map((v) => `${f}: ${v}`))
 // The style a file sets: a stylesheet, or a component without its script (a `gap:` key in a
 // JavaScript object is not spacing).
 const styleOf = (f, t) => (f.endsWith('.js') ? '' : t.replace(/<script[\s\S]*?<\/script>/g, ''))
@@ -66,11 +58,13 @@ describe('style rules', () => {
     expect(offenders((f, t) => (shown(f) && page(t).includes('·') ? ['·'] : []))).toEqual([])
   })
 
+  it('uses none of the retired classes', () => {
+    const retired = /\b(btn-ink|btn-ghost|label-eyebrow|font-display|mono-line|editorial-[a-z]+|EditorialHeader|EditorialEmptyState)\b/
+    expect(offenders((f, t) => (retired.test(t) ? [t.match(retired)[0]] : []))).toEqual([])
+  })
+
   it('uses one type family', () => {
     expect(offenders((f, t) => (/Fraunces|JetBrains/.test(t) ? ['retired face'] : []))).toEqual([])
   })
 
-  it('lists only files that exist', () => {
-    expect([...PENDING].filter((f) => !existsSync(join(SRC, f)))).toEqual([])
-  })
 })

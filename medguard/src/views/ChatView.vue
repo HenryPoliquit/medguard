@@ -15,7 +15,7 @@
         rows="2"
         auto-grow
         hide-details
-        class="editorial-input"
+        class="field-input"
         placeholder="e.g. Does warfarin interact with aspirin?"
       ></v-textarea>
       <v-btn class="btn-primary ask-button" size="large" :disabled="!question || loading" @click="ask">

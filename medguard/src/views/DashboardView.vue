@@ -107,6 +107,7 @@ import { useMedicationsStore } from '@/stores/store'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import { PATIENT_DISCLAIMER } from '@/config/site'
 import { loneCombination } from '@/config/severity'
+import { failureWords } from '@/util/states'
 
 // window.print() is not a template global in Vue, so it needs a real handler.
 // The browser's print-to-PDF is the export; no PDF library is involved.
@@ -159,9 +160,14 @@ async function addPicked() {
   added.value = pickedLabel.value || picked.value?.title || name
   picked.value = null
 }
-function remove(m) {
+async function remove(m) {
   added.value = ''
-  store.remove(m)
+  addError.value = ''
+  try {
+    await store.remove(m)
+  } catch (e) {
+    addError.value = failureWords(e)
+  }
 }
 
 const loadFailure = ref(null)

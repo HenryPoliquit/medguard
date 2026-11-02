@@ -1,33 +1,35 @@
 <template>
   <div>
-    <div class="editorial-container editorial-container--narrow">
-      <EditorialHeader
-        eyebrow="About MedGuard"
-        title="A second set of eyes at the counter."
-        size="display"
-        rule
-        lede="MedGuard is a reference tool for pharmacists, doctors and nurses. Enter the
-              medicines in hand and it checks them against published interaction data, then
-              shows what it found and where each finding comes from."
+    <div class="page-narrow">
+      <PageHeader
+        title="A second set of eyes at the counter"
+        description="MedGuard is a reference tool for pharmacists, doctors and nurses. Enter the medicines in hand and it checks them against published interaction data, then shows what it found and where each finding comes from."
       />
 
-      <div class="editorial-prose mt-12">
-        <h2>What it does</h2>
+      <nav class="page-contents" aria-label="On this page">
+        <ul>
+          <li><a href="#what-it-does">What it does</a></li>
+          <li><a href="#how-a-lookup-works">How a lookup works</a></li>
+          <li><a href="#the-rule-behind-every-result">The rule behind every result</a></li>
+          <li><a href="#where-the-data-comes-from">Where the data comes from</a></li>
+          <li><a href="#what-medguard-is-not">What MedGuard is not</a></li>
+        </ul>
+      </nav>
+
+      <div class="prose">
+        <h2 id="what-it-does">What it does</h2>
         <p>
           Enter the medicines a patient takes, plus any new one, and MedGuard checks every pair
           against the interactions on record, including the minor ones a busy counter can miss.
           A brand name and a generic name find the same drug, and each drug shows its ATC class.
         </p>
 
-        <h2>How a lookup works</h2>
+        <h2 id="how-a-lookup-works">How a lookup works</h2>
         <ol class="step-list">
-          <li v-for="step in steps" :key="step.no">
-            <span class="step-no mono-line">{{ step.no }}</span>
-            <span>{{ step.text }}</span>
-          </li>
+          <li v-for="step in steps" :key="step">{{ step }}</li>
         </ol>
 
-        <h2>The rule behind every result</h2>
+        <h2 id="the-rule-behind-every-result">The rule behind every result</h2>
         <ReferenceNote variant="block" />
         <p class="mt-4">
           Severity is looked up once in the source data and passed on unchanged. No model
@@ -35,7 +37,7 @@
           published record, and MedGuard stays a reference rather than a decision-maker.
         </p>
 
-        <h2>Where the data comes from</h2>
+        <h2 id="where-the-data-comes-from">Where the data comes from</h2>
         <p>
           Interactions come from <strong>DDInter 2.0</strong> (2,276 drugs and 295,164
           interactions): its published files, and its
@@ -107,7 +109,7 @@
           endorsed MedGuard.
         </p>
 
-        <h2>What MedGuard is not</h2>
+        <h2 id="what-medguard-is-not">What MedGuard is not</h2>
         <ul>
           <li>It does not make clinical decisions. The healthcare professional makes every one.</li>
           <li>It is not a medical device. It does not diagnose or prescribe.</li>
@@ -126,27 +128,17 @@
 </template>
 
 <script setup>
-import EditorialHeader from '@/components/EditorialHeader.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 
 const steps = [
-  { no: '1', text: 'Add the medicines to check, by brand or generic name.' },
-  { no: '2', text: 'MedGuard finds the drug behind each name, with its ATC class.' },
-  { no: '3', text: 'It checks every pair against DDInter’s interactions.' },
-  { no: '4', text: 'It shows each interaction with its severity and DDInter’s level.' },
+  'Add the medicines to check, by brand or generic name.',
+  'MedGuard finds the drug behind each name, with its ATC class.',
+  'It checks every pair against DDInter’s interactions.',
+  'It shows each interaction with its severity and DDInter’s level.',
 ]
 </script>
 
 <style scoped>
-.step-list { list-style: none; padding: 0; margin: 0 0 var(--space-4); }
-.step-list li {
-  display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: var(--space-4);
-  align-items: baseline;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--rule);
-}
-.step-list li:last-child { border-bottom: 1px solid var(--rule); }
-.step-no { color: var(--brand); font-size: 0.8rem; }
+.step-list { margin: 0 0 var(--space-4); padding-left: var(--space-5); }
 </style>

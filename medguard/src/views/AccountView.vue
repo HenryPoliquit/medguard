@@ -60,17 +60,17 @@
             <div class="field-block">
               <label class="field-label" for="apply-name">Name, exactly as on your PRC licence</label>
               <v-text-field id="apply-name" v-model="applyName" hide-details
-                            class="editorial-input" placeholder="Juan dela Cruz" />
+                            class="field-input" placeholder="Juan dela Cruz" />
             </div>
             <div class="field-block">
               <label class="field-label" for="apply-licence">PRC licence number</label>
               <v-text-field id="apply-licence" v-model="applyLicence" hide-details
-                            class="editorial-input" placeholder="0000000" />
+                            class="field-input" placeholder="0000000" />
             </div>
             <div class="field-block">
               <label class="field-label" for="apply-inst">Workplace (optional)</label>
               <v-text-field id="apply-inst" v-model="applyInstitution" hide-details
-                            class="editorial-input" placeholder="Hospital, clinic or pharmacy" />
+                            class="field-input" placeholder="Hospital, clinic or pharmacy" />
             </div>
             <p v-if="applyError" class="error-strip" role="alert">{{ applyError }}</p>
             <div class="form-actions">
@@ -105,7 +105,7 @@
         <div v-if="authStore.isPasswordAccount" class="confirm-field">
           <label class="field-label" for="delete-password">Your password, to confirm it is you</label>
           <v-text-field id="delete-password" v-model="deletePassword" type="password"
-                        autocomplete="current-password" hide-details class="editorial-input" />
+                        autocomplete="current-password" hide-details class="field-input" />
         </div>
         <p v-else class="confirm-text">Google will ask you to confirm it is you.</p>
         <p v-if="deleteError" class="error-strip confirm-field" role="alert">{{ deleteError }}</p>
@@ -126,6 +126,7 @@ import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
 import { useAuthStore, useMedicationsStore } from '@/stores/store'
 import { POPUP_CANCELLED } from '@/util/firebase'
+import { failureWords } from '@/util/states'
 
 const authStore = useAuthStore()
 const meds = useMedicationsStore()
@@ -155,7 +156,7 @@ async function submitApplication() {
     })
     applyOpen.value = false
   } catch (e) {
-    applyError.value = e.message || 'Could not submit the application.'
+    applyError.value = failureWords(e)
   } finally {
     applying.value = false
   }
@@ -184,7 +185,7 @@ async function deleteAccount() {
     if (POPUP_CANCELLED.has(e.code)) return
     deleteError.value = e.dataDeleted
       ? 'Your medicines and account details are erased, but the sign-in itself could not be removed. Try again to finish.'
-      : `Nothing was deleted. ${DELETE_ERRORS[e.code] || e.message}`
+      : `Nothing was deleted. ${DELETE_ERRORS[e.code] || failureWords(e)}`
   } finally {
     deleting.value = false
     deletePassword.value = ''

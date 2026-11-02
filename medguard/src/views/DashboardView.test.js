@@ -70,6 +70,16 @@ describe('My list', () => {
     expect(stores.meds.remove).toHaveBeenCalled()
   })
 
+  it('says a removal failed, in the words every page uses, and keeps the medicine', async () => {
+    stores.meds.remove = vi.fn(async () => { throw Object.assign(new Error('Rate limit exceeded, retry in 1 minute'), { status: 429, kind: 'rate-limited' }) })
+    stores.meds.medications = [{ kind: 'drug', drug_id: 3, drug_name: 'Warfarin', label: null, ingredients: ['Warfarin'] }]
+    const w = await mountPage()
+    await w.find('.shelf-remove').trigger('click')
+    await flushPromises()
+    expect(w.find('.dash-strip').text()).toContain('Too many lookups from this network')
+    expect(w.find('.shelf-item').exists()).toBe(true)
+  })
+
   // "Nothing on your list" would be false when the list could not be read.
   it('says a failed load failed, never that the list is empty, and Try again asks again', async () => {
     stores.meds.load = vi.fn(async () => { throw Object.assign(new Error('down'), { status: 503, kind: 'failed' }) })

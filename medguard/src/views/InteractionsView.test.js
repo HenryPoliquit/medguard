@@ -113,6 +113,13 @@ describe('Check: paste a prescription', () => {
     expect(hint).toContain('Abbreviations such as PCM')
   })
 
+  it('words a limit on the paste as every page does', async () => {
+    api.post.mockRejectedValue(Object.assign(new Error('Rate limit exceeded, retry in 1 minute'), { status: 429, kind: 'rate-limited' }))
+    const w = mountView()
+    await paste(w, 'Warfarin 5mg OD')
+    expect(w.find('.paste-hint').text()).toContain('Too many lookups from this network')
+  })
+
   it('goes back to the text to edit it, and the read-back can be dismissed', async () => {
     api.post.mockResolvedValue({ data: ROWS })
     const w = mountView()

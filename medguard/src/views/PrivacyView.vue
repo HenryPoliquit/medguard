@@ -1,19 +1,26 @@
 <template>
   <div>
-    <div class="editorial-container editorial-container--narrow">
-      <EditorialHeader
-        eyebrow="Privacy"
-        meta="Last revised 28 October 2026"
-        title="How MedGuard handles data."
-        size="display"
-        rule
-        lede="MedGuard holds a small amount of health data: the medicines a signed-in user
-              records. This page explains what is stored, why, and how to erase it, under the
-              Data Privacy Act of 2012 (Republic Act No. 10173)."
+    <div class="page-narrow">
+      <PageHeader
+        title="How MedGuard handles data"
+        description="MedGuard holds a small amount of health data: the medicines a signed-in user records. This page explains what is stored, why, and how to erase it, under the Data Privacy Act of 2012 (Republic Act No. 10173)."
       />
+      <p class="prose-meta">Last revised 28 October 2026</p>
 
-      <div class="editorial-prose mt-12">
-        <h2>What is stored</h2>
+      <nav class="page-contents" aria-label="On this page">
+        <ul>
+          <li><a href="#what-is-stored">What is stored</a></li>
+          <li><a href="#lawful-basis-and-minimisation">Lawful basis and minimisation</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#retention-and-erasure">Retention and erasure</a></li>
+          <li><a href="#consent-and-responsibility">Consent and responsibility</a></li>
+          <li><a href="#your-rights">Your rights</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="prose">
+        <h2 id="what-is-stored">What is stored</h2>
         <p>
           Your <strong>account</strong>: the email address you signed in with, managed by
           Firebase Authentication, and whether the account has professional access. If you add
@@ -39,7 +46,7 @@
           the PRC's register. It also keeps the decision, and the reason if one was given.
         </p>
 
-        <h2>Lawful basis and minimisation</h2>
+        <h2 id="lawful-basis-and-minimisation">Lawful basis and minimisation</h2>
         <p>
           Your medicine list is stored because you consent to it when you add a medicine. You
           can withdraw that consent at any time by removing the medicine or deleting your
@@ -47,7 +54,7 @@
           access, and the public reference data, which contains no personal information.
         </p>
 
-        <h2>Security</h2>
+        <h2 id="security">Security</h2>
         <ul>
           <li>Interaction data needs a signed-in professional account. The public pages show only what a medicine is: its names, classes, brands and forms.</li>
           <li>Traffic runs over HTTPS, with standard security headers and limits on how many requests one client can make.</li>
@@ -56,7 +63,7 @@
           <li>Only your own signed-in account can reach your medicine list. No request names another user, so there is no way to ask for someone else’s list.</li>
         </ul>
 
-        <h2>Retention and erasure</h2>
+        <h2 id="retention-and-erasure">Retention and erasure</h2>
         <p>
           Your data is kept until you delete it. There is no fixed retention period, because
           there is no reason to keep a medicine list you no longer want.
@@ -75,7 +82,7 @@
           access is approved later.
         </p>
 
-        <h2>Consent and responsibility</h2>
+        <h2 id="consent-and-responsibility">Consent and responsibility</h2>
         <p>
           MedGuard supports a healthcare professional’s judgement and does not replace it. The
           professional is responsible for getting any consent the law requires, and for every
@@ -83,14 +90,14 @@
           generated advice.
         </p>
 
-        <h2>Your rights</h2>
+        <h2 id="your-rights">Your rights</h2>
         <p>
           Under RA 10173 you have the right to be informed, to see and correct your data, to
           object to how it is used, and to complain to the National Privacy Commission. Send
           requests about your data to the address below.
         </p>
 
-        <h2>Contact</h2>
+        <h2 id="contact">Contact</h2>
         <p>
           Questions about this page can go to
           <a :href="`mailto:${site.contactEmail}`">{{ site.contactEmail }}</a>.
@@ -107,6 +114,6 @@
 </template>
 
 <script setup>
-import EditorialHeader from '@/components/EditorialHeader.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { site } from '@/config/site'
 </script>

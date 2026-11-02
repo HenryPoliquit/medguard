@@ -588,3 +588,29 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   another drug than the record expects.
 - **Scoped out:** new strengths and forms of listed medicines (owner, 2026-10-30), and the 7th
   edition and older.
+
+### The UI redesign (2026-11-02)
+
+- **Why.** The owner read every page as AI-generated or as a framework. The audit
+  (`2026-11-01-ui-audit.md`) measured why: 24 font sizes, two typefaces fighting, three page
+  headers, capitalised labels over every heading, text strung on middle dots, arrows on buttons.
+- **What changed.** One type family, Atkinson Hyperlegible Next, chosen because look-alike letters
+  cannot be confused, which matters for medicine names, and its Mono only for codes. Six text sizes.
+  A highlighter-pink accent that marks what the reader is looking for, and never a finding: colour
+  stays a clinical signal first. Each page's layout came from a reference for that kind of page
+  (GOV.UK's search-first structure for Home, the BNF and NHS for a medicine, NHS A to Z for lists,
+  a comparison table for Compare).
+- **Rules that hold themselves.** `style-rules.test.js` fails the build on an off-scale size or
+  margin, a capitalised label, an arrow on a control, a middle dot between phrases or a retired
+  class, across every file, so the system cannot drift unnoticed.
+- **Designed states, and what they found.** Loading, empty, failed, too many lookups, offline and
+  not found are each one component with one set of words. Building them exposed two pages that
+  showed an empty list when the data could not be read ("Nothing recorded", "Nothing waiting"), which is
+  the same class of error the three negatives exist to prevent, and raw limiter and browser text
+  reaching readers. A demo room shares one network, so "Too many lookups" had to be readable.
+- **Evidence of method.** A browser pass at 1280 and 390 measured every route: no sideways scroll,
+  including a real 98-character brand name, and every page title at one size and height. It also
+  caught what the tests could not, because they do not load the CSS: placeholder text at 38%
+  opacity, under AA, where the framework's stylesheet overrode the fix; a single-ingredient brand
+  sending a one-item list, which hid Compare's class row; focus removed from the drawer's rows.
+- **Scoped out.** No API, database, MCP or agent change. The report's own screenshots predate this.

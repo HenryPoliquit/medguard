@@ -132,6 +132,15 @@ describe('Admin page', () => {
     expect(w.text()).toContain('Nothing waiting')
   })
 
+  it('says a decision failed in the words every page uses', async () => {
+    const w = await open()
+    api.post.mockRejectedValueOnce(Object.assign(new Error('Internal Server Error'), { status: 500, kind: 'failed' }))
+    await w.findAll('.app-row.is-pending')[0].find('.approve').trigger('click')
+    await flushPromises()
+    expect(w.find('.error-strip').text()).toBe('MedGuard could not reach its data.')
+    expect(w.findAll('.app-row.is-pending')).toHaveLength(2)
+  })
+
   it('says so when nothing is waiting', async () => {
     const w = await open({ ...DATA, pending: [], counts: { pending: 0 } })
     expect(w.text()).toContain('Nothing waiting.')

@@ -164,6 +164,7 @@ import { DISCLAIMER } from '@/config/site'
 import { insideOnly, loneCombination } from '@/config/severity'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'
+import { failureWords } from '@/util/states'
 import { combinationNameOf, pickByDose, productIdOf, readBack, slotFromParsed } from '@/util/selection'
 import PageHeader from '@/components/PageHeader.vue'
 import FailedState from '@/components/FailedState.vue'
@@ -244,7 +245,7 @@ async function fillFromPaste() {
     read.value = readBack(pasteText.value, found)
     mode.value = 'pick'
   } catch (e) {
-    pasteNote.value = e.message || 'Could not read that text.'
+    pasteNote.value = failureWords(e)
   } finally {
     pasting.value = false
   }

@@ -5,6 +5,7 @@ import {
   EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser,
 } from 'firebase/auth'
 import { auth, googleProvider } from '@/util/firebase'
+import { failureWords } from '@/util/states'
 import { api } from '@/util/api'
 import { combinationNameOf, productIdOf, splitSelection } from '@/util/selection'
 
@@ -315,7 +316,7 @@ export const useMedicationsStore = defineStore('medications', () => {
       return null
     } catch (e) {
       error.value = e.message
-      return e.message
+      return failureWords(e)
     }
   }
 

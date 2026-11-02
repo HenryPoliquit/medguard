@@ -18,18 +18,18 @@
 
     <!-- A re-check is running. Always in the DOM so the change is announced; the last
          result stays on screen, dimmed, until the new one replaces it. -->
-    <p class="updating-line mono-line no-print" role="status">{{ updating ? 'Updating…' : '' }}</p>
+    <p class="updating-line caption no-print" role="status">{{ updating ? 'Updating…' : '' }}</p>
 
     <div class="readout-body">
       <!-- A name the reference data doesn't contain was never checked. It comes FIRST, and
            it never lets the all-clear panel stand in for it: an unrecognised drug is not a
            compatible one, and the two are opposite clinical answers. -->
-      <div v-if="unresolved.length" class="warn-strip mono-line unresolved-strip" role="alert">
+      <div v-if="unresolved.length" class="warn-strip unresolved-strip" role="alert">
         ⚠ {{ words.unresolved(unresolved) }}
       </div>
       <!-- A name that matches several products was not looked up either, so it sits with
            the unresolved names, first, and it too keeps the all-clear away. -->
-      <div v-if="ambiguous.length" class="warn-strip mono-line ambiguous-strip" role="alert">
+      <div v-if="ambiguous.length" class="warn-strip ambiguous-strip" role="alert">
         ⚠ {{ words.ambiguous(ambiguous.map((a) => a.name)) }}
       </div>
 
@@ -49,7 +49,7 @@
             <h3 class="summary-title">
               {{ summary.total }} interaction{{ summary.total === 1 ? '' : 's' }} found
             </h3>
-            <span v-if="subjectCount" class="mono-line">among {{ subjectCount }} medicines</span>
+            <span v-if="subjectCount" class="caption">among {{ subjectCount }} medicines</span>
           </div>
           <SeverityCounts :interactions="listed" />
           <!-- The one badge that is not a severity word: say what it means where it is
@@ -57,7 +57,7 @@
           <p v-if="summary.notGraded" class="ungraded-note">
             Not graded: DDInter lists an interaction for the pair but gives it no severity grade.
           </p>
-          <p class="summary-source mono-line">
+          <p class="summary-source caption">
             Source: DDInter 2.0. Every severity is looked up in that published data. None is
             generated advice.
           </p>
@@ -143,7 +143,7 @@
         <p class="panel-lede">{{ words.duplication }}</p>
         <div v-for="d in duplications" :key="d.atc_code" class="panel-row">
           <span class="panel-drugs"><template v-for="(n, i) in d.drugs" :key="n"><MedicineLink :name="n" new-tab>{{ nameFor(n) }}</MedicineLink><template v-if="i < d.drugs.length - 1"> + </template></template></span>
-          <span class="panel-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
+          <span class="panel-class caption">{{ d.class_name }} ({{ d.atc_code }})</span>
         </div>
       </div>
 
@@ -375,7 +375,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--step-section);
   margin: 0 0 var(--space-1);
 }

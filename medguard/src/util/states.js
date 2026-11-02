@@ -6,3 +6,8 @@ const MESSAGES = {
 }
 
 export const failureMessage = (err) => MESSAGES[err?.kind] ?? 'MedGuard could not reach its data.'
+
+// An action's failure, where the reason can be the reader's to fix: the API's own words when it
+// refused the request, and otherwise the shared ones, never a limiter's or a browser's raw text.
+const REFUSALS = new Set(['invalid', 'denied', 'not-found', 'ambiguous'])
+export const failureWords = (err) => (REFUSALS.has(err?.kind) && err.message ? err.message : failureMessage(err))
