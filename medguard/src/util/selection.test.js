@@ -26,7 +26,7 @@ describe('slotFromParsed', () => {
         strengths: [{ ingredient: 'diclofenac', strength: '25 mg' }] }],
     }
     expect(slotFromParsed(row).detail).toBe(productDetail(row))
-    expect(slotFromParsed(row).detail).toBe('Philippines · Diclofenac · tablet 25 mg')
+    expect(slotFromParsed(row).detail).toBe('Diclofenac; Philippines: tablet 25 mg')
   })
 
   it('fills a drug by its name', () => {

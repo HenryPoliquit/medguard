@@ -441,7 +441,7 @@ describe('medications store', () => {
   it('returns the message when a medicine is not in the reference data', async () => {
     // Not a crash and not silence: the form shows this inline. "Not in the reference
     // data" is an ordinary answer, and it must never read as reassurance.
-    api.post.mockRejectedValue(new Error('"Notadrug" is not in the reference data, so it was not added.'))
+    api.post.mockRejectedValue(Object.assign(new Error('"Notadrug" is not in the reference data, so it was not added.'), { status: 404, kind: 'not-found' }))
     const store = useMedicationsStore()
     const msg = await store.add('Notadrug')
     expect(msg).toMatch(/not in the reference data/i)

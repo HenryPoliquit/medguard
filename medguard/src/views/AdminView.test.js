@@ -117,6 +117,30 @@ describe('Admin page', () => {
     expect(w.find('.domain-list input').exists()).toBe(false)
   })
 
+  // "Nothing waiting" would be false when the applications could not be read.
+  it('says a failed load failed, shows no empty lists, and Try again asks again', async () => {
+    api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
+    const w = mount(AdminView, { global: { stubs: { 'v-icon': true } } })
+    await flushPromises()
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
+    expect(w.text()).not.toContain('Nothing waiting')
+    api.get.mockReset()
+    api.get.mockImplementation(async (path) => ({ data: path.endsWith('applications') ? { pending: [], approved: [], rejected: [] } : [] }))
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(w.find('.error-strip').exists()).toBe(false)
+    expect(w.text()).toContain('Nothing waiting')
+  })
+
+  it('says a decision failed in the words every page uses', async () => {
+    const w = await open()
+    api.post.mockRejectedValueOnce(Object.assign(new Error('Internal Server Error'), { status: 500, kind: 'failed' }))
+    await w.findAll('.app-row.is-pending')[0].find('.approve').trigger('click')
+    await flushPromises()
+    expect(w.find('.error-strip').text()).toBe('MedGuard could not reach its data.')
+    expect(w.findAll('.app-row.is-pending')).toHaveLength(2)
+  })
+
   it('says so when nothing is waiting', async () => {
     const w = await open({ ...DATA, pending: [], counts: { pending: 0 } })
     expect(w.text()).toContain('Nothing waiting.')

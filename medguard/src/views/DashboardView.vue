@@ -1,18 +1,14 @@
 <template>
-  <div class="editorial-container">
-    <EditorialHeader
-      eyebrow="My list"
-      title="Your shelf"
-      size="heading"
-      rule
-      lede="The medicines you take, and what the reference data records about them together."
+  <div class="page-wide">
+    <PageHeader
+      title="My list"
+      description="The medicines you take, and what the reference data records about them together."
     />
+    <ReferenceNote variant="block" :text="PATIENT_DISCLAIMER" class="page-note" />
 
     <div class="dash-worktable">
-      <!-- Left: the shelf itself -->
+      <!-- The medicines -->
       <section class="dash-bench">
-        <ReferenceNote variant="block" :text="PATIENT_DISCLAIMER" />
-
         <div class="add-block">
           <label class="field-label" for="add-medicine">Add a medicine</label>
           <DrugSearchField
@@ -26,8 +22,7 @@
             @focus="loadInitial"
           />
           <v-btn
-            class="btn-ink mt-3"
-            block
+            class="btn-primary add-button"
             size="large"
             :disabled="!picked"
             :loading="adding"
@@ -37,42 +32,39 @@
           </v-btn>
         </div>
 
-        <p v-if="addError" class="error-strip mt-3">{{ addError }}</p>
+        <p v-if="addError" class="error-strip dash-strip" role="alert">{{ addError }}</p>
+        <p v-if="added" class="shelf-added" role="status">Added {{ added }} to My list.</p>
 
         <ul v-if="store.medications.length" class="shelf">
-          <li v-for="m in store.medications" :key="`${m.kind}:${m.product_id ?? m.drug_id ?? m.name}`" class="shelf-item paper-card">
+          <li v-for="m in store.medications" :key="`${m.kind}:${m.product_id ?? m.drug_id ?? m.name}`" class="shelf-item">
             <div class="shelf-main">
               <span class="shelf-name">{{ headOf(m) }}</span>
               <span v-if="refName(m)" class="shelf-generic">{{ refName(m) }}</span>
               <span v-if="m.class_atc" class="data-token shelf-class">{{ m.class_atc }}</span>
             </div>
             <button
-              class="shelf-remove"
+              type="button" class="btn-quiet shelf-remove"
               :aria-label="`Remove ${headOf(m)}`"
-              @click="store.remove(m)"
-            >
-              <v-icon size="18">{{ mdiClose }}</v-icon>
-            </button>
+              @click="remove(m)"
+            >Remove</button>
           </li>
         </ul>
-
       </section>
 
-      <!-- Right: the findings -->
+      <!-- What the reference data records about them -->
       <section class="dash-readout">
-        <p v-if="store.loading && !store.medications.length" class="mono-line">Checking…</p>
+        <!-- A list that could not be read is never an empty one. -->
+        <FailedState v-if="loadFailure" :error="loadFailure" @retry="loadList" />
 
-        <EditorialEmptyState v-else-if="!store.medications.length" stamp="Nothing recorded">
+        <LoadingLine v-else-if="store.loading && !store.medications.length" what="your list" />
+
+        <EmptyState v-else-if="!store.medications.length">
           Add the medicines you take and MedGuard will cross-check every pair.
-        </EditorialEmptyState>
+        </EmptyState>
 
-        <template v-else-if="store.medications.length < 2 && !loneCombination(store.medications)">
-          <div class="paper-card single-note">
-            <p class="editorial-prose">
-              One medicine on the shelf. Add a second and MedGuard will check the pair.
-            </p>
-          </div>
-        </template>
+        <EmptyState v-else-if="store.medications.length < 2 && !loneCombination(store.medications)">
+          One medicine on your list. Add a second and MedGuard will check the pair.
+        </EmptyState>
 
         <template v-else>
           <!-- Same component as the pharmacist checker: the RULES for showing findings
@@ -93,28 +85,29 @@
             tone="patient"
           />
 
-          <button type="button" class="btn-ghost btn-small no-print print-btn" @click="printSheet">
+          <button type="button" class="btn-secondary no-print print-btn" @click="printSheet">
             Print my medicine list
           </button>
         </template>
       </section>
     </div>
-
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { mdiClose } from '@mdi/js'
-import EditorialHeader from '@/components/EditorialHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import FailedState from '@/components/FailedState.vue'
+import LoadingLine from '@/components/LoadingLine.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
-import EditorialEmptyState from '@/components/EditorialEmptyState.vue'
 import DrugSearchField from '@/components/DrugSearchField.vue'
 import InteractionReadout from '@/components/InteractionReadout.vue'
 import { useMedicationsStore } from '@/stores/store'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import { PATIENT_DISCLAIMER } from '@/config/site'
 import { loneCombination } from '@/config/severity'
+import { failureWords } from '@/util/states'
 
 // window.print() is not a template global in Vue, so it needs a real handler.
 // The browser's print-to-PDF is the export; no PDF library is involved.
@@ -153,50 +146,59 @@ const shelfLabels = computed(() => Object.fromEntries(
   store.medications.filter((m) => m.kind === 'drug' && m.label).map((m) => [m.drug_name, m.label])))
 const adding = ref(false)
 const addError = ref('')
+// Said once beside what changed, in the button's words; a later change takes it away.
+const added = ref('')
 
 async function addPicked() {
   const name = pickName(picked.value)
   if (!name) return
   adding.value = true
+  added.value = ''
   addError.value = await store.add(name, pickedLabel.value) || ''
   adding.value = false
-  if (!addError.value) picked.value = null
+  if (addError.value) return
+  added.value = pickedLabel.value || picked.value?.title || name
+  picked.value = null
+}
+async function remove(m) {
+  added.value = ''
+  addError.value = ''
+  try {
+    await store.remove(m)
+  } catch (e) {
+    addError.value = failureWords(e)
+  }
 }
 
-onMounted(() => store.load().catch(() => {}))
+const loadFailure = ref(null)
+async function loadList() {
+  loadFailure.value = null
+  try {
+    await store.load()
+  } catch (e) {
+    loadFailure.value = e
+  }
+}
+onMounted(loadList)
 </script>
 
 <style scoped>
-/* Same worktable proportions and breakpoint as /check and /compare — three views
-   sharing one shape rather than three near-misses. */
-.dash-worktable {
-  display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  gap: var(--space-7);
-  margin-top: var(--space-7);
-}
-@media (max-width: 900px) { .dash-worktable { grid-template-columns: 1fr; gap: var(--space-6); } }
+/* The same two columns as /check. */
+.dash-worktable { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--space-7); margin-top: var(--space-6); }
+@media (max-width: 900px) { .dash-worktable { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
 
-.add-block { margin-top: var(--space-5); }
+.add-button { margin-top: var(--space-3); }
+.dash-strip { margin-top: var(--space-3); }
+.shelf-added { margin: var(--space-3) 0 0; font-size: var(--step-small); color: var(--ink); }
 
-.shelf { list-style: none; padding: 0; margin: var(--space-6) 0 0; }
-.single-note { padding: var(--space-4) var(--space-5); }
-.single-note .editorial-prose { margin: 0; }
+.shelf { list-style: none; padding: 0; margin: var(--space-5) 0 0; border-top: 1px solid var(--rule); }
 .shelf-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-3);
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--rule);
 }
-.shelf-main { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
-.shelf-name { font-family: var(--font-body); font-size: 1.05rem; font-weight: 600; color: var(--ink); }
-.shelf-generic { font-size: var(--step-small); color: var(--ink-muted); font-style: italic; }
-.shelf-class { font-size: var(--step-mono); color: var(--ink-muted); }
-.shelf-remove {
-  background: none; border: none; cursor: pointer;
-  color: var(--ink-muted); line-height: 1;
-}
-.shelf-remove:hover { color: var(--error); }
-
+.shelf-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.shelf-name { font-size: var(--step-body); font-weight: 700; color: var(--ink); }
+.shelf-generic { font-size: var(--step-small); color: var(--ink-muted); }
+.shelf-class { color: var(--ink-muted); }
+.print-btn { margin-top: var(--space-4); }
 </style>

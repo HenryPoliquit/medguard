@@ -15,11 +15,11 @@
     <!-- Groups, each set apart by a rule: the tools, the reference pages, then the account. -->
     <nav class="d-none d-md-flex align-center nav-links" aria-label="Primary">
       <div v-for="g in barGroups" :key="g" class="nav-group">
-        <router-link v-for="link in menu[g]" :key="link.label" :to="link.to" class="nav-link">{{ link.label }}</router-link>
+        <router-link v-for="link in menu[g]" :key="link.label" :to="link.to" class="nav-link" active-class="is-here">{{ link.label }}</router-link>
       </div>
       <div v-if="menu.account.length" class="nav-group">
         <template v-if="!authStore.isAuthenticated">
-          <router-link v-for="link in menu.account" :key="link.label" :to="link.to" class="nav-link">{{ link.label }}</router-link>
+          <router-link v-for="link in menu.account" :key="link.label" :to="link.to" class="nav-link" active-class="is-here">{{ link.label }}</router-link>
         </template>
         <v-menu v-else location="bottom end">
           <template #activator="{ props }">
@@ -51,19 +51,19 @@
   <v-navigation-drawer v-model="drawer" temporary location="right" color="surface">
     <v-list class="pa-4" aria-label="Primary">
       <template v-for="g in drawerGroups" :key="g.key">
-        <div class="label-eyebrow drawer-heading">{{ g.title }}</div>
+        <div class="drawer-heading">{{ g.title }}</div>
         <template v-for="link in menu[g.key]" :key="link.label">
           <v-list-item
             v-if="link.action === 'logout'"
             :title="link.label"
-            class="font-display text-h5"
+            class="drawer-item"
             @click="handleLogout"
           ></v-list-item>
           <v-list-item
             v-else
             :to="link.to"
             :title="titleOf(link)"
-            class="font-display text-h5"
+            class="drawer-item"
           ></v-list-item>
         </template>
       </template>
@@ -105,14 +105,14 @@ const handleLogout = async () => {
 </script>
 
 <style scoped>
-.nav-count { margin-left: 6px; display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--brand-tint); color: var(--brand); font-size: 0.72rem; text-align: center; }
+.nav-count { margin-left: var(--space-1); display: inline-block; min-width: 1.25rem; padding: 0 var(--space-1); background: var(--brand-tint); color: var(--brand); font-size: var(--step-caption); font-weight: 700; text-align: center; }
 .nav-bar {
   border-bottom: 1px solid var(--ink);
   backdrop-filter: blur(4px);
   background-color: rgba(250, 251, 254, 0.85) !important; /* --surface-page */
 }
 .nav-mark { color: var(--ink); }
-.nav-title { font-size: 1.5rem; }
+.nav-title { font-size: var(--step-section); }
 .nav-links { gap: var(--space-6); }
 .nav-group { display: flex; align-items: center; gap: var(--space-6); }
 .nav-group + .nav-group { padding-left: var(--space-6); border-left: 1px solid var(--rule); }
@@ -120,19 +120,22 @@ const handleLogout = async () => {
 .account-menu { display: grid; min-width: 180px; padding: var(--space-2) 0; }
 .account-item {
   display: flex; align-items: baseline; padding: var(--space-2) var(--space-4);
-  font-family: var(--font-body); font-size: 0.95rem; color: var(--ink); text-decoration: none;
+  font-family: var(--font-body); font-size: var(--step-small); color: var(--ink); text-decoration: none;
   background: none; border: none; text-align: left; cursor: pointer;
 }
 .account-item:hover, .account-item:focus-visible { background: var(--brand-tint); }
 /* Inset as the list items' text is (Vuetify pads each item 16px), so a heading lines up with
    the links beneath it rather than sitting 16px to their left. */
-.drawer-heading { margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-4); }
+.drawer-heading {
+  margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-4);
+  font-size: var(--step-caption); font-weight: 700; color: var(--ink-muted);
+}
+.drawer-item :deep(.v-list-item-title) { font-family: var(--font-body); font-size: var(--step-section); font-weight: 700; }
 .drawer-heading:first-child { margin-top: 0; }
 .nav-link {
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: var(--step-small);
   font-weight: 500;
-  letter-spacing: 0;
   color: var(--ink);
   text-decoration: none;
   background: none;
@@ -140,19 +143,12 @@ const handleLogout = async () => {
   cursor: pointer;
   display: inline-flex;
   align-items: baseline;
-  padding: 6px 0;
-  position: relative;
+  padding: var(--space-1) 0;
 }
-.nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0; bottom: 0; height: 1px; width: 100%;
-  background: var(--brand);
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform var(--dur-base) var(--ease-out);
+.nav-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* The page you are on, marked with the highlighter. */
+.nav-link.is-here {
+  font-weight: 700;
+  background: linear-gradient(transparent 55%, var(--mark-tint) 55%, var(--mark-tint) 92%, transparent 92%);
 }
-.nav-link:hover::after { transform: scaleX(1); transform-origin: left; }
-.nav-link.router-link-active { color: var(--brand); }
-.nav-link.router-link-active::after { transform: scaleX(1); }
 </style>

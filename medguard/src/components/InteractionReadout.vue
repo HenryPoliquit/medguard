@@ -7,7 +7,7 @@
     <div class="print-only print-meta">
       <h2 class="print-title"><BrandMark :size="24" />MedGuard interaction check</h2>
       <p class="print-line">
-        Produced {{ printedAt }}<span v-if="subjectCount"> · {{ subjectCount }} {{ subjectCount === 1 ? 'medicine' : 'medicines' }}</span>
+        Produced {{ printedAt }}<span v-if="subjectCount">, {{ subjectCount }} {{ subjectCount === 1 ? 'medicine' : 'medicines' }}</span>
       </p>
       <p class="print-line">
         Source: DDInter 2.0. Every severity is looked up in that published data. None is
@@ -18,18 +18,18 @@
 
     <!-- A re-check is running. Always in the DOM so the change is announced; the last
          result stays on screen, dimmed, until the new one replaces it. -->
-    <p class="updating-line mono-line no-print" role="status">{{ updating ? 'Updating…' : '' }}</p>
+    <p class="updating-line caption no-print" role="status">{{ updating ? 'Updating…' : '' }}</p>
 
     <div class="readout-body">
       <!-- A name the reference data doesn't contain was never checked. It comes FIRST, and
            it never lets the all-clear panel stand in for it: an unrecognised drug is not a
            compatible one, and the two are opposite clinical answers. -->
-      <div v-if="unresolved.length" class="warn-strip mono-line unresolved-strip" role="alert">
+      <div v-if="unresolved.length" class="warn-strip unresolved-strip" role="alert">
         ⚠ {{ words.unresolved(unresolved) }}
       </div>
       <!-- A name that matches several products was not looked up either, so it sits with
            the unresolved names, first, and it too keeps the all-clear away. -->
-      <div v-if="ambiguous.length" class="warn-strip mono-line ambiguous-strip" role="alert">
+      <div v-if="ambiguous.length" class="warn-strip ambiguous-strip" role="alert">
         ⚠ {{ words.ambiguous(ambiguous.map((a) => a.name)) }}
       </div>
 
@@ -49,7 +49,7 @@
             <h3 class="summary-title">
               {{ summary.total }} interaction{{ summary.total === 1 ? '' : 's' }} found
             </h3>
-            <span v-if="subjectCount" class="mono-line">among {{ subjectCount }} medicines</span>
+            <span v-if="subjectCount" class="caption">among {{ subjectCount }} medicines</span>
           </div>
           <SeverityCounts :interactions="listed" />
           <!-- The one badge that is not a severity word: say what it means where it is
@@ -57,7 +57,7 @@
           <p v-if="summary.notGraded" class="ungraded-note">
             Not graded: DDInter lists an interaction for the pair but gives it no severity grade.
           </p>
-          <p class="summary-source mono-line">
+          <p class="summary-source caption">
             Source: DDInter 2.0. Every severity is looked up in that published data. None is
             generated advice.
           </p>
@@ -143,7 +143,7 @@
         <p class="panel-lede">{{ words.duplication }}</p>
         <div v-for="d in duplications" :key="d.atc_code" class="panel-row">
           <span class="panel-drugs"><template v-for="(n, i) in d.drugs" :key="n"><MedicineLink :name="n" new-tab>{{ nameFor(n) }}</MedicineLink><template v-if="i < d.drugs.length - 1"> + </template></template></span>
-          <span class="panel-class mono-line">{{ d.class_name }} ({{ d.atc_code }})</span>
+          <span class="panel-class caption">{{ d.class_name }} ({{ d.atc_code }})</span>
         </div>
       </div>
 
@@ -311,7 +311,7 @@ const summary = computed(() => severitySummary(listed.value))
 const cautionLabel = computed(() => {
   const c = severitySummary(caution.value)
   return [c.caution && `${c.caution} Caution`, c.notGraded && `${c.notGraded} Not graded`]
-    .filter(Boolean).join(' · ')
+    .filter(Boolean).join(', ')
 })
 
 // Most severe FIRST, in one place. rank is 0 = critical, 1 = caution, so the comparator
@@ -369,22 +369,22 @@ onUnmounted(() => {
 .readout.is-updating .readout-body { opacity: 0.55; }
 
 /* Shown only by the @media print block in medguard.css. */
-.ungraded-note { margin: var(--space-2) 0 0; font-size: 0.82rem; color: var(--ink-muted); }
-.print-meta { border-bottom: 1px solid var(--ink); padding-bottom: var(--space-3); margin-bottom: 6px; }
+.ungraded-note { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
+.print-meta { border-bottom: 1px solid var(--ink); padding-bottom: var(--space-3); margin-bottom: var(--space-2); }
 .print-title {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-family: var(--font-body);
+  font-size: var(--step-section);
   margin: 0 0 var(--space-1);
 }
-.print-line { font-size: 0.78rem; color: var(--ink-muted); margin: 0 0 2px; }
+.print-line { font-size: var(--step-caption); color: var(--ink-muted); margin: 0 0 var(--space-1); }
 .print-disclaimer {
-  font-size: 0.76rem;
+  font-size: var(--step-caption);
   line-height: 1.45;
   margin: var(--space-2) 0 0;
-  padding: 6px var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--ink);
 }
 
@@ -404,7 +404,7 @@ onUnmounted(() => {
   gap: var(--space-3);
   flex-wrap: wrap;
 }
-.summary-title { font-family: var(--font-body); font-size: 1.1rem; font-weight: 700; margin: 0; }
+.summary-title { font-family: var(--font-body); font-size: var(--step-body); font-weight: 700; margin: 0; }
 .summary-source { margin: 0; }
 
 .row-group { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -413,14 +413,14 @@ onUnmounted(() => {
 .caution-summary {
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: 0.8rem;
+  font-size: var(--step-caption);
   font-weight: 600;
   color: var(--ink-muted);
   list-style: none;
   margin-bottom: var(--space-3);
 }
 .caution-summary::-webkit-details-marker { display: none; }
-.fold-mark { display: inline-block; transition: transform var(--dur-base) var(--ease-out); margin-right: 6px; }
+.fold-mark { display: inline-block; transition: transform var(--dur-base) var(--ease-out); margin-right: var(--space-2); }
 .caution-fold[open] > .caution-summary .fold-mark,
 .inside-fold[open] > .caution-summary .fold-mark { transform: rotate(90deg); }
 
@@ -437,7 +437,7 @@ onUnmounted(() => {
 
 .inside-fold { border-top: 1px solid var(--rule); padding-top: var(--space-3); }
 .inside-group + .inside-group { margin-top: var(--space-4); }
-.inside-product { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; margin: 0 0 var(--space-2); }
+.inside-product { font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; margin: 0 0 var(--space-2); }
 
 .cleared-panel {
   display: flex;
@@ -447,23 +447,23 @@ onUnmounted(() => {
   background: var(--sev-ok-tint);
   border: 1px solid var(--sev-ok-text);
 }
-.cleared-title { font-family: var(--font-body); font-size: 1.05rem; font-weight: 700; color: var(--ink); }
-.cleared-sub { color: var(--ink-muted); font-size: 0.9rem; margin-top: 2px; }
+.cleared-title { font-family: var(--font-body); font-size: var(--step-body); font-weight: 700; color: var(--ink); }
+.cleared-sub { color: var(--ink-muted); font-size: var(--step-small); margin-top: var(--space-1); }
 
 .gap-panel,
 .dup-panel { padding: var(--space-4) var(--space-4); background: var(--surface-card); border: 1px solid var(--rule); }
 .gap-panel { border-left: 4px solid var(--sev-gap); }
 .dup-panel { border-left: 4px solid var(--rule); }
-.panel-title { font-family: var(--font-body); font-size: 1rem; font-weight: 700; margin: 0 0 6px; }
-.panel-lede { color: var(--ink-muted); font-size: 0.88rem; margin: 0 0 var(--space-3); line-height: 1.5; }
+.panel-title { font-family: var(--font-body); font-size: var(--step-body); font-weight: 700; margin: 0 0 var(--space-2); }
+.panel-lede { color: var(--ink-muted); font-size: var(--step-small); margin: 0 0 var(--space-3); line-height: 1.5; }
 .panel-row {
   display: flex;
   align-items: center;
   gap: var(--space-2) var(--space-3);
   flex-wrap: wrap;
-  padding: 6px 0;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--rule);
 }
 .panel-drugs { font-weight: 600; overflow-wrap: anywhere; }
-.panel-class { color: var(--ink-muted); font-size: 0.78rem; margin-left: auto; }
+.panel-class { color: var(--ink-muted); font-size: var(--step-caption); margin-left: auto; }
 </style>

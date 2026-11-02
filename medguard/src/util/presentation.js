@@ -159,10 +159,10 @@ export function strengthMatch(a, b) {
   return { shared: [], line: `${nameOf(a)} is ${comesAs(a)}; ${nameOf(b)} is ${comesAs(b)}.` }
 }
 
-// The "in both" mark on one card: a predicate over that card's groupForms entries,
+// The highlighter on one Compare column: a predicate over that column's groupForms entries,
 // (form, strength) => whether the other side also comes as it. It is strengthMatch's own
-// match, read back in this card's text, so a combination the other register lists in
-// another order is still marked, and nothing is compared across the two cards as text.
+// match, read back in this column's text, so a combination the other register lists in
+// another order is still marked, and nothing is compared across the two columns as text.
 export function inBoth(side, other) {
   const marked = new Set(matching(side, other).map((p) => `${p.dosage_form}|${p.route}|${strengthText(p, false)}`))
   return (form, strength) => marked.has(`${form.dosageForm}|${form.route}|${strength}`)
@@ -194,26 +194,19 @@ export function formsLine(presentations, { max = 3, brand } = {}) {
   return all.slice(0, max).join(', ') + (rest > 0 ? ` + ${rest} more` : '')
 }
 
-// Where a product is on record and what it comes as. In one country: "Philippines" and its
-// forms, as two parts. In several, each country with its own forms ("Philippines: tablet
-// 25 mg · Singapore: suppository 12.5 mg"), since a brand is national and a form one country
-// registers must never read as the other's.
+// Where a product is on record and what it comes as: each country with its own forms
+// ("Philippines: tablet 25 mg"), since a brand is national and a form one country registers
+// must never read as the other's. With one country, all its forms are that country's.
 function whereAndForms(row) {
   const codes = row.country_codes || []
   const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand })
-  if (codes.length < 2) return [codes.map(countryLabel).join(''), forms()]
+  if (codes.length < 2) return [[codes.map(countryLabel).join(''), forms()].filter(Boolean).join(': ')]
   return codes.map((c) => [countryLabel(c), forms(c)].filter(Boolean).join(': '))
 }
 
-// A product's line beneath its name: its countries, ingredients and forms, each part only
-// when there is one.
-export const productDetail = (row) => {
-  const [first, ...rest] = whereAndForms(row)
-  const ingredients = (row.ingredients || []).join(' + ')
-  // One country reads "Philippines · Diclofenac · forms"; several lead with the ingredients.
-  const parts = (row.country_codes || []).length < 2 ? [first, ingredients, ...rest] : [ingredients, first, ...rest]
-  return parts.filter(Boolean).join(' · ')
-}
+// A product's line beneath its name: its ingredients, then its countries with their forms, each
+// part only when there is one: "Diclofenac; Philippines: tablet 25 mg; Singapore: suppository 12.5 mg".
+export const productDetail = (row) => [(row.ingredients || []).join(' + '), ...whereAndForms(row)].filter(Boolean).join('; ')
 
 // A medicine page's forms table for one country: every form its single-ingredient brands come
 // in, once, with the strengths they list for it and how many brands come that way. Built from

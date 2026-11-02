@@ -211,7 +211,28 @@ describe('BrandView', () => {
     const before = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
     const note = w.find('.page-note')
     expect(note.text()).toContain(PUBLIC_DISCLAIMER)
-    expect(before(w.find('.brand-where'), note) && before(note, w.find('.ingredient-list'))).toBe(true)
+    expect(before(w.find('h1'), note) && before(note, w.find('.ingredient-list'))).toBe(true)
+  })
+
+  it('sums the product up as facts, with contents beside it', async () => {
+    const w = await show(artol)
+    expect(w.findAll('.brand-summary .facts dt').map((d) => d.text())).toEqual(['Where on record', 'Active ingredient', 'Formulary'])
+    expect(w.find('nav.med-jump').findAll('a').map((a) => a.text())).toEqual(['Summary', 'Forms and strengths', 'On record', 'Also under this name'])
+  })
+
+  it('sets only registration numbers in the monospace', async () => {
+    const w = await show(artol)
+    expect(w.findAll('.data-token').map((c) => c.text())).toEqual(['DR-1', 'DR-2'])
+  })
+
+  it('says a failed load failed, and Try again asks again', async () => {
+    const w = await show(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
+    api.get.mockReset()
+    api.get.mockResolvedValue({ data: artol })
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(w.find('h1').text()).toBe('Artol')
   })
 
   it('says identity only, never interactions', async () => {

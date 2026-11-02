@@ -5,7 +5,7 @@ import { reactive } from 'vue'
 vi.mock('@/util/api', () => ({ api: { post: vi.fn(), get: vi.fn() } }))
 vi.mock('@/stores/store', () => {
   const store = reactive({
-    interactions: [], hasResult: false, loading: false, error: null,
+    interactions: [], hasResult: false, loading: false, error: null, failure: null,
     entries: [], clear: () => {}, checkInteractions: vi.fn(async () => {}),
   })
   return { useInteractionsStore: () => store }
@@ -16,14 +16,15 @@ import { useInteractionsStore } from '@/stores/store'
 import InteractionsView from './InteractionsView.vue'
 
 const SlotStub = {
-  props: ['modelValue', 'label', 'detail', 'query', 'note', 'letter', 'removable', 'exclude'],
+  props: ['modelValue', 'label', 'detail', 'query', 'note', 'index', 'removable', 'exclude'],
   template: '<div class="slot-stub">{{ label || modelValue || query }}<i v-if="note">{{ note }}</i></div>',
 }
 const stubs = {
   MedicineSlot: SlotStub,
-  EditorialHeader: true, ReferenceNote: true, InteractionReadout: true, SeverityCounts: true,
-  EditorialEmptyState: { props: ['stamp'], template: '<div class="empty">{{ stamp }} · <slot /></div>' },
-  'v-icon': true, 'v-progress-circular': true,
+  PageHeader: true, ReferenceNote: true, InteractionReadout: true, SeverityCounts: true,
+  EmptyState: { template: '<div class="empty"><slot /></div>' },
+  FailedState: { props: ['error', 'kept'], emits: ['retry'], template: `<div class="failed">{{ kept }}<button @click="$emit('retry')">Try again</button></div>` },
+  'v-icon': true,
 }
 const mountView = () => mount(InteractionsView, { global: { stubs } })
 const selected = (w) => w.find('[role="tab"][aria-selected="true"]').text()
@@ -56,6 +57,8 @@ describe('Check: paste a prescription', () => {
     const marks = w.findAll('.readback mark')
     expect(marks.map((m) => m.text())).toEqual(['Warfarin', 'Voltaren', 'Alaxan'])
     expect(marks.map((m) => m.classes().includes('is-pick'))).toEqual([false, true, false])
+    // Recognised names take the highlighter; one matching several products stays amber.
+    expect(marks.map((m) => m.classes().includes('hl'))).toEqual([true, false, true])
     expect(w.find('.readback').text()).toContain('25mg BD')
   })
 
@@ -76,10 +79,9 @@ describe('Check: paste a prescription', () => {
   it('says one medicine is in, not none, while only one is chosen', async () => {
     api.post.mockResolvedValue({ data: [ROWS[0]] })
     const w = mountView()
-    expect(w.find('.empty').text()).toContain('No medicines yet')
+    expect(w.find('.empty').text()).toBe('Add two or more medicines and MedGuard checks every pair.')
     await paste(w, 'Warfarin 5mg OD')
-    expect(w.find('.empty').text()).not.toContain('No medicines yet')
-    expect(w.find('.empty').text()).toContain('Warfarin')
+    expect(w.find('.empty').text()).toBe('Warfarin is on the list. Add one more and MedGuard checks them together.')
   })
 
   // On a phone the findings sit below the medicines, not beside them.
@@ -109,6 +111,13 @@ describe('Check: paste a prescription', () => {
     const hint = w.find('.paste-hint').text()
     expect(hint).toContain('Any layout works')
     expect(hint).toContain('Abbreviations such as PCM')
+  })
+
+  it('words a limit on the paste as every page does', async () => {
+    api.post.mockRejectedValue(Object.assign(new Error('Rate limit exceeded, retry in 1 minute'), { status: 429, kind: 'rate-limited' }))
+    const w = mountView()
+    await paste(w, 'Warfarin 5mg OD')
+    expect(w.find('.paste-hint').text()).toContain('Too many lookups from this network')
   })
 
   it('goes back to the text to edit it, and the read-back can be dismissed', async () => {
@@ -152,7 +161,7 @@ describe('Check: one combination on its own', () => {
     store.entries = [{ name: 'Biogesic', kind: 'product', productId: 7, ingredients: ['Acetaminophen'] }]
     await flushPromises()
     expect(w.findComponent({ name: 'InteractionReadout' }).exists()).toBe(false)
-    expect(w.find('.empty').text()).toContain('One medicine')
+    expect(w.find('.empty').text()).toContain('is on the list. Add one more')
     store.entries = []
   })
 
@@ -162,7 +171,7 @@ describe('Check: one combination on its own', () => {
     const w = mountView()
     await paste(w, 'Warfarin')
     expect(store.checkInteractions).not.toHaveBeenCalled()
-    expect(w.find('.empty').text()).toContain('One medicine')
+    expect(w.find('.empty').text()).toContain('is on the list. Add one more')
   })
 })
 
@@ -184,5 +193,28 @@ describe('Check: a combination name', () => {
     const marks = w.findAll('.readback mark')
     expect(marks.map((m) => [m.text(), m.classes().includes('is-pick')])).toEqual([['Co-amoxiclav', false]])
     expect(store.checkInteractions).toHaveBeenCalledWith(['combination:Co-amoxiclav'])
+  })
+})
+
+describe('Check: the list and its states', () => {
+  it('numbers its slots by place, with no letters', () => {
+    const slots = mountView().findAllComponents(SlotStub)
+    expect(slots.map((s) => s.props('index'))).toEqual([0, 1])
+  })
+
+  it('says a failed check failed, keeps the medicines, and Try again checks them again', async () => {
+    api.post.mockResolvedValue({ data: [ROWS[0], ROWS[2]] })
+    const store = useInteractionsStore()
+    const w = mountView()
+    await paste(w, 'Warfarin, Alaxan')
+    store.checkInteractions.mockClear()
+    store.error = 'Too many requests'
+    store.failure = { kind: 'rate-limited' }
+    await flushPromises()
+    expect(w.find('.failed').text()).toContain('Nothing was checked, and your medicines are still here.')
+    await w.find('.failed button').trigger('click')
+    expect(store.checkInteractions).toHaveBeenCalledWith(['Warfarin', 'product:7'])
+    store.error = null
+    store.failure = null
   })
 })

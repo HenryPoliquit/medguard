@@ -22,7 +22,7 @@ const stubs = {
   'v-btn': { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] },
   'v-text-field': field,
   'v-icon': true, 'v-dialog': true, 'v-card': true,
-  EditorialHeader: true, ReferenceNote: true, EditorialEmptyState: true, DrugSearchField: true, InteractionReadout: true,
+  ReferenceNote: true, DrugSearchField: true, InteractionReadout: true,
 }
 
 beforeEach(() => {
@@ -38,6 +38,62 @@ const mountPage = async () => {
   await flushPromises()
   return w
 }
+
+describe('My list', () => {
+  it('invites the first medicine, without taking the focus', async () => {
+    const w = await mountPage()
+    expect(w.find('.empty-say').text()).toContain('Add the medicines you take')
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('says what was added, beside the list', async () => {
+    stores.meds.add = vi.fn(async () => '')
+    const w = await mountPage()
+    w.vm.picked = 'Biogesic'
+    await flushPromises()
+    await w.find('.add-button').trigger('click')
+    await flushPromises()
+    expect(stores.meds.add).toHaveBeenCalledWith('Biogesic', null)
+    const said = w.find('.shelf-added')
+    expect(said.text()).toBe('Added Biogesic to My list.')
+    expect(said.attributes('role')).toBe('status')
+  })
+
+  it('removes a medicine with a button that says so, naming it to a screen reader', async () => {
+    stores.meds.remove = vi.fn()
+    stores.meds.medications = [{ kind: 'drug', drug_id: 3, drug_name: 'Warfarin', label: null, ingredients: ['Warfarin'] }]
+    const w = await mountPage()
+    const remove = w.find('.shelf-remove')
+    expect(remove.text()).toBe('Remove')
+    expect(remove.attributes('aria-label')).toBe('Remove Warfarin')
+    await remove.trigger('click')
+    expect(stores.meds.remove).toHaveBeenCalled()
+  })
+
+  it('says a removal failed, in the words every page uses, and keeps the medicine', async () => {
+    stores.meds.remove = vi.fn(async () => { throw Object.assign(new Error('Rate limit exceeded, retry in 1 minute'), { status: 429, kind: 'rate-limited' }) })
+    stores.meds.medications = [{ kind: 'drug', drug_id: 3, drug_name: 'Warfarin', label: null, ingredients: ['Warfarin'] }]
+    const w = await mountPage()
+    await w.find('.shelf-remove').trigger('click')
+    await flushPromises()
+    expect(w.find('.dash-strip').text()).toContain('Too many lookups from this network')
+    expect(w.find('.shelf-item').exists()).toBe(true)
+  })
+
+  // "Nothing on your list" would be false when the list could not be read.
+  it('says a failed load failed, never that the list is empty, and Try again asks again', async () => {
+    stores.meds.load = vi.fn(async () => { throw Object.assign(new Error('down'), { status: 503, kind: 'failed' }) })
+    const w = await mountPage()
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
+    expect(w.find('.empty-say').exists()).toBe(false)
+    stores.meds.load = vi.fn(async () => {})
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(stores.meds.load).toHaveBeenCalledTimes(1)
+    expect(w.find('.error-strip').exists()).toBe(false)
+    expect(w.find('.empty-say').exists()).toBe(true)
+  })
+})
 
 describe('A combination name on the list', () => {
   it('shows its name, with its ingredients beneath', async () => {

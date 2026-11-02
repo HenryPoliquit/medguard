@@ -21,6 +21,10 @@ is have moved to [`archive/`](./archive/).
   listing, and a Formulary page lists the changes by DOH circular and every name in either
   edition. Built to its [plan](./2026-10-31-formulary-record-plan.md); the circulars read, and
   what was left out and why, are the [record](./2026-10-31-formulary-record.md).
+- **[`2026-11-02-ui-redesign-spec.md`](./2026-11-02-ui-redesign-spec.md) — the UI redesign.** One
+  type family, a highlighter-pink accent, every state designed, and each page's layout chosen from
+  a reference for that kind of page. The [audit](./2026-11-01-ui-audit.md) is why; built to its
+  [plan](./2026-11-02-ui-redesign-plan.md). Website only.
 - **[`report-notes.md`](./report-notes.md) — running notes for the December report**, one
   entry per change as it lands.
 

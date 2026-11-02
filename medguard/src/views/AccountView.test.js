@@ -21,7 +21,6 @@ const stubs = {
   'v-btn': { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] },
   'v-text-field': field,
   'v-dialog': true,
-  EditorialHeader: true,
 }
 
 beforeEach(() => {
@@ -40,6 +39,14 @@ const mountPage = async () => {
 }
 
 describe('Applying for professional access', () => {
+  it('sets the account out as facts, label and value', async () => {
+    const w = await mountPage()
+    expect(w.find('.facts').exists()).toBe(true)
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).toContain('Professional access')
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).toContain('Delete your account')
+    expect(w.find('.facts .delete-trigger').exists()).toBe(true)
+  })
+
   it('asks doctors, nurses and pharmacists, and offers exactly those three', async () => {
     const w = await mountPage()
     expect(w.find('.access-block').text()).toMatch(/doctor, nurse or pharmacist/i)
@@ -60,6 +67,23 @@ describe('Applying for professional access', () => {
     await flushPromises()
     expect(stores.auth.applyForPharmacist).toHaveBeenCalledWith(
       expect.objectContaining({ profession: 'nurse', fullName: 'Ana Reyes', licenceNo: '0123456' }))
+  })
+
+  it('says an application failed in the words every page uses, keeping a reason the API gave', async () => {
+    const submit = async (error) => {
+      stores.auth.applyForPharmacist = vi.fn(async () => { throw error })
+      const w = await mountPage()
+      await w.find('.access-block button').trigger('click')
+      await w.find('#apply-profession').setValue('nurse')
+      const inputs = w.findAll('.access-block input')
+      await inputs[0].setValue('Ana Reyes')
+      await inputs[1].setValue('0012345')
+      await w.findAll('.access-block button').find((b) => b.text() === 'Submit').trigger('click')
+      await flushPromises()
+      return w.find('.access-block .error-strip').text()
+    }
+    expect(await submit(Object.assign(new Error('Failed to fetch'), { kind: 'offline' }))).toContain("You're offline")
+    expect(await submit(Object.assign(new Error('That licence is already on file.'), { status: 400, kind: 'invalid' }))).toBe('That licence is already on file.')
   })
 
   it('tells a rejected applicant, with the reason, and lets them apply again', async () => {
@@ -90,7 +114,7 @@ describe('Applying for professional access', () => {
 
   it('speaks of professional access, not pharmacist access', async () => {
     const w = await mountPage()
-    expect(w.find('.access-block .label-eyebrow').text()).toBe('Professional access')
+    expect(w.find('.access-block dt').text()).toBe('Professional access')
   })
 })
 

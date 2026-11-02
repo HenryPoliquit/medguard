@@ -65,8 +65,11 @@ const COUNTRY_NAMES = {
   US: 'the US',
 }
 export const countryName = (code) => COUNTRY_NAMES[code] || code
-// The name alone, for a list line: "Philippines · Diclofenac", not "the Philippines".
+// The name alone, for a list line: "Diclofenac; Philippines", not "the Philippines".
 export const countryLabel = (code) => countryName(code).replace(/^the /, '')
+
+// The row of letters an A to Z list jumps with (.az-jump).
+export const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
 // The "no filter" option. Kept because it is genuinely useful rather than as a hedge: a
 // pharmacist handed a box a returning worker brought back needs to see every country's

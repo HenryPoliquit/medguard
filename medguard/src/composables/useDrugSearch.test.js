@@ -27,11 +27,11 @@ describe('suggestion shape', () => {
     // beneath (owner, 2026-10-26: headed by the ingredient, a brand family read as a stack of
     // identical "Diclofenac" rows)...
     expect(item.heading).toBe('Panadol')
-    expect(item.subtitle).toBe('Singapore · Acetaminophen')
+    expect(item.subtitle).toBe('Acetaminophen; Singapore')
     // ...and the field, once it is picked, shows the brand with the same line beneath. The
     // value is the product: one brand can be several.
     expect(item.title).toBe('Panadol')
-    expect(item.detail).toBe('Singapore · Acetaminophen')
+    expect(item.detail).toBe('Acetaminophen; Singapore')
     expect(item.value).toBe('product:7')
   })
 
@@ -43,7 +43,7 @@ describe('suggestion shape', () => {
     ])
     expect(item).toEqual({
       title: 'Co-amoxiclav', heading: 'Co-amoxiclav', value: 'combination:Co-amoxiclav',
-      subtitle: 'Philippines · Amoxicillin + Clavulanic acid', detail: 'Philippines · Amoxicillin + Clavulanic acid',
+      subtitle: 'Amoxicillin + Clavulanic acid; Philippines', detail: 'Amoxicillin + Clavulanic acid; Philippines',
     })
   })
 
@@ -54,8 +54,8 @@ describe('suggestion shape', () => {
     }])
     expect(item.heading).toBe('Neozep')
     expect(item.title).toBe('Neozep')
-    expect(item.subtitle).toBe('Singapore · Acetaminophen + Chlorpheniramine + Phenylephrine')
-    expect(item.detail).toBe('Singapore · Acetaminophen + Chlorpheniramine + Phenylephrine')
+    expect(item.subtitle).toBe('Acetaminophen + Chlorpheniramine + Phenylephrine; Singapore')
+    expect(item.detail).toBe('Acetaminophen + Chlorpheniramine + Phenylephrine; Singapore')
     expect(item.value).toBe('product:9')
   })
 
@@ -74,7 +74,7 @@ describe('suggestion shape', () => {
 
   it('a product row names its countries, ingredients and forms', async () => {
     const [item] = await load([voltarenPH])
-    expect(item.detail).toBe('Philippines · Diclofenac · tablet 25 mg, injection 25 mg/mL')
+    expect(item.detail).toBe('Diclofenac; Philippines: tablet 25 mg, injection 25 mg/mL')
     expect(item.subtitle).toBe(item.detail)
     expect(item.heading).toBe('Voltaren')
     expect(item.title).toBe('Voltaren')
@@ -93,9 +93,9 @@ describe('suggestion shape', () => {
         presentations: [pres('diclofenac sodium 10 MG/ML Topical Gel', 'gel', 'topical', 'US', '10 mg/mL')] },
     ])
     expect(both.detail).toBe(
-      'Diclofenac · Philippines: tablet 25 mg, injection 25 mg/mL · Singapore: suppository 12.5 mg')
+      'Diclofenac; Philippines: tablet 25 mg, injection 25 mg/mL; Singapore: suppository 12.5 mg')
     expect(both.subtitle).toBe(both.detail)
-    expect(us.subtitle).toBe('US · Diclofenac (topical) · gel 10 mg/mL')
+    expect(us.subtitle).toBe('Diclofenac (topical); US: gel 10 mg/mL')
   })
 
   it('a brand family reads as its brands, not as one ingredient repeated', async () => {
@@ -107,13 +107,13 @@ describe('suggestion shape', () => {
 
   it('a country with nothing on record is still named', async () => {
     const [item] = await load([{ ...voltarenPH, country_codes: ['PH', 'SG'] }])
-    expect(item.detail).toBe('Diclofenac · Philippines: tablet 25 mg, injection 25 mg/mL · Singapore')
+    expect(item.detail).toBe('Diclofenac; Philippines: tablet 25 mg, injection 25 mg/mL; Singapore')
   })
 
   it('a product with no presentations still reads', async () => {
     const [item] = await load([{ ...voltarenPH, presentations: [] }])
-    expect(item.detail).toBe('Philippines · Diclofenac')
-    expect(item.subtitle).toBe('Philippines · Diclofenac')
+    expect(item.detail).toBe('Diclofenac; Philippines')
+    expect(item.subtitle).toBe('Diclofenac; Philippines')
   })
 
   it('a long form list is cut short', async () => {
@@ -126,7 +126,7 @@ describe('suggestion shape', () => {
     const [item] = await load([{ kind: 'product', product_id: 4, brand: 'Tegretol CR 200', country_codes: ['SG'],
       ingredients: ['Carbamazepine'],
       presentations: [pres('200 mg tablet, film coated', 'tablet', 'oral', 'SG', '200 mg', 'carbamazepine')] }])
-    expect(item.detail).toBe('Singapore · Carbamazepine · 200 mg tablet, film coated')
+    expect(item.detail).toBe('Carbamazepine; Singapore: 200 mg tablet, film coated')
   })
 
   it('keeps the alias the user typed as the title', async () => {
@@ -190,7 +190,7 @@ describe('suggestion shape', () => {
     const search = useDrugSearch()
     await search.loadInitial()
     expect(search.labelFor('product:7')).toBe('Panadol')
-    expect(search.detailFor('product:7')).toBe('Singapore · Acetaminophen')
+    expect(search.detailFor('product:7')).toBe('Acetaminophen; Singapore')
     expect(search.labelFor('Warfarin')).toBeNull()
     expect(search.detailFor('Warfarin')).toBeNull()
   })
