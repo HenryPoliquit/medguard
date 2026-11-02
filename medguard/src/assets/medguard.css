@@ -364,6 +364,19 @@ body {
 .facts dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .facts > div { grid-template-columns: 1fr; gap: 0; } }
 
+/* A long page: its contents stay in view in a left column, and are one jump row on a phone.
+   The main column keeps its place when a country has nothing to jump to. */
+.with-contents { display: grid; gap: var(--space-5); margin-top: var(--space-6); }
+.contents-main { min-width: 0; }
+.med-jump { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--step-small); }
+.med-jump a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.med-anchor { scroll-margin-top: var(--space-9); }
+@media (min-width: 960px) {
+  .with-contents { grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-7); align-items: start; }
+  .med-jump { position: sticky; top: var(--space-9); flex-direction: column; flex-wrap: nowrap; }
+  .contents-main { grid-column: 2; }
+}
+
 /* A segmented control: aria-pressed buttons drawn as one. */
 .seg { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--ink); max-width: 100%; }
 .seg > button {
@@ -505,6 +518,8 @@ body {
   .cmp-bench { display: none !important; }
 
   .editorial-container, .page-wide, .page-narrow { max-width: none; padding: 0; }
+  .with-contents { display: block; }
+  .med-jump { display: none; }
 
   /* Never split a finding across a page break — half an interaction is a misread one. */
   .sev-row,

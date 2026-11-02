@@ -1,149 +1,170 @@
 <template>
-  <div>
-    <div class="editorial-container med-page">
-      <nav class="med-crumb" aria-label="Breadcrumb">
-        <RouterLink to="/medicines">Medicines</RouterLink>
-      </nav>
+  <div class="page-wide">
+    <PageHeader :title="medicine ? titleOf(medicine) : notFound ? 'Medicine not found' : 'Medicine'">
+      <template #crumb><nav aria-label="Breadcrumb"><RouterLink to="/medicines">Medicines</RouterLink></nav></template>
+    </PageHeader>
 
-      <p v-if="loading" class="mono-line" role="status">Loading…</p>
+    <LoadingLine v-if="loading" what="this medicine" class="med-state" />
 
-      <div v-else-if="notFound" class="paper-card med-missing" role="status">
-        <p class="editorial-prose">We could not find that medicine.</p>
-        <RouterLink to="/medicines">Browse all medicines</RouterLink>
-      </div>
+    <EmptyState v-else-if="notFound" class="med-state">
+      We could not find that medicine.
+      <template #action><RouterLink to="/medicines" class="btn-quiet">Browse all medicines</RouterLink></template>
+    </EmptyState>
 
-      <div v-else-if="error" class="error-strip mono-line" role="alert">⚠ {{ error }}</div>
+    <FailedState v-else-if="failure" :error="failure" class="med-state" @retry="load(route.params.key)" />
 
-      <template v-else-if="medicine">
-        <EditorialHeader eyebrow="Medicine" :title="titleOf(medicine)" size="heading" rule />
-        <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
-        <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
+    <template v-else-if="medicine">
+      <p v-if="otherNamesOf(medicine).length" class="med-aka">Also known as {{ otherNamesOf(medicine).join(', ') }}</p>
+      <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
+      <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
-        <div class="med-identity">
-          <p v-if="otherNamesOf(medicine).length" class="med-aka">Also known as {{ otherNamesOf(medicine).join(', ') }}</p>
-          <!-- One class, the display class (the API sends it first); the rest on request. -->
-          <ul v-if="medicine.classes.length" class="med-classes">
-            <li v-for="c in shownClasses" :key="c.atc_code ?? c.class_name">
-              {{ c.class_name }} <span v-if="c.atc_code" class="class-code data-token">{{ c.atc_code }}</span>
-            </li>
-            <li v-if="shownClasses.length < medicine.classes.length">
-              <button type="button" class="classes-more" @click="allClasses = true">+{{ medicine.classes.length - shownClasses.length }} more</button>
-            </li>
-          </ul>
-          <!-- What the documents show about the listing: a dated circular, both editions, or the plain line. -->
-          <p v-if="formularyAtTop" class="formulary-line">
-            <template v-if="formularyAtTop.kind === 'added'">Added to the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink> by <a :href="formularyAtTop.url" target="_blank" rel="noopener noreferrer" class="med-link">DOH Department Circular {{ formularyAtTop.circular }}</a>, dated {{ formularyAtTop.date }}.</template>
-            <template v-else>Listed in the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink>{{ formularyAtTop.kind === 'editions' ? ` ${formularyAtTop.text}.` : '' }}</template>
-          </p>
-          <!-- The latest US label's boxed warning among its single-ingredient US products, for
-               every country tab: it is labelled as the US label wherever it is read. -->
-          <UsLabelNote
-            v-if="medicine.usBoxedWarning" class="med-boxed"
-            :text="medicine.usBoxedWarning.text" :set-id="medicine.usBoxedWarning.setId" :effective="medicine.usBoxedWarning.effective"
-          />
-        </div>
-
-        <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country. -->
-        <div class="med-tabs" role="group" aria-label="Country">
-          <button
-            v-for="c in COUNTRIES" :key="c"
-            type="button" class="country-tab" :aria-pressed="country === c"
-            @click="pick(c)"
-          >{{ countryLabel(c) }}</button>
-        </div>
-
-        <!-- Once per country, for the whole medicine: the registers record a supply class per
-             drug, and their importers file a route's class under the plain drug, so a line per
-             section would put a gel's OTC beside the tablets (review, 2026-10-27). -->
-        <p v-if="supplyLine" class="med-supply">Supply class: {{ supplyLine }}</p>
-
+      <div class="with-contents">
         <!-- Jumps down the page: a medicine's lists, or its route sections when it has them. -->
         <nav v-if="jumps.length" class="med-jump" aria-label="On this page">
           <a v-for="j in jumps" :key="j.href" :href="j.href">{{ j.label }}</a>
         </nav>
 
-        <section
-          v-for="s in medicine.sections" :key="s.section ?? 'plain'"
-          :id="s.section ?? (single ? undefined : 'other-forms')" class="med-section"
-        >
-          <h2 v-if="sectionTitle(s)" class="section-title">{{ sectionTitle(s) }}</h2>
-          <p v-if="s.section && s.formulary" class="formulary-line">Listed in the Philippine National Drug Formulary</p>
+        <div class="contents-main">
+          <section id="summary" class="med-identity med-anchor">
+            <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country.
+                 Above the facts, since the supply class and what is on record are the country's. -->
+            <div class="seg med-countries" role="group" aria-label="Country">
+              <button
+                v-for="c in COUNTRIES" :key="c"
+                type="button" class="country-tab" :aria-pressed="country === c"
+                @click="pick(c)"
+              >{{ countryLabel(c) }}</button>
+            </div>
 
-          <template v-for="e in [entryOf(s)]" :key="e.country">
-            <p v-if="!e.singles && !e.combinations" class="med-none">{{ noneText(country) }}</p>
-
-            <template v-else>
-              <dl class="med-counts">
-                <div><dt>With this medicine alone</dt><dd>{{ e.singles }}</dd></div>
-                <div><dt>Combinations containing it</dt><dd>{{ e.combinations }}</dd></div>
-              </dl>
-
-              <div v-if="tableOf(e).length" :id="single ? 'forms' : undefined" class="med-forms med-anchor">
-                <span class="ingredient-label mono-line">Forms and strengths</span>
-                <ul class="form-list">
-                  <li v-for="f in tableOf(e)" :key="`${f.dosageForm}|${f.route}`" class="form-row">
-                    <span class="form-name">{{ formLabel(f.dosageForm, f.route) }}</span>
-                    <span v-for="st in f.strengths" :key="st" class="form-strength">{{ st }}</span>
-                    <span class="form-count">{{ f.products }} {{ f.products === 1 ? 'brand' : 'brands' }}</span>
-                  </li>
-                </ul>
+            <dl class="facts">
+              <div v-if="medicine.classes.length">
+                <dt>Class</dt>
+                <dd>
+                  <!-- One class, the display class (the API sends it first); the rest on request. -->
+                  <ul class="med-classes">
+                    <li v-for="c in shownClasses" :key="c.atc_code ?? c.class_name">
+                      {{ c.class_name }} <span v-if="c.atc_code" class="class-code data-token">{{ c.atc_code }}</span>
+                    </li>
+                    <li v-if="shownClasses.length < medicine.classes.length">
+                      <button type="button" class="classes-more btn-quiet" @click="allClasses = true">+{{ medicine.classes.length - shownClasses.length }} more</button>
+                    </li>
+                  </ul>
+                </dd>
               </div>
-
-              <div v-if="e.brands.length" :id="single ? 'brands' : undefined" class="med-brands med-anchor">
-                <span class="ingredient-label mono-line">{{ brandHeading(country) }}</span>
-                <input
-                  v-if="e.brands.length > PAGE" v-model="filters[keyOf(s)]" type="search" class="brand-filter"
-                  aria-label="Filter brands by name" placeholder="Filter brands"
-                >
-                <p v-if="filters[keyOf(s)]?.trim() && !matching(e.brands, s).length" class="brand-none">
-                  No brand matches “{{ filters[keyOf(s)].trim() }}”.
-                </p>
-                <ul class="brand-list">
-                  <li v-for="b in shown(matching(e.brands, s), `${keyOf(s)}|brands`)" :key="b.product_id" class="brand-row">
-                    <RouterLink :to="`/brands/${b.product_id}`" class="brand-name">{{ b.brand }}</RouterLink>
-                    <span class="brand-forms">{{ formsLine(forCountry(b), { brand: b.brand }) }}</span>
-                    <RouterLink :to="`/compare?a=${productToken(b.product_id)}`" class="brand-compare">Compare</RouterLink>
-                  </li>
-                </ul>
-                <button
-                  v-if="more(matching(e.brands, s), `${keyOf(s)}|brands`)" type="button" class="brand-more"
-                  @click="all[`${keyOf(s)}|brands`] = true"
-                >Show all {{ matching(e.brands, s).length }}</button>
+              <!-- What the documents show about the listing: a dated circular, both editions, or the plain line. -->
+              <div v-if="formularyAtTop">
+                <dt>Formulary</dt>
+                <dd class="formulary-line">
+                  <template v-if="formularyAtTop.kind === 'added'">Added to the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink> by <a :href="formularyAtTop.url" target="_blank" rel="noopener noreferrer" class="med-link">DOH Department Circular {{ formularyAtTop.circular }}</a>, dated {{ formularyAtTop.date }}.</template>
+                  <template v-else>Listed in the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink>{{ formularyAtTop.kind === 'editions' ? ` ${formularyAtTop.text}.` : '' }}</template>
+                </dd>
               </div>
-
-              <div v-if="e.combos.length" :id="single ? 'combinations' : undefined" class="med-combos med-anchor">
-                <span class="ingredient-label mono-line">Combinations containing it</span>
-                <ul class="brand-list">
-                  <li v-for="c in shown(e.combos, `${keyOf(s)}|combos`)" :key="c.product_id" class="combo-row">
-                    <span class="brand-name">{{ c.brand }}</span>
-                    <span class="brand-forms">with
-                      <template v-for="(o, i) in c.others" :key="o">
-                        <RouterLink :to="medicineLink(o)">{{ o }}</RouterLink><template v-if="i < c.others.length - 1">, </template>
-                      </template>
-                    </span>
-                  </li>
-                </ul>
-                <button
-                  v-if="more(e.combos, `${keyOf(s)}|combos`)" type="button" class="brand-more"
-                  @click="all[`${keyOf(s)}|combos`] = true"
-                >Show all {{ e.combos.length }}</button>
+              <!-- Once per country, for the whole medicine: the registers record a supply class per
+                   drug, and their importers file a route's class under the plain drug, so a line per
+                   section would put a gel's OTC beside the tablets (review, 2026-10-27). -->
+              <div v-if="supplyLine" class="med-supply">
+                <dt>Supply class</dt>
+                <dd>{{ supplyLine }}</dd>
               </div>
+              <!-- A medicine DDInter lists by route says this per section instead. -->
+              <div v-if="single">
+                <dt>On record</dt>
+                <dd>{{ onRecord }}</dd>
+              </div>
+            </dl>
+
+            <!-- The latest US label's boxed warning among its single-ingredient US products, for
+                 every country: it is labelled as the US label wherever it is read. -->
+            <div v-if="medicine.usBoxedWarning" id="us-label" class="med-anchor">
+              <UsLabelNote
+                :text="medicine.usBoxedWarning.text" :set-id="medicine.usBoxedWarning.setId" :effective="medicine.usBoxedWarning.effective"
+              />
+            </div>
+          </section>
+
+          <section
+            v-for="s in medicine.sections" :key="s.section ?? 'plain'"
+            :id="s.section ?? (single ? undefined : 'other-forms')" class="med-section"
+          >
+            <h2 v-if="sectionTitle(s)" class="section-title">{{ sectionTitle(s) }}</h2>
+            <p v-if="s.section && s.formulary" class="formulary-line">Listed in the Philippine National Drug Formulary</p>
+
+            <template v-for="e in [entryOf(s)]" :key="e.country">
+              <p v-if="nothing(e) && !single" class="med-none">{{ noneText(country) }}</p>
+
+              <template v-else-if="!nothing(e)">
+                <dl v-if="!single" class="facts med-counts">
+                  <div><dt>With this medicine alone</dt><dd>{{ e.singles }}</dd></div>
+                  <div><dt>Combinations containing it</dt><dd>{{ e.combinations }}</dd></div>
+                </dl>
+
+                <div v-if="tableOf(e).length" :id="single ? 'forms' : undefined" class="med-list med-anchor">
+                  <component :is="listHeading" class="list-title">Forms and strengths</component>
+                  <ul class="form-list">
+                    <li v-for="f in tableOf(e)" :key="`${f.dosageForm}|${f.route}`" class="form-row">
+                      <span class="form-name">{{ formLabel(f.dosageForm, f.route) }}</span>
+                      <span v-for="st in f.strengths" :key="st" class="form-strength">{{ st }}</span>
+                      <span class="form-count">{{ f.products }} {{ f.products === 1 ? 'brand' : 'brands' }}</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div v-if="e.brands.length" :id="single ? 'brands' : undefined" class="med-list med-anchor">
+                  <component :is="listHeading" class="list-title">{{ brandHeading(country) }}</component>
+                  <input
+                    v-if="e.brands.length > PAGE" v-model="filters[keyOf(s)]" type="search" class="brand-filter"
+                    aria-label="Filter brands by name" placeholder="Filter brands"
+                  >
+                  <p v-if="filters[keyOf(s)]?.trim() && !matching(e.brands, s).length" class="brand-none">
+                    No brand matches “{{ filters[keyOf(s)].trim() }}”.
+                  </p>
+                  <ul class="brand-list">
+                    <li v-for="b in shown(matching(e.brands, s), `${keyOf(s)}|brands`)" :key="b.product_id" class="brand-row">
+                      <RouterLink :to="`/brands/${b.product_id}`" class="brand-name">{{ b.brand }}</RouterLink>
+                      <span class="brand-forms">{{ formsLine(forCountry(b), { brand: b.brand }) }}</span>
+                      <RouterLink :to="`/compare?a=${productToken(b.product_id)}`" class="brand-compare">Compare</RouterLink>
+                    </li>
+                  </ul>
+                  <button
+                    v-if="more(matching(e.brands, s), `${keyOf(s)}|brands`)" type="button" class="brand-more btn-quiet"
+                    @click="all[`${keyOf(s)}|brands`] = true"
+                  >Show all {{ matching(e.brands, s).length }}</button>
+                </div>
+
+                <div v-if="e.combos.length" :id="single ? 'combinations' : undefined" class="med-list med-anchor">
+                  <component :is="listHeading" class="list-title">Combinations containing it</component>
+                  <ul class="brand-list">
+                    <li v-for="c in shown(e.combos, `${keyOf(s)}|combos`)" :key="c.product_id" class="combo-row">
+                      <span class="brand-name">{{ c.brand }}</span>
+                      <span class="brand-forms">with
+                        <template v-for="(o, i) in c.others" :key="o">
+                          <RouterLink :to="medicineLink(o)">{{ o }}</RouterLink><template v-if="i < c.others.length - 1">, </template>
+                        </template>
+                      </span>
+                    </li>
+                  </ul>
+                  <button
+                    v-if="more(e.combos, `${keyOf(s)}|combos`)" type="button" class="brand-more btn-quiet"
+                    @click="all[`${keyOf(s)}|combos`] = true"
+                  >Show all {{ e.combos.length }}</button>
+                </div>
+              </template>
             </template>
-          </template>
-        </section>
+          </section>
 
-        <footer class="med-foot">
-          <p v-if="auth.isAuthenticated && !auth.isPharmacist" class="med-patient">
-            <RouterLink to="/dashboard">My list</RouterLink> checks the medicines you take.
-          </p>
-          <p class="med-sources mono-line">
-            Names and classes: DDInter 2.0, RxNorm and RxClass. Products: the US from RxNorm, Singapore from the
-            HSA register (data.gov.sg), the Philippines from the FDA register. Formulary: the Philippine National
-            Drug Formulary (DOH). <RouterLink to="/about">Sources and licences</RouterLink>.
-          </p>
-        </footer>
-      </template>
-    </div>
+          <footer class="med-foot">
+            <p v-if="auth.isAuthenticated && !auth.isPharmacist" class="med-patient">
+              <RouterLink to="/dashboard">My list</RouterLink> checks the medicines you take.
+            </p>
+            <p class="med-sources">
+              Names and classes: DDInter 2.0, RxNorm and RxClass. Products: the US from RxNorm, Singapore from the
+              HSA register (data.gov.sg), the Philippines from the FDA register. Formulary: the Philippine National
+              Drug Formulary (DOH). <RouterLink to="/about">Sources and licences</RouterLink>.
+            </p>
+          </footer>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -158,7 +179,10 @@ import { formLabel, formsLine, formsTable } from '@/util/presentation'
 import { medicineLink } from '@/util/medicineLink'
 import { formularyLine } from '@/util/formulary'
 import { productToken } from '@/util/selection'
-import EditorialHeader from '@/components/EditorialHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import FailedState from '@/components/FailedState.vue'
+import LoadingLine from '@/components/LoadingLine.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
 
@@ -187,7 +211,7 @@ const SECTION_TITLES = {
 const medicine = ref(null)
 const loading = ref(false)
 const notFound = ref(false)
-const error = ref('')
+const failure = ref(null)
 const country = ref(COUNTRIES[0])
 // Each section keeps its own brand filter and its own "Show all", for brands and combinations.
 const filters = reactive({})
@@ -224,7 +248,7 @@ async function load(key) {
   const mine = ++seq
   loading.value = true
   notFound.value = false
-  error.value = ''
+  failure.value = null
   medicine.value = null
   try {
     const { data } = await api.get(`/api/public/medicines/${encodeURIComponent(key)}`)
@@ -239,7 +263,7 @@ async function load(key) {
   } catch (e) {
     if (mine !== seq) return
     if (e.status === 404) notFound.value = true
-    else error.value = e.message || 'Could not load this medicine.'
+    else failure.value = e
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -268,20 +292,27 @@ const allClasses = ref(false)
 watch(medicine, () => { allClasses.value = false })
 const shownClasses = computed(() => (allClasses.value ? medicine.value.classes : medicine.value.classes.slice(0, 1)))
 
-// The jump row: a medicine's route sections when it has them, else the lists this country has.
+// The contents: a medicine's route sections when it has them, else the lists this country has.
+// With neither, the page is its summary and there is nothing to jump to.
 const jumps = computed(() => {
-  const { sections } = medicine.value
-  if (!single.value) {
-    return sections.map((s) => ({ label: sectionTitle(s), href: `#${s.section ?? 'other-forms'}` }))
-  }
+  const { sections, usBoxedWarning } = medicine.value
   const e = entryOf(sections[0])
-  if (!e) return []
+  const rest = single.value
+    ? e && [
+      tableOf(e).length && { label: 'Forms and strengths', href: '#forms' },
+      e.brands.length && { label: `Brands (${e.brands.length})`, href: '#brands' },
+      e.combos.length && { label: `Combinations (${e.combos.length})`, href: '#combinations' },
+    ].filter(Boolean)
+    : sections.map((s) => ({ label: sectionTitle(s), href: `#${s.section ?? 'other-forms'}` }))
+  if (!rest?.length) return []
   return [
-    tableOf(e).length && { label: 'Forms and strengths', href: '#forms' },
-    e.brands.length && { label: `Brands (${e.brands.length})`, href: '#brands' },
-    e.combos.length && { label: `Combinations (${e.combos.length})`, href: '#combinations' },
-  ].filter(Boolean)
+    { label: 'Summary', href: '#summary' },
+    ...(usBoxedWarning ? [{ label: 'US label', href: '#us-label' }] : []),
+    ...rest,
+  ]
 })
+// A route section's lists sit under its heading; a plain medicine's are the page's own sections.
+const listHeading = computed(() => (single.value ? 'h2' : 'h3'))
 const formularyAtTop = computed(() => formularyLine(medicine.value))
 const entryOf = (s) => s.countries.find((x) => x.country === country.value)
 const tableOf = (e) => formsTable(e.brands, country.value)
@@ -293,6 +324,14 @@ const supplyLine = computed(() => {
   const label = supplyLabel(country.value, codes)
   if (!label || codes.length < 2) return label
   return `${label}: ${codes.map((code) => supplyLabel(country.value, [code])).filter(Boolean).join(', ')}`
+})
+
+const nothing = (e) => !e.singles && !e.combinations
+// One line for a plain medicine's summary; a route medicine counts in each section.
+const onRecord = computed(() => {
+  const e = entryOf(medicine.value.sections[0])
+  if (!e || nothing(e)) return noneText(country.value)
+  return `${e.singles} with this medicine alone, ${e.combinations} ${e.combinations === 1 ? 'combination' : 'combinations'} containing it`
 })
 
 // A US product is a record of a product sold, not a registration: brands are national.
@@ -310,72 +349,52 @@ const more = (list, which) => !all[which] && list.length > PAGE
 </script>
 
 <style scoped>
-.med-page { padding-bottom: var(--space-8); }
-.med-crumb { margin: var(--space-6) 0 var(--space-4); font-size: 0.86rem; }
-.med-missing { padding: var(--space-5); }
-.med-missing .editorial-prose { margin: 0 0 var(--space-2); }
-.med-crumb a, .med-missing a, .med-patient a, .med-sources a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-
-.med-identity { margin: var(--space-4) 0 var(--space-2); display: grid; gap: var(--space-2); }
-.med-aka { margin: 0; font-size: 1.02rem; color: var(--ink); }
-.med-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.95rem; color: var(--ink-muted); }
-.class-code { margin-left: 6px; font-size: 0.78rem; white-space: nowrap; }
-.formulary-line { margin: 0; font-size: 0.92rem; color: var(--ink); }
-.med-boxed { margin-top: var(--space-3); }
-.classes-more {
-  padding: 0; border: none; background: none; cursor: pointer;
-  font-family: var(--font-body); font-size: 0.9rem; color: var(--brand); text-decoration: underline; text-underline-offset: 3px;
+.med-state { margin-top: var(--space-6); }
+.med-aka { margin: var(--space-2) 0 0; font-size: var(--step-body); color: var(--ink); overflow-wrap: anywhere; }
+.med-patient a, .med-sources a, .formulary-line a, .brand-forms a, .brand-compare, a.brand-name {
+  text-decoration: underline; text-underline-offset: 3px;
 }
-.med-jump { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0 0; font-size: 0.92rem; }
-.med-jump a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-.med-anchor { scroll-margin-top: 100px; }
+.med-patient a, .med-sources a, .formulary-line a, .brand-compare { color: var(--brand); }
 
-.med-tabs { display: flex; gap: var(--space-5); border-bottom: 1px solid var(--rule); margin: var(--space-6) 0 var(--space-2); }
-.med-tabs .country-tab {
-  background: none; border: none; cursor: pointer;
-  font-family: var(--font-body); font-size: 0.92rem; font-weight: 600; color: var(--ink-muted);
-  padding: 0 0 var(--space-3); margin-bottom: -1px; border-bottom: 2px solid transparent;
-  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+.med-identity { display: grid; gap: var(--space-4); }
+.med-countries { justify-self: start; }
+.med-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.class-code { margin-left: var(--space-1); white-space: nowrap; }
+
+.med-section { padding-top: var(--space-6); scroll-margin-top: var(--space-9); }
+.med-section + .med-section { margin-top: var(--space-6); border-top: 1px solid var(--rule); }
+.section-title, .list-title { margin: 0 0 var(--space-3); font-family: var(--font-body); font-weight: 700; color: var(--ink); }
+h2.section-title, h2.list-title { font-size: var(--step-section); }
+h3.list-title { font-size: var(--step-body); }
+.med-section > .formulary-line { margin: 0 0 var(--space-3); font-size: var(--step-small); color: var(--ink); }
+.med-none { margin: 0; font-size: var(--step-small); color: var(--ink-muted); }
+.med-counts { margin-bottom: var(--space-5); }
+.med-list + .med-list { margin-top: var(--space-6); }
+
+.form-list, .brand-list { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--rule); }
+.form-row, .brand-row, .combo-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--step-small); color: var(--ink);
 }
-.med-tabs .country-tab:hover { color: var(--ink); }
-.med-tabs .country-tab[aria-pressed="true"] { color: var(--brand); border-bottom-color: var(--brand); }
-.med-supply { margin: var(--space-4) 0 0; font-size: 0.95rem; color: var(--ink); }
-
-.med-section { padding: var(--space-5) 0 6px; scroll-margin-top: 100px; }
-.med-section + .med-section { border-top: 1px solid var(--rule); }
-.section-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; margin: 0 0 var(--space-3); color: var(--ink); }
-.med-none { margin: 6px 0; color: var(--ink-muted); }
-
-.med-counts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 6px 0 var(--space-4); }
-.med-counts dt { font-size: 0.78rem; color: var(--ink-muted); }
-.med-counts dd { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--ink); }
-
-.ingredient-label { display: block; margin: var(--space-4) 0 var(--space-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
-.form-list, .brand-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.form-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); font-size: 0.95rem; color: var(--ink); }
 .form-name { font-weight: 700; }
-.form-name::first-letter { text-transform: uppercase; }
-.form-strength + .form-strength::before { content: "· "; color: var(--ink-muted); }
-.form-count { margin-left: auto; font-size: 0.8rem; color: var(--ink-muted); }
+.form-name::first-letter { text-transform: capitalize; }
+.form-strength:has(+ .form-strength)::after { content: ","; }
+.form-count { margin-left: auto; font-size: var(--step-caption); color: var(--ink-muted); }
 
 .brand-filter {
   width: 100%; max-width: 320px; margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--rule-strong); background: var(--surface-card);
-  font-family: var(--font-body); font-size: 0.92rem; color: var(--ink);
+  border: 2px solid var(--ink); background: var(--surface-card);
+  font-family: var(--font-body); font-size: var(--step-small); color: var(--ink);
 }
-.brand-row, .combo-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 0.95rem; }
-.brand-name { font-weight: 600; color: var(--ink); }
-a.brand-name { text-decoration: underline; text-underline-offset: 3px; }
-.brand-forms { color: var(--ink-muted); font-size: 0.9rem; }
-.brand-forms a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.brand-compare { margin-left: auto; font-size: 0.84rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-.brand-none { margin: 0 0 var(--space-2); font-size: 0.9rem; color: var(--ink-muted); }
-.brand-more {
-  margin-top: var(--space-3); background: none; border: 1px dashed var(--rule-strong); cursor: pointer;
-  padding: var(--space-2) var(--space-4); font-family: var(--font-body); font-size: 0.88rem; font-weight: 600; color: var(--brand);
-}
+.brand-filter::placeholder { color: var(--ink-muted); opacity: 1; }
+.brand-name { font-weight: 700; color: var(--ink); }
+.brand-forms { color: var(--ink-muted); }
+.brand-forms a { color: var(--ink); }
+.brand-compare { margin-left: auto; font-weight: 700; }
+.brand-none { margin: 0 0 var(--space-2); font-size: var(--step-small); color: var(--ink-muted); }
+.brand-more { margin-top: var(--space-3); }
 
 .med-foot { margin-top: var(--space-7); display: grid; gap: var(--space-4); }
-.med-patient { margin: 0; font-size: 0.92rem; }
-.med-sources { margin: 0; line-height: 1.6; }
+.med-patient { margin: 0; font-size: var(--step-small); }
+.med-sources { margin: 0; max-width: 64ch; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
 </style>

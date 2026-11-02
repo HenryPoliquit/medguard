@@ -10,17 +10,13 @@ import { describe, expect, it } from 'vitest'
 const PENDING = new Set([
   'components/EditorialEmptyState.vue',
   'components/EditorialHeader.vue',
-  'components/FoldedText.vue',
   'components/MedicineFinder.vue',
-  'components/ReferenceNote.vue',
-  'components/UsLabelNote.vue',
   'composables/usePublicDrugProfile.js',
   'config/site.js',
   'util/presentation.js',
   'views/AboutView.vue',
   'views/AccountView.vue',
   'views/AdminView.vue',
-  'views/BrandView.vue',
   'views/ChatView.vue',
   'views/CompareView.vue',
   'views/ContactView.vue',
@@ -28,7 +24,6 @@ const PENDING = new Set([
   'views/FormularyView.vue',
   'views/LoginView.vue',
   'views/MedicinesView.vue',
-  'views/MedicineView.vue',
   'views/SignupView.vue',
 ])
 
@@ -79,7 +74,9 @@ describe('style rules', () => {
 
   it('strings no phrases on middle dots', () => {
     const shown = (f) => f.endsWith('.vue') || /^(config|util|composables)\//.test(f)
-    expect(offenders((f, t) => (shown(f) && t.includes(' · ') ? ['·'] : []))).toEqual([])
+    // A browser tab's title is not on the page, and the router writes the same separator.
+    const page = (t) => t.replace(/document\.title = .*/g, '')
+    expect(offenders((f, t) => (shown(f) && page(t).includes('·') ? ['·'] : []))).toEqual([])
   })
 
   it('uses one type family', () => {

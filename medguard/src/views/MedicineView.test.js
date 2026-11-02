@@ -157,6 +157,43 @@ describe('Medicine page', () => {
     expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(false)
   })
 
+  // A summary first (docs/audit/2026-11-02-ui-redesign-spec.md, Pages).
+  it('sums the medicine up as facts: class, formulary, supply class, what is on record', async () => {
+    const w = await show(acetaminophen)
+    expect(w.findAll('.med-identity .facts dt').map((d) => d.text())).toEqual(['Class', 'Formulary', 'Supply class', 'On record'])
+    expect(w.findAll('.med-identity .facts dd')[3].text()).toBe('416 with this medicine alone, 370 combinations containing it')
+  })
+
+  it('offers the countries as one segmented control', async () => {
+    const w = await show(acetaminophen)
+    expect(w.find('[role="group"][aria-label="Country"]').classes()).toContain('seg')
+  })
+
+  it('lists the US label second in the contents, right after the summary it sits in', async () => {
+    const usBoxedWarning = { setId: '19a69a72-ac5d-45d5-a94d-a5aaecbe4730', effective: '2025-07-08', text: 'WARNING: BLEEDING RISK.' }
+    const w = await show({ ...acetaminophen, usBoxedWarning })
+    expect(w.find('nav.med-jump').findAll('a').map((a) => a.text()).slice(0, 2)).toEqual(['Summary', 'US label'])
+    expect(w.find('#us-label').findComponent({ name: 'UsLabelNote' }).exists()).toBe(true)
+  })
+
+  it('sets only codes in the monospace', async () => {
+    const w = await show(acetaminophen)
+    expect(w.findAll('.data-token').map((c) => c.text())).toEqual(['N02BE'])
+  })
+
+  it('says a failed load failed, and Try again asks again', async () => {
+    api.get.mockRejectedValueOnce(Object.assign(new Error('Too many'), { status: 429, kind: 'rate-limited' }))
+    route.params.key = 'acetaminophen'
+    const w = mount(MedicineView, { global: { stubs } })
+    await flushPromises()
+    expect(w.find('.error-strip').text()).toContain('Too many lookups from this network')
+    api.get.mockResolvedValue({ data: acetaminophen })
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(w.find('h1').text()).toBe('Acetaminophen')
+    expect(w.find('.error-strip').exists()).toBe(false)
+  })
+
   it('shows one class, and the rest on request', async () => {
     const w = await show(acetaminophen)
     expect(w.text()).toContain('Anilides')
@@ -174,14 +211,14 @@ describe('Medicine page', () => {
   it('offers jumps to the forms, brands and combinations, with counts', async () => {
     const w = await show(acetaminophen)
     expect(w.find('nav.med-jump').findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
-      ['Forms and strengths', '#forms'], ['Brands (2)', '#brands'], ['Combinations (1)', '#combinations']])
+      ['Summary', '#summary'], ['Forms and strengths', '#forms'], ['Brands (2)', '#brands'], ['Combinations (1)', '#combinations']])
     for (const id of ['forms', 'brands', 'combinations']) expect(w.find(`#${id}`).exists()).toBe(true)
   })
 
   it('lists the route sections in the jump row, keeping their anchors', async () => {
     const w = await show(hydrocortisone, 'hydrocortisone')
     expect(w.find('nav.med-jump').findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
-      ['Other forms', '#other-forms'], ['On the skin', '#topical']])
+      ['Summary', '#summary'], ['Other forms', '#other-forms'], ['On the skin', '#topical']])
     expect(w.find('#topical').exists()).toBe(true)
     expect(w.find('#other-forms').exists()).toBe(true)
     // The first section no longer repeats the page's title.
@@ -268,7 +305,7 @@ describe('Medicine page', () => {
     med.sections[1].countries[0].supply = ['otc']
     const w = await show(med, 'hydrocortisone')
     expect(w.findAll('.med-supply')).toHaveLength(1)
-    expect(w.find('.med-supply').text()).toBe('Supply class: Varies by preparation: Over-the-counter, Prescription drug')
+    expect(w.find('.med-supply dd').text()).toBe('Varies by preparation: Over-the-counter, Prescription drug')
     expect(w.findAll('.med-section .med-supply')).toHaveLength(0)
   })
 
@@ -276,7 +313,7 @@ describe('Medicine page', () => {
     const med = JSON.parse(JSON.stringify(hydrocortisone))
     med.sections[0].countries[0] = { ...med.sections[0].countries[0], singles: 0, brands: [], supply: ['rx'] }
     const w = await show(med, 'hydrocortisone')
-    expect(w.find('.med-supply').text()).toBe('Supply class: Prescription drug')
+    expect(w.find('.med-supply dd').text()).toBe('Prescription drug')
   })
 
   // Review, 2026-10-27: Acetaminophen -> Caffeine -> Back before Caffeine loads.

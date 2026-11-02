@@ -5,7 +5,7 @@
     <p class="fold-text">
       <span class="fold-lead">{{ lead }}</span><span v-show="open" class="fold-rest">{{ rest }}</span>
     </p>
-    <button v-if="rest" type="button" class="fold-more" :aria-expanded="String(open)" @click="open = !open">
+    <button v-if="rest" type="button" class="fold-more btn-quiet" :aria-expanded="String(open)" @click="open = !open">
       {{ open ? 'Show less' : more }}
     </button>
   </div>
@@ -38,11 +38,8 @@ const rest = computed(() => props.text.slice(cut.value))
 </script>
 
 <style scoped>
-.fold-text { margin: 0; font-size: 0.95rem; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
-.fold-more {
-  margin-top: var(--space-2); padding: var(--space-1) 0; background: none; border: none; cursor: pointer;
-  font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px;
-}
+.fold-text { margin: 0; font-size: var(--step-small); line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.fold-more { margin-top: var(--space-2); }
 @media print {
   .fold-rest { display: inline !important; }
   .fold-more { display: none; }
