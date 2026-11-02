@@ -238,7 +238,7 @@ describe('Medicines browse page', () => {
     }
     const pager = (w) => w.find('nav[aria-label="Pages"]')
     const go = async (w, label) => {
-      await pager(w).findAll('button').find((b) => b.text() === label).trigger('click')
+      await pager(w).findAll('button').find((b) => b.text() === label || b.attributes('aria-label') === label).trigger('click')
       await flushPromises()
     }
 
@@ -252,19 +252,19 @@ describe('Medicines browse page', () => {
       expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=100')
       expect(w.findAll('.med-row')).toHaveLength(100) // the page, not the pages so far
       expect(w.text()).toContain('Showing 101–200 of 250')
-      await go(w, 'Next')
+      await go(w, 'Next page')
       expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=200')
       expect(w.findAll('.med-row')).toHaveLength(50)
       expect(w.text()).toContain('Showing 201–250 of 250')
-      expect(pager(w).findAll('button').find((b) => b.text() === 'Next').attributes('disabled')).toBeDefined()
-      await go(w, 'Previous')
+      expect(pager(w).find('button[aria-label="Next page"]').attributes('disabled')).toBeDefined()
+      await go(w, 'Previous page')
       expect(listCalls().at(-1)).toContain('offset=100')
     })
 
     it('cannot go back from the first page', async () => {
       total = 250
       const w = await openBySystem()
-      expect(pager(w).findAll('button').find((b) => b.text() === 'Previous').attributes('disabled')).toBeDefined()
+      expect(pager(w).findAll('button').find((b) => b.attributes('aria-label') === 'Previous page').attributes('disabled')).toBeDefined()
     })
 
     it('shows the first, the last and the pages around the current one, with gaps marked', async () => {

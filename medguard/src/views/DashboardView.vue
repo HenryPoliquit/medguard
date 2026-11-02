@@ -27,6 +27,7 @@
             :loading="adding"
             @click="addPicked"
           >
+            <v-icon :icon="mdiPlus" size="18" aria-hidden="true" />
             Add to my list
           </v-btn>
         </div>
@@ -41,11 +42,7 @@
               <span v-if="refName(m)" class="shelf-generic">{{ refName(m) }}</span>
               <span v-if="m.class_atc" class="data-token shelf-class">{{ m.class_atc }}</span>
             </div>
-            <button
-              type="button" class="btn-quiet shelf-remove"
-              :aria-label="`Remove ${headOf(m)}`"
-              @click="remove(m)"
-            >Remove</button>
+            <IconButton class="shelf-remove" :icon="mdiClose" :label="`Remove ${headOf(m)}`" tip="Remove" @click="remove(m)" />
           </li>
         </ul>
       </section>
@@ -85,6 +82,7 @@
           />
 
           <button type="button" class="btn-secondary no-print print-btn" @click="printSheet">
+            <v-icon :icon="mdiPrinterOutline" size="18" aria-hidden="true" />
             Print my medicine list
           </button>
         </template>
@@ -94,6 +92,8 @@
 </template>
 
 <script setup>
+import { mdiClose, mdiPlus, mdiPrinterOutline } from '@mdi/js'
+import IconButton from '@/components/IconButton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import FailedState from '@/components/FailedState.vue'

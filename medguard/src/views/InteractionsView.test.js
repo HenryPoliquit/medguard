@@ -120,6 +120,17 @@ describe('Check: paste a prescription', () => {
     expect(w.find('.paste-hint').text()).toContain('Too many lookups from this network')
   })
 
+  // Owner, 2026-11-03: an icon, with its words in a tooltip.
+  it('adds another medicine with an icon that still names itself', async () => {
+    const w = mountView()
+    const add = w.find('.add-slot')
+    expect(add.text()).toBe('')
+    expect(add.attributes('aria-label')).toBe('Add another medicine')
+    const before = w.findAllComponents(SlotStub).length
+    await add.trigger('click')
+    expect(w.findAllComponents(SlotStub)).toHaveLength(before + 1)
+  })
+
   it('goes back to the text to edit it, and the read-back can be dismissed', async () => {
     api.post.mockResolvedValue({ data: ROWS })
     const w = mountView()

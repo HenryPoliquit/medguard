@@ -71,6 +71,7 @@
         </div>
 
         <v-btn type="submit" class="btn-primary">
+          <v-icon :icon="mdiEmailOutline" size="18" aria-hidden="true" />
           Compose in your mail app
         </v-btn>
         <p class="contact-note">
@@ -83,6 +84,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { mdiEmailOutline } from '@mdi/js'
 import PageHeader from '@/components/PageHeader.vue'
 import { site, socials } from '@/config/site'
 import { focusFirstError } from '@/util/forms'
