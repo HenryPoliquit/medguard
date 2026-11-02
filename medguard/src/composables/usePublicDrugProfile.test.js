@@ -88,14 +88,12 @@ describe('verdictFor', () => {
   it('calls two brands of one ingredient the same medicine, ignoring case', () => {
     const v = verdictFor(panadol, biogesic)
     expect(v.label).toBe('Same medicine')
-    expect(v.glyph).toBe('=')
     expect(v.detail).toContain('acetaminophen')
   })
 
   it('calls different ingredients in one class the same drug class', () => {
     const v = verdictFor(panadol, ibuprofen)
     expect(v.label).toBe('Same drug class')
-    expect(v.glyph).toBe('≈')
     expect(v.detail).toContain('Analgesics')
   })
 
@@ -130,7 +128,6 @@ describe('verdictFor', () => {
   it('calls unrelated medicines different', () => {
     const v = verdictFor(panadol, warfarin)
     expect(v.label).toBe('Different medicines')
-    expect(v.glyph).toBe('≠')
   })
 
   // Enrichment is best-effort, so either field can be null. Two unenriched records
@@ -147,15 +144,13 @@ describe('verdictFor', () => {
     expect(verdictFor(a, b).label).toBe('Different medicines')
   })
 
-  it('every verdict carries a glyph, so the answer never depends on colour', () => {
+  it('every verdict says its answer in words, so it never depends on colour', () => {
     for (const v of [
       verdictFor(panadol, biogesic),
       verdictFor(panadol, ibuprofen),
       verdictFor(panadol, warfarin),
     ]) {
-      expect(v.glyph).toBeTruthy()
       expect(v.label).toBeTruthy()
-      expect(v.blockClass).toMatch(/^v-/)
     }
   })
 })
@@ -175,8 +170,6 @@ describe('verdictFor with combinations', () => {
     expect(v.label).toBe('Shares an ingredient')
     expect(v.detail).toBe('Both contain acetaminophen. Neozep also contains phenylephrine and chlorpheniramine.')
     expect(v.sources).toBe('Together, they are two sources of acetaminophen.')
-    expect(v.glyph).toBeTruthy()
-    expect(v.blockClass).toMatch(/^v-/)
   })
 
   it('names a shared ingredient by its Philippine name, while matching on the generic', () => {
@@ -194,7 +187,6 @@ describe('verdictFor with combinations', () => {
       combo('Bioflu', ['phenylephrine', 'chlorpheniramine', 'acetaminophen']),
     )
     expect(v.label).toBe('Same medicine')
-    expect(v.glyph).toBe('=')
     expect(v.detail).toBe('Both contain acetaminophen, chlorpheniramine and phenylephrine.')
     expect(v.sources).toBeUndefined()
   })
@@ -204,7 +196,6 @@ describe('verdictFor with combinations', () => {
     // class": that answer stays for two single medicines only.
     const v = verdictFor(single('ibuprofen'), combo('Neozep', ['acetaminophen', 'phenylephrine']))
     expect(v.label).toBe('Different medicines')
-    expect(v.glyph).toBe('≠')
   })
 })
 
@@ -248,15 +239,16 @@ describe('loading a profile', () => {
       for (const status of [404, 409]) {
         api.get.mockRejectedValueOnce(Object.assign(new Error('no'), { status }))
         await settle(field, `name-${status}`)
-        expect(field.failed.value).toBe(false)
+        expect(field.failure.value).toBeNull()
       }
-      api.get.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 500 }))
+      const boom = Object.assign(new Error('boom'), { status: 500 })
+      api.get.mockRejectedValueOnce(boom)
       await settle(field, 'name-500')
-      expect(field.failed.value).toBe(true)
-      expect(field.error.value).toBe('MedGuard could not look that up. Try again.')
+      expect(field.failure.value).toBe(boom)
+      expect(field.error.value).toBe('')
       api.get.mockResolvedValueOnce({ data: { drugName: 'Warfarin' } })
       await settle(field, 'Warfarin')
-      expect(field.failed.value).toBe(false)
+      expect(field.failure.value).toBeNull()
     } finally {
       vi.useRealTimers()
     }
@@ -314,8 +306,8 @@ describe('registeredIn', () => {
 
   it('says each verb once, for the countries that share it', () => {
     expect(registeredIn(['PH', 'SG'])).toBe('Registered in the Philippines and Singapore')
-    expect(registeredIn(['PH', 'SG', 'US'])).toBe('Registered in the Philippines and Singapore · Sold in the US')
-    expect(registeredIn(['SG', 'US'])).toBe('Registered in Singapore · Sold in the US')
+    expect(registeredIn(['PH', 'SG', 'US'])).toBe('Registered in the Philippines and Singapore; sold in the US')
+    expect(registeredIn(['SG', 'US'])).toBe('Registered in Singapore; sold in the US')
   })
 })
 

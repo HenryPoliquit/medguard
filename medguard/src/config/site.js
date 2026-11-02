@@ -65,7 +65,7 @@ const COUNTRY_NAMES = {
   US: 'the US',
 }
 export const countryName = (code) => COUNTRY_NAMES[code] || code
-// The name alone, for a list line: "Philippines · Diclofenac", not "the Philippines".
+// The name alone, for a list line: "Diclofenac; Philippines", not "the Philippines".
 export const countryLabel = (code) => countryName(code).replace(/^the /, '')
 
 // The "no filter" option. Kept because it is genuinely useful rather than as a hedge: a

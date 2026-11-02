@@ -264,6 +264,9 @@ body {
   border: 2px solid var(--ink) !important;
   background: var(--surface-card) !important;
   padding-inline: var(--space-3) !important;
+  /* The framework leaves room above the text for a floating label, which these fields have not. */
+  --v-input-padding-top: 4px;
+  --v-field-padding-bottom: 8px;
 }
 .editorial-input .v-field__input {
   font-family: var(--font-body);
@@ -512,10 +515,9 @@ body {
 
   /* The worktable is a two-column layout for a screen; on paper the findings are the
      whole document. */
-  .check-worktable,
-  .cmp-worktable { display: block !important; }
+  .check-worktable { display: block !important; }
   .check-bench,
-  .cmp-bench { display: none !important; }
+  .cmp-fields { display: none !important; }
 
   .editorial-container, .page-wide, .page-narrow { max-width: none; padding: 0; }
   .with-contents { display: block; }

@@ -267,7 +267,7 @@ describe('Medicines search', () => {
       '/medicines/Diclofenac', '/brands/7', '/brands/9',
     ])
     expect(rows[1].text()).toContain('Voltaren')
-    expect(rows[1].text()).toContain('Philippines · Singapore')
+    expect(rows[1].text()).toContain('Philippines; Singapore')
     expect(w.find('.med-row').exists()).toBe(false) // the search replaces the list
   })
 

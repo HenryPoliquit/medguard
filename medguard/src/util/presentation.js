@@ -194,26 +194,19 @@ export function formsLine(presentations, { max = 3, brand } = {}) {
   return all.slice(0, max).join(', ') + (rest > 0 ? ` + ${rest} more` : '')
 }
 
-// Where a product is on record and what it comes as. In one country: "Philippines" and its
-// forms, as two parts. In several, each country with its own forms ("Philippines: tablet
-// 25 mg · Singapore: suppository 12.5 mg"), since a brand is national and a form one country
-// registers must never read as the other's.
+// Where a product is on record and what it comes as: each country with its own forms
+// ("Philippines: tablet 25 mg"), since a brand is national and a form one country registers
+// must never read as the other's. With one country, all its forms are that country's.
 function whereAndForms(row) {
   const codes = row.country_codes || []
   const forms = (code) => formsLine((row.presentations || []).filter((p) => !code || p.country === code), { brand: row.brand })
-  if (codes.length < 2) return [codes.map(countryLabel).join(''), forms()]
+  if (codes.length < 2) return [[codes.map(countryLabel).join(''), forms()].filter(Boolean).join(': ')]
   return codes.map((c) => [countryLabel(c), forms(c)].filter(Boolean).join(': '))
 }
 
-// A product's line beneath its name: its countries, ingredients and forms, each part only
-// when there is one.
-export const productDetail = (row) => {
-  const [first, ...rest] = whereAndForms(row)
-  const ingredients = (row.ingredients || []).join(' + ')
-  // One country reads "Philippines · Diclofenac · forms"; several lead with the ingredients.
-  const parts = (row.country_codes || []).length < 2 ? [first, ingredients, ...rest] : [ingredients, first, ...rest]
-  return parts.filter(Boolean).join(' · ')
-}
+// A product's line beneath its name: its ingredients, then its countries with their forms, each
+// part only when there is one: "Diclofenac; Philippines: tablet 25 mg; Singapore: suppository 12.5 mg".
+export const productDetail = (row) => [(row.ingredients || []).join(' + '), ...whereAndForms(row)].filter(Boolean).join('; ')
 
 // A medicine page's forms table for one country: every form its single-ingredient brands come
 // in, once, with the strengths they list for it and how many brands come that way. Built from

@@ -58,7 +58,7 @@ describe('MedicineSlot', () => {
       await vi.advanceTimersByTimeAsync(300)
       await flushPromises()
       const offered = () => w.findComponent(DrugSearchField).props('items').map((i) => i.subtitle)
-      expect(offered()).toEqual(['Diclofenac · Philippines · Singapore', 'US · Diclofenac (topical)'])
+      expect(offered()).toEqual(['Diclofenac; Philippines; Singapore', 'Diclofenac (topical); US'])
       expect(w.find('.slot-pick').text()).toContain('voltaren')
       expect(w.find('.med-slot').classes()).toContain('is-pending')
       w.unmount()

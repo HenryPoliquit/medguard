@@ -22,6 +22,14 @@ describe('api requests', () => {
     expect(sent[0].headers['Content-Type']).toBeUndefined()
   })
 
+  it('a name matching several products carries the products', async () => {
+    const candidates = [{ productId: 1, brand: 'Voltaren', countryCodes: ['SG'], ingredients: ['Diclofenac'] }]
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 409, json: async () => ({ success: false, error: 'ambiguous', candidates }),
+    })))
+    await expect(api.get('/api/public/drugs/Voltaren')).rejects.toMatchObject({ status: 409, candidates })
+  })
+
   it('a refused request carries its status, so a caller can tell an ambiguity from a miss', async () => {
     globalThis.fetch = vi.fn(async () => ({
       ok: false, status: 409, json: async () => ({ success: false, error: 'ambiguous' }),
