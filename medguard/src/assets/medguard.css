@@ -141,7 +141,7 @@
   /* Kept: a colour change that marks what the last re-check added. */
   .sev-row.is-fresh { animation-duration: var(--dur-tint) !important; }
   .btn-primary:active, .btn-secondary:active,
-  .btn-danger:active, .btn-danger-ghost:active { transform: none !important; }
+  .btn-danger:active, .btn-danger-ghost:active, .icon-btn:active { transform: none !important; }
 }
 
 /* ---------- Type system ---------- */
@@ -373,14 +373,37 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .btn-danger:hover:not(:disabled), .btn-danger-ghost:hover:not(:disabled) { box-shadow: var(--shadow-hover) !important; }
   /* A button that is underlined words: the underline thickens, and takes the accent unless the
      words sit in a failure or a not-looked-up strip. */
-  .btn-quiet:hover:not(:disabled), .add-slot:hover:not(:disabled), .readback-edit:hover, .slot-remove:hover {
+  .btn-quiet:hover:not(:disabled) {
     text-decoration-color: var(--mark) !important; text-decoration-thickness: 2px !important;
   }
+  .icon-btn:hover:not(:disabled) { color: var(--ink); background: var(--mark-hover); }
   .failed-retry:hover, .cmp-choice:hover { text-decoration-thickness: 2px !important; }
 }
 
 /* The framework takes the outline off a menu row; inset, since the drawer's edge clips it. */
 .v-list-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* An icon beside a button's words: the framework's own wrapper has to make room for it. */
+.v-btn.btn-primary .v-btn__content, .v-btn.btn-secondary .v-btn__content,
+.v-btn.btn-danger .v-btn__content, .v-btn.btn-danger-ghost .v-btn__content { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* A button that is only an icon (components/IconButton.vue), its words in a tooltip. On a touch
+   screen, which has no pointer to hover and needs a bigger target, it is as tall as a button. */
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--control-small); height: var(--control-small);
+  background: none; color: var(--ink-muted); border: 1px solid transparent; border-radius: var(--radius); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.icon-btn.is-framed { color: var(--ink); border-color: var(--rule-strong); }
+.icon-btn:active:not(:disabled) { transform: scale(0.97); }
+.icon-btn:disabled { opacity: 0.45; cursor: default; }
+@media (pointer: coarse) { .icon-btn { width: var(--control-height); height: var(--control-height); } }
+
+.v-tooltip > .v-overlay__content {
+  padding: var(--space-1) var(--space-2) !important; background: var(--ink) !important; color: var(--surface-page) !important;
+  border-radius: var(--radius-sm) !important; font-family: var(--font-body); font-size: var(--step-caption) !important;
+}
 
 /* The framework darkens a hovered button with an overlay, over the colours above. */
 .btn-primary .v-btn__overlay, .btn-secondary .v-btn__overlay { opacity: 0 !important; }

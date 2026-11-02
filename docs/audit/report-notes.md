@@ -3,6 +3,14 @@
 Running notes for the December report, one entry per change as it lands: what, why, the
 figures, and the record that holds them. Plain facts only; the chapters are written from these.
 
+## To do when writing (December)
+
+- **Retake the screenshots in `docs/report/`.** They predate the UI redesign (live 2026-11-02) and the
+  softer controls and form errors (live 2026-11-03), so they show a site that no longer looks like that.
+  Owner, 2026-11-03: note this so it is not lost.
+- **Check any chapter that quotes the pages' wording.** Since 2026-11-03 they no longer say "None is
+  generated advice" (see the entry at the end), so a quotation of that sentence would be out of date.
+
 ## Before data completion (seeded 2026-10-25)
 
 ### The Philippine FDA register imported (live 2026-10-23)
@@ -664,3 +672,12 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   on the live site too. Every form now says what is wrong beneath the field and takes the reader there.
   Found only by pressing the button in a browser; the tests stubbed the framework's fields, so a test
   file now mounts the real ones.
+
+### Icons, and one sentence taken out (2026-11-03)
+
+- **The sentence.** The owner asked that the pages stop saying "None is generated advice". They still
+  say every severity is looked up in published DDInter 2.0 data, and the lookup is unchanged: only the
+  sentence stating what a severity is not went, in five places.
+- **Icons.** Actions an icon says plainly are now the icon alone, with their words in a tooltip and for
+  screen readers: remove, add another medicine, edit, dismiss, the pager's arrows. Consequential actions
+  (Approve, Reject, Revoke, Delete) keep their words, with an icon beside them.

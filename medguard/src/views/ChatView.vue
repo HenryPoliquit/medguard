@@ -19,6 +19,7 @@
         placeholder="e.g. Does warfarin interact with aspirin?"
       ></v-textarea>
       <v-btn class="btn-primary ask-button" :disabled="!question || loading" @click="ask">
+        <v-icon :icon="mdiSendOutline" size="18" aria-hidden="true" />
         {{ loading ? 'Asking…' : 'Ask' }}
       </v-btn>
     </div>
@@ -48,6 +49,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { mdiSendOutline } from '@mdi/js'
 import { api } from '@/util/api'
 import { failureMessage } from '@/util/states'
 import FailedState from '@/components/FailedState.vue'

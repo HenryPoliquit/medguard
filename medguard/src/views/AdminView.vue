@@ -36,8 +36,8 @@
               </p>
               <div class="app-actions">
                 <a :href="PRC_LOOKUP" target="_blank" rel="noopener" class="prc-link">Look up on the PRC site</a>
-                <button type="button" class="btn-danger-ghost reject" @click="open(a, 'reject')">Reject</button>
-                <button type="button" class="btn-primary approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
+                <button type="button" class="btn-danger-ghost reject" @click="open(a, 'reject')"><v-icon :icon="mdiClose" size="18" aria-hidden="true" />Reject</button>
+                <button type="button" class="btn-primary approve" :disabled="busy === a.user_id" @click="act(a, 'approve')"><v-icon :icon="mdiCheck" size="18" aria-hidden="true" />Approve</button>
               </div>
               <div v-if="asking === key(a, 'reject')" class="app-reason">
                 <label class="field-label" :for="`reason-${a.user_id}`">Reason, shown to the applicant (optional)</label>
@@ -74,7 +74,7 @@
                 <td role="cell" data-label="Email">{{ a.email }}</td>
                 <td role="cell" data-label="Approved">{{ a.decided_at ? dateOf(a.decided_at) : 'By work-email domain' }}</td>
                 <td role="cell" class="app-action">
-                  <button type="button" class="btn-danger-ghost btn-small revoke" @click="open(a, 'revoke')">Revoke</button>
+                  <button type="button" class="btn-danger-ghost btn-small revoke" @click="open(a, 'revoke')"><v-icon :icon="mdiCancel" size="18" aria-hidden="true" />Revoke</button>
                 </td>
               </tr>
               <tr v-if="asking === key(a, 'revoke')" role="row">
@@ -117,7 +117,7 @@
                 <!-- A mistaken rejection is undone here, without the person applying again. -->
                 <td role="cell" class="app-action">
                   <a :href="PRC_LOOKUP" target="_blank" rel="noopener" class="prc-link">Look up</a>
-                  <button type="button" class="btn-secondary btn-small approve" :disabled="busy === a.user_id" @click="act(a, 'approve')">Approve</button>
+                  <button type="button" class="btn-secondary btn-small approve" :disabled="busy === a.user_id" @click="act(a, 'approve')"><v-icon :icon="mdiCheck" size="18" aria-hidden="true" />Approve</button>
                 </td>
               </tr>
             </tbody>
@@ -139,6 +139,7 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { mdiCancel, mdiCheck, mdiClose } from '@mdi/js'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { failureWords } from '@/util/states'

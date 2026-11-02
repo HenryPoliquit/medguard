@@ -94,6 +94,7 @@
         <dd class="row-with-action">
           <p class="row-text">This erases your account, your sign-in and every medicine on your list. It cannot be undone.</p>
           <v-btn class="btn-danger-ghost delete-trigger" @click="deleteError = ''; confirmDelete = true">
+            <v-icon :icon="mdiTrashCanOutline" size="18" aria-hidden="true" />
             Delete my account and data
           </v-btn>
         </dd>
@@ -117,7 +118,7 @@
           <v-btn class="btn-secondary" @click="confirmDelete = false">Keep my account</v-btn>
           <v-btn class="btn-danger" :loading="deleting"
                  :disabled="authStore.isPasswordAccount && !deletePassword"
-                 @click="deleteAccount">Delete it all</v-btn>
+                 @click="deleteAccount"><v-icon :icon="mdiTrashCanOutline" size="18" aria-hidden="true" />Delete it all</v-btn>
         </div>
       </div>
     </v-dialog>
@@ -126,6 +127,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { mdiTrashCanOutline } from '@mdi/js'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
 import PasswordField from '@/components/PasswordField.vue'

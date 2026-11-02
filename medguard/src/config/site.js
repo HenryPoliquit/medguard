@@ -15,8 +15,8 @@ export const site = {
 // The single framing sentence that must appear wherever severity is shown. Keeping
 // it here means every surface quotes the same wording. See ReferenceNote.vue.
 export const DISCLAIMER =
-  'Every severity is looked up in published DDInter 2.0 data. None is generated as clinical '
-  + 'advice. The healthcare professional remains responsible for every decision.'
+  'Every severity is looked up in published DDInter 2.0 data. '
+  + 'The healthcare professional remains responsible for every decision.'
 
 // Shown on the patient dashboard, which is the one surface where a non-clinician sees
 // severity values. Firmer than PUBLIC_DISCLAIMER because it appears beside real

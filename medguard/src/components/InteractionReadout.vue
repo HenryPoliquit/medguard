@@ -10,8 +10,7 @@
         Produced {{ printedAt }}<span v-if="subjectCount">, {{ subjectCount }} {{ subjectCount === 1 ? 'medicine' : 'medicines' }}</span>
       </p>
       <p class="print-line">
-        Source: DDInter 2.0. Every severity is looked up in that published data. None is
-        generated advice.
+        Source: DDInter 2.0. Every severity is looked up in that published data.
       </p>
       <p v-if="disclaimer" class="print-disclaimer">{{ disclaimer }}</p>
     </div>
@@ -58,8 +57,7 @@
             Not graded: DDInter lists an interaction for the pair but gives it no severity grade.
           </p>
           <p class="summary-source caption">
-            Source: DDInter 2.0. Every severity is looked up in that published data. None is
-            generated advice.
+            Source: DDInter 2.0. Every severity is looked up in that published data.
           </p>
         </div>
 

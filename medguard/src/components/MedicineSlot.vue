@@ -14,7 +14,10 @@
         @search="onSearch"
         @focus="loadInitial"
       />
-      <button v-if="removable || model" type="button" class="slot-remove" @click="$emit('remove')">Remove</button>
+      <IconButton
+        v-if="removable || model" class="slot-remove" :icon="mdiClose"
+        :label="`Remove ${label || 'this medicine'}`" tip="Remove" @click="$emit('remove')"
+      />
     </div>
     <!-- Picked by a brand or alias: what it is, beneath: the reference name it resolved
          to, or what a product contains. -->
@@ -27,8 +30,10 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { mdiClose } from '@mdi/js'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import DrugSearchField from '@/components/DrugSearchField.vue'
+import IconButton from '@/components/IconButton.vue'
 
 // v-model carries the pick once one is made: a canonical drug name, or `product:<id>` for
 // a product. v-model:label is the name it was picked by (Panadol), which the findings
@@ -98,12 +103,6 @@ const visibleItems = computed(() => {
 /* Waiting for a pick, as a pasted name matching several products does: the caution family a
    non-lookup takes (.warn-strip), never a finding. */
 .med-slot.is-pending .slot-input :deep(.v-field) { border-color: var(--sev-caution-text) !important; }
-.slot-remove {
-  flex: none; background: none; border: none; cursor: pointer; padding: var(--space-1) 0;
-  font-family: var(--font-body); font-size: var(--step-small); color: var(--ink-muted);
-  text-decoration: underline; text-underline-offset: 3px;
-}
-.slot-remove:hover { color: var(--ink); }
 .slot-ref { margin: 0; font-size: var(--step-small); color: var(--ink-muted); }
 .slot-ref.slot-pick { color: var(--sev-caution-text); font-weight: 700; }
 </style>
