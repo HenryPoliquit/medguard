@@ -26,8 +26,9 @@
           Firebase Authentication, and whether the account has professional access. If you add
           any, <strong>the medicines you record</strong> on My list. Each one is stored as a
           link to an entry in the public drug list, with the name you picked it by, never as
-          text you typed. A professional who uses Ask also has a count of questions asked each
-          day, and nothing about what was asked.
+          text you typed. A professional who uses Reference chat also has a count of questions asked
+          each day, and nothing about what was asked: the conversation stays on their screen
+          until they clear it, close or reload the tab, or sign out.
         </p>
         <p>
           A list of the medicines a person takes is health data, which RA 10173 treats as

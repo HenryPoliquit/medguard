@@ -12,6 +12,7 @@
       </router-view>
     </v-main>
     <AppFooter />
+    <ReferenceChat v-if="authStore.isPharmacist" />
   </v-app>
 </template>
 
@@ -19,4 +20,8 @@
 import NavBar from '@/components/NavBar.vue'
 import AppFooter from '@/components/AppFooter.vue'
 import OfflineBanner from '@/components/OfflineBanner.vue'
+import ReferenceChat from '@/components/ReferenceChat.vue'
+import { useAuthStore } from '@/stores/store'
+
+const authStore = useAuthStore()
 </script>

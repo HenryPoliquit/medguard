@@ -1,0 +1,233 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { createVuetify } from 'vuetify'
+import * as components from 'vuetify/components'
+import { DISCLAIMER } from '@/config/site'
+
+const { apiPost } = vi.hoisted(() => ({ apiPost: vi.fn() }))
+vi.mock('@/util/api', () => ({ api: { post: apiPost } }))
+
+// A growing textarea measures itself; jsdom has nothing to measure with.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+
+import ReferenceChat from './ReferenceChat.vue'
+
+const open = async () => {
+  const w = mount(ReferenceChat, { global: { plugins: [createVuetify({ components })] }, attachTo: document.body })
+  await w.find('.chat-launcher').trigger('click')
+  await flushPromises()
+  return w
+}
+const ask = async (w, question, response) => {
+  if (response instanceof Error) apiPost.mockRejectedValueOnce(response)
+  else apiPost.mockResolvedValueOnce(response)
+  await w.find('#enquiry').setValue(question)
+  await w.find('.chat-send').trigger('click')
+  await flushPromises()
+}
+const failed = (words, status, kind) => Object.assign(new Error(words), { status, kind })
+const answered = (answer, grounded = true, remaining = 4) => ({ data: { answer, grounded, remaining } })
+
+enableAutoUnmount(afterEach)
+beforeEach(() => { vi.clearAllMocks() })
+
+describe('Opening Reference chat', () => {
+  it('opens from one button that names it, and goes to the box', async () => {
+    const w = mount(ReferenceChat, { global: { plugins: [createVuetify({ components })] }, attachTo: document.body })
+    expect(w.find('.chat-launcher').attributes('aria-label')).toBe('Reference chat')
+    expect(w.find('.chat-panel').isVisible()).toBe(false)
+    await w.find('.chat-launcher').trigger('click')
+    await flushPromises()
+    expect(w.find('.chat-panel').isVisible()).toBe(true)
+    expect(w.find('h2').text()).toBe('Reference chat')
+    expect(document.activeElement?.id).toBe('enquiry')
+  })
+
+  it('closes on Escape, back to the button that opened it', async () => {
+    const w = await open()
+    await w.find('#enquiry').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(w.find('.chat-panel').isVisible()).toBe(false)
+    expect(document.activeElement).toBe(w.find('.chat-launcher').element)
+  })
+
+  it('carries the safety note, and says each question stands alone', async () => {
+    const w = await open()
+    expect(w.find('.chat-panel').text()).toContain(DISCLAIMER)
+    expect(w.find('.chat-panel').text()).toContain('Each question is looked up on its own, so name the medicines each time.')
+  })
+
+  it('leaves the printed page alone', async () => {
+    const w = await open()
+    expect(w.find('.no-print .chat-launcher').exists()).toBe(true)
+    expect(w.find('.no-print .chat-panel').exists()).toBe(true)
+  })
+})
+
+describe('The conversation', () => {
+  it('keeps earlier questions and answers on screen, in order', async () => {
+    const w = await open()
+    await ask(w, 'Warfarin and aspirin?', answered('Critical: A + B.'))
+    await ask(w, 'Paracetamol and ibuprofen?', answered('No known interaction.'))
+    const turns = w.findAll('.chat-turn')
+    expect(turns).toHaveLength(2)
+    expect(turns[0].text()).toContain('Warfarin and aspirin?')
+    expect(turns[0].find('.answer-block').text()).toContain('Critical: A + B.')
+    expect(turns[1].find('.answer-block').text()).toContain('No known interaction.')
+  })
+
+  it('empties the box once a question is sent', async () => {
+    const w = await open()
+    await ask(w, 'Warfarin and aspirin?', answered('Critical: A + B.'))
+    expect(w.find('#enquiry').element.value).toBe('')
+  })
+
+  // An answer with no lookup behind it must stay marked when later answers arrive beneath it.
+  it('keeps each warning with its own answer', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('Probably fine.', false))
+    await ask(w, 'Second?', answered('Critical: A + B.', true))
+    const turns = w.findAll('.chat-turn')
+    expect(turns[0].find('.warn-strip').text()).toMatch(/unverified/i)
+    expect(turns[1].find('.warn-strip').exists()).toBe(false)
+  })
+
+  it('sends only the question asked, never the conversation', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('One.'))
+    await ask(w, 'Second?', answered('Two.'))
+    expect(apiPost).toHaveBeenLastCalledWith('/api/chat', { message: 'Second?' })
+  })
+
+  it('survives closing the panel', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('One.'))
+    await w.find('.chat-close').trigger('click')
+    await flushPromises()
+    await w.find('.chat-launcher').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.chat-turn')).toHaveLength(1)
+  })
+
+  // A question describes the person at the counter (CLAUDE.md, chat_usage), so nothing keeps it.
+  it('writes nothing to the browser', async () => {
+    localStorage.clear()
+    sessionStorage.clear()
+    const w = await open()
+    await ask(w, 'Warfarin and aspirin?', answered('Critical: A + B.'))
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
+  })
+
+  it('Clear takes away the conversation and what was being typed', async () => {
+    const w = await open()
+    expect(w.find('.chat-clear').exists()).toBe(false)
+    await ask(w, 'First?', answered('One.'))
+    await w.find('#enquiry').setValue('Half a question')
+    await w.find('.chat-clear').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.chat-turn')).toHaveLength(0)
+    expect(w.find('#enquiry').element.value).toBe('')
+    expect(document.activeElement?.id).toBe('enquiry')
+  })
+})
+
+describe('Sending', () => {
+  it('sends on Enter, and Shift and Enter is a new line', async () => {
+    apiPost.mockResolvedValue(answered('One.'))
+    const w = await open()
+    await w.find('#enquiry').setValue('First?')
+    await w.find('#enquiry').trigger('keydown', { key: 'Enter', shiftKey: true })
+    await flushPromises()
+    expect(apiPost).not.toHaveBeenCalled()
+    await w.find('#enquiry').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(apiPost).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing for a box of spaces', async () => {
+    const w = await open()
+    await w.find('#enquiry').setValue('   ')
+    await w.find('#enquiry').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(w.find('.chat-send').attributes('disabled')).toBeDefined()
+  })
+
+  it('says how many questions are left as a line of its own', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('A.', true, 1))
+    expect(w.find('.remaining').text()).toBe('1 question left today.')
+    await ask(w, 'Second?', answered('B.', true, 4))
+    expect(w.find('.remaining').text()).toBe('4 questions left today.')
+  })
+})
+
+describe('When a question gets no answer', () => {
+  it('words a burst limit as every page does', async () => {
+    const w = await open()
+    await ask(w, 'First?', failed('Rate limit exceeded', 429, 'rate-limited'))
+    expect(w.find('.error-strip').text()).toContain('Too many lookups from this network in the last minute.')
+  })
+
+  // The shared words would be false here: waiting a moment does not bring back today's questions.
+  it("keeps the API's words when the day's questions are spent", async () => {
+    const spent = 'Daily chat limit reached (30 questions). Try again tomorrow.'
+    const w = await open()
+    await ask(w, 'First?', failed(spent, 429, 'rate-limited'))
+    expect(w.find('.error-strip').text()).toContain(spent)
+    expect(w.find('.error-strip').text()).not.toContain('Too many lookups')
+  })
+
+  it('says it is offline when there is no connection', async () => {
+    const w = await open()
+    await ask(w, 'First?', failed('Failed to fetch', undefined, 'offline'))
+    expect(w.find('.error-strip').text()).toContain("You're offline.")
+  })
+
+  it('flags an answer with no lookup behind it as unverified, not as a failure', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('Probably fine.', false))
+    expect(w.find('.warn-strip').text()).toMatch(/unverified/i)
+    expect(w.find('.error-strip').exists()).toBe(false)
+  })
+
+  it('shows a failure beside its question, with the reason the API gave', async () => {
+    const w = await open()
+    await ask(w, 'First?', failed('The enquiry agent could not be reached. No lookup was performed.', 502, 'failed'))
+    expect(w.find('.chat-turn .error-strip').text()).toMatch(/No lookup was performed/)
+    expect(w.find('.answer-block').exists()).toBe(false)
+  })
+
+  it('a busy model reads as a failure', async () => {
+    const busy = "The model is busy (Google's usage limit). Try again in a minute. No answer was given."
+    const w = await open()
+    await ask(w, 'First?', failed(busy, 503, 'failed'))
+    expect(w.find('.error-strip').text()).toContain(busy)
+    expect(w.find('.warn-strip').exists()).toBe(false)
+    expect(w.find('.answer-block').exists()).toBe(false)
+  })
+
+  it('says so when nothing came back, rather than leaving the question unanswered', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('', false))
+    expect(w.find('.error-strip').text()).toContain('No answer came back.')
+    expect(w.find('.warn-strip').exists()).toBe(false)
+  })
+
+  it('tries that question again in its place, and leaves earlier answers alone', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('One.'))
+    await ask(w, 'Second?', failed('The enquiry agent could not be reached. No lookup was performed.', 502, 'failed'))
+    apiPost.mockClear()
+    apiPost.mockResolvedValue(answered('Two.'))
+    await w.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(apiPost).toHaveBeenCalledWith('/api/chat', { message: 'Second?' })
+    const turns = w.findAll('.chat-turn')
+    expect(turns).toHaveLength(2)
+    expect(turns[0].find('.answer-block').text()).toContain('One.')
+    expect(turns[1].find('.answer-block').text()).toContain('Two.')
+    expect(w.find('.error-strip').exists()).toBe(false)
+  })
+})

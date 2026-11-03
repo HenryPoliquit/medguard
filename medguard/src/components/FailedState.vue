@@ -14,7 +14,7 @@ import { failureMessage } from '@/util/states'
 defineProps({
   error: { type: [Object, Error], default: null },
   kept: { type: String, default: '' },
-  // A page's own words, when the API's say more than the shared ones (Ask).
+  // A page's own words, when the API's say more than the shared ones (Reference chat).
   message: { type: String, default: '' },
 })
 defineEmits(['retry'])

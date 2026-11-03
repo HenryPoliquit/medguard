@@ -120,7 +120,6 @@ export const navLinks = [
   // "My list", not "My medicines": it sits beside the public Medicines section (owner, 2026-10-27).
   { label: 'My list', to: '/dashboard', auth: true, role: 'patient', group: 'tools' },
   { label: 'Check', to: '/check', auth: true, role: 'pharmacist', group: 'tools' },
-  { label: 'Ask', to: '/ask', auth: true, role: 'pharmacist', group: 'tools' },
   { label: 'Medicines', to: '/medicines', group: 'reference' },
   { label: 'Formulary', to: '/formulary', group: 'reference' },
   { label: 'Compare', to: '/compare', group: 'reference' },

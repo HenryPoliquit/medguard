@@ -16,7 +16,7 @@
         <dd>
           <p v-if="authStore.isPharmacist">
             You have professional access{{ authStore.profession ? ` as a ${authStore.profession}` : '' }}:
-            the interaction checker and Ask.
+            the interaction checker and Reference chat.
           </p>
 
           <p v-else-if="authStore.pharmacistStatus === 'pending'">
@@ -41,8 +41,8 @@
 
           <div v-else-if="!applyOpen" class="row-with-action">
             <p class="row-text">
-              Doctor, nurse or pharmacist? Apply for the interaction checker and the
-              enquiry tools. You will need your PRC licence number.
+              Doctor, nurse or pharmacist? Apply for the interaction checker and
+              Reference chat. You will need your PRC licence number.
             </p>
             <v-btn class="btn-secondary" @click="applyOpen = true">Apply for access</v-btn>
           </div>
