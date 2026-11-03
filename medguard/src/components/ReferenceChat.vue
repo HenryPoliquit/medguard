@@ -35,6 +35,7 @@
               <div class="chat-bubble">
                 <p>Type a question about a medicine or an interaction, such as “Does warfarin interact with aspirin?”</p>
                 <p>Each question is looked up on its own, so name the medicines each time.</p>
+                <p>Leave out anyone’s name.</p>
               </div>
             </div>
           </div>

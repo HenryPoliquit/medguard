@@ -76,6 +76,12 @@ describe('Looking like a chat', () => {
     expect(w.find('.chat-greeting').exists()).toBe(true)
   })
 
+  // A question goes to Google's model, and it could describe the person at the counter.
+  it('asks for nobody\'s name', async () => {
+    const w = await open()
+    expect(w.find('.chat-greeting').text()).toContain('Leave out anyone’s name.')
+  })
+
   it('puts a question and its answer in bubbles of their own, the answer beside the mark', async () => {
     const w = await open()
     await ask(w, 'First?', answered('One.'))
