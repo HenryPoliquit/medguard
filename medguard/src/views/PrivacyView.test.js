@@ -18,6 +18,11 @@ describe('Privacy notice', () => {
     expect(text()).toContain("Each question is sent to Google's Gemini model to be answered.")
   })
 
+  // Owner, 2026-11-04: a follow-up sends the earlier turns again, so the notice has to say so.
+  it('says a follow-up goes with the earlier turns of its conversation', () => {
+    expect(text()).toContain('A follow-up is sent with up to three earlier questions and answers from that conversation, so it can be understood.')
+  })
+
   it('says what an application for professional access keeps', () => {
     expect(text()).toContain('the name, PRC licence number, profession and workplace you give')
   })

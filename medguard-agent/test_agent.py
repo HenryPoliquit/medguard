@@ -386,6 +386,59 @@ def test_an_ordinary_answer_is_not_a_refusal(client):
     assert body["refused"] is False
 
 
+class _RecordingRunner(_StubRunner):
+    """Keeps what it was asked, so a test can read the message the model would receive."""
+
+    def __init__(self, events):
+        super().__init__(events)
+        self.sent = None
+
+    async def run_async(self, **kwargs):
+        self.sent = kwargs["new_message"].parts[0].text
+        for event in self._events:
+            yield event
+
+
+def _sent_to_the_model(monkeypatch, payload):
+    import server
+
+    run = _RecordingRunner([_StubEvent(_Content([_Part(text="An answer.")]))])
+    monkeypatch.setattr(server, "runner", lambda: run)
+    assert TestClient(server.app).post("/ask", json=payload).status_code == 200
+    return run.sent
+
+
+def test_a_question_with_no_earlier_turns_reaches_the_model_as_it_was_asked(agent_module, monkeypatch):
+    assert _sent_to_the_model(monkeypatch, {"message": "Warfarin and aspirin?"}) == "Warfarin and aspirin?"
+
+
+def test_a_follow_up_carries_the_earlier_turns_ahead_of_the_question(agent_module, monkeypatch):
+    sent = _sent_to_the_model(monkeypatch, {
+        "message": "And metformin?",
+        "history": [{"question": "Warfarin and aspirin?", "answer": "Critical."}],
+    })
+    assert "<earlier_conversation>" in sent
+    assert "Warfarin and aspirin?" in sent
+    assert "Critical." in sent
+    assert sent.endswith("And metformin?"), "the question asked comes last"
+
+
+def test_an_earlier_turn_with_no_answer_says_so_rather_than_reading_as_answered(agent_module, monkeypatch):
+    sent = _sent_to_the_model(monkeypatch, {"message": "And?", "history": [{"question": "Warfarin?"}]})
+    assert "no verified answer" in sent
+
+
+def test_instruction_says_the_earlier_conversation_is_not_a_source(agent_module):
+    """A follow-up hands the model earlier text beside its tools. If it could state a severity
+    from that, a lookup of anything else would mark the answer grounded, which is the failure
+    this whole design exists to prevent. It is context for the question, never a result."""
+    text = " ".join(agent_module.INSTRUCTION.lower().split())
+    assert "<earlier_conversation>" in text
+    assert "it is not a source" in text
+    assert "look up again anything you state, on this turn" in text
+    assert "the tool result is the answer" in text
+
+
 def test_ask_rejects_an_empty_question(client):
     assert client.post("/ask", json={"message": "   "}).status_code == 400
 

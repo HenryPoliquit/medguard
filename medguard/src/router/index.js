@@ -108,6 +108,12 @@ const router = createRouter({
       meta: { title: `Contact · ${site.name}` },
     },
     {
+      path: '/faq',
+      name: 'faq',
+      component: () => import('../views/FaqView.vue'),
+      meta: { title: `FAQ · ${site.name}` },
+    },
+    {
       path: '/privacy',
       name: 'privacy',
       component: () => import('../views/PrivacyView.vue'),

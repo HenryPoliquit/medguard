@@ -1,0 +1,156 @@
+<template>
+  <div>
+    <div class="page-narrow">
+      <PageHeader
+        title="Frequently asked questions"
+        description="Short answers about what MedGuard does, where its information comes from and what it keeps."
+      />
+
+      <nav class="page-contents" aria-label="On this page">
+        <ul>
+          <li><a href="#about-medguard">About MedGuard</a></li>
+          <li><a href="#finding-a-medicine">Finding a medicine</a></li>
+          <li><a href="#checking-interactions">Checking interactions</a></li>
+          <li><a href="#reference-chat">Reference chat</a></li>
+          <li><a href="#your-account">Your account</a></li>
+        </ul>
+      </nav>
+
+      <div class="prose">
+        <h2 id="about-medguard">About MedGuard</h2>
+
+        <h3>What is MedGuard?</h3>
+        <p>
+          MedGuard is a drug-interaction reference for pharmacists, doctors and nurses, built for
+          Philippine pharmacies. It checks medicines against published interaction data and shows
+          what is on record about each one: its brands by country, its forms and strengths, its
+          drug class and its formulary listing.
+        </p>
+
+        <h3>Does MedGuard give medical advice?</h3>
+        <p>
+          No. MedGuard does not give medical advice. It shows what published sources record, and it
+          never says which medicine to take or how much. For a question about your own medicines,
+          ask your pharmacist or doctor.
+        </p>
+
+        <h3>Where does the information come from?</h3>
+        <p>
+          Interactions come from DDInter 2.0. Generic names and drug classes come from RxNorm and
+          RxClass. Brands come from the Philippine FDA’s register, Singapore’s Health Sciences
+          Authority and RxNorm for the US. Formulary listings come from the Philippine Department of
+          Health, and US boxed warnings and storage text from FDA labels published by openFDA. The
+          <RouterLink to="/about">About page</RouterLink> credits each one.
+        </p>
+
+        <h2 id="finding-a-medicine">Finding a medicine</h2>
+
+        <h3>Why can’t I find a medicine or brand?</h3>
+        <p>
+          MedGuard holds the medicines in DDInter 2.0, and brands from three countries: the
+          Philippines, Singapore and the US. A brand from anywhere else is not on file. MedGuard also
+          holds back a registered product when it cannot match every ingredient to DDInter.
+          Searching for one of those says so, and says why.
+        </p>
+
+        <h3>Does “registered” mean a pharmacy has it?</h3>
+        <p>
+          Not necessarily. A registration means the regulator has authorised the product, not that
+          it is on a pharmacy shelf today. MedGuard says “registered” for the Philippines and
+          Singapore. The US list records products sold, so MedGuard says “sold” there.
+        </p>
+
+        <h3>Why does one brand name show different medicines?</h3>
+        <p>
+          Brands are national, and one name can be a different medicine in each country. Levitra is
+          levetiracetam in the Philippines and vardenafil in the US. MedGuard always shows a brand’s
+          country and ingredients, and asks which one you mean rather than picking for you.
+        </p>
+
+        <h3>Why does a boxed warning come from a US label?</h3>
+        <p>
+          US prescribing labels are the only labels MedGuard reads, so a boxed warning is always
+          marked as the US label, and Philippine and Singapore labels may differ. Do not stop or
+          change a medicine because of it. Talk to your pharmacist or doctor.
+        </p>
+
+        <h2 id="checking-interactions">Checking interactions</h2>
+
+        <h3>Who can check interactions?</h3>
+        <p>
+          Pharmacists, doctors and nurses with professional access can check any medicines on Check.
+          Anyone else with an account can record the medicines they take on My list, and MedGuard
+          checks those against each other. Compare and the Medicines pages are open to everyone, and
+          show what a medicine is, never how medicines interact.
+        </p>
+
+        <h3>What do Critical, Caution and Not graded mean?</h3>
+        <p>
+          Critical is DDInter’s Major level, and Caution is its Moderate or Minor level. Not graded
+          means DDInter lists an interaction but gives it no severity grade. Each one is looked up in
+          DDInter and passed on unchanged.
+        </p>
+
+        <h3>Does Compatible mean two medicines are safe together?</h3>
+        <p>
+          No. It means DDInter records no interaction between them. That is a finding about published
+          data, not a guarantee, and the healthcare professional still makes the decision.
+        </p>
+
+        <h3>What do “Not in the reference data” and “Not checkable” mean?</h3>
+        <p>
+          “Not in the reference data” means MedGuard does not know the name, so nothing was checked.
+          “Not checkable” means DDInter holds nothing on these medicines, so no check was possible.
+          Neither one says a combination is safe.
+        </p>
+
+        <h2 id="reference-chat">Reference chat</h2>
+
+        <h3>What is Reference chat?</h3>
+        <p>
+          It is a chat for professional accounts, opened from the round button at the bottom right of
+          any page. It answers from the same lookups as the rest of MedGuard: interactions, brands,
+          forms and strengths, drug classes, the formulary and registrations. An answer with no lookup
+          behind it is marked as unverified.
+        </p>
+
+        <h3>Why won’t it tell me which medicine is good for a fever?</h3>
+        <p>
+          MedGuard does not record what medicines are used for, and it does not choose between them.
+          A drug class or body system says where a medicine acts, not what it is for, so any answer
+          would be a guess rather than a lookup. Name a medicine, drug class or body system and it can
+          look that up. For which medicine suits you, ask your pharmacist or doctor.
+        </p>
+
+        <h3>Does it keep my questions?</h3>
+        <p>
+          MedGuard keeps a count of the questions asked each day and nothing about what was asked. The
+          conversation stays on your screen until you clear it, close or reload the tab, or sign out.
+          Each question is sent to Google’s Gemini model to be answered, and a follow-up also sends up
+          to three earlier questions and answers, so leave out anyone’s name.
+        </p>
+
+        <h2 id="your-account">Your account</h2>
+
+        <h3>How do I get professional access?</h3>
+        <p>
+          Create an account with an email address and password, since a Google sign-in cannot hold
+          professional access. Then apply from your <RouterLink to="/account">Account</RouterLink> page
+          with your profession and PRC licence number. The licence is checked by hand, so this is not
+          instant.
+        </p>
+
+        <h3>What does MedGuard keep about me?</h3>
+        <p>
+          Your email address, whether your account has professional access, and any medicines you
+          record on My list. You can delete your account and data from your Account page.
+          <RouterLink to="/privacy">Privacy</RouterLink> has the details.
+        </p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import PageHeader from '@/components/PageHeader.vue'
+</script>
