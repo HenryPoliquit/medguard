@@ -717,3 +717,5 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   a lookup. The instruction says it is not a source, an unverified answer's text is never sent, and the
   evaluation includes a deliberately wrong earlier answer that the lookup has to overrule. The earlier turns
   cost extra on every model call in the turn, so the API caps them.
+- **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
+  does not do, including why the chat will not name a medicine for a symptom.

@@ -588,6 +588,14 @@ a[target="_blank"][href^="http"]:not(.footer-icon)::after {
   color: var(--ink);
 }
 .prose h2:first-of-type { margin-top: var(--space-2); }
+.prose h3 {
+  font-family: var(--font-body);
+  font-size: var(--step-body);
+  font-weight: 700;
+  margin: var(--space-5) 0 var(--space-2);
+  color: var(--ink);
+}
+.prose h2 + h3 { margin-top: var(--space-3); }
 .prose p,
 .prose li {
   font-size: var(--step-body);
