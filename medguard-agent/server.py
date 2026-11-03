@@ -20,7 +20,7 @@ from google.genai import types
 from google.genai.errors import ClientError
 from pydantic import BaseModel
 
-from agent import CURATED_TOOLS, root_agent
+from agent import CURATED_TOOLS, DECLINE, root_agent
 
 APP_NAME = "medguard"
 
@@ -87,8 +87,9 @@ async def ask(body: Ask):
             raise
         return JSONResponse(status_code=503, content={"error": "model_busy", "billed": billed})
 
+    answer = "".join(answer_parts).strip()
     return {
-        "answer": "".join(answer_parts).strip(),
+        "answer": answer,
         "tool_calls": tool_calls,
         # Grounded means a LOOKUP happened, not that some tool ran. The agent also has
         # local skill loaders, which read Markdown shipped in the package and by design
@@ -96,4 +97,8 @@ async def ask(body: Ask):
         # loaded a skill and then recited a severity from training data as reference
         # data, which is the exact failure this topology exists to prevent.
         "grounded": any(c["tool"] in CURATED_TOOLS for c in tool_calls),
+        # The refusal has no lookup behind it, rightly, and states nothing about a medicine, so
+        # the website does not call it unverified. Only the exact sentence: an answer that merely
+        # opens with it could say anything after it, and stays flagged.
+        "refused": answer == DECLINE,
     }

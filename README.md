@@ -133,8 +133,13 @@ unverified.
 | `listInteractionsBySeverity` | Everything one drug interacts with, optionally filtered |
 | `getDrugInfo` | One drug's generic/brand names and ATC class — no interaction data |
 | `searchDrugs` | Partial or misspelled name → canonical names; identity only |
+| `getMedicineRecord` | One medicine's classes, formulary listing, supply class, forms and strengths by country, and any US boxed warning as published |
+| `listBrands` | Every brand of one medicine in one country, alphabetical and paged |
+| `getProductRecord` | One product's ingredients, each register's record, and a US product's own label |
+| `listClassMembers` | The medicines in an ATC class or prefix, optionally in one country |
+| `listMedicines` | The medicines in a body system, by letter or by country, alphabetical and paged |
 
-All five are read-only lookups, annotated `readOnlyHint`. They distinguish *"no known interaction"*
+All ten are read-only lookups, annotated `readOnlyHint`. They distinguish *"no known interaction"*
 (a finding from the data) from *"not in the reference data"* (no lookup happened) from an
 unreachable API (a failure), and none may be presented as any of the others — a model relays
 whichever word it is handed.

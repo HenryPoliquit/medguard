@@ -11,11 +11,12 @@ import {
 
 const KNOWN = ['warfarin', 'acetylsalicylic acid', 'simvastatin'];
 
-test('exposes the five reference tools', async () => {
+test('exposes the ten reference tools', async () => {
   const client = await connect(stubClient({}));
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
-    'checkInteraction', 'checkInteractions', 'getDrugInfo', 'listInteractionsBySeverity', 'searchDrugs',
+    'checkInteraction', 'checkInteractions', 'getDrugInfo', 'getMedicineRecord', 'getProductRecord',
+    'listBrands', 'listClassMembers', 'listInteractionsBySeverity', 'listMedicines', 'searchDrugs',
   ]);
   await client.close();
 });

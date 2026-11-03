@@ -702,3 +702,12 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   stays on screen until it is cleared, the tab closes or reloads, or the user signs out. The panel looks
   like a familiar chatbot, at the owner's request. The Privacy page had never said that a question goes to
   Google's Gemini model to be answered, found while building this, and now does.
+- **What the agent will and will not answer (2026-11-04).** The owner asked whether "what medicines are
+  good for fever?" was refused too strictly. It was refused correctly for a reason worth stating: nothing in
+  the data records what a medicine is for, and a class or body system cannot stand in (paracetamol is filed
+  under Nervous system beside morphine). Relaxing the rule alone would have been worse than refusing: the
+  model would name medicines from memory, look them up, and the answer would be marked as checked. So the
+  rule stayed and the agent's reach grew: it went from five tools to ten, covering everything else MedGuard
+  holds, and lists are alphabetical with no product counts so that nothing reads as a recommendation. A
+  published "may treat" list (MED-RT) was weighed and left out. Worth reporting as a limit of the grounding
+  measure: `grounded` says a lookup happened, not that each claim came from one.

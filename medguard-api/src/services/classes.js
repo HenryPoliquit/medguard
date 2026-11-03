@@ -3,24 +3,32 @@
 
 // Drugs tagged with a given ATC code (exact) or ATC prefix (e.g. 'C10' for lipid
 // agents). Returns the class name plus the member drugs.
-async function getClass(pg, atc) {
+// One page of the drugs tagged with an ATC code or prefix, with how many in all. `country` keeps
+// those with a live product there, alone or in a combination, as the Medicines list counts them.
+// Null only when the class is not on file: a class with nothing in a country is a total of 0.
+async function getClass(pg, atc, { country = null, limit = 50, offset = 0 } = {}) {
   const res = await pg.query(
-    `SELECT dc.atc_code, dc.class_name, d.drug_id, d.drug_name, d.generic_name
+    `SELECT dc.atc_code, dc.class_name, d.drug_id, d.drug_name, d.generic_name,
+            ($2::text IS NULL OR EXISTS (
+              SELECT 1 FROM medguard.product_ingredients pi JOIN medguard.products p USING (product_id)
+               WHERE pi.drug_id = d.drug_id AND p.country_code::text = $2 AND p.retired_at IS NULL)) AS on_file
        FROM medguard.drug_classes dc
        JOIN medguard.drugs d ON d.drug_id = dc.drug_id
       WHERE dc.atc_code = $1 OR dc.atc_code LIKE $1 || '%'
       ORDER BY dc.atc_code, d.drug_name`,
-    [atc]
+    [atc, country]
   );
   if (res.rows.length === 0) return null;
+  const rows = res.rows.filter((r) => r.on_file);
   return {
     atc_code: atc,
-    class_name: res.rows[0].class_name,
-    drugs: res.rows.map((r) => ({
+    total: rows.length,
+    drugs: rows.slice(offset, offset + limit).map((r) => ({
       drug_id: r.drug_id,
       drug_name: r.drug_name,
       generic_name: r.generic_name,
       atc_code: r.atc_code,
+      class_name: r.class_name,
     })),
   };
 }

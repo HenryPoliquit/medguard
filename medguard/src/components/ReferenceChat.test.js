@@ -246,6 +246,14 @@ describe('When a question gets no answer', () => {
     expect(w.find('.error-strip').exists()).toBe(false)
   })
 
+  // Owner, 2026-11-04: "what is good for fever?" is refused, rightly, with no lookup behind it.
+  it('does not call the fixed refusal unverified', async () => {
+    const w = await open()
+    await ask(w, 'Good for fever?', { data: { answer: 'MedGuard does not record that.', grounded: false, refused: true, remaining: 4 } })
+    expect(w.find('.chat-bubble.answer-block').text()).toBe('MedGuard does not record that.')
+    expect(w.find('.warn-strip').exists()).toBe(false)
+  })
+
   it('shows a failure beside its question, with the reason the API gave', async () => {
     const w = await open()
     await ask(w, 'First?', failed('The enquiry agent could not be reached. No lookup was performed.', 502, 'failed'))

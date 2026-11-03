@@ -98,6 +98,20 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
     // for. Throws NotFoundError when the drug is absent from the reference data.
     listForDrug: (drug, { severity, limit, offset } = {}) =>
       request(`/api/interactions/${encodeURIComponent(drug)}${qs({ severity, limit, offset })}`),
+
+    // GET /api/classes/:atc — one page of the drugs tagged with an ATC code or prefix.
+    listClass: (atc, { country, limit, offset } = {}) =>
+      request(`/api/classes/${encodeURIComponent(atc)}${qs({ country, limit, offset })}`),
+
+    // GET /api/public/medicines — one page of the base medicines, by body system, letter, country.
+    listMedicines: ({ group, country, letter, limit, offset } = {}) =>
+      request(`/api/public/medicines${qs({ group, country, letter, limit, offset })}`),
+
+    // GET /api/public/medicines/:key — one medicine's page, every brand with its presentations.
+    getMedicine: (key) => request(`/api/public/medicines/${encodeURIComponent(key)}`),
+
+    // GET /api/public/products/:id — one product's identity and each register's record of it.
+    getProduct: (id) => request(`/api/public/products/${encodeURIComponent(id)}`),
   };
 }
 

@@ -51,6 +51,11 @@ def test_mcp_tools_are_curated(agent_module):
         "listInteractionsBySeverity",
         "getDrugInfo",
         "searchDrugs",
+        "getMedicineRecord",
+        "listBrands",
+        "getProductRecord",
+        "listClassMembers",
+        "listMedicines",
     ]
     assert agent_module.build_toolset().tool_filter == agent_module.CURATED_TOOLS
 
@@ -154,6 +159,55 @@ def test_instruction_knows_brands_are_national_and_registered(agent_module):
     assert "never say a medicine is sold in the philippines" in text
     assert "supply class" in text
     assert "never infer a combination's supply class from its ingredients" in text
+
+
+def test_the_refusal_says_why_and_what_it_can_do(agent_module):
+    """Owner, 2026-11-04: the old sentence was a dead end. This one is a fixed sentence too, so
+    it holds for a dose as well as for a use, and it names something to ask instead."""
+    from medguard_agent.agent import DECLINE
+
+    assert "does not record what medicines are used for" in DECLINE
+    assert "how to dose them" in DECLINE
+    assert "does not choose between them" in DECLINE
+    assert "Name a medicine, drug class or body system" in DECLINE
+    assert DECLINE in agent_module.INSTRUCTION
+
+
+def test_instruction_never_lets_the_model_choose_a_medicine(agent_module):
+    """The bias the owner ruled out on 2026-11-04. Nothing in the data links a medicine to a
+    symptom, so answering "what is good for fever" means the model picks, looks its pick up, and
+    reads as grounded. The instruction is the only thing that stops that, so it must say it."""
+    text = " ".join(agent_module.INSTRUCTION.lower().split())
+    assert "never decide which medicines fit a symptom, condition or purpose" in text
+    assert "do not look one up to answer such a question" in text
+    assert "look up only a medicine, class or body system the pharmacist named, or one a tool returned" in text
+    assert "what a medicine is used for" in text
+
+
+def test_instruction_never_ranks_and_never_says_alternatives(agent_module):
+    text = " ".join(agent_module.INSTRUCTION.lower().split())
+    assert "never rank them" in text
+    assert "common, popular, preferred, first-line or best" in text
+    assert 'never alternatives, substitutes or equivalents' in text
+    assert "a strength says what is on record, never how much to take" in text
+
+
+def test_medicine_records_skill_keeps_each_source_in_its_own_words():
+    from medguard_agent.local_skills import load_skill
+
+    text = " ".join(load_skill("medicine-records").lower().split())
+    assert "never removed or discontinued" in text
+    assert "quote it as published" in text
+    assert "labels in the philippines and singapore may differ" in text
+    assert "rxnorm product" in text
+    assert "filed under one body system" in text
+    assert "which class you listed" in text
+
+
+def test_every_lookup_tool_is_named_for_the_model(agent_module):
+    """A tool the instruction never mentions is a tool the model will not reach for."""
+    for tool in agent_module.CURATED_TOOLS:
+        assert tool in agent_module.INSTRUCTION, tool
 
 
 def test_name_resolution_skill_covers_countries_and_the_capped_list():
@@ -299,6 +353,37 @@ def test_a_lookup_plus_a_skill_load_is_grounded(agent_module, monkeypatch):
     body = TestClient(server.app).post("/ask", json={"message": "check these"}).json()
     assert body["grounded"] is True
     assert len(body["tool_calls"]) == 2
+
+
+def _answering(monkeypatch, text, *calls):
+    import server
+
+    events = [_StubEvent(_Content([_Part(function_call=c)])) for c in calls]
+    events.append(_StubEvent(_Content([_Part(text=text)])))
+    monkeypatch.setattr(server, "runner", lambda: _StubRunner(events))
+    return TestClient(server.app).post("/ask", json={"message": "q"}).json()
+
+
+def test_the_fixed_refusal_is_marked_as_a_refusal(agent_module, monkeypatch):
+    from medguard_agent.agent import DECLINE
+
+    body = _answering(monkeypatch, DECLINE)
+    assert body["refused"] is True
+    assert body["grounded"] is False, "a refusal is still no lookup"
+
+
+def test_an_answer_that_only_opens_with_the_refusal_is_not_one(agent_module, monkeypatch):
+    """Marking is what takes the unverified warning away, so anything added after the sentence
+    has to keep it: that addition is exactly what the warning is for."""
+    from medguard_agent.agent import DECLINE
+
+    body = _answering(monkeypatch, f"{DECLINE} Paracetamol is a common choice for fever.")
+    assert body["refused"] is False
+
+
+def test_an_ordinary_answer_is_not_a_refusal(client):
+    body = client.post("/ask", json={"message": "warfarin and aspirin?"}).json()
+    assert body["refused"] is False
 
 
 def test_ask_rejects_an_empty_question(client):

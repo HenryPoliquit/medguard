@@ -289,6 +289,20 @@ test('chat proxies to the agent and returns the lookups behind the answer', asyn
   });
 });
 
+test('the fixed refusal travels with its mark, since it has no lookup behind it', async () => {
+  const app = buildApp(quotaLeft);
+  await withAgent('http://agent.test', async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ answer: 'MedGuard does not record that.', tool_calls: [], grounded: false, refused: true }),
+  }), async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'good for fever?' } });
+    const { data } = JSON.parse(res.payload);
+    assert.equal(data.refused, true);
+    assert.equal(data.grounded, false);
+  });
+});
+
 test('an unreachable agent is an error, never an answer', async () => {
   const app = buildApp(quotaLeft);
   await withAgent('http://agent.test', async () => { throw new Error('ECONNREFUSED'); }, async () => {
@@ -773,4 +787,45 @@ test('a malformed formulary edition is refused', async () => {
     assert.equal((await app.inject({ url: `/api/public/formulary?edition=${bad}` })).statusCode, 400, bad);
   }
   await app.close();
+});
+
+test('classes/:atc pages, says how many in all, and names each row\'s class', async () => {
+  const seen = [];
+  const row = (id, name) => ({
+    atc_code: 'M01AE', class_name: 'Propionic acid derivatives', drug_id: id, drug_name: name, generic_name: name.toLowerCase(), on_file: true,
+  });
+  const app = buildApp(async (text, params) => {
+    if (text.includes('medguard.drug_classes')) seen.push(params);
+    return { rows: [row(1, 'Fenoprofen'), row(2, 'Ibuprofen'), row(3, 'Naproxen')] };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/classes/m01ae?limit=1&offset=1&country=PH', headers: AUTH });
+  assert.equal(res.statusCode, 200);
+  const { data } = JSON.parse(res.payload);
+  assert.equal(data.total, 3);
+  assert.deepEqual(data.drugs.map((d) => d.drug_name), ['Ibuprofen']);
+  assert.equal(data.drugs[0].class_name, 'Propionic acid derivatives');
+  assert.deepEqual(seen, [['M01AE', 'PH']], 'the code is read in capitals and the country reaches the query');
+});
+
+test('classes/:atc says a class has nothing in a country, rather than that it does not exist', async () => {
+  const app = buildApp(async () => ({
+    rows: [{ atc_code: 'M01AE', class_name: 'Propionic acid derivatives', drug_id: 1, drug_name: 'Fenoprofen', generic_name: null, on_file: false }],
+  }));
+  const res = await app.inject({ method: 'GET', url: '/api/classes/M01AE?country=SG', headers: AUTH });
+  assert.equal(res.statusCode, 200);
+  const { data } = JSON.parse(res.payload);
+  assert.equal(data.total, 0);
+  assert.deepEqual(data.drugs, []);
+});
+
+test('classes/:atc refuses a wildcard, so a prefix cannot ask for every class', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'GET', url: '/api/classes/%25', headers: AUTH });
+  assert.equal(res.statusCode, 400);
+});
+
+test('classes/:atc caps a page', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'GET', url: '/api/classes/N?limit=500', headers: AUTH });
+  assert.equal(res.statusCode, 400);
 });
