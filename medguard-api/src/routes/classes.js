@@ -7,9 +7,17 @@ const atcParams = {
     required: ['atc'],
     properties: {
       atc: {
-        type: 'string', minLength: 1, maxLength: 20,
+        type: 'string', pattern: '^[A-Za-z0-9]{1,7}$',
         description: 'Exact ATC code or a prefix, e.g. C10 for lipid agents',
       },
+    },
+  },
+  querystring: {
+    type: 'object',
+    properties: {
+      country: { type: 'string', enum: ['PH', 'SG', 'US'], description: 'Only drugs with a live product there, alone or in a combination' },
+      limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
+      offset: { type: 'integer', minimum: 0, default: 0 },
     },
   },
 };
@@ -18,7 +26,7 @@ const classProfile = {
   type: 'object',
   properties: {
     atc_code: { type: 'string' },
-    class_name: { type: 'string' },
+    total: { type: 'integer', description: 'Rows matching, before paging' },
     drugs: {
       type: 'array',
       items: {
@@ -28,6 +36,7 @@ const classProfile = {
           drug_name: { type: 'string' },
           generic_name: nullableString,
           atc_code: nullableString,
+          class_name: nullableString,
         },
       },
     },
@@ -41,15 +50,15 @@ async function routes(fastify) {
       tags: ['Drugs'],
       summary: 'List drugs in an ATC class',
       description:
-        'Drugs tagged with an exact ATC code or any code starting with the given prefix. '
-        + 'Class tags are best-effort, from RxClass.',
+        'Drugs tagged with an exact ATC code or any code starting with the given prefix, by code and then '
+        + 'by name. A drug tagged with several matching codes is a row for each. Class tags are best-effort, from RxClass.',
       security: [{ bearerAuth: [] }],
       ...atcParams,
       response: { 200: objectResponse(classProfile), 404: notFound, ...commonErrors },
     },
     preHandler: [fastify.authenticateClient],
   }, async (request, reply) => {
-    const result = await getClass(fastify.pg, request.params.atc);
+    const result = await getClass(fastify.pg, request.params.atc.toUpperCase(), request.query);
     if (!result) return reply.code(404).send({ success: false, error: 'Class not found' });
     return { success: true, data: result };
   });

@@ -4335,13 +4335,47 @@
         "tags": [
           "Drugs"
         ],
-        "description": "Drugs tagged with an exact ATC code or any code starting with the given prefix. Class tags are best-effort, from RxClass.",
+        "description": "Drugs tagged with an exact ATC code or any code starting with the given prefix, by code and then by name. A drug tagged with several matching codes is a row for each. Class tags are best-effort, from RxClass.",
         "parameters": [
           {
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 20
+              "enum": [
+                "PH",
+                "SG",
+                "US"
+              ]
+            },
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "description": "Only drugs with a live product there, alone or in a combination"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,7}$"
             },
             "in": "path",
             "name": "atc",
@@ -4371,8 +4405,9 @@
                         "atc_code": {
                           "type": "string"
                         },
-                        "class_name": {
-                          "type": "string"
+                        "total": {
+                          "type": "integer",
+                          "description": "Rows matching, before paging"
                         },
                         "drugs": {
                           "type": "array",
@@ -4392,6 +4427,12 @@
                                 ]
                               },
                               "atc_code": {
+                                "type": [
+                                  "null",
+                                  "string"
+                                ]
+                              },
+                              "class_name": {
                                 "type": [
                                   "null",
                                   "string"
@@ -7463,6 +7504,10 @@
                         "grounded": {
                           "type": "boolean",
                           "description": "Whether any lookup ran behind this answer"
+                        },
+                        "refused": {
+                          "type": "boolean",
+                          "description": "The answer is the agent's fixed refusal, exactly, and states nothing about a medicine"
                         },
                         "remaining": {
                           "type": "integer",

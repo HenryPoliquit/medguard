@@ -168,8 +168,9 @@ async function send(again) {
     turn.answer = res.data?.answer || ''
     remaining.value = res.data?.remaining ?? null
     // An answer with no lookup behind it is the one thing this tool must never present
-    // as reference data, so say so rather than rendering it like any other result.
-    turn.unverified = !!turn.answer && !res.data?.grounded
+    // as reference data, so say so rather than rendering it like any other result. The agent's
+    // fixed refusal has no lookup behind it either, rightly, and states nothing to verify.
+    turn.unverified = !!turn.answer && !res.data?.grounded && !res.data?.refused
     if (!turn.answer) {
       turn.failure = new Error('No answer')
       turn.failureWords = 'No answer came back.'

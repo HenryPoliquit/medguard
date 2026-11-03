@@ -96,7 +96,8 @@ test('stateless transport survives initialize -> tools/list over real HTTP', asy
   const client = await connect('tok-abc');
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
-    'checkInteraction', 'checkInteractions', 'getDrugInfo', 'listInteractionsBySeverity', 'searchDrugs',
+    'checkInteraction', 'checkInteractions', 'getDrugInfo', 'getMedicineRecord', 'getProductRecord',
+    'listBrands', 'listClassMembers', 'listInteractionsBySeverity', 'listMedicines', 'searchDrugs',
   ]);
   await client.close();
 });

@@ -90,6 +90,7 @@ async function routes(fastify) {
               properties: {
                 answer: { type: 'string' },
                 grounded: { type: 'boolean', description: 'Whether any lookup ran behind this answer' },
+                refused: { type: 'boolean', description: "The answer is the agent's fixed refusal, exactly, and states nothing about a medicine" },
                 remaining: {
                   type: 'integer',
                   description: 'Chat turns left on this account today, out of CHAT_DAILY_MAX',
@@ -186,6 +187,7 @@ async function routes(fastify) {
       data: {
         answer: body.answer,
         grounded: Boolean(body.grounded),
+        refused: Boolean(body.refused),
         remaining: quota.remaining,
         tool_calls: body.tool_calls || [],
       },

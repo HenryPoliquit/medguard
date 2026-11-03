@@ -212,6 +212,236 @@ function regimenAnswer(res, asked) {
   };
 }
 
+// ---------- lists and records: what a medicine is, never which to use ----------
+// MedGuard records no uses of a medicine, so nothing here may read as a choice. A list says it
+// is alphabetical and carries no product counts, which would read as popularity. A model relays
+// whichever words it is handed, so the words travel with the list.
+const NOT_A_CHOICE = 'Alphabetical, not a ranking. Sharing a class or body system does not make medicines '
+  + 'interchangeable, and says nothing about what to use them for.';
+const US_LABEL_NOTE = 'From the US prescribing label (FDA). Labels in the Philippines and Singapore may differ.';
+const STRENGTHS_BY_POSITION = 'A strength that names no ingredient is as the register writes it. Its order may not match the ingredients here.';
+const THE_COUNTRY = { PH: 'the Philippines', SG: 'Singapore', US: 'the United States' };
+const COUNTRY = z.enum(['PH', 'SG', 'US']);
+// The ATC's first-level groups in the website's words (config/atcGroups.js).
+const BODY_SYSTEMS = {
+  A: 'Alimentary tract and metabolism',
+  B: 'Blood',
+  C: 'Cardiovascular',
+  D: 'Skin',
+  G: 'Genito-urinary and sex hormones',
+  H: 'Hormones (systemic)',
+  J: 'Anti-infectives',
+  L: 'Cancer and immune system',
+  M: 'Muscles and bones',
+  N: 'Nervous system',
+  P: 'Antiparasitics',
+  R: 'Respiratory',
+  S: 'Eyes and ears',
+  V: 'Various',
+  none: 'No class on file',
+};
+const WRITTEN_CAP = 10;
+const FORMS_CAP = 20;
+const RECORD_PAGE = 10;
+
+// The website's own list (util/presentation.js), which a test holds equal: a 650 mg
+// extended-release tablet is not a 650 mg tablet, so its strength is never filed as a plain one.
+const MODIFIED_RELEASE = /\b(?:sustained|prolong(?:ed)?|controlled|modified|delayed|slow)[\s-]+released?\b|\bextended\b|\b(?:ER|SR|XR|CR|MR|XL|LA|EC|TR)\b|\bSA\b(?!-)|\b(?:enteric|gastro[\s-]*resistant|long[\s-]+acting|depot|retard|mups|continus|repetabs|liposom(?:e|al))\b/i;
+
+// HSA's delimiter between a label's amounts is its data file's, never the reader's.
+const asWritten = (label) => label.replace(/\s*&&\s*/g, ' + ');
+const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+// A capped result must say it is capped: a silent page reads to a model as the whole set.
+const pageText = (total, shown, offset, noun = '') => `Showing ${shown} of ${total}${noun && ` ${noun}`}`
+  + `${offset ? `, from offset ${offset}` : ''}${offset + shown < total ? `; use offset ${offset + shown} for more` : ''}.`;
+
+const titleOf = (m) => (m.phName ? `${m.phName} (${m.name})` : m.name);
+const noMedicine = (name) => ({
+  content: [{
+    type: 'text',
+    text: `No medicine named "${name}" in the reference data. A brand is a product: find it with searchDrugs, `
+      + 'then use getProductRecord with its product id.',
+  }],
+  structuredContent: { unresolved: [name] },
+});
+const NO_FORMULARY_MATCH = 'Formulary: no listing in the Philippine National Drug Formulary was matched, which does not mean it is unlisted.';
+
+// What the published documents show. Nothing here says removed or discontinued, and a medicine
+// by route alone has its listing on each section's heading instead.
+function formularyText(m) {
+  if (m.sections[0]?.section !== null) return null;
+  if (!m.formulary) return NO_FORMULARY_MATCH;
+  const { editions = [], added = null } = m.formularyRecord ?? {};
+  if (added) {
+    return `Formulary: Added to the Philippine National Drug Formulary by DOH Department Circular ${
+      added.circular.replace(/^DC /, '')}, dated ${added.issued}.`;
+  }
+  if (editions.length > 1) return `Formulary: Listed in the Philippine National Drug Formulary ${joinAnd(editions.map((e) => `in ${e.label}`))}.`;
+  return 'Formulary: Listed in the Philippine National Drug Formulary.';
+}
+
+// One supply class per country for the whole medicine, since the importers file a route's class
+// under the plain drug: a line per section would put a gel's class beside a tablet.
+function supplyText(m, countries) {
+  const each = countries.map((c) => {
+    const codes = [...new Set(m.sections.flatMap((s) => s.countries.find((x) => x.country === c)?.supply ?? []))];
+    const labels = codes.map((s) => SUPPLY_LABELS[c]?.[s] || s);
+    const said = !labels.length ? 'none on file'
+      : labels.length === 1 ? labels[0] : `varies by preparation: ${labels.join(', ')}`;
+    return `${COUNTRY_NAMES[c]}: ${said}`;
+  });
+  return `Supply class, for the whole medicine: ${each.join('; ')}.`;
+}
+
+// A brand's presentations as forms and strengths, comparing the API's paired strengths as text
+// and never parsing one. What is unpaired, has no form, or is a modified release stays as the
+// register wrote it. A form with no route in brackets has none stated: none is ever guessed.
+function formsOf(brands, country) {
+  const forms = new Map();
+  const written = new Set();
+  for (const b of brands ?? []) {
+    for (const p of b.presentations ?? []) {
+      if (p.country && p.country !== country) continue;
+      const strength = p.strengths?.length === 1 ? p.strengths[0].strength : null;
+      if (strength && p.dosage_form && !MODIFIED_RELEASE.test(p.label) && !MODIFIED_RELEASE.test(b.brand)) {
+        const form = p.route ? `${p.dosage_form} (${p.route})` : p.dosage_form;
+        forms.set(form, (forms.get(form) ?? new Set()).add(strength));
+      } else if (p.label) {
+        written.add(asWritten(p.label));
+      }
+    }
+  }
+  return {
+    forms: [...forms].map(([form, strengths]) => ({ form, strengths: [...strengths].sort(natural) }))
+      .sort((a, b) => natural(a.form, b.form)),
+    asWritten: [...written].sort(natural),
+  };
+}
+
+function countryRecord(c) {
+  const name = COUNTRY_NAMES[c.country];
+  if (!c.singles && !c.combinations) return { text: `${name}: no products on file.`, summary: { country: c.country, singles: 0, combinations: 0 } };
+  const { forms, asWritten: written } = formsOf(c.brands, c.country);
+  const shown = written.slice(0, WRITTEN_CAP);
+  const parts = [`${name}, ${c.country === 'US' ? 'sold' : 'registered'}: ${c.singles} product(s) with it alone and ${c.combinations} combination(s) containing it.`];
+  if (forms.length) parts.push(`Forms and strengths with it alone: ${forms.map((f) => `${f.form}: ${f.strengths.join(', ')}`).join('; ')}.`);
+  if (shown.length) {
+    parts.push(`As the register wrote them${written.length > shown.length ? ` (${shown.length} of ${written.length})` : ''}: ${shown.join('; ')}.`);
+  }
+  return { text: parts.join(' '), summary: { country: c.country, singles: c.singles, combinations: c.combinations, forms, asWritten: shown } };
+}
+
+const sectionWords = (s) => `${s.section[0].toUpperCase()}${s.section.slice(1).replace(/-/g, ' ')}${s.formulary ? ' (listed in the formulary)' : ''}`;
+
+function medicineRecord(m, country) {
+  const countries = country ? [country] : ['PH', 'SG', 'US'];
+  const several = m.sections.length > 1;
+  const sections = m.sections.map((s) => {
+    const records = s.countries.filter((c) => countries.includes(c.country)).map(countryRecord);
+    const heading = several ? [s.section ? `${sectionWords(s)}:` : 'Other forms:'] : [];
+    return {
+      lines: [...heading, ...records.map((r) => r.text)],
+      summary: { section: s.section, drugName: s.drugName, formulary: s.formulary, countries: records.map((r) => r.summary) },
+    };
+  });
+  const classes = (m.classes ?? []).map((c) => `${c.class_name} (${c.atc_code})`).join('; ') || 'none on file';
+  const boxed = m.usBoxedWarning;
+  const lines = [
+    `${titleOf(m)}. Classes: ${classes}.`,
+    formularyText(m),
+    supplyText(m, countries),
+    ...sections.flatMap((s) => s.lines),
+    boxed
+      ? `US boxed warning (label effective ${boxed.effective}, DailyMed set id ${boxed.setId}), as published: ${boxed.text} ${US_LABEL_NOTE}`
+      : 'No US boxed warning on file among its single-ingredient US products.',
+  ].filter(Boolean);
+  return {
+    text: lines.join('\n'),
+    summary: {
+      name: m.name,
+      phName: m.phName,
+      classes: m.classes,
+      formulary: m.formulary,
+      formularyRecord: m.formularyRecord,
+      usBoxedWarning: boxed,
+      sections: sections.map((s) => s.summary),
+    },
+  };
+}
+
+const ingredientText = (i) => {
+  const cls = i.className ? `${i.className}, ${i.classAtc}` : 'no class on file';
+  return i.phName ? `${i.phName} (${i.drugName}; ${cls})` : `${i.drugName} (${cls})`;
+};
+
+// One register's record, in its own words. A field it does not state is left out, and a US
+// product is an RxNorm product, never a registration.
+function registrationText(r, registerDate) {
+  const head = { 'fda-ph': `Philippine FDA registration ${r.ref}${registerDate ? ` (as of ${registerDate})` : ''}`, hsa: `Singapore licence ${r.ref}`, rxnorm: `RxNorm product ${r.ref}` }[r.kind] ?? r.ref;
+  const leaflets = (r.leaflets ?? []).filter((l) => /^https:\/\//.test(l.link ?? ''));
+  const maker = r.manufacturer && [r.manufacturer, r.manufacturerCountry].filter(Boolean).join(', ');
+  const fields = [
+    r.presentation && asWritten(r.presentation),
+    r.holder && `holder ${r.holder}`,
+    maker && `manufacturer ${maker}`,
+    r.importer && `importer ${r.importer}`,
+    r.distributor && `distributor ${r.distributor}`,
+    r.trader && `trader ${r.trader}`,
+    r.packaging && `packaging ${r.packaging}`,
+    r.issued && `${r.kind === 'hsa' ? 'approved' : 'issued'} ${r.issued}`,
+    r.expires && `expires ${r.expires}`,
+    r.application && `application ${r.application}`,
+    leaflets.length && `leaflets: ${leaflets.map((l) => `${l.version} ${l.link}`).join(', ')}`,
+  ].filter(Boolean);
+  return fields.length ? `${head}: ${fields.join('; ')}.` : `${head}.`;
+}
+
+function productRecord(p, offset) {
+  const registrations = p.registrations ?? [];
+  const page = registrations.slice(offset, offset + RECORD_PAGE);
+  const byCountry = new Map();
+  for (const x of p.presentations ?? []) {
+    if (x.label) byCountry.set(x.country, (byCountry.get(x.country) ?? new Set()).add(asWritten(x.label)));
+  }
+  const forms = [...byCountry].map(([c, labels]) => {
+    const all = [...labels].sort(natural);
+    const shown = all.slice(0, FORMS_CAP);
+    return `${COUNTRY_NAMES[c] || c}${all.length > shown.length ? ` (${shown.length} of ${all.length})` : ''}: ${shown.join('; ')}.`;
+  });
+  const combination = (p.ingredients ?? []).length > 1;
+  const label = p.usLabel;
+  const lines = [
+    `${p.brand} ${productTag(p.countryCodes, p.productId)} contains ${joinAnd((p.ingredients ?? []).map(ingredientText))}.`,
+    forms.length ? `Forms as the register wrote them: ${forms.join(' ')}` : null,
+    forms.length && combination ? STRENGTHS_BY_POSITION : null,
+    (p.formularies ?? []).includes('pndf') ? 'Formulary: its medicine is listed in the Philippine National Drug Formulary.' : NO_FORMULARY_MATCH,
+    registrations.length ? pageText(registrations.length, page.length, offset, 'records') : null,
+    ...page.map((r) => registrationText(r, p.registerDate)),
+    (p.sameBrand ?? []).length
+      ? `Also on record under this name: ${p.sameBrand.map((o) => `${joinAnd(o.ingredients)} ${productTag(o.countryCodes, o.productId)}`).join('; ')}.`
+      : null,
+    label?.boxedWarning ? `US boxed warning (label effective ${label.effective}, DailyMed set id ${label.setId}), as published: ${label.boxedWarning}` : null,
+    label?.storage ? `Storage (US label): ${label.storage}` : null,
+    label ? US_LABEL_NOTE : null,
+  ].filter(Boolean);
+  return {
+    text: lines.join('\n'),
+    summary: {
+      brand: p.brand,
+      productId: p.productId,
+      countryCodes: p.countryCodes,
+      ingredients: p.ingredients,
+      formularies: p.formularies,
+      registrations: page,
+      registrationCount: registrations.length,
+      registerDate: p.registerDate,
+      sameBrand: p.sameBrand,
+      usLabel: label,
+    },
+  };
+}
+
 // An upstream failure must read as a failure, never as an absence of findings. A
 // model handed a bare empty result will summarise it as "nothing found", which for
 // an interaction checker is the dangerous direction.
@@ -253,7 +483,10 @@ function buildMcpServer(client) {
         'each pair. SAME INGREDIENT means one drug arrives through two products: a ' +
         'classification, never an interaction and never graded. ONLY INSIDE ONE COMBINATION lists ' +
         'pairs the maker combined, in a combination brand or a combination name (Co-amoxiclav). AMBIGUOUS means a name matches several products and nothing ' +
-        'was checked for it: name one by its product id from searchDrugs.',
+        'was checked for it: name one by its product id from searchDrugs.\n' +
+        'MedGuard records no uses of a medicine. Never decide which medicines fit a symptom, condition or ' +
+        'purpose, and never let a class or body system stand in for one. Lists are alphabetical, never a ' +
+        'ranking, and medicines sharing a class are not alternatives.',
     }
   );
 
@@ -424,7 +657,8 @@ function buildMcpServer(client) {
         'tags, and by country (Philippines, Singapore, United States) the brands registered or ' +
         'sold there and the supply class recorded there, in that regulator\'s own words. A ' +
         'combination product is described by its ingredients and has no supply class on file. ' +
-        'No interaction data. Use searchDrugs for a partial name.',
+        'No interaction data. Use searchDrugs for a partial name, listBrands for every brand, and ' +
+        'getMedicineRecord for its forms, strengths, formulary listing or boxed warning.',
       inputSchema: { name: z.string().describe('Name, generic, or brand') },
       annotations: READ_ONLY,
     },
@@ -467,7 +701,7 @@ function buildMcpServer(client) {
       const generic = `${drug.drug_name} — generic: ${drug.generic_name || 'n/a'}; classes: ${classNames}.`;
       if (Array.isArray(drug.markets)) {
         const countries = drug.markets.map(marketText).join(' ') || 'No brands or supply classes on file in any country.';
-        const text = `${generic} By country: ${countries} searchDrugs finds any brand by name.`;
+        const text = `${generic} By country: ${countries} listBrands gives every brand; searchDrugs finds one by name.`;
         return { content: [{ type: 'text', text }], structuredContent: drug };
       }
       // An API that predates `markets` sends the pooled list, capped, and maybe its count.
@@ -571,7 +805,217 @@ function buildMcpServer(client) {
     }
   );
 
+  server.registerTool(
+    'listClassMembers',
+    {
+      title: 'List the medicines in an ATC class',
+      description:
+        'The medicines tagged with an ATC class: an exact code from getDrugInfo (M01AE) or a prefix (M01), ' +
+        'optionally only those with a product on file in one country. Paged. Says what shares a class, never ' +
+        'which to use: not a list of alternatives, and never a way to find medicines for a symptom or condition.',
+      inputSchema: {
+        atc: z.string().min(1).max(7).describe('ATC code or prefix'),
+        country: COUNTRY.optional(),
+        limit: z.number().int().min(1).max(200).optional().describe('default 50'),
+        offset: z.number().int().min(0).optional().describe('for paging'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ atc, country, limit = 50, offset = 0 }) => {
+      let res;
+      try {
+        res = await client.listClass(atc, { country, limit, offset });
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return { content: [{ type: 'text', text: `No class on file for ATC code ${atc}.` }], structuredContent: { total: 0, shown: [] } };
+        }
+        return upstreamError(err);
+      }
+      const { total, drugs = [] } = res.data;
+      if (!total) {
+        return {
+          content: [{ type: 'text', text: `No medicine under ${atc} has a product on file in ${THE_COUNTRY[country]}.` }],
+          structuredContent: { total: 0, shown: [] },
+        };
+      }
+      const byClass = new Map();
+      for (const d of drugs) {
+        const heading = `${d.atc_code} ${d.class_name}`;
+        byClass.set(heading, [...(byClass.get(heading) ?? []), d.drug_name]);
+      }
+      const list = [...byClass].map(([heading, names]) => `${heading}: ${names.join(', ')}.`).join(' ');
+      const head = `ATC ${atc}: ${total} medicine(s)${country ? ` with a product on file in ${THE_COUNTRY[country]}` : ''}.`;
+      return {
+        content: [{ type: 'text', text: `${head} ${pageText(total, drugs.length, offset)} ${list} ${NOT_A_CHOICE}` }],
+        structuredContent: { total, offset, shown: drugs },
+      };
+    }
+  );
+
+  server.registerTool(
+    'listMedicines',
+    {
+      title: 'List medicines by body system, letter or country',
+      description:
+        'The medicines MedGuard holds, one row each, alphabetically and paged. bodySystem is the ATC first level: ' +
+        'A alimentary tract and metabolism, B blood, C cardiovascular, D skin, G genito-urinary and sex hormones, ' +
+        'H hormones, J anti-infectives, L cancer and immune system, M muscles and bones, N nervous system, ' +
+        'P antiparasitics, R respiratory, S eyes and ears, V various, none no class on file. Says where a medicine ' +
+        'acts, never what it is for: never a way to find medicines for a symptom or condition.',
+      inputSchema: {
+        bodySystem: z.enum(Object.keys(BODY_SYSTEMS)).optional(),
+        country: COUNTRY.optional().describe('Only medicines with a product on file there'),
+        letter: z.string().length(1).optional().describe("The name's first letter"),
+        limit: z.number().int().min(1).max(200).optional().describe('default 50'),
+        offset: z.number().int().min(0).optional().describe('for paging'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ bodySystem, country, letter, limit = 50, offset = 0 }) => {
+      let res;
+      try {
+        res = await client.listMedicines({ group: bodySystem, country, letter, limit, offset });
+      } catch (err) {
+        return upstreamError(err);
+      }
+      const rows = res.data ?? [];
+      const total = res.total ?? rows.length;
+      const scope = [
+        bodySystem ? BODY_SYSTEMS[bodySystem] : 'All medicines',
+        country && COUNTRY_NAMES[country],
+        letter && `starting with ${letter.toUpperCase()}`,
+      ].filter(Boolean).join(', ');
+      if (!total) {
+        return { content: [{ type: 'text', text: `${scope}: no medicines on file.` }], structuredContent: { total: 0, shown: [] } };
+      }
+      const shown = rows.map((r) => ({ name: r.name, phName: r.phName, className: r.className, classAtc: r.classAtc }));
+      const list = shown.map((r) => {
+        const cls = r.className ? `${r.className}, ${r.classAtc}` : 'no class on file';
+        return r.phName ? `${r.phName} (${r.name}; ${cls})` : `${r.name} (${cls})`;
+      }).join('; ');
+      const filed = 'A medicine is filed under one body system, by the class MedGuard displays for it, so one with classes in several appears under only one.';
+      return {
+        content: [{ type: 'text', text: `${scope}: ${total} medicine(s). ${pageText(total, rows.length, offset)} ${list}. ${filed} ${NOT_A_CHOICE}` }],
+        structuredContent: { total, offset, shown },
+      };
+    }
+  );
+
+  // ponytail: these two fetch one medicine's whole page (paracetamol's is 182 KB) and relay a
+  // summary or a page of it, since the website needs the whole page anyway. A paged REST route
+  // if this ever shows in latency.
+  server.registerTool(
+    'getMedicineRecord',
+    {
+      title: "Get one medicine's record",
+      description:
+        "One medicine by name or generic: its classes, Philippine formulary listing, each country's supply class, " +
+        'product counts, forms and strengths, and any US boxed warning as published. No interaction data, and a ' +
+        'strength says what is on record, never how much to take. For a brand use searchDrugs then getProductRecord; ' +
+        'for its brands use listBrands.',
+      inputSchema: {
+        name: z.string().min(1).describe('Name or generic'),
+        country: COUNTRY.optional().describe('Keep to one country'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ name, country }) => {
+      let res;
+      try {
+        res = await client.getMedicine(name);
+      } catch (err) {
+        if (err instanceof NotFoundError) return noMedicine(name);
+        return upstreamError(err);
+      }
+      const { text, summary } = medicineRecord(res.data, country);
+      return { content: [{ type: 'text', text }], structuredContent: summary };
+    }
+  );
+
+  server.registerTool(
+    'listBrands',
+    {
+      title: "List one medicine's brands in one country",
+      description:
+        "Every brand of one medicine in one country, alphabetically and paged, with the total: its products alone, " +
+        'or with combinations true the products that also hold other ingredients. Each comes with its product id. ' +
+        'Not a ranking, and no brand is preferred. getDrugInfo shows only the first 10.',
+      inputSchema: {
+        name: z.string().min(1).describe('Name or generic'),
+        country: COUNTRY,
+        combinations: z.boolean().optional().describe('default false'),
+        limit: z.number().int().min(1).max(100).optional().describe('default 50'),
+        offset: z.number().int().min(0).optional().describe('for paging'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ name, country, combinations = false, limit = 50, offset = 0 }) => {
+      let res;
+      try {
+        res = await client.getMedicine(name);
+      } catch (err) {
+        if (err instanceof NotFoundError) return noMedicine(name);
+        return upstreamError(err);
+      }
+      const m = res.data;
+      const rows = new Map();
+      for (const s of m.sections) {
+        const c = s.countries.find((x) => x.country === country);
+        for (const b of (combinations ? c?.combos : c?.brands) ?? []) {
+          if (!rows.has(b.product_id)) rows.set(b.product_id, { productId: b.product_id, brand: b.brand, section: s.section, others: b.others });
+        }
+      }
+      const all = [...rows.values()].sort((a, b) => natural(a.brand, b.brand));
+      const kind = combinations ? 'combinations containing it' : 'products with it alone';
+      if (!all.length) {
+        return {
+          content: [{ type: 'text', text: `${titleOf(m)}: no ${kind} on file in ${THE_COUNTRY[country]}.` }],
+          structuredContent: { total: 0, shown: [] },
+        };
+      }
+      const page = all.slice(offset, offset + limit);
+      const verb = country === 'US' ? 'sold' : 'registered';
+      const head = `${titleOf(m)}, ${COUNTRY_NAMES[country]}: ${all.length} ${verb} ${combinations ? 'combination(s) containing it' : 'product(s) with it alone'}.`;
+      const list = page.map((r) => `${r.brand} ${productTag([country], r.productId)}${
+        r.section ? ` (${r.section.replace(/-/g, ' ')})` : ''}${r.others?.length ? ` with ${joinAnd(r.others)}` : ''}`).join('; ');
+      return {
+        content: [{ type: 'text', text: `${head} ${pageText(all.length, page.length, offset)} ${list}. Alphabetical, not a ranking, and no brand is preferred.` }],
+        structuredContent: { total: all.length, offset, shown: page },
+      };
+    }
+  );
+
+  server.registerTool(
+    'getProductRecord',
+    {
+      title: "Get one product's record",
+      description:
+        'One product by its id from searchDrugs or listBrands: its ingredients, forms as the register wrote them, ' +
+        "formulary listing, each register's record (number, holder, manufacturer, importer, distributor, dates, " +
+        'packaging, insert and leaflet links) and, for a US product, its own label\'s boxed warning and storage as ' +
+        'published. No interaction data.',
+      inputSchema: {
+        productId: z.number().int().min(1),
+        offset: z.number().int().min(0).optional().describe('for paging its records'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ productId, offset = 0 }) => {
+      let res;
+      try {
+        res = await client.getProduct(productId);
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return { content: [{ type: 'text', text: `No product on file with id ${productId}.` }], structuredContent: { unresolved: [productId] } };
+        }
+        return upstreamError(err);
+      }
+      const { text, summary } = productRecord(res.data, offset);
+      return { content: [{ type: 'text', text }], structuredContent: summary };
+    }
+  );
+
   return server;
 }
 
-export { buildMcpServer };
+export { buildMcpServer, MODIFIED_RELEASE };

@@ -54,7 +54,7 @@ Philippine one, but ask; never assume it.
 For each country it shows the first 10 brands in alphabetical order and how many there are
 ("10 of 416"). That is a sample, neither a ranking nor the complete list: never present it
 as "the brands" or "the most common brands". To check one particular brand, call
-`searchDrugs` with its name.
+`searchDrugs` with its name. For every brand in a country, call `listBrands`.
 
 ## Registered but not in MedGuard
 
