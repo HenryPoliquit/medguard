@@ -699,4 +699,6 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   where its history was. It is now a button on every page for professional accounts. A saved history was
   weighed and left out: a question describes the person at the counter, so saving it would hold a third
   party's medication record, the reason the pharmacist-managed patient table was rejected. The conversation
-  stays on screen until it is cleared, the tab closes or reloads, or the user signs out.
+  stays on screen until it is cleared, the tab closes or reloads, or the user signs out. The panel looks
+  like a familiar chatbot, at the owner's request. The Privacy page had never said that a question goes to
+  Google's Gemini model to be answered, found while building this, and now does.

@@ -1,7 +1,8 @@
 <template>
-  <!-- A professional's questions, from any page (owner, 2026-11-03). The conversation lives in this
-       component and nowhere else, so it goes when the tab closes or reloads, or on sign-out, which
-       unmounts this: a question describes the person at the counter, and nothing keeps it. -->
+  <!-- A professional's questions, from any page (owner, 2026-11-03), laid out as the chatbot most
+       people already know. The conversation lives in this component and nowhere else, so it goes
+       when the tab closes or reloads, or on sign-out, which unmounts this: a question describes the
+       person at the counter, and nothing keeps it. -->
   <div class="no-print">
     <button
       v-show="!open"
@@ -19,6 +20,7 @@
     <transition name="chat">
       <section v-show="open" class="chat-panel" role="dialog" aria-labelledby="chat-title" @keydown.esc="close">
         <div class="chat-head">
+          <BrandMark :size="24" />
           <h2 id="chat-title" class="chat-title">Reference chat</h2>
           <button v-if="turns.length" type="button" class="btn-quiet chat-clear" @click="clear">Clear</button>
           <IconButton class="chat-close" :icon="mdiClose" label="Close Reference chat" tip="Close" @click="close" />
@@ -27,57 +29,72 @@
         <ReferenceNote class="chat-note" />
 
         <div ref="log" class="chat-log" role="log">
+          <div class="chat-reply chat-greeting">
+            <BrandMark :size="24" />
+            <div class="chat-reply-body">
+              <div class="chat-bubble">
+                <p>Type a question about a medicine or an interaction, such as “Does warfarin interact with aspirin?”</p>
+                <p>Each question is looked up on its own, so name the medicines each time.</p>
+              </div>
+            </div>
+          </div>
+
           <article v-for="turn in turns" :key="turn.id" class="chat-turn">
             <p class="chat-question">{{ turn.question }}</p>
-            <div v-if="turn.answer" class="answer-block"><p>{{ turn.answer }}</p></div>
-            <!-- An answer with no lookup behind it is a caution about the answer; a request that
-                 did not work is a failure. Two states, two strips, each kept with its own question. -->
-            <p v-if="turn.unverified" class="warn-strip chat-strip" role="status">
-              MedGuard looked nothing up for this answer. Treat it as unverified.
-            </p>
-            <FailedState
-              v-if="turn.failure"
-              :error="turn.failure"
-              :message="turn.failureWords"
-              class="chat-strip"
-              @retry="send(turn)"
-            />
+            <div class="chat-reply">
+              <BrandMark :size="24" />
+              <div class="chat-reply-body">
+                <!-- A 3–8 second wait on the model, so say what is happening. The dots stop for a
+                     reader who asks for reduced motion, and the words stay. -->
+                <div v-if="turn.pending" class="chat-bubble chat-typing">
+                  <span class="chat-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  Looking up the reference data…
+                </div>
+                <div v-if="turn.answer" class="chat-bubble answer-block"><p>{{ turn.answer }}</p></div>
+                <!-- An answer with no lookup behind it is a caution about the answer; a request that
+                     did not work is a failure. Two states, two strips, each kept with its own question. -->
+                <p v-if="turn.unverified" class="warn-strip chat-strip" role="status">
+                  MedGuard looked nothing up for this answer. Treat it as unverified.
+                </p>
+                <FailedState
+                  v-if="turn.failure"
+                  :error="turn.failure"
+                  :message="turn.failureWords"
+                  class="chat-strip"
+                  @retry="send(turn)"
+                />
+              </div>
+            </div>
           </article>
-          <!-- A 3–8 second wait on the model, so say what is happening. The line is the only
-               moving thing here, and it stops for a reader who asks for reduced motion. -->
-          <template v-if="loading">
-            <div class="chat-wait" aria-hidden="true"></div>
-            <p class="chat-status">Looking up the reference data…</p>
-          </template>
         </div>
 
         <div class="chat-compose">
-          <label class="field-label" for="enquiry">Your question</label>
-          <v-textarea
-            id="enquiry"
-            v-model="question"
-            rows="2"
-            max-rows="5"
-            auto-grow
-            hide-details="auto"
-            aria-describedby="enquiry-messages"
-            :error-messages="refused"
-            class="field-input"
-            placeholder="e.g. Does warfarin interact with aspirin?"
-            @keydown.enter.exact.prevent="send()"
-          ></v-textarea>
-          <div class="chat-foot">
-            <div class="chat-small">
-              <p>Each question is looked up on its own, so name the medicines each time.</p>
-              <p v-if="remaining !== null" class="remaining">
-                {{ remaining }} question{{ remaining === 1 ? '' : 's' }} left today.
-              </p>
-            </div>
-            <v-btn class="btn-primary chat-send" :disabled="!question.trim() || loading" @click="send()">
-              <v-icon :icon="mdiSendOutline" size="18" aria-hidden="true" />
-              {{ loading ? 'Asking…' : 'Send' }}
-            </v-btn>
+          <div class="chat-box">
+            <v-textarea
+              id="enquiry"
+              v-model="question"
+              rows="1"
+              max-rows="5"
+              auto-grow
+              hide-details="auto"
+              aria-label="Your question"
+              aria-describedby="enquiry-messages"
+              :error-messages="refused"
+              class="field-input"
+              placeholder="Type your question"
+              @keydown.enter.exact.prevent="send()"
+            ></v-textarea>
+            <IconButton
+              class="chat-send"
+              :icon="mdiSendOutline"
+              label="Send"
+              :disabled="!question.trim() || loading"
+              @click="send()"
+            />
           </div>
+          <p v-if="remaining !== null" class="remaining">
+            {{ remaining }} question{{ remaining === 1 ? '' : 's' }} left today.
+          </p>
         </div>
       </section>
     </transition>
@@ -89,6 +106,7 @@ import { nextTick, ref, watch } from 'vue'
 import { mdiClose, mdiMessageTextOutline, mdiSendOutline } from '@mdi/js'
 import { api } from '@/util/api'
 import { failureMessage } from '@/util/states'
+import BrandMark from '@/components/BrandMark.vue'
 import FailedState from '@/components/FailedState.vue'
 import IconButton from '@/components/IconButton.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
@@ -96,7 +114,7 @@ import ReferenceNote from '@/components/ReferenceNote.vue'
 const open = ref(false)
 const launcher = ref(null)
 const log = ref(null)
-const turns = ref([]) // each { id, question, answer, unverified, failure, failureWords }
+const turns = ref([]) // each { id, question, pending, answer, unverified, failure, failureWords }
 let nextId = 0
 const question = ref('')
 const refused = ref('') // what the API said of the question itself, gone once it changes
@@ -140,7 +158,7 @@ async function send(again) {
     turn = turns.value.at(-1)
     question.value = ''
   }
-  Object.assign(turn, { answer: '', unverified: false, failure: null, failureWords: '' })
+  Object.assign(turn, { pending: true, answer: '', unverified: false, failure: null, failureWords: '' })
   loading.value = true
   showLatest()
   try {
@@ -175,6 +193,7 @@ async function send(again) {
     turn.failure = e
     turn.failureWords = shared ? failureMessage(e) : e.message
   } finally {
+    turn.pending = false
     loading.value = false
     showLatest()
   }
@@ -194,9 +213,6 @@ async function send(again) {
   transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 .chat-launcher:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) {
-  .chat-launcher:hover { background: var(--brand-strong); }
-}
 
 .chat-panel {
   display: flex; flex-direction: column;
@@ -214,41 +230,54 @@ async function send(again) {
   .chat-panel { inset: 0; width: 100%; height: 100dvh; border: none; border-radius: 0; z-index: 1010; }
 }
 
-.chat-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule); }
+.chat-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule); }
 .chat-title { flex: 1; margin: 0; font-size: var(--step-body); font-weight: 700; color: var(--ink); }
+.chat-clear { margin-right: var(--space-2); }
 .chat-note { margin: 0; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule); }
 
 /* position: relative, so a turn's offsetTop counts from here (showLatest). */
 .chat-log { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-4); }
-.chat-turn + .chat-turn { margin-top: var(--space-5); }
+.chat-turn { margin-top: var(--space-4); }
+
+/* The reader on the right, in the brand; MedGuard on the left, beside its mark. A finding inside
+   an answer is words, so no severity colour and no accent reach a bubble. */
 .chat-question {
   width: fit-content; max-width: 85%; margin: 0 0 var(--space-3) auto; padding: var(--space-2) var(--space-3);
-  background: var(--brand-tint); color: var(--ink); border-radius: var(--radius);
-  font-size: var(--step-small); white-space: pre-line; overflow-wrap: anywhere;
+  background: var(--brand); color: var(--surface-card);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+  font-size: var(--step-small); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere;
 }
-.answer-block { font-size: var(--step-small); line-height: 1.6; color: var(--ink); }
+.chat-reply { display: flex; align-items: flex-start; gap: var(--space-2); }
+.chat-reply-body { flex: 1; min-width: 0; }
+.chat-bubble {
+  width: fit-content; max-width: 100%; padding: var(--space-2) var(--space-3);
+  background: var(--surface-panel); color: var(--ink);
+  border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-lg);
+  font-size: var(--step-small); line-height: 1.5; overflow-wrap: anywhere;
+}
+.chat-bubble p { margin: 0; }
+.chat-bubble p + p { margin-top: var(--space-2); }
 /* Keep the answer's paragraphs and list items; one <p> otherwise runs them together. */
-.answer-block p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.chat-strip { margin-top: var(--space-3); }
+.answer-block p { white-space: pre-line; }
+.chat-strip { margin-top: var(--space-2); }
+.chat-strip:first-child { margin-top: 0; }
 
-/* 3 px indeterminate line: linear, so it reads as waiting rather than as progress toward an end
-   nobody knows. */
-.chat-wait { height: 3px; margin-top: var(--space-4); overflow: hidden; background: var(--brand-tint); }
-.chat-wait::after {
-  content: "";
-  display: block;
-  width: 40%;
-  height: 100%;
-  background: var(--brand);
-  animation: chat-wait 1.2s linear infinite;
+.chat-typing { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
+.chat-dots { display: inline-flex; flex: none; gap: var(--space-1); }
+.chat-dots span { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--ink-muted); animation: chat-dot 1.2s linear infinite; }
+.chat-dots span:nth-child(2) { animation-delay: 0.2s; }
+.chat-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes chat-dot { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+
+.chat-compose { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--rule); }
+.chat-box { display: flex; align-items: flex-start; gap: var(--space-2); }
+.chat-box .field-input { flex: 1; min-width: 0; }
+/* The page's one primary action inside the panel, so the accent, with ink on it as on any other. */
+.chat-send { width: var(--control-height); height: var(--control-height); background: var(--mark); color: var(--ink); border-radius: var(--radius-full); }
+.remaining { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
+
+@media (hover: hover) and (pointer: fine) {
+  .chat-launcher:hover { background: var(--brand-strong); }
+  .chat-send:hover:not(:disabled) { background: var(--mark-light); color: var(--ink); box-shadow: var(--shadow-hover); }
 }
-@keyframes chat-wait { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-@media (prefers-reduced-motion: reduce) { .chat-wait { display: none; } }
-.chat-status { margin: var(--space-2) 0 0; font-size: var(--step-small); color: var(--ink-muted); }
-
-.chat-compose { padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--rule); }
-.chat-foot { display: flex; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-3); }
-.chat-small { flex: 1; font-size: var(--step-caption); line-height: 1.5; color: var(--ink-muted); }
-.chat-small p { margin: 0; }
-.chat-send { flex: none; }
 </style>

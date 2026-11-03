@@ -64,6 +64,54 @@ describe('Opening Reference chat', () => {
   })
 })
 
+// Owner, 2026-11-03: it should look the same as a chatbot, the UI most people already know.
+describe('Looking like a chat', () => {
+  it('opens with a greeting that says what to type, and Clear leaves it', async () => {
+    const w = await open()
+    expect(w.find('.chat-greeting').text()).toContain('Does warfarin interact with aspirin?')
+    expect(w.findAll('.chat-turn')).toHaveLength(0)
+    await ask(w, 'First?', answered('One.'))
+    await w.find('.chat-clear').trigger('click')
+    await flushPromises()
+    expect(w.find('.chat-greeting').exists()).toBe(true)
+  })
+
+  it('puts a question and its answer in bubbles of their own, the answer beside the mark', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('One.'))
+    const turn = w.find('.chat-turn')
+    expect(turn.find('.chat-question').text()).toBe('First?')
+    expect(turn.find('.chat-reply .chat-bubble').text()).toBe('One.')
+    expect(turn.find('.chat-reply .brand-mark').exists()).toBe(true)
+  })
+
+  it('shows a typing bubble beneath the question while it waits, and takes it away', async () => {
+    let answer
+    apiPost.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    const w = await open()
+    await w.find('#enquiry').setValue('First?')
+    await w.find('.chat-send').trigger('click')
+    await flushPromises()
+    expect(w.find('.chat-turn .chat-typing').text()).toBe('Looking up the reference data…')
+    answer(answered('One.'))
+    await flushPromises()
+    expect(w.find('.chat-typing').exists()).toBe(false)
+  })
+
+  it('sends from an icon beside the box, its word kept for a screen reader', async () => {
+    const w = await open()
+    expect(w.find('.chat-box .chat-send').attributes('aria-label')).toBe('Send')
+    expect(w.find('.chat-send').text()).toBe('')
+  })
+
+  it('names the box for a screen reader, with no label on screen', async () => {
+    const w = await open()
+    expect(w.find('#enquiry').attributes('aria-label')).toBe('Your question')
+    expect(w.find('label[for="enquiry"]').exists()).toBe(false)
+    expect(w.find('#enquiry').attributes('placeholder')).toBe('Type your question')
+  })
+})
+
 describe('The conversation', () => {
   it('keeps earlier questions and answers on screen, in order', async () => {
     const w = await open()

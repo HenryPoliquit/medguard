@@ -28,7 +28,8 @@
           link to an entry in the public drug list, with the name you picked it by, never as
           text you typed. A professional who uses Reference chat also has a count of questions asked
           each day, and nothing about what was asked: the conversation stays on their screen
-          until they clear it, close or reload the tab, or sign out.
+          until they clear it, close or reload the tab, or sign out. Each question is sent to
+          Google's Gemini model to be answered.
         </p>
         <p>
           A list of the medicines a person takes is health data, which RA 10173 treats as

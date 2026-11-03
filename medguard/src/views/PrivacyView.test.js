@@ -13,6 +13,11 @@ describe('Privacy notice', () => {
     expect(text()).not.toMatch(/generated/i)
   })
 
+  // Owner, 2026-11-03: for transparency. Nothing is kept here, but the question does leave MedGuard.
+  it("says a chat question goes to Google's model to be answered", () => {
+    expect(text()).toContain("Each question is sent to Google's Gemini model to be answered.")
+  })
+
   it('says what an application for professional access keeps', () => {
     expect(text()).toContain('the name, PRC licence number, profession and workplace you give')
   })
