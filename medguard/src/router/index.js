@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { openNewBuild } from '@/util/staleBuild'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import InteractionsView from '../views/InteractionsView.vue'
@@ -151,6 +152,9 @@ router.beforeEach((to, from, next) => {
     next()
   }
 })
+
+// A page of a build that a release has replaced.
+router.onError((error, to) => { openNewBuild(error, to) })
 
 // Keep the browser tab title in step with the route.
 router.afterEach((to) => {

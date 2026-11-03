@@ -352,7 +352,7 @@ async function applyForPharmacist(pg, userId, { fullName, licenceNo, institution
                 -- 2026-10-27), and /api/auth/me shows the reason only while rejected.
           WHERE medguard.pharmacists.status <> 'approved'
       RETURNING status`,
-    [userId, fullName, licenceNo, institution, profession]
+    [userId, fullName, licenceNo, institution || null, profession]
   );
   // No row back means the WHERE blocked it: already approved, nothing to do.
   return res.rows.length ? res.rows[0].status : 'approved';

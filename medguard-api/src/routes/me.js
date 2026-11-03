@@ -19,7 +19,7 @@ import {
   applyForPharmacist,
 } from '../services/users.js';
 import {
-  commonErrors, errorResponse, nullableString, checkExtras, publicEntries, ambiguousResponse,
+  commonErrors, errorResponse, refused, nullableString, checkExtras, publicEntries, ambiguousResponse,
   interactionPairRow,
 } from './schemas.js';
 
@@ -339,8 +339,10 @@ async function routes(fastify) {
         type: 'object',
         required: ['fullName', 'licenceNo', 'profession'],
         properties: {
-          fullName: { type: 'string', minLength: 1, maxLength: 120 },
-          licenceNo: { type: 'string', minLength: 1, maxLength: 20 },
+          // A name has a letter and stays on one line. A licence has a digit, and only what a
+          // licence number can hold; its exact form is for the person who checks it to judge.
+          fullName: { type: 'string', minLength: 1, maxLength: 120, pattern: '^[^\\p{Cc}]*\\p{L}[^\\p{Cc}]*$' },
+          licenceNo: { type: 'string', minLength: 1, maxLength: 20, pattern: '^[0-9A-Za-z -]*[0-9][0-9A-Za-z -]*$' },
           institution: { type: 'string', maxLength: 160 },
           profession: { type: 'string', enum: ['doctor', 'nurse', 'pharmacist'] },
         },
@@ -353,6 +355,7 @@ async function routes(fastify) {
             status: { type: 'string', enum: ['pending', 'approved'] },
           },
         },
+        400: refused,
         403: { ...errorResponse, description: 'Not an email/password account' },
         ...commonErrors,
       },

@@ -7,6 +7,7 @@ import config from './config/index.js';
 import dbConnector from './db/index.js';
 import authPlugin from './plugins/auth.js';
 import errorHandler from './plugins/errorHandler.js';
+import trimBody from './plugins/trimBody.js';
 import authRoutes from './routes/auth.js';
 import drugsRoutes from './routes/drugs.js';
 import interactionsRoutes from './routes/interactions.js';
@@ -129,6 +130,7 @@ if (!config.isProd) {
 
 // Infrastructure plugins
 fastify.register(errorHandler);
+fastify.register(trimBody);
 fastify.register(dbConnector);
 fastify.register(authPlugin);
 

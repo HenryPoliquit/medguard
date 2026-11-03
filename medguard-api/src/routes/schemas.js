@@ -48,8 +48,16 @@ const errorResponse = {
   properties: {
     success: { type: 'boolean', enum: [false] },
     error: { type: 'string' },
+    fields: {
+      type: 'object',
+      additionalProperties: { type: 'string' },
+      description: 'A refused form field, by name, with why',
+    },
   },
 };
+
+// A form field the schema refused: `fields` says which, in words for a reader.
+const refused = { ...errorResponse, description: 'A field was refused; `fields` says which and why' };
 
 // 401 is possible on every authenticated route; 500 on every route at all.
 const commonErrors = {
@@ -349,6 +357,7 @@ export {
   searchSchema,
   nullableString,
   errorResponse,
+  refused,
   commonErrors,
   notFound,
   heldBackRow,
