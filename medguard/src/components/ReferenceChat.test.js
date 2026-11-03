@@ -51,10 +51,11 @@ describe('Opening Reference chat', () => {
     expect(document.activeElement).toBe(w.find('.chat-launcher').element)
   })
 
-  it('carries the safety note, and says each question stands alone', async () => {
+  it('carries the safety note, and says a question can follow up', async () => {
     const w = await open()
     expect(w.find('.chat-panel').text()).toContain(DISCLAIMER)
-    expect(w.find('.chat-panel').text()).toContain('Each question is looked up on its own, so name the medicines each time.')
+    expect(w.find('.chat-panel').text()).toContain('You can follow up on an answer, such as “And with metformin?”')
+    expect(w.find('.chat-panel').text()).not.toContain('name the medicines each time')
   })
 
   it('leaves the printed page alone', async () => {
@@ -146,11 +147,11 @@ describe('The conversation', () => {
     expect(turns[1].find('.warn-strip').exists()).toBe(false)
   })
 
-  it('sends only the question asked, never the conversation', async () => {
+  it('sends the earlier turn with the next question', async () => {
     const w = await open()
     await ask(w, 'First?', answered('One.'))
     await ask(w, 'Second?', answered('Two.'))
-    expect(apiPost).toHaveBeenLastCalledWith('/api/chat', { message: 'Second?' })
+    expect(apiPost).toHaveBeenLastCalledWith('/api/chat', { message: 'Second?', history: [{ question: 'First?', answer: 'One.' }] })
   })
 
   it('survives closing the panel', async () => {
@@ -246,6 +247,62 @@ describe('When a question gets no answer', () => {
     expect(w.find('.error-strip').exists()).toBe(false)
   })
 
+  describe('following up (owner, 2026-11-04)', () => {
+    const history = () => apiPost.mock.lastCall[1].history
+
+    it('sends a first question on its own', async () => {
+      const w = await open()
+      await ask(w, 'First?', answered('One.'))
+      expect(apiPost).toHaveBeenLastCalledWith('/api/chat', { message: 'First?' })
+    })
+
+    it('sends only the last three turns, oldest first', async () => {
+      const w = await open()
+      for (const n of [1, 2, 3, 4]) await ask(w, `Q${n}?`, answered(`A${n}.`))
+      await ask(w, 'Q5?', answered('A5.'))
+      expect(history()).toEqual([
+        { question: 'Q2?', answer: 'A2.' }, { question: 'Q3?', answer: 'A3.' }, { question: 'Q4?', answer: 'A4.' },
+      ])
+    })
+
+    it('cuts a long answer to what the API accepts', async () => {
+      const w = await open()
+      await ask(w, 'First?', answered('a'.repeat(5000)))
+      await ask(w, 'Second?', answered('Two.'))
+      expect(history()[0].answer).toHaveLength(2000)
+    })
+
+    it('leaves out a turn that failed', async () => {
+      const w = await open()
+      await ask(w, 'First?', failed('The agent could not be reached.', 502))
+      await ask(w, 'Second?', answered('Two.'))
+      expect(apiPost).toHaveBeenLastCalledWith('/api/chat', { message: 'Second?' })
+    })
+
+    // It had no lookup behind it, so it must not become what the next answer builds on.
+    it('keeps the question of an unverified answer, and never the answer', async () => {
+      const w = await open()
+      await ask(w, 'First?', answered('Probably fine.', false))
+      await ask(w, 'Second?', answered('Two.'))
+      expect(history()).toEqual([{ question: 'First?' }])
+    })
+
+    it('sends a refusal, so the next question is read knowing it was refused', async () => {
+      const w = await open()
+      await ask(w, 'Good for fever?', { data: { answer: 'MedGuard does not record that.', grounded: false, refused: true, remaining: 4 } })
+      await ask(w, 'Then list them.', answered('Two.'))
+      expect(history()).toEqual([{ question: 'Good for fever?', answer: 'MedGuard does not record that.' }])
+    })
+
+    it('forgets everything once cleared', async () => {
+      const w = await open()
+      await ask(w, 'First?', answered('One.'))
+      await w.find('.chat-clear').trigger('click')
+      await ask(w, 'Second?', answered('Two.'))
+      expect(apiPost).toHaveBeenLastCalledWith('/api/chat', { message: 'Second?' })
+    })
+  })
+
   // Owner, 2026-11-04: "what is good for fever?" is refused, rightly, with no lookup behind it.
   it('does not call the fixed refusal unverified', async () => {
     const w = await open()
@@ -285,7 +342,7 @@ describe('When a question gets no answer', () => {
     apiPost.mockResolvedValue(answered('Two.'))
     await w.find('.error-strip button').trigger('click')
     await flushPromises()
-    expect(apiPost).toHaveBeenCalledWith('/api/chat', { message: 'Second?' })
+    expect(apiPost).toHaveBeenCalledWith('/api/chat', { message: 'Second?', history: [{ question: 'First?', answer: 'One.' }] })
     const turns = w.findAll('.chat-turn')
     expect(turns).toHaveLength(2)
     expect(turns[0].find('.answer-block').text()).toContain('One.')

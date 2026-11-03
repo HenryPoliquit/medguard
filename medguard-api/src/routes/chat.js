@@ -78,6 +78,20 @@ async function routes(fastify) {
             maxLength: 2000,
             description: 'The pharmacist\'s question',
           },
+          history: {
+            type: 'array',
+            maxItems: 3,
+            description: 'The earlier turns of this conversation, oldest first, so a follow-up can be understood. '
+              + 'Held by the client and stored nowhere. Capped, since it is paid for on every model call in the turn.',
+            items: {
+              type: 'object',
+              required: ['question'],
+              properties: {
+                question: { type: 'string', minLength: 1, maxLength: 2000 },
+                answer: { type: 'string', maxLength: 2000, description: 'Left out when the answer had no lookup behind it' },
+              },
+            },
+          },
         },
       },
       response: {
@@ -153,7 +167,7 @@ async function routes(fastify) {
           'content-type': 'application/json',
           ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
         },
-        body: JSON.stringify({ message: request.body.message }),
+        body: JSON.stringify({ message: request.body.message, history: request.body.history }),
         signal: AbortSignal.timeout(config.agent.timeoutMs),
       });
     } catch (err) {

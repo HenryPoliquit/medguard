@@ -29,7 +29,8 @@
           text you typed. A professional who uses Reference chat also has a count of questions asked
           each day, and nothing about what was asked: the conversation stays on their screen
           until they clear it, close or reload the tab, or sign out. Each question is sent to
-          Google's Gemini model to be answered.
+          Google's Gemini model to be answered. A follow-up is sent with up to three earlier questions
+          and answers from that conversation, so it can be understood.
         </p>
         <p>
           A list of the medicines a person takes is health data, which RA 10173 treats as

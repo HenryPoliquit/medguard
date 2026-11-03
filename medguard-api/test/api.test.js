@@ -303,6 +303,51 @@ test('the fixed refusal travels with its mark, since it has no lookup behind it'
   });
 });
 
+test('chat forwards the earlier turns of a follow-up to the agent', async () => {
+  const app = buildApp(quotaLeft);
+  let sent;
+  await withAgent('http://agent.test', async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ answer: 'Caution.', tool_calls: [], grounded: true }) };
+  }, async () => {
+    const history = [{ question: 'Warfarin and aspirin?', answer: 'Critical.' }, { question: 'Another?' }];
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'And metformin?', history },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(sent, { message: 'And metformin?', history });
+  });
+});
+
+test('a question with no earlier turns goes to the agent alone', async () => {
+  const app = buildApp(quotaLeft);
+  let sent;
+  await withAgent('http://agent.test', async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ answer: 'Critical.', tool_calls: [], grounded: true }) };
+  }, async () => {
+    await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'Warfarin and aspirin?' } });
+    assert.deepEqual(sent, { message: 'Warfarin and aspirin?' });
+  });
+});
+
+// This route is the one that costs money, and a client decides what history it sends, so the
+// limits are the server's: more would be paid for on every model call in the turn.
+for (const [what, history] of [
+  ['more than three earlier turns', Array.from({ length: 4 }, () => ({ question: 'q', answer: 'a' }))],
+  ['an earlier question too long', [{ question: 'q'.repeat(2001), answer: 'a' }]],
+  ['an earlier answer too long', [{ question: 'q', answer: 'a'.repeat(2001) }]],
+  ['an earlier turn with no question', [{ answer: 'a' }]],
+]) {
+  test(`chat refuses ${what}, and spends no turn`, async () => {
+    let queried = false;
+    const app = buildApp(async () => { queried = true; return { rows: [{ turns: 3 }], rowCount: 1 }; });
+    const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'And metformin?', history } });
+    assert.equal(res.statusCode, 400);
+    assert.equal(queried, false);
+  });
+}
+
 test('an unreachable agent is an error, never an answer', async () => {
   const app = buildApp(quotaLeft);
   await withAgent('http://agent.test', async () => { throw new Error('ECONNREFUSED'); }, async () => {

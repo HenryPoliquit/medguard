@@ -34,7 +34,7 @@
             <div class="chat-reply-body">
               <div class="chat-bubble">
                 <p>Type a question about a medicine or an interaction, such as “Does warfarin interact with aspirin?”</p>
-                <p>Each question is looked up on its own, so name the medicines each time.</p>
+                <p>You can follow up on an answer, such as “And with metformin?”</p>
                 <p>Leave out anyone’s name.</p>
               </div>
             </div>
@@ -123,6 +123,19 @@ watch(question, () => { refused.value = '' })
 const remaining = ref(null) // today's allowance, as the API last reported it
 const loading = ref(false)
 
+// What the API accepts: it refuses more, since this is paid for on every model call in the turn.
+const EARLIER_TURNS = 3
+const EARLIER_ANSWER = 2000
+
+// The turns before this one, so a follow-up can be understood. A failed turn has nothing to give,
+// and an unverified answer must not become what the next one builds on, so only its question goes.
+function earlierTurns(turn) {
+  return turns.value.slice(0, turns.value.indexOf(turn))
+    .filter((t) => t.answer)
+    .slice(-EARLIER_TURNS)
+    .map((t) => (t.unverified ? { question: t.question } : { question: t.question, answer: t.answer.slice(0, EARLIER_ANSWER) }))
+}
+
 const focusBox = () => document.getElementById('enquiry')?.focus()
 
 async function show() {
@@ -163,8 +176,8 @@ async function send(again) {
   loading.value = true
   showLatest()
   try {
-    // Only the question asked: the agent answers each one alone, on a fresh lookup.
-    const res = await api.post('/api/chat', { message: turn.question })
+    const history = earlierTurns(turn)
+    const res = await api.post('/api/chat', history.length ? { message: turn.question, history } : { message: turn.question })
     turn.answer = res.data?.answer || ''
     remaining.value = res.data?.remaining ?? null
     // An answer with no lookup behind it is the one thing this tool must never present

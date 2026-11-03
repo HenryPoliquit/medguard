@@ -711,3 +711,9 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   holds, and lists are alphabetical with no product counts so that nothing reads as a recommendation. A
   published "may treat" list (MED-RT) was weighed and left out. Worth reporting as a limit of the grounding
   measure: `grounded` says a lookup happened, not that each claim came from one.
+- **Follow-up questions (2026-11-04).** Each question used to be answered alone, so "what about the second
+  one?" failed. The website now sends up to three earlier turns with a question, still storing nothing. The
+  risk worth reporting is that an earlier answer sits beside the tools as text the model could repeat without
+  a lookup. The instruction says it is not a source, an unverified answer's text is never sent, and the
+  evaluation includes a deliberately wrong earlier answer that the lookup has to overrule. The earlier turns
+  cost extra on every model call in the turn, so the API caps them.
