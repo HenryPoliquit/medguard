@@ -49,7 +49,7 @@ async function request(path, { method = 'GET', body } = {}) {
   // The status travels with the error: a 409 (a name matching several products) is an
   // answer the caller words differently from a 404.
   if (!res.ok) {
-    throw Object.assign(new Error(json.error || `Request failed (${res.status})`), { status: res.status, kind: kindOf(res.status), candidates: json.candidates })
+    throw Object.assign(new Error(json.error || `Request failed (${res.status})`), { status: res.status, kind: kindOf(res.status), candidates: json.candidates, fields: json.fields })
   }
   return json
 }

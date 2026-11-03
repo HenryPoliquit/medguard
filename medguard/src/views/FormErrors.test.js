@@ -6,8 +6,17 @@ import * as components from 'vuetify/components'
 // Owner, 2026-11-02: a form that refuses must say why. Until then pressing Sign in with a mistyped
 // address did nothing at all: the rules ran, `hide-details` hid their words, and the outline's own
 // rule hid the red. So these mount the real framework: a stand-in cannot show that.
-const { login, createUser } = vi.hoisted(() => ({ login: vi.fn(), createUser: vi.fn() }))
-vi.mock('@/stores/store', () => ({ useAuthStore: () => ({ isPharmacist: false, login }) }))
+const { login, createUser, applyForPharmacist, apiPost } = vi.hoisted(() => ({
+  login: vi.fn(), createUser: vi.fn(), applyForPharmacist: vi.fn(), apiPost: vi.fn(),
+}))
+vi.mock('@/stores/store', () => ({
+  useAuthStore: () => ({
+    isPharmacist: false, login, applyForPharmacist,
+    user: { email: 'ana@example.com' }, isPasswordAccount: true, pharmacistStatus: null, decisionReason: null,
+  }),
+  useMedicationsStore: () => ({ clear: vi.fn() }),
+}))
+vi.mock('@/util/api', () => ({ api: { post: apiPost } }))
 vi.mock('@/util/firebase', () => ({ auth: {}, POPUP_CANCELLED: new Set() }))
 vi.mock('firebase/auth', () => ({ createUserWithEmailAndPassword: createUser, sendEmailVerification: vi.fn(), signOut: vi.fn() }))
 vi.mock('vue-router', () => ({
@@ -18,6 +27,8 @@ vi.mock('vue-router', () => ({
 // A growing textarea measures itself; jsdom has nothing to measure with.
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
 
+import AccountView from './AccountView.vue'
+import ChatView from './ChatView.vue'
 import ContactView from './ContactView.vue'
 import LoginView from './LoginView.vue'
 import SignupView from './SignupView.vue'
@@ -32,6 +43,86 @@ const press = async (w) => { await w.find('form').trigger('submit'); await flush
 
 enableAutoUnmount(afterEach)
 beforeEach(() => { vi.clearAllMocks() })
+
+// The server has the last word (owner, 2026-11-03), and its words go beneath the field it refused.
+const refused = (fields) => Object.assign(new Error(Object.values(fields)[0]), { status: 400, kind: 'invalid', fields })
+
+describe('Applying for professional access, when the API refuses', () => {
+  const button = (w, words) => w.findAll('button').find((b) => b.text() === words)
+  const sendWith = async (w, field, words) => {
+    applyForPharmacist.mockRejectedValue(refused({ [field]: words }))
+    await button(w, 'Apply for access').trigger('click')
+    await w.find('#apply-profession').setValue('nurse')
+    await w.find('#apply-name').setValue('Ana Dela Cruz')
+    await w.find('#apply-licence').setValue('none')
+    await button(w, 'Submit').trigger('click')
+    await flushPromises()
+  }
+
+  it.each([
+    ['fullName', 'apply-name'],
+    ['licenceNo', 'apply-licence'],
+    ['institution', 'apply-inst'],
+  ])('says why beneath %s, takes the reader there, and adds no strip', async (field, id) => {
+    const w = await open(AccountView)
+    await sendWith(w, field, 'The words from the API.')
+    expect(said(w)).toEqual(['The words from the API.'])
+    expect(w.find(`.v-input--error #${id}`).exists()).toBe(true)
+    expect(w.find('.error-strip').exists()).toBe(false)
+    expect(document.activeElement?.id).toBe(id)
+  })
+
+  it('says why beneath the profession, which is not the framework\'s field', async () => {
+    const w = await open(AccountView)
+    await sendWith(w, 'profession', 'Choose your profession.')
+    expect(w.find('#apply-profession-error').text()).toBe('Choose your profession.')
+  })
+
+  it('lets go of the words once the form changes', async () => {
+    const w = await open(AccountView)
+    await sendWith(w, 'licenceNo', 'The words from the API.')
+    await w.find('#apply-licence').setValue('0012345')
+    await flushPromises()
+    expect(said(w)).toEqual([])
+  })
+
+  it('keeps the strip for a refusal that names no field', async () => {
+    applyForPharmacist.mockRejectedValue(Object.assign(new Error('Not a password account.'), { status: 403, kind: 'denied' }))
+    const w = await open(AccountView)
+    await button(w, 'Apply for access').trigger('click')
+    await w.find('#apply-profession').setValue('nurse')
+    await w.find('#apply-name').setValue('Ana')
+    await w.find('#apply-licence').setValue('1')
+    await button(w, 'Submit').trigger('click')
+    await flushPromises()
+    expect(w.find('.error-strip').text()).toBe('Not a password account.')
+  })
+})
+
+describe('Asking, when the API refuses the question', () => {
+  const askWith = async (w, question, fields) => {
+    apiPost.mockRejectedValue(refused(fields))
+    await w.find('#enquiry').setValue(question)
+    await w.find('.ask-button').trigger('click')
+    await flushPromises()
+  }
+
+  it('says why beneath the box, with no failure to try again', async () => {
+    const w = await open(ChatView)
+    await askWith(w, '    ', { message: 'Write your question, in 2,000 characters or fewer.' })
+    expect(said(w)).toEqual(['Write your question, in 2,000 characters or fewer.'])
+    expect(w.find('.v-input--error #enquiry').exists()).toBe(true)
+    expect(w.find('.error-strip').exists()).toBe(false)
+  })
+
+  it('lets go of the words once the question changes', async () => {
+    const w = await open(ChatView)
+    await askWith(w, '    ', { message: 'Write your question.' })
+    await w.find('#enquiry').setValue('Warfarin and aspirin?')
+    await flushPromises()
+    expect(said(w)).toEqual([])
+  })
+})
 
 describe('Sign in, when something is wrong', () => {
   it('says what is missing, marks the field, and sends nothing', async () => {

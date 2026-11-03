@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import fp from 'fastify-plugin';
 import errorHandler from '../src/plugins/errorHandler.js';
+import trimBody from '../src/plugins/trimBody.js';
 import authRoutes from '../src/routes/auth.js';
 import drugsRoutes from '../src/routes/drugs.js';
 import interactionsRoutes from '../src/routes/interactions.js';
@@ -74,6 +75,7 @@ function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'passw
   const app = Fastify();
   app.decorate('pg', { query, pool });
   app.register(errorHandler);
+  app.register(trimBody);
   app.register(makeFakeAuth(role, signInProvider, admin));
   app.register(authRoutes);
   app.register(drugsRoutes);

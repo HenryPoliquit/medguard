@@ -686,3 +686,12 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   fade over the first line of Contact's and Ask's text areas, so it read half faded, typed text included.
   The owner spotted it on the live site. The fade is now off, and the paste box lost its ruled lines, so
   all three text areas look alike.
+- **Caching.** Firebase matches a header rule before its rewrites, so the no-cache rule on `/index.html`
+  never reached a deep address: `/contact` was kept for an hour, and one release looked undeployed to the
+  owner. Every page now revalidates and only hashed files are kept. A tab left open across a release
+  loads the new build when a link's chunk has gone. Both were tested on a preview channel.
+- **Server-side validation.** Each route already had a schema, and the gaps were found by trying inputs:
+  a question of spaces passed and spent a billed model turn; a licence of "none" or of spaces was stored;
+  a NUL byte or an oversized number was a 500; and a refusal reached the reader in the validator's words
+  ("body/licenceNo must NOT have more than 20 characters"). The server now trims first, refuses these with
+  plain words, and names the field, which the form shows beneath it.
