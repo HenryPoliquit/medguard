@@ -1,5 +1,5 @@
 import { listApplications, decide, listDomains } from '../services/admin.js';
-import { commonErrors, errorResponse, nullableString, notFound } from './schemas.js';
+import { commonErrors, errorResponse, refused, nullableString, notFound } from './schemas.js';
 
 // The site administrator's routes (docs/audit/2026-10-27-professional-access-spec.md §6–7): the
 // professional applications and the decisions on them, and the work-email domains, read-only (the
@@ -79,6 +79,7 @@ async function routes(fastify) {
         ...(decision === 'approve' ? {} : { body: reasonBody }),
         response: {
           200: { type: 'object', properties: { success: { type: 'boolean' }, data: row } },
+          400: refused,
           403: forbidden,
           404: notFound,
           ...commonErrors,

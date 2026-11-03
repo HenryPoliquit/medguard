@@ -14,7 +14,9 @@
         v-model="question"
         rows="2"
         auto-grow
-        hide-details
+        hide-details="auto"
+        aria-describedby="enquiry-messages"
+        :error-messages="refused"
         class="field-input"
         placeholder="e.g. Does warfarin interact with aspirin?"
       ></v-textarea>
@@ -48,9 +50,10 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { mdiSendOutline } from '@mdi/js'
 import { api } from '@/util/api'
+import { focusFirstError } from '@/util/forms'
 import { failureMessage } from '@/util/states'
 import FailedState from '@/components/FailedState.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -62,12 +65,15 @@ const unverified = ref(false)
 const failure = ref(null)
 const failureWords = ref('')
 const remaining = ref(null) // today's allowance, as the API last reported it
+const refused = ref('') // what the API said of the question itself, gone once it changes
+watch(question, () => { refused.value = '' })
 const loading = ref(false)
 
 async function ask() {
   answer.value = ''
   unverified.value = false
   failure.value = null
+  refused.value = ''
   loading.value = true
   try {
     const res = await api.post('/api/chat', { message: question.value })
@@ -77,6 +83,11 @@ async function ask() {
     // as reference data, so say so rather than rendering it like any other result.
     unverified.value = !!answer.value && !res.data?.grounded
   } catch (e) {
+    if (e.fields?.message) {
+      refused.value = e.fields.message
+      focusFirstError()
+      return
+    }
     // 501 until MEDGUARD_AGENT_URL is configured; 502 if the agent is unreachable; 429 at the
     // burst limit or once today's questions are spent. The API's words say what a failure meant
     // ("No lookup was performed"), but a burst limit or no answer at all reads as on every page,

@@ -30,6 +30,14 @@ describe('api requests', () => {
     await expect(api.get('/api/public/drugs/Voltaren')).rejects.toMatchObject({ status: 409, candidates })
   })
 
+  it('carries what a refusal says about each field', async () => {
+    const fields = { licenceNo: 'Enter your PRC licence number.' }
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 400, json: async () => ({ success: false, error: fields.licenceNo, fields }),
+    })))
+    await expect(api.post('/api/me/pharmacist-application', {})).rejects.toMatchObject({ kind: 'invalid', fields })
+  })
+
   it('a refused request carries its status, so a caller can tell an ambiguity from a miss', async () => {
     globalThis.fetch = vi.fn(async () => ({
       ok: false, status: 409, json: async () => ({ success: false, error: 'ambiguous' }),

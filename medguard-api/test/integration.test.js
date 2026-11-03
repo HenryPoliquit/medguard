@@ -429,6 +429,19 @@ test('parsing a combination brand returns the product, not one ingredient', asyn
   assert.deepStrictEqual(found[0].ingredients, ['Amoxicillin', 'Clavulanic acid']);
 });
 
+// The stand-in in validation.test.js throws these codes; this is the database really raising them.
+test('text and numbers the database cannot hold are refused as 400s, through the routes', async (t) => {
+  if (!guard(t)) return;
+  const app = buildApp((text, params) => pool.query(text, params));
+  const nul = await app.inject({ url: '/api/public/drugs?q=a%00b' });
+  const huge = await app.inject({
+    method: 'POST', url: '/api/interactions/check', headers: AUTH, payload: { drugs: [], products: [99999999999] },
+  });
+  await app.close();
+  assert.strictEqual(nul.statusCode, 400, nul.payload);
+  assert.strictEqual(huge.statusCode, 400, huge.payload);
+});
+
 test('a parsed product carries its countries and presentations, through the route', async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));

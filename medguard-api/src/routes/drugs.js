@@ -2,7 +2,7 @@ import { searchDrugs, getDrug, parsePrescription } from '../services/drugs.js';
 import { heldBackFor } from '../services/heldBack.js';
 import {
   nameParams, searchSchema, nullableString, ambiguousCandidate, ambiguousResponse,
-  commonErrors, notFound, heldBackNotFound, drugSearchRow, listResponse, objectResponse, presentations,
+  commonErrors, refused, notFound, heldBackNotFound, drugSearchRow, listResponse, objectResponse, presentations,
 } from './schemas.js';
 
 // Full profile from GET /api/drugs/:name — everything the drugs table holds for one
@@ -163,6 +163,7 @@ async function routes(fastify) {
             matched_text: { type: 'string', description: 'The words in the text that matched' },
           },
         }),
+        400: refused,
         ...commonErrors,
       },
     },

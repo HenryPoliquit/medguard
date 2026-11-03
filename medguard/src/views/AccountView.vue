@@ -52,35 +52,36 @@
               <label class="field-label" for="apply-profession">Profession</label>
               <select
                 id="apply-profession" v-model="applyProfession" class="search-input apply-select"
-                aria-describedby="apply-profession-error" :aria-invalid="applyMissing.profession ? 'true' : undefined"
+                aria-describedby="apply-profession-error" :aria-invalid="applySaid.profession ? 'true' : undefined"
               >
                 <option value="" disabled>Choose one</option>
                 <option value="doctor">Doctor</option>
                 <option value="nurse">Nurse</option>
                 <option value="pharmacist">Pharmacist</option>
               </select>
-              <p v-if="applyMissing.profession" id="apply-profession-error" class="field-error" role="alert">{{ applyMissing.profession }}</p>
+              <p v-if="applySaid.profession" id="apply-profession-error" class="field-error" role="alert">{{ applySaid.profession }}</p>
             </div>
             <div class="field-block">
               <label class="field-label" for="apply-name">Name, exactly as on your PRC licence</label>
               <v-text-field id="apply-name" v-model="applyName" hide-details="auto"
-                            aria-describedby="apply-name-messages" :error-messages="applyMissing.name"
+                            aria-describedby="apply-name-messages" :error-messages="applySaid.name"
                             class="field-input" placeholder="Juan dela Cruz" />
             </div>
             <div class="field-block">
               <label class="field-label" for="apply-licence">PRC licence number</label>
               <v-text-field id="apply-licence" v-model="applyLicence" hide-details="auto"
-                            aria-describedby="apply-licence-messages" :error-messages="applyMissing.licence"
+                            aria-describedby="apply-licence-messages" :error-messages="applySaid.licence"
                             class="field-input" placeholder="0000000" />
             </div>
             <div class="field-block">
               <label class="field-label" for="apply-inst">Workplace (optional)</label>
-              <v-text-field id="apply-inst" v-model="applyInstitution" hide-details
+              <v-text-field id="apply-inst" v-model="applyInstitution" hide-details="auto"
+                            aria-describedby="apply-inst-messages" :error-messages="applySaid.institution"
                             class="field-input" placeholder="Hospital, clinic or pharmacy" />
             </div>
             <p v-if="applyError" class="error-strip" role="alert">{{ applyError }}</p>
             <div class="form-actions">
-              <v-btn class="btn-secondary" @click="applyOpen = false; applyTried = false">Cancel</v-btn>
+              <v-btn class="btn-secondary" @click="applyOpen = false; applyTried = false; applyRefused = {}">Cancel</v-btn>
               <v-btn class="btn-primary" :loading="applying" @click="submitApplication">
                 Submit
               </v-btn>
@@ -126,7 +127,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { mdiTrashCanOutline } from '@mdi/js'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
@@ -158,6 +159,15 @@ const applyMissing = computed(() => (applyTried.value ? {
   name: applyName.value.trim() ? undefined : 'Enter your name as it is on your licence.',
   licence: applyLicence.value.trim() ? undefined : 'Enter your PRC licence number.',
 } : {}))
+// What the API refused, by its field, and gone once the form changes.
+const applyRefused = ref({})
+watch([applyProfession, applyName, applyLicence, applyInstitution], () => { applyRefused.value = {} })
+const applySaid = computed(() => ({
+  profession: applyMissing.value.profession ?? applyRefused.value.profession,
+  name: applyMissing.value.name ?? applyRefused.value.fullName,
+  licence: applyMissing.value.licence ?? applyRefused.value.licenceNo,
+  institution: applyRefused.value.institution,
+}))
 
 async function submitApplication() {
   applyTried.value = true
@@ -167,6 +177,7 @@ async function submitApplication() {
   }
   applying.value = true
   applyError.value = ''
+  applyRefused.value = {}
   try {
     await authStore.applyForPharmacist({
       fullName: applyName.value,
@@ -176,7 +187,9 @@ async function submitApplication() {
     })
     applyOpen.value = false
   } catch (e) {
-    applyError.value = failureWords(e)
+    applyRefused.value = e.fields ?? {}
+    applyError.value = e.fields ? '' : failureWords(e)
+    focusFirstError()
   } finally {
     applying.value = false
   }

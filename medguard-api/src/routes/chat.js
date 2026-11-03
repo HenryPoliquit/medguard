@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto';
 import config from '../config/index.js';
 import { reserveChatTurn, releaseChatTurn } from '../services/chat.js';
-import { commonErrors, errorResponse } from './schemas.js';
+import { commonErrors, errorResponse, refused } from './schemas.js';
 
 // This is the only route where a request costs money, so it carries its own limits on top
 // of the global one. The burst limit is keyed on the caller's credential rather than their
@@ -109,6 +109,7 @@ async function routes(fastify) {
             },
           },
         },
+        400: refused,
         403: { ...errorResponse, description: 'Not a pharmacist account' },
         429: { ...errorResponse, description: 'Burst limit, or the daily quota is spent' },
         501: { ...errorResponse, description: 'The agent is not deployed' },
