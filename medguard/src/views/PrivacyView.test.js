@@ -7,6 +7,12 @@ import PrivacyView from './PrivacyView.vue'
 describe('Privacy notice', () => {
   const text = () => mount(PrivacyView, { global: { stubs: { 'router-link': true, RouterLink: true, 'v-icon': true } } }).text()
 
+  // Owner, 2026-11-03: say that MedGuard gives no advice, not that none is generated.
+  it('says MedGuard does not give medical advice', () => {
+    expect(text()).toContain('MedGuard does not give medical advice.')
+    expect(text()).not.toMatch(/generated/i)
+  })
+
   it('says what an application for professional access keeps', () => {
     expect(text()).toContain('the name, PRC licence number, profession and workplace you give')
   })

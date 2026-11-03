@@ -363,15 +363,14 @@ onUnmounted(() => {
   .bench-tabs [role="tab"] { flex: 1; }
 }
 
-/* The paste area as a ruled sheet, its action in the footer. */
+/* The paste area, its action in the footer. */
 .rx-sheet { overflow: hidden; background: var(--surface-card); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
 .rx-sheet:focus-within { border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark), 0 0 0 4px var(--mark-ring); }
 .rx-sheet textarea {
   display: block; width: 100%; resize: vertical; border: none; outline: none;
   padding: var(--space-3) var(--space-4); min-height: 9.5em;
-  font-family: var(--font-body); font-size: var(--step-body); line-height: 1.9; color: var(--ink);
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.9em - 1px), var(--rule) calc(1.9em - 1px), var(--rule) 1.9em);
-  background-position: 0 12px; background-attachment: local;
+  font-family: var(--font-body); font-size: var(--step-body); line-height: 1.5; color: var(--ink);
+  background: none;
 }
 .rx-sheet textarea::placeholder { color: var(--ink-muted); }
 .rx-foot {

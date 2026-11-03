@@ -677,7 +677,12 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 
 - **The sentence.** The owner asked that the pages stop saying "None is generated advice". They still
   say every severity is looked up in published DDInter 2.0 data, and the lookup is unchanged: only the
-  sentence stating what a severity is not went, in five places.
+  sentence stating what a severity is not went, in four places. On the Privacy page the owner kept the
+  point in other words: "MedGuard does not give medical advice."
 - **Icons.** Actions an icon says plainly are now the icon alone, with their words in a tooltip and for
   screen readers: remove, add another medicine, edit, dismiss, the pager's arrows. Consequential actions
   (Approve, Reject, Revoke, Delete) keep their words, with an icon beside them.
+- **Text areas.** The softer-controls release changed the fields' padding, which moved the framework's
+  fade over the first line of Contact's and Ask's text areas, so it read half faded, typed text included.
+  The owner spotted it on the live site. The fade is now off, and the paste box lost its ruled lines, so
+  all three text areas look alike.
