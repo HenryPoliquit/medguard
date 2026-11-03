@@ -147,6 +147,21 @@ describe('style rules', () => {
     expect(offenders((f, t) => (f.endsWith('.vue') ? tags(t) : []).filter((tag) => !/\s:?label=/.test(tag)))).toEqual([])
   })
 
+  // The framework fades the top of a text area, to hide text scrolling under a floating label.
+  // These fields have no such label, and at their padding the fade cut the first line in half.
+  it('never fades the first line of a text area', () => {
+    const css = read('assets/medguard.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = css.match(/\.v-field--variant-plain textarea\.v-field__input\s*{([^}]*)}/)?.[1] ?? ''
+    expect(rule).toContain('-webkit-mask-image: none')
+    expect(rule).toMatch(/[^-]mask-image: none/)
+  })
+
+  // Owner, 2026-11-03: the paste box was the only text area ruled like a notepad.
+  it('rules no text area', () => {
+    const ruled = /textarea[^{}]*{[^}]*repeating-linear-gradient/
+    expect(offenders((f, t) => (ruled.test(styleOf(f, t)) ? ['ruled text area'] : []))).toEqual([])
+  })
+
   it('never sizes a button on its own', () => {
     expect(offenders((f, t) => (/<v-btn\b[^>]*\bsize=/.test(t) ? ['size on a v-btn'] : []))).toEqual([])
   })

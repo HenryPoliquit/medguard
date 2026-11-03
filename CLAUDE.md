@@ -1,6 +1,6 @@
 # MedGuard
 
-Pharmacist-facing **drug-interaction reference tool**. Core framing (a hard requirement, reinforced in the UI — not a footer): every severity value is a **fixed lookup against published data, never model-generated clinical advice**. Keep this in mind at every layer. The pages say what a severity is, "looked up in published data", and since 2026-11-03 (owner) leave out the sentence saying what it is not ("None is generated advice"); `style-rules.test.js` holds that, and nothing about the lookup changed.
+Pharmacist-facing **drug-interaction reference tool**. Core framing (a hard requirement, reinforced in the UI — not a footer): every severity value is a **fixed lookup against published data, never model-generated clinical advice**. Keep this in mind at every layer. The pages say what a severity is, "looked up in published data", and since 2026-11-03 (owner) leave out the sentence saying what it is not ("None is generated advice"); `style-rules.test.js` holds that, and nothing about the lookup changed. Privacy says instead that MedGuard does not give medical advice.
 
 ## Repository layout
 

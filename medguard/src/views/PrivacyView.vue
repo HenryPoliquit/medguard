@@ -86,7 +86,8 @@
         <p>
           MedGuard supports a healthcare professional’s judgement and does not replace it. The
           professional is responsible for getting any consent the law requires, and for every
-          clinical decision. Severity values are looked up in published data.
+          clinical decision. Severity values are looked up in published data. MedGuard does not
+          give medical advice.
         </p>
 
         <h2 id="your-rights">Your rights</h2>

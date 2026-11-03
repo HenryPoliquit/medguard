@@ -266,6 +266,9 @@ body {
 }
 .v-field--variant-plain .v-field__prepend-inner,
 .v-field--variant-plain .v-field__append-inner { align-items: center !important; padding-block: 0 !important; }
+/* The framework fades the top of a text area, to hide text scrolling under a floating label. These
+   fields have no such label, and at this padding the fade cut the first line in half. */
+.v-field--variant-plain textarea.v-field__input { -webkit-mask-image: none !important; mask-image: none !important; }
 /* The browser's own password eye and clear cross (Edge), beside ours. */
 input::-ms-reveal, input::-ms-clear { display: none; }
 .field-input .v-field__input {
