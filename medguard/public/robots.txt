@@ -2,7 +2,6 @@
 User-agent: *
 Allow: /
 Disallow: /check
-Disallow: /ask
 Disallow: /dashboard
 Disallow: /signup
 

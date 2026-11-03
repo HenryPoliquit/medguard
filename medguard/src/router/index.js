@@ -3,7 +3,6 @@ import { openNewBuild } from '@/util/staleBuild'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import InteractionsView from '../views/InteractionsView.vue'
-import ChatView from '../views/ChatView.vue'
 import { useAuthStore } from '../stores/store'
 import { site } from '../config/site'
 
@@ -48,12 +47,9 @@ const router = createRouter({
       component: InteractionsView,
       meta: { requiresAuth: true, requiresPharmacist: true, title: `Interaction check · ${site.name}` },
     },
-    {
-      path: '/ask',
-      name: 'ask',
-      component: ChatView,
-      meta: { requiresAuth: true, requiresPharmacist: true, title: `Ask · ${site.name}` },
-    },
+    // Reference chat replaced this page (owner, 2026-11-03), and opens from any page; keeps a
+    // bookmark from a 404.
+    { path: '/ask', redirect: '/check' },
     // Public general-public "Compare medicines" view (no auth).
     {
       path: '/compare',

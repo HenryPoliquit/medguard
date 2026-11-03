@@ -29,7 +29,8 @@ describe('the menu', () => {
   // In groups, what you came to do first (page reorganisation spec, 2026-10-31).
   it('groups the menu: tools first, then reference, then the account', () => {
     const pro = menuFor({ isAuthenticated: true, role: 'pharmacist', isAdmin: false })
-    expect(labels(pro.tools)).toEqual(['Check', 'Ask'])
+    // Reference chat is the round button on every page, not a page in the menu (owner, 2026-11-03).
+    expect(labels(pro.tools)).toEqual(['Check'])
     expect(labels(pro.reference)).toEqual(['Medicines', 'Formulary', 'Compare'])
     expect(labels(pro.account)).toEqual(['Account', 'Sign out'])
     const patient = menuFor({ isAuthenticated: true, role: 'patient', isAdmin: false })

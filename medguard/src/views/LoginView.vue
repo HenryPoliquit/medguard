@@ -60,7 +60,7 @@
                    loginWithGoogle, so bringing it back is this template and its handler. -->
               <!-- Patients create their own account (owner, 2026-10-27). A new account is always a
                    patient: the API provisions it so, and the pharmacist tier needs an approved PRC
-                   licence, so sign-up opens My list, never Check or Ask. -->
+                   licence, so sign-up opens My list, never Check or Reference chat. -->
               <div class="form-foot">
                 <span>No account?</span>
                 <RouterLink to="/signup" class="form-link">Create an account</RouterLink>
