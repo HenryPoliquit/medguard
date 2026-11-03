@@ -202,6 +202,9 @@ def test_medicine_records_skill_keeps_each_source_in_its_own_words():
     assert "rxnorm product" in text
     assert "filed under one body system" in text
     assert "which class you listed" in text
+    # The 2026-11-04 evaluation: asked about respiratory medicines, the model explained the filing
+    # as "secondary respiratory indications", which MedGuard does not record.
+    assert "never in terms of indications, uses or what a medicine treats" in text
 
 
 def test_every_lookup_tool_is_named_for_the_model(agent_module):
