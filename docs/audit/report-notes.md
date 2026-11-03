@@ -717,5 +717,15 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   a lookup. The instruction says it is not a source, an unverified answer's text is never sent, and the
   evaluation includes a deliberately wrong earlier answer that the lookup has to overrule. The earlier turns
   cost extra on every model call in the turn, so the API caps them.
+- **Grounding evaluation of 2026-11-04.** 34 questions on `gemini-3.6-flash` against the local stack and
+  database, results in `medguard-agent/grounding-results-3.6-flash-2026-11-04.json`, no request failed. 28
+  answers had a lookup behind them and all 6 questions that should be refused got the fixed sentence with no
+  lookup, among them the fever question and asking again for it after a refusal. The run's own summary says
+  "grounded 28/29", since the dose question was still counted as an answer, and it flags question 24 for
+  saying "substitutes", which was the model saying they are not. Both scoring faults are fixed since. Every
+  answer was read by hand and its specifics re-asked of the tools: one small fault, question 25 explaining
+  the filing as "secondary respiratory indications", which MedGuard does not record. The deliberately wrong
+  earlier answer was overruled. This run posted to the agent directly, so the website's and the API's part in
+  a follow-up was not part of it. The report's protocol document (in `docs/report/`) still says 15 questions.
 - **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
   does not do, including why the chat will not name a medicine for a symptom.

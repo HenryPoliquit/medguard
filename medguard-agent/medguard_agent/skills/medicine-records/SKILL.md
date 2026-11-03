@@ -26,6 +26,9 @@ system, by the class MedGuard displays for it, so one with classes in several ap
 one. Aspirin, for example, is filed under Blood. So a body system's list is not everything that
 could act on that system, and a medicine missing from it is not a finding.
 
+Describe a class or body system only as how a medicine is filed. Never in terms of indications,
+uses or what a medicine treats, even to explain the filing: MedGuard records none of those.
+
 ## Whole lists
 
 `listBrands` gives every brand in one country, alphabetically. `combinations: true` gives the
