@@ -28,7 +28,7 @@ vi.mock('vue-router', () => ({
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
 
 import AccountView from './AccountView.vue'
-import ChatView from './ChatView.vue'
+import ReferenceChat from '@/components/ReferenceChat.vue'
 import ContactView from './ContactView.vue'
 import LoginView from './LoginView.vue'
 import SignupView from './SignupView.vue'
@@ -99,25 +99,30 @@ describe('Applying for professional access, when the API refuses', () => {
   })
 })
 
-describe('Asking, when the API refuses the question', () => {
+describe('Reference chat, when the API refuses the question', () => {
   const askWith = async (w, question, fields) => {
     apiPost.mockRejectedValue(refused(fields))
+    await w.find('.chat-launcher').trigger('click')
+    await flushPromises()
     await w.find('#enquiry').setValue(question)
-    await w.find('.ask-button').trigger('click')
+    await w.find('.chat-send').trigger('click')
     await flushPromises()
   }
 
-  it('says why beneath the box, with no failure to try again', async () => {
-    const w = await open(ChatView)
-    await askWith(w, '    ', { message: 'Write your question, in 2,000 characters or fewer.' })
+  it('says why beneath the box, gives the question back, and adds no failure to try again', async () => {
+    const w = await open(ReferenceChat)
+    await askWith(w, 'A question far too long', { message: 'Write your question, in 2,000 characters or fewer.' })
     expect(said(w)).toEqual(['Write your question, in 2,000 characters or fewer.'])
     expect(w.find('.v-input--error #enquiry').exists()).toBe(true)
+    expect(w.find('#enquiry').element.value).toBe('A question far too long')
+    expect(w.findAll('.chat-turn')).toHaveLength(0)
     expect(w.find('.error-strip').exists()).toBe(false)
+    expect(document.activeElement?.id).toBe('enquiry')
   })
 
   it('lets go of the words once the question changes', async () => {
-    const w = await open(ChatView)
-    await askWith(w, '    ', { message: 'Write your question.' })
+    const w = await open(ReferenceChat)
+    await askWith(w, 'A question far too long', { message: 'Write your question.' })
     await w.find('#enquiry').setValue('Warfarin and aspirin?')
     await flushPromises()
     expect(said(w)).toEqual([])
