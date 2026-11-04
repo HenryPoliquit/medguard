@@ -6,6 +6,7 @@ import InteractionsView from '../views/InteractionsView.vue'
 import { useAuthStore } from '../stores/store'
 import { site } from '../config/site'
 import { productToken } from '../util/selection'
+import { setPageMeta } from '../util/pageMeta'
 
 // A phone's top bar shows the way back in place of the logo (meta.back), and a page's own action at
 // its other end (meta.action, worked out from the route). A wider screen keeps the logo and the menu.
@@ -61,14 +62,20 @@ const router = createRouter({
       path: '/compare',
       name: 'compare',
       component: () => import('../views/CompareView.vue'),
-      meta: { title: `Compare medicines · ${site.name}` },
+      meta: {
+        title: `Compare medicines · ${site.name}`,
+        description: 'Different brands can hold the same medicine. Enter two to see whether they are the same, and what each one contains.',
+      },
     },
     // Every medicine MedGuard holds, to browse or search (no auth).
     {
       path: '/medicines',
       name: 'medicines',
       component: () => import('../views/MedicinesView.vue'),
-      meta: { title: `Medicines · ${site.name}` },
+      meta: {
+        title: `Medicines · ${site.name}`,
+        description: 'Every medicine MedGuard holds, with the forms it comes in, its brands in each country, and its supply class.',
+      },
     },
     // One medicine's page (no auth). The key is a slug or a DDInter drug name; the page
     // replaces a route entry's address with its base medicine's, at the route's section.
@@ -83,7 +90,10 @@ const router = createRouter({
       path: '/formulary',
       name: 'formulary',
       component: () => import('../views/FormularyView.vue'),
-      meta: { title: `Formulary · ${site.name}` },
+      meta: {
+        title: `Formulary · ${site.name}`,
+        description: 'Every name in the Philippine National Drug Formulary, by edition, and the medicines Department of Health circulars added.',
+      },
     },
     // One product's page (no auth): what that box is, and each register's record of it.
     {
@@ -110,38 +120,58 @@ const router = createRouter({
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
-      meta: { back: backHome, title: `About · ${site.name}` },
+      meta: {
+        back: backHome,
+        title: `About · ${site.name}`,
+        description: 'MedGuard is a reference tool for pharmacists, doctors and nurses. Enter the medicines in hand and it checks them against published interaction data.',
+      },
     },
     {
       path: '/contact',
       name: 'contact',
       component: () => import('../views/ContactView.vue'),
-      meta: { back: backHome, title: `Contact · ${site.name}` },
+      meta: {
+        back: backHome,
+        title: `Contact · ${site.name}`,
+        description: 'Questions about coverage, a drug MedGuard could not find, or how it fits your counter? Send a note. A person reads every one.',
+      },
     },
     {
       path: '/faq',
       name: 'faq',
       component: () => import('../views/FaqView.vue'),
-      meta: { back: backHome, title: `FAQ · ${site.name}` },
+      meta: {
+        back: backHome,
+        title: `FAQ · ${site.name}`,
+        description: 'Short answers about what MedGuard does, where its information comes from and what it keeps.',
+      },
     },
     {
       path: '/privacy',
       name: 'privacy',
       component: () => import('../views/PrivacyView.vue'),
-      meta: { back: backHome, title: `Privacy · ${site.name}` },
+      meta: {
+        back: backHome,
+        title: `Privacy · ${site.name}`,
+        description: 'What MedGuard stores, why, and how to erase it. It holds a small amount of health data: the medicines a signed-in user records.',
+      },
     },
     {
       path: '/terms',
       name: 'terms',
       component: () => import('../views/TermsView.vue'),
-      meta: { back: backHome, title: `Terms · ${site.name}` },
+      meta: {
+        back: backHome,
+        title: `Terms · ${site.name}`,
+        description: 'What MedGuard is for, and what it is not for.',
+      },
     },
     // An unknown address says so, with the search (it used to redirect to Home silently).
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('../views/NotFoundView.vue'),
-      meta: { title: `Page not found · ${site.name}` },
+      meta: { noindex: true, title: `Page not found · ${site.name}` },
     },
   ],
 })
@@ -169,9 +199,10 @@ router.beforeEach((to, from, next) => {
 // A page of a build that a release has replaced.
 router.onError((error, to) => { openNewBuild(error, to) })
 
-// Keep the browser tab title in step with the route.
+// Keep the browser tab title, and what a search engine reads, in step with the route.
 router.afterEach((to) => {
   document.title = to.meta.title || `${site.name} · ${site.tagline}`
+  setPageMeta(to.path, to.meta)
 })
 
 export default router

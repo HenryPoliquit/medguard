@@ -21,12 +21,14 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
 vi.mock('@/config/site', async (orig) => ({ ...(await orig()), defaultMarket: () => 'PH' }))
 
 import { api } from '@/util/api'
-import { PUBLIC_DISCLAIMER } from '@/config/site'
+import { PUBLIC_DISCLAIMER, site } from '@/config/site'
 import { setPhNames } from '@/util/phNames'
+import { describePage } from '@/util/pageMeta'
 import MedicineView from './MedicineView.vue'
 
 const route = hold.route
 enableAutoUnmount(afterEach)
+const headTag = (name) => document.head.querySelector(`meta[name="${name}"]`)?.getAttribute('content')
 
 const stubs = { 'v-icon': true }
 const pres = (country, label, dosage_form, route, strength, ingredient = 'acetaminophen') => ({
@@ -140,6 +142,7 @@ describe('Medicine page', () => {
     expect(w.find('h1').text()).toBe('Paracetamol')
     expect(w.find('.med-aka').text()).toBe('Also known as Acetaminophen')
     expect(document.title).toBe('Paracetamol · MedGuard')
+    expect(headTag('description')).toBe('What MedGuard has on record for Paracetamol: its class, brands, forms and strengths by country.')
   })
 
   it('shows the US boxed warning under the class line, as the US label, for every country', async () => {
@@ -233,6 +236,20 @@ describe('Medicine page', () => {
     route.hash = '#topical'
     await flushPromises()
     expect(document.title).toBe('Hydrocortisone · MedGuard')
+  })
+
+  // The hash changes in the same step as the address, before the next medicine has loaded.
+  it('does not name the page after the medicine left behind when the next is not found', async () => {
+    await show(hydrocortisone, 'hydrocortisone', '#topical')
+    document.title = 'Medicine · MedGuard' // the router's, for the new address
+    describePage() // and so is this
+    api.get.mockRejectedValue(Object.assign(new Error('Medicine not found'), { status: 404 }))
+    route.hash = '' // first, as the real router's change reaches the page
+    route.params.key = 'no-such-medicine'
+    await flushPromises()
+    expect(document.title).toBe('Medicine · MedGuard')
+    expect(headTag('description')).toBe(site.description)
+    expect(headTag('robots')).toBe('noindex')
   })
 
   // Final review: the page is kept alive, so the hash watch also fires when the reader leaves.
@@ -414,6 +431,7 @@ describe('Medicine page', () => {
     const w = mount(MedicineView, { global: { stubs } })
     await flushPromises()
     expect(w.text()).toContain('We could not find that medicine.')
+    expect(headTag('robots')).toBe('noindex')
     expect(w.find('a[href="/medicines"]').exists()).toBe(true)
   })
 
