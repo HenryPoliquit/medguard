@@ -742,6 +742,7 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   research was Apple's and Android's guidance and NN/g's studies: on a phone, people used a hidden menu in 57%
   of cases and a visible one in 86%. So a phone got a tab bar and rows to the edges, and a tablet the desktop's
   menu. Medicines' list used to start below the first screen and now starts on it. The desktop was held still
-  and measured: 13 public pages sat in the same positions as the live site at 1440px. Device emulation is not a
-  phone, so a real iPhone is still owed before the report describes it as tested. Spec:
-  `docs/audit/2026-11-04-phone-tablet-spec.md`.
+  and measured: 13 public pages sat in the same positions as the live site at 1440px. It went live the same day
+  (main 817a500, PR #97, the website only) and was looked at on the live site at 390, 768 and 1440px. Device
+  emulation is not a phone, so a real iPhone, and a real sign-in on one, are still owed before the report
+  describes it as tested. Spec: `docs/audit/2026-11-04-phone-tablet-spec.md`.
