@@ -190,6 +190,7 @@ import LoadingLine from '@/components/LoadingLine.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
+import { describePage, hideFromSearch } from '@/util/pageMeta'
 
 // One medicine's page (spec §7.3): identity only, from the public medicines endpoint, which
 // never touches the interaction table. A route entry's address ("Hydrocortisone (topical)")
@@ -242,11 +243,16 @@ function openCountry() {
 // the page left behind).
 // The router retitles the tab on every navigation; the page names the medicine again whenever
 // it is shown, including from the cache (review, 2026-10-27).
-const nameTab = () => { if (medicine.value) document.title = `${titleOf(medicine.value)} · ${site.name}` }
+const nameTab = () => {
+  if (!medicine.value) return
+  const name = titleOf(medicine.value)
+  document.title = `${name} · ${site.name}`
+  describePage(`What MedGuard has on record for ${name}: its class, brands, forms and strengths by country.`)
+}
 onActivated(nameTab)
 // A jump down the page changes only the hash, and the router renames the tab on every navigation.
 // Only while this page is the one shown: it is kept alive, and leaving changes the hash too.
-watch(() => route.hash, () => { if (route.params.key) nameTab() })
+watch(() => route.hash, () => { if (route.params.key && route.params.key === medicine.value?.slug) nameTab() })
 
 async function load(key) {
   if (medicine.value?.slug === key) { nameTab(); return } // the address was just made canonical
@@ -264,10 +270,10 @@ async function load(key) {
       await router.replace({ path: `/medicines/${data.slug}`, hash: data.requested ? `#${data.requested}` : route.hash })
     }
     // After the replace: the router sets the title from the route whenever it navigates.
-    document.title = `${titleOf(data)} · ${site.name}`
+    nameTab()
   } catch (e) {
     if (mine !== seq) return
-    if (e.status === 404) notFound.value = true
+    if (e.status === 404) { notFound.value = true; hideFromSearch() }
     else failure.value = e
   } finally {
     if (mine === seq) loading.value = false

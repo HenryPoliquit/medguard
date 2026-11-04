@@ -9,6 +9,9 @@ import {
 export const site = {
   name: 'MedGuard',
   tagline: 'A drug-interaction reference for healthcare professionals.',
+  // Also in index.html, for what reads the page before any script runs; a test holds the two equal.
+  description: 'Look up any medicine by any of its names: its brands, forms and formulary listing. Professionals can also check interactions against published data.',
+  url: 'https://medguard-501507.web.app',
   establishedYear: 2026,
   legalEntity: 'MedGuard',
   // Change this in one place; the Contact page and footer both read it. Never medguard.app,

@@ -21,6 +21,7 @@ import BrandView from './BrandView.vue'
 
 const route = hold.route
 enableAutoUnmount(afterEach)
+const headTag = (name) => document.head.querySelector(`meta[name="${name}"]`)?.getAttribute('content')
 
 const pres = (country, label, dosage_form, strength) => ({
   label, dosage_form, route: 'oral', country, strengths: [{ ingredient: 'metoprolol', strength }],
@@ -83,6 +84,7 @@ describe('BrandView', () => {
     expect(w.find('a[href="/medicines/Metoprolol"]').text()).toBe('metoprolol')
     expect(w.text()).toContain('Listed in the Philippine National Drug Formulary')
     expect(document.title).toBe('Artol · MedGuard')
+    expect(headTag('description')).toBe('What MedGuard has on record for Artol: its active ingredients, forms and strengths by country.')
   })
 
   it('writes its ingredient by its Philippine name where it has one, linking the medicine page', async () => {
@@ -293,11 +295,13 @@ describe('BrandView', () => {
     const missing = Object.assign(new Error('Not found'), { status: 404 })
     let w = await show(missing, '999999')
     expect(w.text()).toContain('We could not find that product.')
+    expect(headTag('robots')).toBe('noindex')
     expect(w.find('a[href="/medicines"]').exists()).toBe(true)
 
     api.get.mockReset()
     w = await show(artol, 'abc')
     expect(api.get).not.toHaveBeenCalled()
     expect(w.text()).toContain('We could not find that product.')
+    expect(headTag('robots')).toBe('noindex')
   })
 })

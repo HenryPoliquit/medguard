@@ -155,6 +155,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import FoldedText from '@/components/FoldedText.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
+import { describePage, hideFromSearch } from '@/util/pageMeta'
 
 // One product's page (docs/audit/2026-10-29-brand-page-and-history-spec.md): identity only, from
 // the public product endpoint, which never touches the interaction table.
@@ -167,7 +168,11 @@ const failure = ref(null)
 let seq = 0
 
 // The router retitles the tab on every navigation; the page names the brand whenever it is shown.
-const nameTab = () => { if (product.value) document.title = `${product.value.brand} · ${site.name}` }
+const nameTab = () => {
+  if (!product.value) return
+  document.title = `${product.value.brand} · ${site.name}`
+  describePage(`What MedGuard has on record for ${product.value.brand}: its active ingredients, forms and strengths by country.`)
+}
 onActivated(nameTab)
 
 // The newest address wins: an earlier product's answer that arrives last is dropped.
@@ -176,7 +181,7 @@ async function load(id) {
   product.value = null
   notFound.value = false
   failure.value = null
-  if (!/^[1-9]\d*$/.test(id)) { notFound.value = true; return }
+  if (!/^[1-9]\d*$/.test(id)) { notFound.value = true; hideFromSearch(); return }
   loading.value = true
   try {
     const { data } = await api.get(`/api/public/products/${id}`)
@@ -185,7 +190,7 @@ async function load(id) {
     nameTab()
   } catch (e) {
     if (mine !== seq) return
-    if (e.status === 404) notFound.value = true
+    if (e.status === 404) { notFound.value = true; hideFromSearch() }
     else failure.value = e
   } finally {
     if (mine === seq) loading.value = false
