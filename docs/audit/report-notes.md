@@ -727,5 +727,13 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   the filing as "secondary respiratory indications", which MedGuard does not record. The deliberately wrong
   earlier answer was overruled. This run posted to the agent directly, so the website's and the API's part in
   a follow-up was not part of it. The report's protocol document (in `docs/report/`) still says 15 questions.
+- **After that evaluation (2026-11-04).** Question 25 was asked again once the skill had its new sentence,
+  results in `medguard-agent/grounding-results-3.6-flash-2026-11-04-q25.json`: the right total of 44 from a
+  lookup, and no mention of indications. The release went live the same day (main ed8f232, PR #94). Before the
+  website went out the deployed agent was asked two real questions, since only a real question shows a skill
+  file reached the image. The fever question got the fixed sentence with no lookup. Warfarin's formulary, forms
+  and strengths in the Philippines loaded `medicine-records` and matched the public record: four brands, tablets
+  of 1, 2.5 and 5 mg, prescription, both formulary editions. A follow-up through the website and the API had
+  still not been tried on the deployed stack, because it needs a signed-in professional account.
 - **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
   does not do, including why the chat will not name a medicine for a symptom.
