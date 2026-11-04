@@ -11,7 +11,7 @@ path here that could invent one.
 
 ## Tools
 
-All five are read-only lookups, annotated `readOnlyHint`.
+All ten are read-only lookups, annotated `readOnlyHint`.
 
 | Tool | Returns | Typical cost |
 |------|---------|---|
@@ -20,6 +20,16 @@ All five are read-only lookups, annotated `readOnlyHint`.
 | `listInteractionsBySeverity` | Totals + severity split + a **capped page**, most-severe-first | ~890 tok |
 | `getDrugInfo` | One drug's generic/brand names and ATC class — no interaction data | ~60 tok |
 | `searchDrugs` | Partial or misspelled name → canonical names; identity only | ~80 tok |
+| `getMedicineRecord` | One medicine's classes, formulary listing, supply class, forms and strengths by country, and any US boxed warning as published | ~300 tok (Paracetamol, one country) |
+| `listBrands` | Every brand of one medicine in one country, alphabetical and paged | ~90 tok (5 rows) |
+| `getProductRecord` | One product's ingredients, each register's record, and a US product's own label | ~1,000 tok (Biogesic) |
+| `listClassMembers` | The medicines in an ATC class or prefix, optionally in one country | ~90 tok |
+| `listMedicines` | The medicines in a body system, by letter or by country, alphabetical and paged | ~160 tok (5 rows) |
+
+These say what is on record, never which medicine to use. MedGuard records no uses of a medicine, so
+a class or a body system is never a way to find medicines for a symptom: every list says it is
+alphabetical and no ranking, carries no product counts, and says sharing a class does not make
+medicines interchangeable.
 
 ### Token budget
 
@@ -35,7 +45,13 @@ the answer.
 The page always announces itself as a page. A silently truncated list is worse than a long one: a
 model would treat 20 of 864 as exhaustive and reason from it.
 
-Fixed overhead is ~1,100 tokens per turn for the five tool schemas plus the server instructions.
+`getMedicineRecord` and `listBrands` are the one exception to REST doing the trimming: they fetch one
+medicine's whole page (Paracetamol's is 182 KB) and relay a summary or a page of it, because the
+website needs that page whole. What reaches the model is still small. A paged REST route is the
+upgrade if this ever shows in latency. Reading forms needs the website's modified-release word list,
+which `MODIFIED_RELEASE` in `src/server.js` copies, and a test holds the two equal.
+
+Fixed overhead is ~2,200 tokens per turn for the ten tool schemas plus the server instructions.
 Note both `content` and `structuredContent` must be assumed billable — clients disagree about which
 they forward to the model — so neither is allowed to grow.
 

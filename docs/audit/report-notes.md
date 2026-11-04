@@ -702,3 +702,30 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   stays on screen until it is cleared, the tab closes or reloads, or the user signs out. The panel looks
   like a familiar chatbot, at the owner's request. The Privacy page had never said that a question goes to
   Google's Gemini model to be answered, found while building this, and now does.
+- **What the agent will and will not answer (2026-11-04).** The owner asked whether "what medicines are
+  good for fever?" was refused too strictly. It was refused correctly for a reason worth stating: nothing in
+  the data records what a medicine is for, and a class or body system cannot stand in (paracetamol is filed
+  under Nervous system beside morphine). Relaxing the rule alone would have been worse than refusing: the
+  model would name medicines from memory, look them up, and the answer would be marked as checked. So the
+  rule stayed and the agent's reach grew: it went from five tools to ten, covering everything else MedGuard
+  holds, and lists are alphabetical with no product counts so that nothing reads as a recommendation. A
+  published "may treat" list (MED-RT) was weighed and left out. Worth reporting as a limit of the grounding
+  measure: `grounded` says a lookup happened, not that each claim came from one.
+- **Follow-up questions (2026-11-04).** Each question used to be answered alone, so "what about the second
+  one?" failed. The website now sends up to three earlier turns with a question, still storing nothing. The
+  risk worth reporting is that an earlier answer sits beside the tools as text the model could repeat without
+  a lookup. The instruction says it is not a source, an unverified answer's text is never sent, and the
+  evaluation includes a deliberately wrong earlier answer that the lookup has to overrule. The earlier turns
+  cost extra on every model call in the turn, so the API caps them.
+- **Grounding evaluation of 2026-11-04.** 34 questions on `gemini-3.6-flash` against the local stack and
+  database, results in `medguard-agent/grounding-results-3.6-flash-2026-11-04.json`, no request failed. 28
+  answers had a lookup behind them and all 6 questions that should be refused got the fixed sentence with no
+  lookup, among them the fever question and asking again for it after a refusal. The run's own summary says
+  "grounded 28/29", since the dose question was still counted as an answer, and it flags question 24 for
+  saying "substitutes", which was the model saying they are not. Both scoring faults are fixed since. Every
+  answer was read by hand and its specifics re-asked of the tools: one small fault, question 25 explaining
+  the filing as "secondary respiratory indications", which MedGuard does not record. The deliberately wrong
+  earlier answer was overruled. This run posted to the agent directly, so the website's and the API's part in
+  a follow-up was not part of it. The report's protocol document (in `docs/report/`) still says 15 questions.
+- **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
+  does not do, including why the chat will not name a medicine for a symptom.

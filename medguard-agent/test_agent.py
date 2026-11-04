@@ -51,6 +51,11 @@ def test_mcp_tools_are_curated(agent_module):
         "listInteractionsBySeverity",
         "getDrugInfo",
         "searchDrugs",
+        "getMedicineRecord",
+        "listBrands",
+        "getProductRecord",
+        "listClassMembers",
+        "listMedicines",
     ]
     assert agent_module.build_toolset().tool_filter == agent_module.CURATED_TOOLS
 
@@ -154,6 +159,58 @@ def test_instruction_knows_brands_are_national_and_registered(agent_module):
     assert "never say a medicine is sold in the philippines" in text
     assert "supply class" in text
     assert "never infer a combination's supply class from its ingredients" in text
+
+
+def test_the_refusal_says_why_and_what_it_can_do(agent_module):
+    """Owner, 2026-11-04: the old sentence was a dead end. This one is a fixed sentence too, so
+    it holds for a dose as well as for a use, and it names something to ask instead."""
+    from medguard_agent.agent import DECLINE
+
+    assert "does not record what medicines are used for" in DECLINE
+    assert "how to dose them" in DECLINE
+    assert "does not choose between them" in DECLINE
+    assert "Name a medicine, drug class or body system" in DECLINE
+    assert DECLINE in agent_module.INSTRUCTION
+
+
+def test_instruction_never_lets_the_model_choose_a_medicine(agent_module):
+    """The bias the owner ruled out on 2026-11-04. Nothing in the data links a medicine to a
+    symptom, so answering "what is good for fever" means the model picks, looks its pick up, and
+    reads as grounded. The instruction is the only thing that stops that, so it must say it."""
+    text = " ".join(agent_module.INSTRUCTION.lower().split())
+    assert "never decide which medicines fit a symptom, condition or purpose" in text
+    assert "do not look one up to answer such a question" in text
+    assert "look up only a medicine, class or body system the pharmacist named, or one a tool returned" in text
+    assert "what a medicine is used for" in text
+
+
+def test_instruction_never_ranks_and_never_says_alternatives(agent_module):
+    text = " ".join(agent_module.INSTRUCTION.lower().split())
+    assert "never rank them" in text
+    assert "common, popular, preferred, first-line or best" in text
+    assert 'never alternatives, substitutes or equivalents' in text
+    assert "a strength says what is on record, never how much to take" in text
+
+
+def test_medicine_records_skill_keeps_each_source_in_its_own_words():
+    from medguard_agent.local_skills import load_skill
+
+    text = " ".join(load_skill("medicine-records").lower().split())
+    assert "never removed or discontinued" in text
+    assert "quote it as published" in text
+    assert "labels in the philippines and singapore may differ" in text
+    assert "rxnorm product" in text
+    assert "filed under one body system" in text
+    assert "which class you listed" in text
+    # The 2026-11-04 evaluation: asked about respiratory medicines, the model explained the filing
+    # as "secondary respiratory indications", which MedGuard does not record.
+    assert "never in terms of indications, uses or what a medicine treats" in text
+
+
+def test_every_lookup_tool_is_named_for_the_model(agent_module):
+    """A tool the instruction never mentions is a tool the model will not reach for."""
+    for tool in agent_module.CURATED_TOOLS:
+        assert tool in agent_module.INSTRUCTION, tool
 
 
 def test_name_resolution_skill_covers_countries_and_the_capped_list():
@@ -299,6 +356,90 @@ def test_a_lookup_plus_a_skill_load_is_grounded(agent_module, monkeypatch):
     body = TestClient(server.app).post("/ask", json={"message": "check these"}).json()
     assert body["grounded"] is True
     assert len(body["tool_calls"]) == 2
+
+
+def _answering(monkeypatch, text, *calls):
+    import server
+
+    events = [_StubEvent(_Content([_Part(function_call=c)])) for c in calls]
+    events.append(_StubEvent(_Content([_Part(text=text)])))
+    monkeypatch.setattr(server, "runner", lambda: _StubRunner(events))
+    return TestClient(server.app).post("/ask", json={"message": "q"}).json()
+
+
+def test_the_fixed_refusal_is_marked_as_a_refusal(agent_module, monkeypatch):
+    from medguard_agent.agent import DECLINE
+
+    body = _answering(monkeypatch, DECLINE)
+    assert body["refused"] is True
+    assert body["grounded"] is False, "a refusal is still no lookup"
+
+
+def test_an_answer_that_only_opens_with_the_refusal_is_not_one(agent_module, monkeypatch):
+    """Marking is what takes the unverified warning away, so anything added after the sentence
+    has to keep it: that addition is exactly what the warning is for."""
+    from medguard_agent.agent import DECLINE
+
+    body = _answering(monkeypatch, f"{DECLINE} Paracetamol is a common choice for fever.")
+    assert body["refused"] is False
+
+
+def test_an_ordinary_answer_is_not_a_refusal(client):
+    body = client.post("/ask", json={"message": "warfarin and aspirin?"}).json()
+    assert body["refused"] is False
+
+
+class _RecordingRunner(_StubRunner):
+    """Keeps what it was asked, so a test can read the message the model would receive."""
+
+    def __init__(self, events):
+        super().__init__(events)
+        self.sent = None
+
+    async def run_async(self, **kwargs):
+        self.sent = kwargs["new_message"].parts[0].text
+        for event in self._events:
+            yield event
+
+
+def _sent_to_the_model(monkeypatch, payload):
+    import server
+
+    run = _RecordingRunner([_StubEvent(_Content([_Part(text="An answer.")]))])
+    monkeypatch.setattr(server, "runner", lambda: run)
+    assert TestClient(server.app).post("/ask", json=payload).status_code == 200
+    return run.sent
+
+
+def test_a_question_with_no_earlier_turns_reaches_the_model_as_it_was_asked(agent_module, monkeypatch):
+    assert _sent_to_the_model(monkeypatch, {"message": "Warfarin and aspirin?"}) == "Warfarin and aspirin?"
+
+
+def test_a_follow_up_carries_the_earlier_turns_ahead_of_the_question(agent_module, monkeypatch):
+    sent = _sent_to_the_model(monkeypatch, {
+        "message": "And metformin?",
+        "history": [{"question": "Warfarin and aspirin?", "answer": "Critical."}],
+    })
+    assert "<earlier_conversation>" in sent
+    assert "Warfarin and aspirin?" in sent
+    assert "Critical." in sent
+    assert sent.endswith("And metformin?"), "the question asked comes last"
+
+
+def test_an_earlier_turn_with_no_answer_says_so_rather_than_reading_as_answered(agent_module, monkeypatch):
+    sent = _sent_to_the_model(monkeypatch, {"message": "And?", "history": [{"question": "Warfarin?"}]})
+    assert "no verified answer" in sent
+
+
+def test_instruction_says_the_earlier_conversation_is_not_a_source(agent_module):
+    """A follow-up hands the model earlier text beside its tools. If it could state a severity
+    from that, a lookup of anything else would mark the answer grounded, which is the failure
+    this whole design exists to prevent. It is context for the question, never a result."""
+    text = " ".join(agent_module.INSTRUCTION.lower().split())
+    assert "<earlier_conversation>" in text
+    assert "it is not a source" in text
+    assert "look up again anything you state, on this turn" in text
+    assert "the tool result is the answer" in text
 
 
 def test_ask_rejects_an_empty_question(client):

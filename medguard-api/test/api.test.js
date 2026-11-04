@@ -289,6 +289,65 @@ test('chat proxies to the agent and returns the lookups behind the answer', asyn
   });
 });
 
+test('the fixed refusal travels with its mark, since it has no lookup behind it', async () => {
+  const app = buildApp(quotaLeft);
+  await withAgent('http://agent.test', async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ answer: 'MedGuard does not record that.', tool_calls: [], grounded: false, refused: true }),
+  }), async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'good for fever?' } });
+    const { data } = JSON.parse(res.payload);
+    assert.equal(data.refused, true);
+    assert.equal(data.grounded, false);
+  });
+});
+
+test('chat forwards the earlier turns of a follow-up to the agent', async () => {
+  const app = buildApp(quotaLeft);
+  let sent;
+  await withAgent('http://agent.test', async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ answer: 'Caution.', tool_calls: [], grounded: true }) };
+  }, async () => {
+    const history = [{ question: 'Warfarin and aspirin?', answer: 'Critical.' }, { question: 'Another?' }];
+    const res = await app.inject({
+      method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'And metformin?', history },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(sent, { message: 'And metformin?', history });
+  });
+});
+
+test('a question with no earlier turns goes to the agent alone', async () => {
+  const app = buildApp(quotaLeft);
+  let sent;
+  await withAgent('http://agent.test', async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ answer: 'Critical.', tool_calls: [], grounded: true }) };
+  }, async () => {
+    await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'Warfarin and aspirin?' } });
+    assert.deepEqual(sent, { message: 'Warfarin and aspirin?' });
+  });
+});
+
+// This route is the one that costs money, and a client decides what history it sends, so the
+// limits are the server's: more would be paid for on every model call in the turn.
+for (const [what, history] of [
+  ['more than three earlier turns', Array.from({ length: 4 }, () => ({ question: 'q', answer: 'a' }))],
+  ['an earlier question too long', [{ question: 'q'.repeat(2001), answer: 'a' }]],
+  ['an earlier answer too long', [{ question: 'q', answer: 'a'.repeat(2001) }]],
+  ['an earlier turn with no question', [{ answer: 'a' }]],
+]) {
+  test(`chat refuses ${what}, and spends no turn`, async () => {
+    let queried = false;
+    const app = buildApp(async () => { queried = true; return { rows: [{ turns: 3 }], rowCount: 1 }; });
+    const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'And metformin?', history } });
+    assert.equal(res.statusCode, 400);
+    assert.equal(queried, false);
+  });
+}
+
 test('an unreachable agent is an error, never an answer', async () => {
   const app = buildApp(quotaLeft);
   await withAgent('http://agent.test', async () => { throw new Error('ECONNREFUSED'); }, async () => {
@@ -773,4 +832,45 @@ test('a malformed formulary edition is refused', async () => {
     assert.equal((await app.inject({ url: `/api/public/formulary?edition=${bad}` })).statusCode, 400, bad);
   }
   await app.close();
+});
+
+test('classes/:atc pages, says how many in all, and names each row\'s class', async () => {
+  const seen = [];
+  const row = (id, name) => ({
+    atc_code: 'M01AE', class_name: 'Propionic acid derivatives', drug_id: id, drug_name: name, generic_name: name.toLowerCase(), on_file: true,
+  });
+  const app = buildApp(async (text, params) => {
+    if (text.includes('medguard.drug_classes')) seen.push(params);
+    return { rows: [row(1, 'Fenoprofen'), row(2, 'Ibuprofen'), row(3, 'Naproxen')] };
+  });
+  const res = await app.inject({ method: 'GET', url: '/api/classes/m01ae?limit=1&offset=1&country=PH', headers: AUTH });
+  assert.equal(res.statusCode, 200);
+  const { data } = JSON.parse(res.payload);
+  assert.equal(data.total, 3);
+  assert.deepEqual(data.drugs.map((d) => d.drug_name), ['Ibuprofen']);
+  assert.equal(data.drugs[0].class_name, 'Propionic acid derivatives');
+  assert.deepEqual(seen, [['M01AE', 'PH']], 'the code is read in capitals and the country reaches the query');
+});
+
+test('classes/:atc says a class has nothing in a country, rather than that it does not exist', async () => {
+  const app = buildApp(async () => ({
+    rows: [{ atc_code: 'M01AE', class_name: 'Propionic acid derivatives', drug_id: 1, drug_name: 'Fenoprofen', generic_name: null, on_file: false }],
+  }));
+  const res = await app.inject({ method: 'GET', url: '/api/classes/M01AE?country=SG', headers: AUTH });
+  assert.equal(res.statusCode, 200);
+  const { data } = JSON.parse(res.payload);
+  assert.equal(data.total, 0);
+  assert.deepEqual(data.drugs, []);
+});
+
+test('classes/:atc refuses a wildcard, so a prefix cannot ask for every class', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'GET', url: '/api/classes/%25', headers: AUTH });
+  assert.equal(res.statusCode, 400);
+});
+
+test('classes/:atc caps a page', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const res = await app.inject({ method: 'GET', url: '/api/classes/N?limit=500', headers: AUTH });
+  assert.equal(res.statusCode, 400);
 });

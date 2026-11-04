@@ -5,7 +5,8 @@ authenticates the pharmacist and proxies here. This service is not meant to be e
 publicly, and it does no authentication of its own for the same reason medguard-mcp
 does none: the credential it needs is the service key it already carries to reach MCP.
 
-One endpoint, one turn, no history. `adk api_server` would also serve the agent, but
+One endpoint, one turn, and nothing kept: a follow-up brings its earlier turns with it.
+`adk api_server` would also serve the agent, but
 its protocol needs a session created in a separate call before every run, and the
 report's grounding evaluation needs the tool calls back alongside the answer.
 """
@@ -20,7 +21,7 @@ from google.genai import types
 from google.genai.errors import ClientError
 from pydantic import BaseModel
 
-from agent import CURATED_TOOLS, root_agent
+from agent import CURATED_TOOLS, DECLINE, root_agent
 
 APP_NAME = "medguard"
 
@@ -36,9 +37,26 @@ def runner() -> InMemoryRunner:
     return _runner
 
 
+class Turn(BaseModel):
+    question: str
+    answer: str = ""
+
+
 class Ask(BaseModel):
     message: str
     user_id: str = "pharmacist"
+    history: list[Turn] = []
+
+
+def with_earlier_turns(question: str, history: list[Turn]) -> str:
+    """The earlier turns ahead of the question. The instruction says what they are for: working
+    out what the question refers to, and never a source for anything stated."""
+    if not history:
+        return question
+    turns = "\n".join(
+        f"Asked: {t.question}\nAnswered: {t.answer or '(no verified answer)'}" for t in history
+    )
+    return f"<earlier_conversation>\n{turns}\n</earlier_conversation>\n\n{question}"
 
 
 @app.get("/health")
@@ -69,7 +87,9 @@ async def ask(body: Ask):
         async for event in run.run_async(
             user_id=body.user_id,
             session_id=session.id,
-            new_message=types.Content(role="user", parts=[types.Part(text=question)]),
+            new_message=types.Content(
+                role="user", parts=[types.Part(text=with_earlier_turns(question, body.history))]
+            ),
         ):
             billed = True
             content = getattr(event, "content", None)
@@ -87,8 +107,9 @@ async def ask(body: Ask):
             raise
         return JSONResponse(status_code=503, content={"error": "model_busy", "billed": billed})
 
+    answer = "".join(answer_parts).strip()
     return {
-        "answer": "".join(answer_parts).strip(),
+        "answer": answer,
         "tool_calls": tool_calls,
         # Grounded means a LOOKUP happened, not that some tool ran. The agent also has
         # local skill loaders, which read Markdown shipped in the package and by design
@@ -96,4 +117,8 @@ async def ask(body: Ask):
         # loaded a skill and then recited a severity from training data as reference
         # data, which is the exact failure this topology exists to prevent.
         "grounded": any(c["tool"] in CURATED_TOOLS for c in tool_calls),
+        # The refusal has no lookup behind it, rightly, and states nothing about a medicine, so
+        # the website does not call it unverified. Only the exact sentence: an answer that merely
+        # opens with it could say anything after it, and stays flagged.
+        "refused": answer == DECLINE,
     }

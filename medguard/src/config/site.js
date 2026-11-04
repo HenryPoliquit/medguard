@@ -152,6 +152,7 @@ export const footerLinks = [
       { label: 'Medicines', to: '/medicines' },
       { label: 'Formulary', to: '/formulary' },
       { label: 'About', to: '/about' },
+      { label: 'FAQ', to: '/faq' },
       { label: 'Contact', to: '/contact' },
     ],
   },

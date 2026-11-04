@@ -26,6 +26,9 @@ function stubClient({
   sameIngredient = [], ambiguous = [], entries = [], combination = null, ambiguousDrug = null,
   // Registered products MedGuard holds back ({ name, products }), beside unresolved names.
   heldBack = [],
+  // The lists and records: what GET /api/classes/:atc, /api/public/medicines, one medicine's
+  // page and one product's profile answer. Null is the API's 404.
+  classList = null, medicineList = null, medicine = null, product = null,
 } = {}) {
   listRows = listRows || rows;
   const calls = [];
@@ -61,6 +64,25 @@ function stubClient({
       if (ambiguousDrug) throw new AmbiguousError('ambiguous', ambiguousDrug);
       if (!drug) throw new NotFoundError('Drug not found', heldBack.find((h) => h.name === name)?.products ?? []);
       return { success: true, data: drug };
+    },
+    async listClass(atc, options = {}) {
+      calls.push(['listClass', atc, options]);
+      if (!classList) throw new NotFoundError('Class not found');
+      return { success: true, data: classList };
+    },
+    async listMedicines(options = {}) {
+      calls.push(['listMedicines', options]);
+      return { success: true, ...medicineList };
+    },
+    async getMedicine(key) {
+      calls.push(['getMedicine', key]);
+      if (!medicine) throw new NotFoundError('Medicine not found');
+      return { success: true, data: medicine };
+    },
+    async getProduct(id) {
+      calls.push(['getProduct', id]);
+      if (!product) throw new NotFoundError('Drug not found');
+      return { success: true, data: product };
     },
     // Mirrors the paged REST shape: a page of rows plus totals for the WHOLE set, so a
     // test can tell "showing 2 of 800" apart from "there are only 2".
@@ -100,6 +122,7 @@ function failingClient(message = 'connect ECONNREFUSED') {
   const fail = async () => { throw new Error(message); };
   return {
     checkInteractions: fail, searchDrugs: fail, getDrug: fail, listForDrug: fail,
+    listClass: fail, listMedicines: fail, getMedicine: fail, getProduct: fail,
   };
 }
 

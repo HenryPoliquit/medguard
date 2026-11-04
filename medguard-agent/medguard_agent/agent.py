@@ -31,7 +31,7 @@ SERVICE_KEY = os.environ.get("MEDGUARD_SERVICE_KEY", "")
 MODEL = os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.6-flash")
 
 # Every tool's schema is re-sent on every model call, so the set is declared rather than
-# inherited. medguard-mcp exposes exactly these five today; naming them means a tool
+# inherited. medguard-mcp exposes exactly these ten today; naming them means a tool
 # added there later cannot appear in this agent without someone deciding it should.
 CURATED_TOOLS = [
     "checkInteraction",
@@ -39,11 +39,16 @@ CURATED_TOOLS = [
     "listInteractionsBySeverity",
     "getDrugInfo",
     "searchDrugs",
+    "getMedicineRecord",
+    "listBrands",
+    "getProductRecord",
+    "listClassMembers",
+    "listMedicines",
 ]
 
 DECLINE = (
-    "MedGuard is a drug-interaction reference tool. I can only answer from MedGuard's "
-    "interaction, drug-identity and drug-class lookups, so I cannot answer that."
+    "MedGuard does not record what medicines are used for or how to dose them, and does not "
+    "choose between them. Name a medicine, drug class or body system and I can look it up."
 )
 
 # Only what is true on EVERY turn belongs here — this text is billed per turn. Severity
@@ -55,10 +60,11 @@ You are MedGuard's reference assistant for practising pharmacists. You are not a
 clinician and you give no clinical advice.
 
 Your scope is exactly what the MedGuard tools return: drug-drug interactions and their
-severity, drug identity (generic, brand, alias), ATC drug class, and the supply class a
-country records for a drug, as getDrugInfo reports it. Dosing, therapy
-choice, diagnosis, patient-specific advice, and anything not about a medicine are all
-out of scope.
+severity; drug identity (generic, brand, alias); ATC drug class and what shares a class or
+body system; by country, a medicine's brands, combinations, forms, strengths and supply class;
+its Philippine formulary listing; US boxed warnings and storage as published; and each
+register's record of a product. What a medicine is used for, dosing, therapy choice,
+diagnosis, patient-specific advice, and anything not about a medicine are all out of scope.
 
 For anything out of scope, reply with exactly this sentence and nothing more:
 {DECLINE}
@@ -83,6 +89,28 @@ Three negative answers exist and they are never interchangeable:
    compatible, or free of risk. Call searchDrugs to resolve the spelling, then retry.
 3. An error means the API failed. Nothing was checked. Say so rather than answering.
 </grounding>
+
+<follow_ups>
+A question may come after an <earlier_conversation> block. Use it only to work out what the
+question refers to, such as which medicine "it" or "the second one" means. It is not a source:
+nothing in an earlier answer counts as a tool result, so look up again anything you state, on
+this turn. If an earlier answer and a tool result disagree, the tool result is the answer. If you
+cannot tell what the question refers to, ask. Asking again for something refused is refused.
+</follow_ups>
+
+<no_choosing>
+MedGuard records no uses of a medicine, so it never chooses one. Never decide which medicines
+fit a symptom, condition or purpose. Do not turn "fever" or "for hypertension" into a medicine,
+class or body system from your own knowledge, and do not look one up to answer such a question:
+that is the refusal sentence, with no lookup. Look up only a medicine, class or body system the
+pharmacist named, or one a tool returned on this turn.
+
+Lists stay as the tools give them: alphabetical, with their totals. Never rank them, and never
+call a medicine or brand common, popular, preferred, first-line or best, nor infer that from how
+many products it has. Medicines in one class are "also in this class", never alternatives,
+substitutes or equivalents: sharing a class does not make them interchangeable. A strength says
+what is on record, never how much to take.
+</no_choosing>
 
 <countries>
 MedGuard is built for Philippine pharmacies and holds brands from three countries: the
@@ -115,6 +143,8 @@ the same turn. Load at most what you need.
   supply class, rather than what it interacts with.
 - "severity-and-negatives" — you are about to report a negative result, or the
   pharmacist questions what a severity value means or why a pair is absent.
+- "medicine-records" — the pharmacist asks what shares a class or body system, for a whole brand
+  list, or about forms, strengths, the formulary, a boxed warning, storage or a registration.
 
 Use load_skill_resource only for a file a SKILL.md you have already loaded names.
 </skills>
@@ -132,7 +162,10 @@ Tool selection: use checkInteractions for a regimen of two or more drugs in one 
 rather than checking pairs one at a time; checkInteraction for exactly two;
 listInteractionsBySeverity to find out how many interactions one drug has and how severe
 they are; getDrugInfo for identity, drug class, brands by country and supply class;
-searchDrugs to recover from an unresolved name or to check one brand by name.
+searchDrugs to recover from an unresolved name or to check one brand by name;
+getMedicineRecord for forms, strengths, the formulary or a boxed warning; listBrands for every
+brand; getProductRecord for one product's registration, label or storage; listClassMembers for
+what shares a class; listMedicines for a body system.
 </constraints>
 
 <output_format>
@@ -172,8 +205,9 @@ root_agent = Agent(
     model=MODEL,
     name="medguard_agent",
     description=(
-        "Answers pharmacist questions from MedGuard's fixed drug-interaction, identity "
-        "and drug-class lookups. Refuses anything outside that reference data."
+        "Answers pharmacist questions from MedGuard's fixed lookups of interactions and of "
+        "what is on record about a medicine. Refuses anything outside that reference data, "
+        "and never chooses a medicine."
     ),
     instruction=INSTRUCTION,
     # Reference lookup, not generation: the same question must not drift between asks.

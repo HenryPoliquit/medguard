@@ -280,6 +280,25 @@ test('duplication finds two NSAIDs, and reports only the therapeutic class', asy
   assert.equal(duplications[0].atc_code, 'M01AE');
 });
 
+test('a class lists what it holds, and a country keeps those with a product there', async (t) => {
+  if (!guard(t)) return;
+  const all = await classes.getClass(pg, 'M01AE', { limit: 200 });
+  assert.ok(all.drugs.some((d) => d.drug_name === 'Ibuprofen'));
+  assert.ok(all.drugs.some((d) => d.drug_name === 'Naproxen'));
+  assert.equal(all.total, all.drugs.length);
+  assert.ok(all.drugs.every((d) => d.class_name === 'Propionic acid derivatives'));
+
+  const ph = await classes.getClass(pg, 'M01AE', { country: 'PH', limit: 200 });
+  assert.ok(ph.total > 0 && ph.total < all.total, 'Fenoprofen and the like have no Philippine product');
+  assert.ok(ph.drugs.some((d) => d.drug_name === 'Ibuprofen'));
+
+  const page = await classes.getClass(pg, 'M01AE', { limit: 2, offset: 1 });
+  assert.deepEqual(page.drugs.map((d) => d.drug_name), all.drugs.slice(1, 3).map((d) => d.drug_name));
+  assert.equal(page.total, all.total);
+
+  assert.equal(await classes.getClass(pg, 'ZZ99'), null);
+});
+
 test('drugs of unrelated classes produce no duplication', async (t) => {
   if (!guard(t)) return;
   const { duplications } = await interactions.checkInteractions(pg, ['Warfarin', 'Metformin']);

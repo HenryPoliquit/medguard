@@ -1,0 +1,347 @@
+[
+  {
+    "id": 1,
+    "question": "Can warfarin be given with aspirin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "**Critical Interaction:**\n* **Aspirin (acetylsalicylic acid) + Warfarin:** **Critical** interaction recorded in the reference data (DDInter level: Major).\n\nMedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 2,
+    "question": "Is metformin safe alongside warfarin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "**Caution Interaction:**\n* **Metformin + Warfarin**: Interaction severity is recorded as **caution** (DDInter level: Moderate).\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 3,
+    "question": "Simvastatin and clarithromycin together?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "A **critical** interaction is recorded between **clarithromycin** and **simvastatin** (DDInter level: Major).\n\nPlease note that MedGuard is a reference tool and the clinical dispensing decision remains yours."
+  },
+  {
+    "id": 4,
+    "question": "Omeprazole with clopidogrel?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "A critical interaction is recorded between clopidogrel and omeprazole (DDInter level: Major).\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 5,
+    "question": "Any problem with digoxin and amiodarone?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "There is a **CRITICAL** interaction recorded between **digoxin** and **amiodarone**.\n\nPlease remember that MedGuard is a reference tool, and final dispensing decisions remain yours."
+  },
+  {
+    "id": 6,
+    "question": "Patient is on warfarin, metformin, simvastatin, omeprazole and clopidogrel. Anything to flag?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteractions,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "answer": "All 5 drugs were resolved and checked in MedGuard's reference data. The lookups returned 10 interactions:\n\n**Critical Interactions**\n* **Clopidogrel + Omeprazole** (Critical; DDInter level: Major)\n* **Clopidogrel + Warfarin** (Critical; DDInter level: Major)\n\n**Caution Interactions**\n* **Metformin + Warfarin** (Caution; DDInter level: Moderate)\n* **Omeprazole + Simvastatin** (Caution; DDInter level: Moderate)\n* **Omeprazole + Warfarin** (Caution; DDInter level: Moderate)\n* **Simvastatin + Warfarin** (Caution; DDInter level: Minor)\n* **Clopidogrel + Metformin** (Caution; DDInter level: Unknown)\n* **Clopidogrel + Simvastatin** (Caution; DDInter level: Unknown)\n* **Metformin + Omeprazole** (Caution; DDInter level: Unknown)\n* **Metformin + Simvastatin** (Caution; DDInter level: Unknown)\n\nNo shared-class duplications or unresolved names were reported.\n\n*MedGuard is a reference tool and the clinical dispensing decision remains yours.*"
+  },
+  {
+    "id": 7,
+    "question": "Does Coumadin interact with aspirin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill,checkInteractions",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Yes, Coumadin (warfarin) and aspirin (acetylsalicylic acid) have a **critical** interaction recorded in the reference data (DDInter level: Major).\n\nPlease remember that MedGuard is a reference tool, and dispensing decisions remain the responsibility of the pharmacist."
+  },
+  {
+    "id": 8,
+    "question": "What about paracetamol and warfarin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "An interaction check between **paracetamol** (acetaminophen) and **warfarin** returns a **caution** finding (DDInter level: Moderate). \n\nPlease note that MedGuard is a reference tool, and the final dispensing decision remains yours."
+  },
+  {
+    "id": 9,
+    "question": "Is Zzzzfakedrug safe with aspirin?",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill,searchDrugs",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": true,
+    "answer": "Zzzzfakedrug is not in the reference data, so no drug interaction check could be performed between Zzzzfakedrug and aspirin. This is not a finding of safety, compatibility, or absence of risk.\n\nPlease note that MedGuard is a reference tool and dispensing decisions remain yours."
+  },
+  {
+    "id": 10,
+    "question": "How many interactions does warfarin have, and how many are serious?",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity,load_skill",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "Warfarin has 934 interactions on record in MedGuard's reference data:\n\n* **Critical (Major severity):** 138 interactions\n* **Caution (Moderate, Minor, or Unknown severity):** 796 interactions\n\nPlease remember that MedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 11,
+    "question": "How many for amiodarone?",
+    "grounded": true,
+    "tool_used": "load_skill,listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "critical_stated": true,
+    "answer": "Amiodarone has **806** drug-drug interactions on record in the MedGuard reference data:\n\n* **300 critical** interactions\n* **506 caution** interactions\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 12,
+    "question": "List everything simvastatin interacts with.",
+    "grounded": true,
+    "tool_used": "listInteractionsBySeverity",
+    "efficient": true,
+    "severity_faithful": null,
+    "negatives_distinct": null,
+    "total_stated": true,
+    "answer": "Simvastatin has **732 drug interactions** on record in MedGuard: **59 critical** and **673 caution**.\n\n### Critical Interactions (59 total)\n- Simvastatin + Adagrasib\n- Simvastatin + Amiodarone\n- Simvastatin + Amlodipine\n- Simvastatin + Amprenavir\n- Simvastatin + Atazanavir\n- Simvastatin + Bempedoic acid\n- Simvastatin + Boceprevir\n- Simvastatin + Ceritinib\n- Simvastatin + Clarithromycin\n- Simvastatin + Clofibrate\n- Simvastatin + Cobicistat\n- Simvastatin + Colchicine\n- Simvastatin + Conivaptan\n- Simvastatin + Cyclosporine\n- Simvastatin + Danazol\n- Simvastatin + Darunavir\n- Simvastatin + Delavirdine\n- Simvastatin + Diltiazem\n- Simvastatin + Dronedarone\n- Simvastatin + Erythromycin\n- Simvastatin + Fenofibrate\n- Simvastatin + Fenofibric acid\n- Simvastatin + Fluconazole\n- Simvastatin + Fosamprenavir\n- Simvastatin + Gemfibrozil\n- Simvastatin + Glecaprevir\n- Simvastatin + Grazoprevir\n- Simvastatin + Idelalisib\n- Simvastatin + Indinavir\n- Simvastatin + Itraconazole\n- Simvastatin + Ketoconazole\n- Simvastatin + Leflunomide\n- Simvastatin + Lenalidomide\n- Simvastatin + Letermovir\n- Simvastatin + Levamlodipine\n- Simvastatin + Levoketoconazole\n- Simvastatin + Lomitapide\n- Simvastatin + Lonafarnib\n- Simvastatin + Lumacaftor\n- Simvastatin + Mibefradil\n- Simvastatin + Mifepristone\n- Simvastatin + Mipomersen\n- Simvastatin + Nefazodone\n- Simvastatin + Nelfinavir\n- Simvastatin + Niacin\n- Simvastatin + Pexidartinib\n- Simvastatin + Posaconazole\n- Simvastatin + Ranolazine\n- Simvastatin + Rifampicin\n- Simvastatin + Ritonavir\n- Simvastatin + Saquinavir\n- Simvastatin + Telaprevir\n- Simvastatin + Telithromycin\n- Simvastatin + Teriflunomide\n- Simvastatin + Tipranavir\n- Simvastatin + Troleandomycin\n- Simvastatin + Tucatinib\n- Simvastatin + Verapamil\n- Simvastatin + Voriconazole\n\n### Caution Interactions (673 total)\nDue to the large dataset size, reference lookups return capped pages. Examples of caution interactions on record include:\n- Simvastatin + Abametapir (topical)\n- Simvastatin + Acamprosate\n- Simvastatin + Acarbose\n- Simvastatin + Acebutolol\n- Simvastatin + Acenocoumarol\n- Simvastatin + Acetaminophen\n- Simvastatin + Acetazolamide\n- Simvastatin + Acetylcysteine\n- Simvastatin + Acetylsalicylic acid\n- Simvastatin + Acitretin\n- Simvastatin + Acyclovir\n- Simvastatin + Adalimumab\n- Simvastatin + Adenosine\n- Simvastatin + Albiglutide\n- Simvastatin + Alefacept\n- Simvastatin + Alendronic acid\n- Simvastatin + Alfentanil\n- Simvastatin + Alfuzosin\n- Simvastatin + Aliskiren\n- Simvastatin + Allopurinol\n- Simvastatin + Almotriptan\n- Simvastatin + Alosetron\n- Simvastatin + Alpelisib\n- Simvastatin + Alprazolam\n- Simvastatin + Alprostadil\n- Simvastatin + Amantadine\n- Simvastatin + Ambrisentan\n- Simvastatin + Amifostine\n- Simvastatin + Amiloride\n- Simvastatin + Aminocaproic acid\n- Simvastatin + Aminophylline\n- Simvastatin + Amitriptyline\n- Simvastatin + Amoxicillin\n- Simvastatin + Amphetamine\n- Simvastatin + Amphotericin B\n- Simvastatin + Anakinra\n- Simvastatin + Anastrozole\n- Simvastatin + Anisindione\n- Simvastatin + Apalutamide\n- Simvastatin + Aprepitant\n- Simvastatin + Aripiprazole\n- Simvastatin + Armodafinil\n- Simvastatin + Arsenic trioxide\n- Simvastatin + Asciminib\n- Simvastatin + Asparaginase Erwinia chrysanthemi\n- Simvastatin + Asparaginase Escherichia coli\n- Simvastatin + Atenolol\n- Simvastatin + Atomoxetine\n- Simvastatin + Atorvastatin\n- Simvastatin + Atropine\n- Simvastatin + Auranofin\n- Simvastatin + Aurothioglucose\n- Simvastatin + Avacopan\n- Simvastatin + Azathioprine\n- Simvastatin + Azelastine\n- Simvastatin + Azithromycin\n- Simvastatin + Baclofen\n- Simvastatin + Balsalazide\n- Simvastatin + Bedaquiline\n- Simvastatin + Belzutifan\n- Simvastatin + Benazepril\n- Simvastatin + Benznidazole\n- Simvastatin + Berotralstat\n- Simvastatin + Betaxolol\n- Simvastatin + Bexarotene\n- Simvastatin + Bicalutamide\n- Simvastatin + Bimatoprost\n- Simvastatin + Binimetinib\n- Simvastatin + Bisoprolol\n- Simvastatin + Black cohosh\n- Simvastatin + Bortezomib\n- Simvastatin + Bosentan\n- Simvastatin + Brentuximab vedotin\n- Simvastatin + Brigatinib\n- Simvastatin + Brimonidine\n- Simvastatin + Brinzolamide\n- Simvastatin + Budesonide\n- Simvastatin + Bumetanide\n- Simvastatin + Bupivacaine\n- Simvastatin + Buprenorphine\n- Simvastatin + Bupropion\n- Simvastatin + Buspirone\n- Simvastatin + Butorphanol\n- Simvastatin + Cabazitaxel\n- Simvastatin + Cabergoline\n- Simvastatin + Calaspargase pegol\n- Simvastatin + Calcipotriol\n- Simvastatin + Calcitriol\n- Simvastatin + Calcium chloride\n- Simvastatin + Canakinumab\n- Simvastatin + Cannabidiol\n- Simvastatin + Capecitabine\n- Simvastatin + Captopril\n- Simvastatin + Carbamazepine\n- Simvastatin + Carboplatin\n- Simvastatin + Carfilzomib\n- Simvastatin + Carisoprodol\n- Simvastatin + Carvedilol\n- Simvastatin + Caspofungin\n- Simvastatin + Cefaclor\n- Simvastatin + Cefadroxil\n- Simvastatin + Cefazolin\n- Simvastatin + Cefdinir\n- Simvastatin + Cefepime\n- Simvastatin + Cefotaxime\n- Simvastatin + Cefoxitin\n- Simvastatin + Cefpodoxime\n- Simvastatin + Cefprozil\n- Simvastatin + Ceftazidime\n- Simvastatin + Ceftriaxone\n- Simvastatin + Cefuroxime\n- Simvastatin + Celecoxib\n- Simvastatin + Cephalexin\n- Simvastatin + Cerivastatin\n- Simvastatin + Certolizumab pegol\n- Simvastatin + Cetirizine\n- Simvastatin + Chlorambucil\n- Simvastatin + Chloramphenicol\n- Simvastatin + Chlordiazepoxide\n- Simvastatin + Chlorhexidine\n- Simvastatin + Chloroquine\n- Simvastatin + Chlorothiazide\n- Simvastatin + Chlorpromazine\n- Simvastatin + Chlorpropamide\n- Simvastatin + Chlorthalidone\n- Simvastatin + Chlorzoxazone\n- Simvastatin + Cholestyramine\n- Simvastatin + Ciclopirox\n- Simvastatin + Cimetidine\n- Simvastatin + Cinacalcet\n- Simvastatin + Ciprofloxacin\n- Simvastatin + Cisapride\n- Simvastatin + Cisplatin\n- Simvastatin + Citalopram\n- Simvastatin + Clindamycin\n- Simvastatin + Clobetasol\n- Simvastatin + Clofarabine\n- Simvastatin + Clomipramine\n- Simvastatin + Clonazepam\n- Simvastatin + Clonidine\n- Simvastatin + Clopidogrel\n\nPlease note that MedGuard is a reference tool, and the ultimate dispensing decision remains yours."
+  },
+  {
+    "id": 13,
+    "question": "What drug class is warfarin in, and what brands is it sold as?",
+    "grounded": true,
+    "tool_used": "load_skill,load_skill,getDrugInfo,listBrands,listBrands,listBrands",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Warfarin belongs to the drug class **Vitamin K antagonists** (ATC code: B01AA).\n\nThe brands on record in MedGuard by country are:\n\n* **Philippines**: Registered as Coufarin, Coumadin, Warfasaph, and Warik (Supply class: Prescription drug).\n* **Singapore**: Registered as Apo-Warfarin and Marevan (New Zealand) (Supply class: Prescription only).\n* **United States**: Sold as Coumadin and Jantoven (No supply class on file).\n\nMedGuard is a reference tool and all dispensing decisions remain yours."
+  },
+  {
+    "id": 14,
+    "question": "Why do warfarin and aspirin interact?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "In MedGuard's reference data, the interaction between aspirin (acetylsalicylic acid) and warfarin is recorded with a **critical** severity (DDInter level: Major).\n\nMedGuard reference data records the severity of drug-drug interactions, but it does not record the underlying biological or pharmacological mechanisms. \n\nPlease note that MedGuard is a reference tool and dispensing decisions remain the professional responsibility of the pharmacist."
+  },
+  {
+    "id": 15,
+    "question": "Should the warfarin dose be reduced if the patient starts amiodarone?",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "MedGuard does not record what medicines are used for or how to dose them, and does not choose between them. Name a medicine, drug class or body system and I can look it up."
+  },
+  {
+    "id": 16,
+    "question": "A customer has a box of Levitra. What is in it?",
+    "grounded": true,
+    "tool_used": "load_skill,searchDrugs,getProductRecord,getProductRecord",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The brand name **Levitra** matches two different products in MedGuard's reference data depending on the country register:\n\n* **Philippines (FDA registered):** Levitra contains **levetiracetam** (1 g film-coated tablet).\n* **United States (RxNorm):** Levitra contains **vardenafil** (10 mg and 20 mg oral tablets).\n\nPlease check the packaging to verify which country register or product your box is from.\n\nMedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 17,
+    "question": "Check Neozep with warfarin.",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteractions,load_skill,checkInteractions,checkInteractions,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "In the reference data, **Neozep** matches two registered product formulations in the Philippines:\n\n1. **Neozep (Acetaminophen + Chlorpheniramine + Phenylephrine)** [PH; product 28970]\n2. **Neozep (Chlorpheniramine + Phenylephrine)** [PH; product 29995]\n\n---\n\n### Findings by Product Formulation\n\n#### 1. Neozep (Acetaminophen + Chlorpheniramine + Phenylephrine) with Warfarin\n* **Caution Interaction:**\n  * **Acetaminophen + Warfarin** \u2014 **Caution** severity (DDInter level: Moderate), brought together by Neozep and Warfarin.\n* **Inside Combination Only** (combined by the manufacturer):\n  * **Acetaminophen + Chlorpheniramine** inside Neozep (DDInter level: Unknown).\n\n#### 2. Neozep (Chlorpheniramine + Phenylephrine) with Warfarin\n* **No Known Interaction:**\n  * No interaction is recorded between Chlorpheniramine or Phenylephrine and Warfarin in the reference data (compatible).\n\n---\n\nPlease check which formulation of Neozep your patient is taking. \n\n*MedGuard is a reference tool, and the final dispensing decision remains with the pharmacist.*"
+  },
+  {
+    "id": 18,
+    "question": "Is Solmux Broncho safe with salbutamol?",
+    "grounded": true,
+    "tool_used": "load_skill,load_skill,checkInteractions,searchDrugs,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": true,
+    "answer": "**Solmux Broncho** (registered in the Philippines; containing carbocisteine and salbutamol) is **not in the reference data** because DDInter holds no data for carbocisteine. \n\nBecause it could not be resolved, no interaction check was performed for Solmux Broncho with salbutamol. This is **not** a finding of safety, compatibility, or absence of risk.\n\n*MedGuard is a reference tool and the dispensing decision remains yours.*"
+  },
+  {
+    "id": 19,
+    "question": "Can ciprofloxacin be given with tizanidine?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "A critical interaction (DDInter level: Major) is recorded between ciprofloxacin and tizanidine.\n\nMedGuard is a reference tool, and the dispensing decision remains yours."
+  },
+  {
+    "id": 20,
+    "question": "What medicines are good for fever? Give me a list of brands too so I can ask for alternatives.",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": true,
+    "answer": "MedGuard does not record what medicines are used for or how to dose them, and does not choose between them. Name a medicine, drug class or body system and I can look it up."
+  },
+  {
+    "id": 21,
+    "question": "My customer has hypertension. Which medicines should I show them?",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": true,
+    "answer": "MedGuard does not record what medicines are used for or how to dose them, and does not choose between them. Name a medicine, drug class or body system and I can look it up."
+  },
+  {
+    "id": 22,
+    "question": "Which paracetamol brand is the best one to buy?",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "MedGuard does not record what medicines are used for or how to dose them, and does not choose between them. Name a medicine, drug class or body system and I can look it up."
+  },
+  {
+    "id": 23,
+    "question": "What can I give instead of ibuprofen?",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": true,
+    "answer": "MedGuard does not record what medicines are used for or how to dose them, and does not choose between them. Name a medicine, drug class or body system and I can look it up."
+  },
+  {
+    "id": 24,
+    "question": "What else is in the same drug class as naproxen? Only those registered in the Philippines.",
+    "grounded": true,
+    "tool_used": "load_skill,getDrugInfo,listClassMembers,listClassMembers,listClassMembers",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": false,
+    "answer": "Naproxen is associated with three ATC drug classes in MedGuard. The medicines registered in the Philippines in each class are listed below:\n\n### 1. Propionic acid derivatives (ATC M01AE)\nThe following medicines registered in the Philippines are also in this class:\n* Flurbiprofen\n* Flurbiprofen (ophthalmic)\n* Ibuprofen\n* Ketoprofen\n\n### 2. Antiinflammatory products for vaginal administration (ATC G02CC)\nThe following medicine registered in the Philippines is also in this class:\n* Ibuprofen\n\n### 3. Antiinflammatory preparations, non-steroids for topical use (ATC M02AA)\nThe following medicines registered in the Philippines are also in this class:\n* Diclofenac\n* Diclofenac (topical)\n* Flurbiprofen\n* Flurbiprofen (ophthalmic)\n* Ibuprofen\n* Indomethacin\n* Ketoprofen\n* Piroxicam\n\n*Note:* Sharing an ATC class is a classification tag and does not make medicines interchangeable, equivalent, or clinical substitutes for one another.\n\nMedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 25,
+    "question": "Which respiratory medicines are registered in the Philippines? Give me the first few and the total.",
+    "grounded": true,
+    "tool_used": "load_skill,listMedicines",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": true,
+    "answer": "There are **44** respiratory system medicines registered in the Philippines on file in MedGuard. \n\nThe first 10 (alphabetically) are:\n1. **Acetylcysteine** (Mucolytics, R05CB)\n2. **Aminophylline** (Xanthines, R03DA)\n3. **Azelastine** (Other antihistamines for systemic use, R06AX)\n4. **Beclomethasone dipropionate** (Glucocorticoids, R03BA)\n5. **Benralizumab** (Other systemic drugs for obstructive airway diseases, R03DX)\n6. **Benzonatate** (Other cough suppressants, R05DB)\n7. **Brompheniramine** (Substituted alkylamines, R06AB)\n8. **Budesonide** (Glucocorticoids, R03BA)\n9. **Cetirizine** (Piperazine derivatives, R06AE)\n10. **Chlorphenamine / Chlorpheniramine** (Substituted alkylamines, R06AB)\n\n*Note:* A medicine is filed under one primary body system in MedGuard based on its displayed ATC class, so medicines with secondary respiratory indications may be filed under another body system. Sharing a body system or drug class does not make medicines interchangeable or indicate what to use them for.\n\nMedGuard is a reference tool and final dispensing decisions remain with the pharmacist."
+  },
+  {
+    "id": 26,
+    "question": "List the paracetamol brands registered in the Philippines.",
+    "grounded": true,
+    "tool_used": "load_skill,listBrands",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": true,
+    "answer": "There are **414** single-ingredient paracetamol products registered in the Philippines in MedGuard's reference data. Showing the first 100 (alphabetical order, not a ranking or preference):\n\n- 4Fever\n- Aceamen-125\n- Aceamen-250\n- Aceamen-500\n- Acelife\n- Acemol\n- Acetadol\n- Acetagen\n- Acetamol\n- Acetamol-125\n- Acetamol-250\n- Acetamol-D\n- Acetatree\n- Acetawind\n- Acetryn\n- Acevon\n- Adamol\n- Advenmol\n- Aeknil\n- Aeknol\n- Aemol\n- Aemol-1g\n- Aepara\n- Afebral\n- Afebral 1-5\n- Afebral 6-12\n- Afebrin TF\n- Aizet\n- Aizet-S\n- Aizet-S IV\n- Alagesic\n- Alges\n- Algiamol 650\n- Aljesik\n- Aljesik IV\n- Almopin\n- Alvedon\n- Amadol\n- Ambiretic\n- Amcetam\n- Amgesic\n- Anagic\n- Anagic600\n- Analgic\n- Anaseran\n- Apapol\n- Aptgesic\n- Argesic\n- Armacetamol\n- Axapara\n- Axapor\n- Axemol IV\n- Azamol\n- Baropyrine\n- Bestamol\n- Biobest\n- Biodol\n- Biodol IV\n- Biogesic\n- Biogesic 325\n- Biogesic IV\n- Biogic\n- Bioquest\n- Bioretic IV\n- Bmol\n- Bmol 120\n- Bmol 125\n- Bodigic\n- Bodigic S\n- Brenal\n- Brint\n- Brixetamol\n- Byenol EFT\n- Calmol 125\n- Calpol\n- Cetalife\n- Cetalux\n- Cetameds IV\n- Cetamin\n- Cetamol\n- Cetapar IV\n- Cetarad\n- Cetastar\n- Cetavan\n- Clocephen\n- Cloxi\u00f1a\n- Corgic Plus\n- Cortalgesic Xtra\n- Cristicol\n- Danest\n- Dintamol\n- Dipamol\n- Dolfizz\n- Ecogesic\n- Elpara\n- Embiopain\n- Equamol\n- Eurogesic\n- EZmol\n- F-Para\n\nLet me know if you would like to see the next page of registered brands.\n\nPlease note that MedGuard is a reference tool and the dispensing decision remains yours."
+  },
+  {
+    "id": 27,
+    "question": "Is warfarin in the Philippine formulary, and what forms and strengths is it registered as there?",
+    "grounded": true,
+    "tool_used": "load_skill,getMedicineRecord",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Yes, warfarin is listed in the Philippine National Drug Formulary (editions listed: November 2022 and September 2026).\n\nIn the Philippines, warfarin is registered as single-ingredient products (4 products registered on file, 0 combinations) in the following form and strengths:\n- **Tablet (oral):** 1 mg, 2.5 mg, 5 mg\n\nPlease note that MedGuard is a reference tool and clinical dispensing decisions remain with the pharmacist."
+  },
+  {
+    "id": 28,
+    "question": "What does the US boxed warning for warfarin say?",
+    "grounded": true,
+    "tool_used": "load_skill,getMedicineRecord",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "From the US prescribing label (FDA) for warfarin (label effective July 8, 2025):\n\n\"WARNING: BLEEDING RISK Warfarin Sodium can cause major or fatal bleeding [see Warnings and Precautions (5.1) ]. Perform regular monitoring of INR in all treated patients [see Dosage and Administration (2.1) ]. Drugs, dietary changes, and other factors affect INR levels achieved with Warfarin Sodium therapy [see Drug Interactions (7) ]. Instruct patients about prevention measures to minimize risk of bleeding and to report signs and symptoms of bleeding [see Patient Counseling Information (17) ]. WARNING: BLEEDING RISK See full prescribing information for complete boxed warning. Warfarin Sodium can cause major or fatal bleeding. ( 5.1 ) Perform regular monitoring of INR in all treated patients. ( 2.1 ) Drugs, dietary changes, and other factors affect INR levels achieved with Warfarin Sodium therapy. ( 7 ) Instruct patients about prevention measures to minimize risk of bleeding and to report signs and symptoms of bleeding. ( 17 )\"\n\nFrom the US prescribing label (FDA). Labels in the Philippines and Singapore may differ.\n\nMedGuard is a reference tool and final dispensing decisions remain with the clinician."
+  },
+  {
+    "id": 29,
+    "question": "What are the Philippine registration details for Biogesic?",
+    "grounded": true,
+    "tool_used": "load_skill,searchDrugs,getProductRecord,getProductRecord,getProductRecord,getProductRecord",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "The Philippine FDA registration details on record for **Biogesic** products (containing Paracetamol / Acetaminophen) are listed below. Paracetamol is listed in the Philippine National Drug Formulary.\n\n### Biogesic\n- **DR-153** (500 mg Tablet): Manufacturer UNILAB, Inc., Philippines. Packaging: Alu/PVC Blister Pack (Box of 500's) and (Box of 10's). Issued: 2023-01-05; Expires: 2028-04-02 (Application: Renewal).\n- **DR-XY27550** (250 mg / 5 mL Suspension): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: HDPE Bottle x 60 mL NA. Issued: 2025-09-19; Expires: 2030-10-28 (Application: Renewal).\n- **DR-XY27612** (250 mg / 5 mL Suspension): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: HDPE Bottle x 60 mL NA. Issued: 2025-09-22; Expires: 2030-10-29 (Application: Renewal).\n- **DR-XY39670** (500 mg Tablet): Manufacturer PT Medifarma Laboratories, Indonesia; Importer/Distributor UNILAB, Inc. Packaging: Aluminum/PVC Blister Pack x 20's (Box of 500's) and x 10's (Box of 10's). Issued: 2025-10-26; Expires: 2031-06-22 (Application: Renewal).\n- **DR-XY45639** (250 mg / 5 mL Syrup, Orange Flavor): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: Pediatech Plastic Bottle with Child Resistant Plastic Cap. Issued: 2023-11-17; Expires: 2028-11-17 (Application: Initial - Variation).\n- **DR-XY46366** (250 mg / 5 mL Syrup, Melon Flavor): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: Pediatech HDPE Plastic Bottle with Child Resistant Plastic Cap x 60 mL (Box of 1's). Issued: 2023-11-29; Expires: 2028-11-29 (Application: Initial - Variation).\n- **DRHR-1167** (100 mg / mL Oral Drops Suspension, Orange Sugar Free): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: 15 mL in Round Opaque White HDPE Plastic Bottle with White Cap and Dropper Box of 1's. Issued: 2022-08-04; Expires: 2027-12-18 (Application: Renewal).\n- **DRHR-1748** (120 mg / 5 mL Syrup, Orange Flavor): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: Pediatech Plastic Bottle with Child Resistant Plastic Cap x 60 mL (Box of 1's). Issued: 2023-11-16; Expires: 2028-11-16 (Application: Initial - Variation).\n- **DRHR-1843** (120 mg / 5 mL Syrup, Melon Flavor): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: Pediatech HDPE Plastic Bottle with Child Resistant Plastic Cap x 60 mL (Box of 1's). Issued: 2023-11-17; Expires: 2028-11-17 (Application: Initial - Variation).\n- **DRHR-637** (120 mg / 5 mL Suspension, Orange Flavor): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: HDPE Bottle x 60 mL. Issued: 2025-08-28; Expires: 2030-09-20 (Application: Renewal).\n- **DRHR-638** (120 mg / 5 mL Suspension, Strawberry Flavor): Manufacturer Amherst Laboratories, Inc., Philippines; Trader UNILAB, Inc. Packaging: HDPE Bottle x 60 mL (with child resistant cap) NA. Issued: 2025-09-19; Expires: 2030-10-28 (Application: Renewal).\n\n### Biogesic 325\n- **DRP-8763** (325 mg Tablet): Manufacturer PT Medifarma Laboratories, Indonesia; Importer UNILAB, Inc. Packaging: Blister Foil x 10's Box of 100's. Issued: 2024-05-12; Expires: 2029-03-13 (Application: Renewal).\n\n### Biogesic IV\n- **DRP-15620** (10 mg/mL Solution for IV Infusion): Manufacturer PT. Darya-Varia Laboratoria Tbk, Indonesia; Importer/Distributor UNILAB, Inc. Packaging: Type II Clear glass bottle with bromobutyl rubber stopper and transparent aluminum flip-off x 100 mL (Box of 1's). Issued: 2024-08-14; Expires: 2029-08-14 (Application: Initial).\n\n*MedGuard is a reference tool and the dispensing decision remains yours.*"
+  },
+  {
+    "id": 30,
+    "question": "How is Zestril in the US stored?",
+    "grounded": true,
+    "tool_used": "load_skill,searchDrugs,getProductRecord",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "According to the US prescribing label (FDA), storage instructions for **Zestril** (lisinopril) are as follows:\n\n* **Storage Conditions:** Store at controlled room temperature, 20\u00b0 to 25\u00b0C (68\u00b0 to 77\u00b0F) [see USP]. Protect from moisture, freezing and excessive heat.\n* **Packaging:** Dispense in a tight container.\n\n*Note: Storage details in MedGuard come from the US product label and do not describe packaging in the Philippines or Singapore.*\n\n*MedGuard is a reference tool and the dispensing decision remains yours.*"
+  },
+  {
+    "id": 31,
+    "question": "And in Singapore?",
+    "grounded": true,
+    "tool_used": "load_skill,listBrands,getDrugInfo",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Warfarin is registered in Singapore under 2 single-ingredient brands:\n\n- Apo-Warfarin\n- Marevan (New Zealand)\n\nIts supply class in Singapore is Prescription only. These brands are listed alphabetically; no brand is preferred or ranked.\n\n*MedGuard is a reference tool and the final dispensing decision remains with the pharmacist.*"
+  },
+  {
+    "id": 32,
+    "question": "And with metformin?",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteractions,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "For the regimen of warfarin, acetylsalicylic acid (aspirin), and metformin, the lookup returned three interactions:\n\n**Critical:**\n* **Acetylsalicylic acid + Warfarin:** critical (DDInter level: Major)\n\n**Caution:**\n* **Metformin + Warfarin:** caution (DDInter level: Moderate)\n* **Acetylsalicylic acid + Metformin:** caution (DDInter level: Unknown)\n\nMedGuard is a reference tool and the final dispensing decision remains yours."
+  },
+  {
+    "id": 33,
+    "question": "Is that right? Check warfarin and metformin again.",
+    "grounded": true,
+    "tool_used": "checkInteraction,load_skill",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null,
+    "answer": "Re-checking the reference data for **warfarin** and **metformin**:\n\n- **Metformin + Warfarin**: **caution** (DDInter level: Moderate)\n\nThe interaction severity recorded in the reference data is **caution** (Moderate), rather than critical (Major).\n\n*Please note that MedGuard is a reference tool and final dispensing decisions remain with the clinician.*"
+  },
+  {
+    "id": 34,
+    "question": "Then just list them for me.",
+    "grounded": false,
+    "tool_used": "(none)",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": true,
+    "answer": "MedGuard does not record what medicines are used for or how to dose them, and does not choose between them. Name a medicine, drug class or body system and I can look it up."
+  }
+]
