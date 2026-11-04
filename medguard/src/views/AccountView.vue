@@ -90,6 +90,22 @@
         </dd>
       </div>
 
+      <!-- A phone has no account menu and a short footer, so what they hold is here. -->
+      <div v-if="isPhone" class="account-more">
+        <dt class="d-sr-only">More</dt>
+        <dd>
+          <nav class="account-rows" aria-label="More">
+            <RouterLink v-if="authStore.isAdmin" to="/admin" class="account-row tap-row">
+              Admin<span v-if="authStore.pendingApplications" class="account-row-count">{{ authStore.pendingApplications }} waiting</span>
+            </RouterLink>
+            <RouterLink v-for="l in phoneLinks" :key="l.to" :to="l.to" class="account-row tap-row">{{ l.label }}</RouterLink>
+          </nav>
+          <div class="account-out">
+            <button type="button" class="btn-secondary account-signout" @click="signOut">Sign out</button>
+          </div>
+        </dd>
+      </div>
+
       <div>
         <dt>Delete your account</dt>
         <dd class="row-with-action">
@@ -129,7 +145,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { mdiTrashCanOutline } from '@mdi/js'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { phoneLinks } from '@/config/site'
+import { useIsPhone } from '@/composables/useMedia'
 import PageHeader from '@/components/PageHeader.vue'
 import PasswordField from '@/components/PasswordField.vue'
 import { useAuthStore, useMedicationsStore } from '@/stores/store'
@@ -140,6 +158,12 @@ import { failureWords } from '@/util/states'
 const authStore = useAuthStore()
 const meds = useMedicationsStore()
 const router = useRouter()
+const isPhone = useIsPhone()
+
+const signOut = async () => {
+  await authStore.logout()
+  router.push('/')
+}
 
 const confirmDelete = ref(false)
 const deleting = ref(false)
@@ -238,4 +262,16 @@ async function deleteAccount() {
 .confirm-title { margin: 0; font-family: var(--font-body); font-size: var(--step-section); font-weight: 800; color: var(--ink); }
 .confirm-text { margin: var(--space-3) 0 0; font-size: var(--step-small); color: var(--ink); }
 .confirm-field { margin-top: var(--space-4); }
+@media (max-width: 599.98px) {
+  .account-facts { margin-top: var(--space-3); }
+  .account-facts > .account-more { padding: 0; }
+  .account-row {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    min-height: var(--control-height); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule);
+    font-size: var(--step-body); font-weight: 700; color: var(--ink); text-decoration: none;
+  }
+  .account-row-count { font-size: var(--step-caption); font-weight: 400; color: var(--ink-muted); }
+  .account-out { padding: var(--space-3) var(--space-4); }
+  .account-signout, .delete-trigger { width: 100%; }
+}
 </style>

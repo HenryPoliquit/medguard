@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 
@@ -227,5 +227,46 @@ describe('Check: the list and its states', () => {
     expect(store.checkInteractions).toHaveBeenCalledWith(['Warfarin', 'product:7'])
     store.error = null
     store.failure = null
+  })
+})
+
+// Owner, 2026-11-04: on a phone the next box is simply there, in place of the add button.
+describe('Check on a phone', () => {
+  afterEach(() => {
+    delete window.matchMedia
+    vi.unstubAllGlobals()
+    Object.assign(useInteractionsStore(), { interactions: [], hasResult: false })
+  })
+
+  it('offers another box once every medicine is picked, and leaves a wide screen to its button', async () => {
+    api.post.mockResolvedValue({ data: [ROWS[0], ROWS[2]] })
+    const wide = mountView()
+    await paste(wide, 'Warfarin, Alaxan')
+    expect(wide.findAll('.slot-stub')).toHaveLength(2)
+
+    window.matchMedia = () => ({ matches: true })
+    const w = mountView()
+    await paste(w, 'Warfarin, Alaxan')
+    expect(w.findAll('.slot-stub')).toHaveLength(3)
+  })
+
+  // Beside the findings the counts would say the same thing twice.
+  it('shows the counts above the tab bar only while the findings are out of view', async () => {
+    window.matchMedia = () => ({ matches: true })
+    let report
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) { report = callback }
+      observe() {}
+      disconnect() {}
+    })
+    Object.assign(useInteractionsStore(), { hasResult: true, interactions: [{ drug_1: 'A', drug_2: 'B', severity: 'critical', level: 'Major' }] })
+    const w = mountView()
+    await flushPromises()
+    report([{ isIntersecting: false }])
+    await flushPromises()
+    expect(w.find('.bench-summary').text()).toContain('Findings')
+    report([{ isIntersecting: true }])
+    await flushPromises()
+    expect(w.find('.bench-summary').exists()).toBe(false)
   })
 })

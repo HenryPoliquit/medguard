@@ -14,7 +14,7 @@
       @click="show"
     >
       <v-icon :icon="mdiMessageTextOutline" size="24" aria-hidden="true" />
-      <v-tooltip activator="parent" text="Reference chat" location="left" :open-delay="200" />
+      <v-tooltip activator="parent" text="Reference chat" location="left" :open-delay="200" :disabled="isPhone" />
     </button>
 
     <transition name="chat">
@@ -103,6 +103,7 @@
 </template>
 
 <script setup>
+import { useIsPhone } from '@/composables/useMedia'
 import { nextTick, ref, watch } from 'vue'
 import { mdiClose, mdiMessageTextOutline, mdiSendOutline } from '@mdi/js'
 import { api } from '@/util/api'
@@ -213,17 +214,20 @@ async function send(again) {
     showLatest()
   }
 }
+
+// A tooltip is for a pointer: closing the chat hands focus back, and it would stay up on a phone.
+const isPhone = useIsPhone()
 </script>
 
 <style scoped>
 /* Under the app bar and the phone menu, which are the framework's, from 1001 up. */
 .chat-launcher, .chat-panel { position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 1000; }
 
-/* Brand, not the accent: pink is each page's one primary action, and this is on every page. */
+/* The accent, with ink on it as on any primary button (owner, 2026-11-04). */
 .chat-launcher {
   display: inline-flex; align-items: center; justify-content: center;
   width: calc(var(--control-height) + var(--space-3)); height: calc(var(--control-height) + var(--space-3));
-  background: var(--brand); color: var(--surface-card);
+  background: var(--mark); color: var(--ink);
   border: none; border-radius: var(--radius-full); box-shadow: var(--shadow-lift); cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
@@ -240,8 +244,10 @@ async function send(again) {
 .chat-enter-active, .chat-leave-active { transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
 .chat-enter-from, .chat-leave-to { opacity: 0; transform: scale(0.97); }
 
-/* A phone has no room beside the page, so it takes the whole screen, over the app bar. */
+/* A phone has no room beside the page, so it takes the whole screen, over the app bar and the tab
+   bar. The button sits just above the tab bar, over the page. */
 @media (max-width: 599.98px) {
+  .chat-launcher { right: var(--space-4); bottom: calc(var(--tabbar-height) + var(--space-3)); }
   .chat-panel { inset: 0; width: 100%; height: 100dvh; border: none; border-radius: 0; z-index: 1010; }
 }
 
@@ -292,7 +298,7 @@ async function send(again) {
 .remaining { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
 
 @media (hover: hover) and (pointer: fine) {
-  .chat-launcher:hover { background: var(--brand-strong); }
+  .chat-launcher:hover { background: var(--mark-light); box-shadow: var(--shadow-hover); }
   .chat-send:hover:not(:disabled) { background: var(--mark-light); color: var(--ink); box-shadow: var(--shadow-hover); }
 }
 </style>

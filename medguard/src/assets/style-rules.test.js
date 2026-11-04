@@ -37,8 +37,9 @@ describe('style rules', () => {
   })
 
   it('keeps every margin, padding and gap on the spacing scale', () => {
-    // A border's overlap (-1px, -2px) and a printed page's margins (mm) are not spacing.
-    const ok = /^(var\(--space-[1-9]\)|0|auto|inherit|-1px|-2px|\d+mm)$/
+    // A border's overlap (-1px, -2px) and a printed page's margins (mm) are not spacing. A band
+    // that runs to a phone's edges steps back out of the page's gutter, by a step of the scale.
+    const ok = /^(var\(--space-[1-9]\)|calc\(-1\*var\(--space-[1-9]\)\)|0|auto|inherit|-1px|-2px|\d+mm)$/
     const prop = 'margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?|gap|row-gap|column-gap'
     expect(offenders((f, t) => values(styleOf(f, t), prop).filter((v) => v.split(/\s+/).some((x) => !ok.test(x))))).toEqual([])
   })
@@ -164,6 +165,19 @@ describe('style rules', () => {
 
   it('never sizes a button on its own', () => {
     expect(offenders((f, t) => (/<v-btn\b[^>]*\bsize=/.test(t) ? ['size on a v-btn'] : []))).toEqual([])
+  })
+
+  // Owner, 2026-11-04: the chat's button takes the accent, with ink on it as on any primary button.
+  it('draws the chat button in the accent', () => {
+    const css = styleOf('components/ReferenceChat.vue', read('components/ReferenceChat.vue')).replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = css.match(/\.chat-launcher\s*{([^}]*)}/)?.[1] ?? ''
+    expect(rule).toContain('background: var(--mark)')
+    expect(rule).toContain('color: var(--ink)')
+  })
+
+  // Owner, 2026-11-04: phones have a tab bar and tablets the desktop's menu, so nothing opens a drawer.
+  it('has no phone drawer left', () => {
+    expect(offenders((f, t) => (/v-navigation-drawer|v-app-bar-nav-icon/.test(t) ? ['drawer'] : []))).toEqual([])
   })
 
 })

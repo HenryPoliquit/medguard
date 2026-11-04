@@ -3,6 +3,7 @@
     <PageHeader
       title="My list"
       description="The medicines you take, and what the reference data records about them together."
+      :phone-description="false"
     />
     <ReferenceNote variant="block" :text="PATIENT_DISCLAIMER" class="page-note" />
 
@@ -185,7 +186,8 @@ onMounted(loadList)
 <style scoped>
 /* The same two columns as /check. */
 .dash-worktable { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--space-7); margin-top: var(--space-6); }
-@media (max-width: 900px) { .dash-worktable { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
+@media (max-width: 959.98px) { .dash-worktable { gap: var(--space-5); margin-top: var(--space-5); } }
+@media (max-width: 719.98px) { .dash-worktable { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
 
 .add-button { margin-top: var(--space-4); }
 .dash-strip { margin-top: var(--space-3); }
@@ -200,4 +202,14 @@ onMounted(loadList)
 .shelf-name { font-size: var(--step-body); font-weight: 700; color: var(--ink); }
 .shelf-generic { font-size: var(--step-small); color: var(--ink-muted); }
 .shelf-class { color: var(--ink-muted); }
+/* A phone: the button waits until something is picked, and the list runs to the edges. */
+@media (max-width: 599.98px) {
+  .dash-worktable { gap: var(--space-5); margin-top: var(--space-3); }
+  .add-button { width: 100%; margin-top: var(--space-2); }
+  .add-button.v-btn--disabled { display: none; }
+  .shelf { margin: var(--space-3) calc(-1*var(--space-4)) 0; }
+  .shelf-item { align-items: center; padding: var(--space-1) var(--space-4); }
+  .shelf-main { display: grid; gap: 0; }
+  .shelf-class { display: none; }
+}
 </style>

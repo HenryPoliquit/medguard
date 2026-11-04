@@ -5,17 +5,18 @@
         <PageHeader
           title="Look up any medicine by any of its names"
           description="Its brands in each country, the forms it comes in, and the Philippine formulary's listing."
+          :phone-description="false"
         />
         <MedicineFinder id="home-search" class="home-finder" />
         <v-btn v-if="cta" class="btn-primary home-cta" @click="router.push(cta.to)">{{ cta.label }}</v-btn>
         <dl class="facts home-routes">
-          <div>
+          <div class="tap-row">
             <dt>For pharmacists, doctors and nurses</dt>
-            <dd><RouterLink to="/check" class="home-route">Check medicines together</RouterLink>: every pair on a prescription, the most serious first.</dd>
+            <dd><RouterLink to="/check" class="home-route tap-link">Check medicines together</RouterLink>: every pair on a prescription, the most serious first.</dd>
           </div>
-          <div>
+          <div class="tap-row">
             <dt>For everyone</dt>
-            <dd><RouterLink to="/compare" class="home-route">Compare two medicines</RouterLink>: whether two boxes hold the same medicine.</dd>
+            <dd><RouterLink to="/compare" class="home-route tap-link">Compare two medicines</RouterLink>: whether two boxes hold the same medicine.</dd>
           </div>
         </dl>
         <p class="home-sources">
@@ -63,12 +64,23 @@ const cta = computed(() => {
 
 <style scoped>
 .home { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-8); align-items: start; }
-@media (max-width: 900px) { .home { grid-template-columns: 1fr; gap: var(--space-7); } }
+/* Side by side from an upright tablet up, closer together below the desktop. */
+@media (max-width: 959.98px) { .home { gap: var(--space-6); } }
+@media (max-width: 719.98px) { .home { grid-template-columns: 1fr; gap: var(--space-7); } }
 .home-main { display: grid; gap: var(--space-5); align-content: start; }
 .home-cta { justify-self: start; }
 .home-route { color: var(--brand); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .home-sources { margin: 0; max-width: 64ch; font-size: var(--step-small); color: var(--ink-muted); }
 .home-sources a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .home-rx { margin-top: var(--space-7); }
-@media (max-width: 900px) { .home-rx { margin-top: 0; } }
+@media (max-width: 959.98px) { .home-rx { margin-top: 0; } }
+/* A phone: the search, then the two ways in as rows, each sentence above who it is for. The tab
+   bar's first tab is the tier's own page, so the button beside the search goes. */
+@media (max-width: 599.98px) {
+  .home { gap: var(--space-5); }
+  .home-main { gap: var(--space-4); }
+  .home-cta { display: none; }
+  .home-routes > div { display: flex; flex-direction: column-reverse; }
+  .home-sources { font-size: var(--step-caption); }
+}
 </style>

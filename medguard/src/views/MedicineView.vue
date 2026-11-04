@@ -20,15 +20,18 @@
 
       <div class="with-contents">
         <!-- Jumps down the page: a medicine's lists, or its route sections when it has them. -->
-        <nav v-if="jumps.length" class="med-jump" aria-label="On this page">
-          <a v-for="j in jumps" :key="j.href" :href="j.href">{{ j.label }}</a>
+        <nav v-if="jumps.length" ref="strip" class="med-jump" aria-label="On this page">
+          <a
+            v-for="j in jumps" :key="j.href" :href="j.href"
+            :class="{ 'is-here': here === j.href }" :aria-current="here === j.href ? 'true' : undefined"
+          >{{ j.label }}</a>
         </nav>
 
         <div class="contents-main">
           <section id="summary" class="med-identity med-anchor">
             <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country.
                  Above the facts, since the supply class and what is on record are the country's. -->
-            <div class="seg med-countries" role="group" aria-label="Country">
+            <div class="seg med-countries is-wide-on-phone" role="group" aria-label="Country">
               <button
                 v-for="c in COUNTRIES" :key="c"
                 type="button" class="country-tab" :aria-pressed="country === c"
@@ -119,8 +122,8 @@
                     No brand matches “{{ filters[keyOf(s)].trim() }}”.
                   </p>
                   <ul class="brand-list">
-                    <li v-for="b in shown(matching(e.brands, s), `${keyOf(s)}|brands`)" :key="b.product_id" class="brand-row">
-                      <RouterLink :to="`/brands/${b.product_id}`" class="brand-name">{{ b.brand }}</RouterLink>
+                    <li v-for="b in shown(matching(e.brands, s), `${keyOf(s)}|brands`)" :key="b.product_id" class="brand-row tap-row">
+                      <RouterLink :to="`/brands/${b.product_id}`" class="brand-name tap-link">{{ b.brand }}</RouterLink>
                       <span class="brand-forms">{{ formsLine(forCountry(b), { brand: b.brand }) }}</span>
                       <RouterLink :to="`/compare?a=${productToken(b.product_id)}`" class="brand-compare">Compare</RouterLink>
                     </li>
@@ -173,6 +176,7 @@ import { computed, nextTick, onActivated, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { PUBLIC_DISCLAIMER, countryLabel, countryName, defaultMarket, site } from '@/config/site'
 import { brandHeading, otherNamesOf, supplyLabel, titleOf } from '@/composables/usePublicDrugProfile'
+import { useSectionSpy } from '@/composables/useSectionSpy'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { formLabel, formsLine, formsTable } from '@/util/presentation'
@@ -295,6 +299,8 @@ const shownClasses = computed(() => (allClasses.value ? medicine.value.classes :
 
 // The contents: a medicine's route sections when it has them, else the lists this country has.
 // With neither, the page is its summary and there is nothing to jump to.
+const strip = ref(null)
+const here = useSectionSpy(computed(() => (medicine.value ? jumps.value.map((j) => j.href) : [])), strip)
 const jumps = computed(() => {
   const { sections, usBoxedWarning } = medicine.value
   const e = entryOf(sections[0])
@@ -393,4 +399,32 @@ h3.list-title { font-size: var(--step-body); }
 .med-foot { margin-top: var(--space-7); display: grid; gap: var(--space-4); }
 .med-patient { margin: 0; font-size: var(--step-small); }
 .med-sources { margin: 0; max-width: 64ch; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
+/* A phone: the facts and lists run to the edges, each form its name and count above its strengths,
+   and a brand a row that opens its page, which has Compare. */
+@media (max-width: 599.98px) {
+  .med-aka { margin-top: 0; font-size: var(--step-small); color: var(--ink-muted); }
+  .med-identity { gap: var(--space-3); padding-top: var(--space-3); }
+  .med-countries { justify-self: stretch; }
+  .med-section { padding-top: var(--space-5); }
+  .med-section + .med-section { margin-top: var(--space-5); }
+  .med-list + .med-list { margin-top: var(--space-5); }
+  .section-title, .list-title { margin-bottom: var(--space-2); }
+  .form-list, .brand-list { margin-inline: calc(-1*var(--space-4)); }
+  .form-row, .brand-row, .combo-row { padding: var(--space-2) var(--space-4); }
+  .form-row { row-gap: 0; }
+  .form-name { flex: 1 1 60%; }
+  .form-count { order: 1; margin-left: 0; }
+  /* Ends the first line, so the strengths always start the next. */
+  .form-row::after { content: ''; order: 1; flex-basis: 100%; }
+  .form-strength { order: 2; }
+  .brand-filter { max-width: none; }
+  .brand-row { display: grid; gap: 0; }
+  .brand-compare { display: none; }
+  .brand-forms { font-size: var(--step-caption); }
+  .brand-more {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--control-height);
+    border: 1px solid var(--rule-strong); border-radius: var(--radius); text-decoration: none;
+  }
+  .med-foot { margin-top: var(--space-6); }
+}
 </style>

@@ -737,3 +737,11 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   still not been tried on the deployed stack, because it needs a signed-in professional account.
 - **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
   does not do, including why the chat will not name a medicine for a symptom.
+- **Phones and tablets (2026-11-04).** Feedback that the menu looked heavy led the owner to say the site felt
+  odd away from a desktop, which they rarely use, so they asked for research and mockups before any code. The
+  research was Apple's and Android's guidance and NN/g's studies: on a phone, people used a hidden menu in 57%
+  of cases and a visible one in 86%. So a phone got a tab bar and rows to the edges, and a tablet the desktop's
+  menu. Medicines' list used to start below the first screen and now starts on it. The desktop was held still
+  and measured: 13 public pages sat in the same positions as the live site at 1440px. Device emulation is not a
+  phone, so a real iPhone is still owed before the report describes it as tested. Spec:
+  `docs/audit/2026-11-04-phone-tablet-spec.md`.

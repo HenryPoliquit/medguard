@@ -25,6 +25,9 @@ is have moved to [`archive/`](./archive/).
   type family, a highlighter-pink accent, every state designed, and each page's layout chosen from
   a reference for that kind of page. The [audit](./2026-11-01-ui-audit.md) is why; built to its
   [plan](./2026-11-02-ui-redesign-plan.md). Website only.
+- **[`2026-11-04-phone-tablet-spec.md`](./2026-11-04-phone-tablet-spec.md) — phones and tablets.**
+  The research, the tab bar and the rules for each width, and where the build differs from the
+  mockups. The desktop did not move.
 - **[`report-notes.md`](./report-notes.md) — running notes for the December report**, one
   entry per change as it lands.
 

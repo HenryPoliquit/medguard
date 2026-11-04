@@ -50,4 +50,9 @@ const sweep = computed(() => props.animate && !reduced)
   from { background-size: 0% 100%; }
   to { background-size: 100% 100%; }
 }
+/* A phone: part of the page, not a card on it. */
+@media (max-width: 599.98px) {
+  .sample-rx { padding: 0; background: none; border: none; box-shadow: none; }
+  .rx-lines { gap: var(--space-1); font-size: var(--step-small); }
+}
 </style>

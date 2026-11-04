@@ -254,4 +254,13 @@ async function act(a, decision) {
   /* The decision's two buttons stay side by side, with the look-up above them. */
   .app-actions .prc-link { flex-basis: 100%; }
 }
+@media (max-width: 959.98px) { .prc-link { display: inline-flex; align-items: center; min-height: var(--control-height); } }
+/* A phone: a waiting application runs to the edges, its two decisions side by side and equal. */
+@media (max-width: 599.98px) {
+  .admin-section { margin-top: var(--space-5); }
+  .app-card { margin-inline: calc(-1*var(--space-4)); padding: var(--space-3) var(--space-4); border-radius: 0; border-width: 1px 0; box-shadow: none; gap: var(--space-3); }
+  .app-facts { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .app-facts dt { font-size: var(--step-caption); }
+  .app-actions .reject, .app-actions .approve { flex: 1 1 0; }
+}
 </style>
