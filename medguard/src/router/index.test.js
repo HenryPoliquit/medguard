@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/util/staleBuild', () => ({ openNewBuild: vi.fn() }))
@@ -37,5 +38,31 @@ describe('what a phone reads from the routes', () => {
 
   it('offers Compare on a brand, with that brand already in it', () => {
     expect(meta('brand').action({ params: { id: '12' } })).toEqual({ to: '/compare?a=product:12', label: 'Compare' })
+  })
+})
+
+// Google runs the JavaScript, so each page it finds can say what it is. Home uses the site's own.
+describe('what each page says of itself in a search result', () => {
+  const sitemap = readFileSync('public/sitemap.xml', 'utf8')
+  const paths = [...sitemap.matchAll(/<loc>https:\/\/[^/]+(\/[^<]*)<\/loc>/g)].map((m) => m[1])
+  const described = paths.filter((p) => !['/', '/login'].includes(p))
+
+  it('reads the sitemap it is meant to', () => {
+    expect(described).toContain('/medicines')
+    expect(described.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('gives every page in the sitemap its own words, short enough for a results page', () => {
+    const words = described.map((p) => router.resolve(p).meta.description)
+    for (const [i, w] of words.entries()) {
+      expect(w, described[i]).toBeTruthy()
+      expect(w.length, described[i]).toBeLessThanOrEqual(160)
+    }
+    expect(new Set(words).size).toBe(words.length)
+  })
+
+  it('hides the page for an unknown address', () => {
+    expect(meta('not-found').noindex).toBe(true)
+    expect(router.resolve('/compare').meta.noindex).toBeUndefined()
   })
 })

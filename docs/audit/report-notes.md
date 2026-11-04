@@ -737,6 +737,11 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   still not been tried on the deployed stack, because it needs a signed-in professional account.
 - **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
   does not do, including why the chat will not name a medicine for a symptom.
+- **Meta tags (2026-11-04).** Until now a shared link showed a title and nothing else. A link preview's crawler
+  runs no JavaScript and every address serves one file, so a shared link has one preview for the whole site,
+  while Google, which runs it, reads a description and a canonical address per page. Firebase answers 200 for
+  every address, so a page that is not found marks itself noindex, the approach Google's JavaScript SEO guide
+  gives for a single-page app.
 - **Phones and tablets (2026-11-04).** Feedback that the menu looked heavy led the owner to say the site felt
   odd away from a desktop, which they rarely use, so they asked for research and mockups before any code. The
   research was Apple's and Android's guidance and NN/g's studies: on a phone, people used a hidden menu in 57%
