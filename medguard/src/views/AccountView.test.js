@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 
@@ -7,7 +7,11 @@ vi.mock('@/stores/store', () => ({
   useAuthStore: () => stores.auth,
   useMedicationsStore: () => stores.meds,
 }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push }),
+  RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+}))
 vi.mock('@/util/firebase', () => ({ POPUP_CANCELLED: new Set() }))
 
 import AccountView from './AccountView.vue'
@@ -172,5 +176,45 @@ describe('Deleting the account', () => {
     await flushPromises()
     expect(stores.auth.deleteAccount).toHaveBeenCalledWith('secret')
     expect(w.find('.dialog').exists()).toBe(false)
+  })
+})
+
+// Owner, 2026-11-04: a phone has no account menu and no long footer, so this page holds them.
+describe('Account on a phone', () => {
+  const phonePage = async () => {
+    window.matchMedia = () => ({ matches: true })
+    return mountPage()
+  }
+  afterEach(() => { delete window.matchMedia })
+
+  it('lists the pages the tab bar leaves out', async () => {
+    const w = await phonePage()
+    const to = w.findAll('.account-rows a').map((a) => a.attributes('href'))
+    expect(to).toEqual(['/about', '/faq', '/contact', '/privacy', '/terms'])
+  })
+
+  it('offers Admin only to the administrator, with how many wait', async () => {
+    Object.assign(stores.auth, { isAdmin: true, pendingApplications: 2 })
+    const w = await phonePage()
+    const admin = w.find('.account-rows a[href="/admin"]')
+    expect(admin.text()).toContain('Admin')
+    expect(admin.text()).toContain('2 waiting')
+    stores.auth.isAdmin = false
+    expect((await phonePage()).find('.account-rows a[href="/admin"]').exists()).toBe(false)
+  })
+
+  it('signs out and goes home', async () => {
+    stores.auth.logout = vi.fn(async () => {})
+    const w = await phonePage()
+    await w.find('.account-signout').trigger('click')
+    await flushPromises()
+    expect(stores.auth.logout).toHaveBeenCalled()
+    expect(push).toHaveBeenCalledWith('/')
+  })
+
+  it('shows none of this on a wider screen, which has the menu and the footer', async () => {
+    const w = await mountPage()
+    expect(w.find('.account-rows').exists()).toBe(false)
+    expect(w.find('.account-signout').exists()).toBe(false)
   })
 })

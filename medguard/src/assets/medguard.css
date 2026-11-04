@@ -103,6 +103,8 @@
      inside a list's row. */
   --control-height: 44px;
   --control-small:  36px;
+  /* A phone's tab bar: 52px tabs and their padding. */
+  --tabbar-height:  65px;
 
   /* Elevation, in the ink's own hue. */
   --shadow-soft: 0 2px 4px rgba(26, 30, 48, 0.04), 0 10px 26px rgba(26, 30, 48, 0.07);
@@ -335,7 +337,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 }
 .page-wide { max-width: 1180px; }
 .page-narrow { max-width: 760px; }
-@media (max-width: 560px) { .page-wide, .page-narrow { padding: var(--space-6) var(--space-5) var(--space-8); } }
 
 /* Buttons. Primary: the page's one action, in the accent, its words naming it (WCAG asks no edge
    of a button whose label identifies it). Secondary: a thin grey edge. Danger: see above. Every
@@ -383,7 +384,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .failed-retry:hover, .cmp-choice:hover { text-decoration-thickness: 2px !important; }
 }
 
-/* The framework takes the outline off a menu row; inset, since the drawer's edge clips it. */
+/* The framework takes the outline off a menu row; inset, since the list's edge clips it. */
 .v-list-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* An icon beside a button's words: the framework's own wrapper has to make room for it. */
@@ -426,7 +427,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 }
 .facts dt { color: var(--ink-muted); }
 .facts dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 480px) { .facts > div { grid-template-columns: 1fr; gap: 0; } }
 
 /* A long page: its contents stay in view in a left column, and are one jump row on a phone.
    The main column keeps its place when a country has nothing to jump to. */
@@ -435,10 +435,19 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .med-jump { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--step-small); }
 .med-jump a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .med-anchor { scroll-margin-top: var(--space-9); }
-@media (min-width: 960px) {
+@media (min-width: 720px) {
   .with-contents { grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-7); align-items: start; }
   .med-jump { position: sticky; top: var(--space-9); flex-direction: column; flex-wrap: nowrap; }
   .contents-main { grid-column: 2; }
+}
+/* Below the desktop the contents mark the section being read, as anything selected reads. */
+@media (max-width: 959.98px) {
+  .med-jump { gap: var(--space-1); }
+  .med-jump a {
+    display: flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-3);
+    border: 1px solid transparent; border-radius: var(--radius); color: var(--ink); text-decoration: none;
+  }
+  .med-jump a.is-here { background: var(--mark-soft); border-color: var(--mark); }
 }
 
 /* A segmented control: aria-pressed buttons in one quiet track. What is selected reads the same
@@ -520,6 +529,56 @@ a[target="_blank"][href^="http"]:not(.footer-icon)::after {
 }
 .az-jump > button:disabled { color: var(--ink-muted); cursor: default; opacity: 0.6; }
 
+/* ---------- A phone (owner, 2026-11-04; docs/audit/2026-11-04-phone-tablet-spec.md) ----------
+   Under 600px a page is ruled rows from edge to edge rather than a desktop page narrowed: the
+   tab bar is the menu, the gutter is 16px, a band or a list steps back out of it to reach the
+   edges, and what scrolls sideways is cut off at the edge, which shows there is more. */
+@media (max-width: 599.98px) {
+  .page-wide, .page-narrow { padding: var(--space-4) var(--space-4) var(--space-7); }
+  /* Room at the end of every page, so nothing stays under the tab bar. */
+  .v-application__wrap::after { content: ''; flex: none; height: var(--tabbar-height); }
+  .v-application:has(.chat-launcher) .v-application__wrap::after { height: calc(var(--tabbar-height) + var(--space-9)); }
+
+  .page-note { margin-top: var(--space-3); }
+  .facts { margin-inline: calc(-1*var(--space-4)); }
+  .facts > div { grid-template-columns: 1fr; gap: 0; padding-inline: var(--space-4); }
+  .facts dt { font-size: var(--step-caption); }
+
+  /* A row that opens a page: the whole row is the target, and an arrow says so. */
+  .tap-row {
+    position: relative; padding-right: var(--space-7) !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238A8FA3' d='M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z'/%3E%3C/svg%3E") no-repeat right var(--space-3) center / 20px 20px;
+  }
+  .tap-row .tap-link { color: var(--ink) !important; text-decoration: none !important; }
+  .tap-row .tap-link::after { content: ''; position: absolute; inset: 0; }
+
+  /* Letters and sections: one line that stays under the top bar. */
+  .az-jump, .med-jump, .page-contents ul {
+    position: sticky; top: var(--v-layout-top); z-index: 2;
+    display: flex; flex-direction: row; flex-wrap: nowrap; gap: var(--space-1); overflow-x: auto; scrollbar-width: none;
+    margin-inline: calc(-1*var(--space-4)); padding: var(--space-1) var(--space-2);
+    background: var(--surface-page); border-block: 1px solid var(--rule);
+  }
+  .az-jump::-webkit-scrollbar, .med-jump::-webkit-scrollbar, .page-contents ul::-webkit-scrollbar { display: none; }
+  .az-jump > button { flex: none; min-width: var(--control-height); min-height: var(--control-height); white-space: nowrap; }
+  .med-jump a, .page-contents a { flex: none; white-space: nowrap; }
+  .page-contents { position: sticky; top: var(--v-layout-top); z-index: 2; margin-top: var(--space-3); }
+  .page-contents ul { position: static; }
+  .page-contents a { display: flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-3); color: var(--ink); text-decoration: none; }
+  .med-anchor, .prose h2 { scroll-margin-top: calc(var(--space-9) + var(--space-3)); }
+
+  .with-contents { gap: 0; margin-top: var(--space-3); }
+  .prose { margin-top: var(--space-4); }
+
+  /* A control that fills the row, its choices in equal parts. */
+  .seg.is-wide-on-phone { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+  .seg.is-wide-on-phone > button { min-height: var(--control-small); }
+  .print-btn { width: 100%; }
+
+  /* Clear of Check's counts as well as the tab bar, while Check shows them. */
+  .v-application:has(.bench-summary) .chat-launcher { bottom: calc(var(--tabbar-height) + var(--space-8)); }
+}
+
 /* ---------- Cards ---------- */
 .paper-card {
   background: var(--surface-card);
@@ -566,8 +625,7 @@ a[target="_blank"][href^="http"]:not(.footer-icon)::after {
 /* ---------- Selection ---------- */
 ::selection { background: var(--mark-tint); color: var(--ink); }
 
-/* A list's row under the pointer or the keyboard, the highlighter again: the search lists, the
-   menu's drawer. */
+/* A list's row under the pointer or the keyboard, the highlighter again: the search lists. */
 .v-list-item__overlay { background: var(--mark) !important; }
 @media (hover: hover) and (pointer: fine) {
   .v-list-item:not(.v-list-item--active):hover > .v-list-item__overlay { opacity: 0.08 !important; }

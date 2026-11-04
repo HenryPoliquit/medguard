@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FaqView from './FaqView.vue'
 import routes from '@/router/index.js?raw'
@@ -72,5 +72,23 @@ describe('FAQ', () => {
     const text = view().text()
     expect(text).not.toMatch(/discontinued|delisted|removed from/i)
     expect(text).not.toMatch(/warfarin|aspirin/i)
+  })
+})
+
+// Owner, 2026-11-04: a phone folds each answer under its question.
+describe('FAQ on a phone', () => {
+  afterEach(() => { delete window.matchMedia })
+
+  it('folds every answer, opens the first, and loses no question or word', () => {
+    const wide = view()
+    const questions = wide.findAll('.prose h3').map((h) => h.text())
+    const words = wide.find('.prose').text()
+    window.matchMedia = () => ({ matches: true })
+    const w = view()
+    const folds = w.findAll('.prose details')
+    expect(folds.map((d) => d.find('h3').text())).toEqual(questions)
+    expect(folds.filter((d) => d.attributes('open') !== undefined)).toHaveLength(1)
+    expect(folds[0].attributes('open')).toBeDefined()
+    expect(w.find('.prose').text().replace(/\s+/g, '')).toBe(words.replace(/\s+/g, ''))
   })
 })

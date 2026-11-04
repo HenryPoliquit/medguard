@@ -3,32 +3,33 @@
     <PageHeader
       title="Is it the same medicine?"
       description="Different brands can hold the same medicine. Enter two to see whether they’re the same, and what each one contains."
+      :phone-description="false"
     />
     <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
     <div class="cmp-fields">
       <div>
-        <label class="field-label" for="compare-a">Brand or drug name</label>
+        <label class="field-label" :class="{ 'd-sr-only': isPhone }" for="compare-a">Brand or drug name</label>
         <DrugSearchField
           id="compare-a"
           v-model="nameA"
           :items="optionsA"
           :loading="loadingA"
           free-text
-          placeholder="Click to browse, or type e.g. Panadol"
+          :placeholder="isPhone ? 'Brand or drug name' : 'Click to browse, or type e.g. Panadol'"
           @search="onSearchA"
           @focus="loadInitialA"
         />
       </div>
       <div>
-        <label class="field-label" for="compare-b">Another brand or drug name</label>
+        <label class="field-label" :class="{ 'd-sr-only': isPhone }" for="compare-b">Another brand or drug name</label>
         <DrugSearchField
           id="compare-b"
           v-model="nameB"
           :items="optionsB"
           :loading="loadingB"
           free-text
-          placeholder="Click to browse, or type e.g. Biogesic"
+          :placeholder="isPhone ? 'Another brand or drug name' : 'Click to browse, or type e.g. Biogesic'"
           @search="onSearchB"
           @focus="loadInitialB"
         />
@@ -154,6 +155,7 @@
 </template>
 
 <script setup>
+import { useIsPhone } from '@/composables/useMedia'
 import { phName } from '@/util/phNames'
 import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -255,6 +257,8 @@ const anyMarked = computed(() => columns.value.length === 2 && (
 // The decision itself lives in verdictFor (pure, unit-tested); this only reacts to it.
 const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.value, profileB.value).line : null))
+
+const isPhone = useIsPhone()
 </script>
 
 <style scoped>
@@ -302,15 +306,43 @@ const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.valu
 .examples-label { display: block; margin-bottom: var(--space-2); font-size: var(--step-small); color: var(--ink-muted); }
 .example-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
-/* On a phone each row's label sits above its values. */
-@media (max-width: 640px) {
-  .cmp-fields { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+/* A finger needs more than the words' own height, below the desktop. */
+@media (max-width: 959.98px) {
+  .cmp-link, .ingredient-part :deep(.med-link) { display: inline-flex; align-items: center; min-height: 1.5rem; }
+}
+/* A phone: the answer first, in a band. Below it two columns under names that stay in view, each
+   row's label above its values, and the name itself the link to its details. */
+@media (max-width: 599.98px) {
+  .cmp-fields { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-3); }
+  .verdict {
+    margin: var(--space-3) calc(-1*var(--space-4)) 0; padding: var(--space-3) var(--space-4);
+    background: var(--surface-card); border-block: 1px solid var(--rule);
+  }
+  .verdict-detail, .verdict-sources { font-size: var(--step-small); line-height: 1.45; }
+
   .cmp-table, .cmp-table thead, .cmp-table tbody { display: block; }
-  .cmp-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
+  .cmp-table { width: auto; margin: 0 calc(-1*var(--space-4)); }
+  .cmp-table thead {
+    position: sticky; top: var(--v-layout-top); z-index: 2;
+    background: var(--surface-card); border-bottom: 1px solid var(--rule-strong);
+  }
+  .cmp-table tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3);
+    padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule);
+  }
+  .cmp-table thead tr { border-bottom: none; }
   .cmp-table.is-one tr { grid-template-columns: minmax(0, 1fr); }
   .cmp-corner { display: none; }
-  .cmp-table th, .cmp-table td { padding-right: 0; }
-  .cmp-table tbody th { grid-column: 1 / -1; width: auto; padding-bottom: 0; border-bottom: none; }
-  .cmp-table tbody td { padding-top: var(--space-1); }
+  .cmp-table th, .cmp-table td, .cmp-table thead th, .cmp-table thead td { padding: 0; border-bottom: none; }
+  .cmp-table tbody th { grid-column: 1 / -1; width: auto; font-size: var(--step-caption); }
+  .cmp-col { position: relative; }
+  .cmp-name { font-size: var(--step-body); }
+  .cmp-name:has(+ .cmp-link) { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+  .cmp-link { position: absolute; inset: calc(-1*var(--space-2)) 0; overflow: hidden; color: transparent; text-decoration: none; }
+  .ingredient-item { display: grid; gap: 0; }
+  .ingredient-part { justify-self: start; font-size: var(--step-small); }
+  .class-name { font-size: var(--step-caption); }
+  .form-name { flex-basis: 100%; }
+  .forms-country-name { font-size: var(--step-caption); }
 }
 </style>

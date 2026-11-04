@@ -1,4 +1,8 @@
-import { mdiEmailOutline, mdiGithub, mdiLinkedin } from '@mdi/js'
+import {
+  mdiAccountCircle, mdiAccountCircleOutline, mdiBookOpenPageVariant, mdiBookOpenPageVariantOutline,
+  mdiClipboardCheck, mdiClipboardCheckOutline, mdiEmailOutline, mdiFormatListBulleted, mdiGithub, mdiHome,
+  mdiHomeOutline, mdiLinkedin, mdiPill, mdiScaleBalance,
+} from '@mdi/js'
 // Single source of truth for site-wide metadata, navigation, and correspondence.
 // Edit values here rather than hard-coding them in individual components.
 
@@ -142,6 +146,27 @@ export function menuFor({ isAuthenticated, role, isAdmin }) {
   return { tools: group('tools'), reference: group('reference'), account: group('account') }
 }
 
+// A phone's menu, in place of the groups above (owner, 2026-11-04): each tier's tool first, then the
+// reference pages, then the account. Five at most, labelled, with an outline icon and a filled one
+// for when it is selected. Reference chat is not among them: it opens over any page from its own
+// button. Role is null until the profile call lands, so an unknown tier sees Home rather than
+// another tier's tool, as menuFor shows neither.
+const TAB = {
+  home: { label: 'Home', to: '/', icon: mdiHomeOutline, iconHere: mdiHome },
+  check: { label: 'Check', to: '/check', icon: mdiClipboardCheckOutline, iconHere: mdiClipboardCheck },
+  list: { label: 'My list', to: '/dashboard', icon: mdiFormatListBulleted, iconHere: mdiFormatListBulleted },
+  medicines: { label: 'Medicines', to: '/medicines', icon: mdiPill, iconHere: mdiPill },
+  compare: { label: 'Compare', to: '/compare', icon: mdiScaleBalance, iconHere: mdiScaleBalance },
+  formulary: { label: 'Formulary', to: '/formulary', icon: mdiBookOpenPageVariantOutline, iconHere: mdiBookOpenPageVariant },
+  signIn: { label: 'Sign in', to: '/login', icon: mdiAccountCircleOutline, iconHere: mdiAccountCircle },
+  account: { label: 'Account', to: '/account', icon: mdiAccountCircleOutline, iconHere: mdiAccountCircle },
+}
+
+export function tabsFor({ isAuthenticated, role }) {
+  const first = { pharmacist: TAB.check, patient: TAB.list }[role] ?? TAB.home
+  return [first, TAB.medicines, TAB.compare, TAB.formulary, isAuthenticated ? TAB.account : TAB.signIn]
+}
+
 // Footer link groups (routes only).
 export const footerLinks = [
   {
@@ -164,6 +189,10 @@ export const footerLinks = [
     ],
   },
 ]
+
+// What a phone's footer and its Account page link: the footer's links the tab bar does not have.
+export const phoneLinks = footerLinks.flatMap((g) => g.links)
+  .filter((l) => !['/', '/compare', '/medicines', '/formulary'].includes(l.to))
 
 // Correspondence. `href` is used verbatim; email is derived from site.contactEmail.
 export const socials = [

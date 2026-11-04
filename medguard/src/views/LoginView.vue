@@ -141,4 +141,5 @@ const login = async () => {
 .consent-note { margin: 0 0 var(--space-3); font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
 .verify-note { margin: var(--space-5) 0 0; font-size: var(--step-small); color: var(--ink); }
 .page-narrow { max-width: 480px; }
+@media (max-width: 599.98px) { .login-form { margin-top: var(--space-4); } }
 </style>

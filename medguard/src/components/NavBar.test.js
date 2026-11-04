@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 const { auth, route } = vi.hoisted(() => ({
@@ -12,9 +12,7 @@ import NavBar from './NavBar.vue'
 
 const stubs = {
   'router-link': { props: ['to', 'activeClass'], template: '<a :href="to" :data-active="activeClass"><slot /></a>' },
-  'v-navigation-drawer': { template: '<div class="drawer"><slot /></div>' },
-  'v-app-bar-nav-icon': true, 'v-icon': true, 'v-list': { template: '<div><slot /></div>' },
-  'v-list-item': { props: ['to', 'title', 'active'], template: '<a :href="to" :data-on="active">{{ title }}<slot /></a>' },
+  'v-icon': true,
   'v-menu': { template: '<div class="menu"><slot name="activator" :props="{}" /><slot /></div>' },
   BrandMark: true,
 }
@@ -58,7 +56,6 @@ describe('the menu and the admin link', () => {
     const marked = links.filter((a) => a.classes('is-here')).map((a) => a.attributes('href'))
     expect(marked).toEqual(['/medicines'])
     expect(links.find((a) => a.attributes('href') === '/medicines').attributes('aria-current')).toBe('true')
-    expect(w.find('.drawer a[href="/medicines"]').attributes('data-on')).toBe('true')
     route.meta = {}
   })
 
@@ -66,14 +63,6 @@ describe('the menu and the admin link', () => {
     route.meta = {}
     const w = mount(NavBar, { global: { stubs } })
     expect(bar(w).findAll('a.nav-link').filter((a) => a.classes('is-here'))).toHaveLength(0)
-    expect(w.find('.drawer a[href="/medicines"]').attributes('data-on')).toBeUndefined()
-  })
-
-  it('heads the phone drawer in plain words, not capitals', () => {
-    auth.isAdmin = false
-    const drawer = mount(NavBar, { global: { stubs } }).find('.drawer')
-    expect(drawer.findAll('.drawer-heading').map((h) => h.text())).toEqual(['Tools', 'Reference', 'Account'])
-    expect(drawer.find('.label-eyebrow').exists()).toBe(false)
   })
 
   it('keeps Account and Sign out under one account menu, which shows the waiting count', () => {
@@ -83,5 +72,56 @@ describe('the menu and the admin link', () => {
     expect(menu.find('button.account-toggle').text()).toContain('Account')
     expect(menu.find('button.account-toggle').text()).toContain('2')
     expect(menu.text()).toContain('Sign out')
+  })
+
+  // Owner, 2026-11-04: on a phone the tab bar is the menu, so the top bar is slim, with the logo
+  // or the way back.
+  describe('on a phone', () => {
+    afterEach(() => {
+      delete window.matchMedia
+      route.meta = {}
+    })
+    const phone = () => {
+      window.matchMedia = (q) => ({ matches: q.includes('max-width') })
+      return mount(NavBar, { global: { stubs } })
+    }
+
+    it('has no menu of its own', () => {
+      auth.isAdmin = true
+      const w = phone()
+      expect(bar(w).exists()).toBe(false)
+      expect(w.find('.drawer').exists()).toBe(false)
+    })
+
+    it('shows the logo on a page with nowhere to go back to', () => {
+      const w = phone()
+      expect(w.find('a[href="/"]').text()).toContain('MedGuard')
+      expect(w.find('.nav-back').exists()).toBe(false)
+    })
+
+    it('shows the way back in place of the logo on a page within a section', () => {
+      route.meta = { back: { to: '/medicines', label: 'Medicines' } }
+      const w = phone()
+      expect(w.find('.nav-back').attributes('href')).toBe('/medicines')
+      expect(w.find('.nav-back').text()).toBe('Medicines')
+      expect(w.find('a[href="/"]').exists()).toBe(false)
+    })
+
+    it("offers a page's own action, worked out from where it is", () => {
+      route.params = { id: '12' }
+      route.meta = { action: (r) => ({ to: `/compare?a=product:${r.params.id}`, label: 'Compare' }) }
+      const a = phone().find('.nav-action')
+      expect(a.attributes('href')).toBe('/compare?a=product:12')
+      expect(a.text()).toBe('Compare')
+    })
+  })
+
+  it('keeps the logo and the menu on a wider screen, whatever a page offers a phone', () => {
+    route.meta = { back: { to: '/medicines', label: 'Medicines' } }
+    const w = mount(NavBar, { global: { stubs } })
+    expect(w.find('.nav-back').exists()).toBe(false)
+    expect(w.find('a[href="/"]').text()).toContain('MedGuard')
+    expect(bar(w).exists()).toBe(true)
+    route.meta = {}
   })
 })

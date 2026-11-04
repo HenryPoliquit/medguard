@@ -122,4 +122,5 @@ function send() {
 .contact-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .contact-note { margin: var(--space-3) 0 0; font-size: var(--step-caption); line-height: 1.5; color: var(--ink-muted); }
 .contact-form { margin-top: var(--space-6); }
+@media (max-width: 599.98px) { .contact-facts, .contact-form { margin-top: var(--space-4); } }
 </style>

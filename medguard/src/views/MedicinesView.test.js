@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 const { market } = vi.hoisted(() => ({ market: { value: 'PH' } }))
@@ -393,5 +393,38 @@ describe('Medicines search', () => {
     await search(w, '')
     expect(w.text()).not.toContain('Nothing on file')
     expect(w.findAll('.med-row').length).toBeGreaterThan(0)
+  })
+})
+
+// Owner, 2026-11-04: four choices and their counts took two rows, above a list that started below
+// the first screen.
+describe('Medicines on a phone', () => {
+  beforeEach(() => {
+    total = 2
+    answers = { drugs: [], heldBack: [] }
+    api.get.mockReset()
+    api.get.mockImplementation(async (p) => reply(p))
+    market.value = 'PH'
+    window.matchMedia = () => ({ matches: true })
+  })
+  afterEach(() => { delete window.matchMedia })
+
+  it("offers the countries in the phone's own picker, and asks for the one chosen", async () => {
+    const w = mount(MedicinesView, { global: { stubs } })
+    await flushPromises()
+    const picker = w.find('select.meds-country')
+    expect(picker.element.value).toBe('PH')
+    expect(w.findAll('.country-chip')).toHaveLength(0)
+    await picker.setValue('SG')
+    await flushPromises()
+    expect(listCalls().at(-1)).toContain('country=SG')
+  })
+
+  it('makes each row one target that opens the medicine', async () => {
+    const w = mount(MedicinesView, { global: { stubs } })
+    await flushPromises()
+    const row = w.find('.med-row')
+    expect(row.classes()).toContain('tap-row')
+    expect(row.find('a.tap-link').attributes('href')).toBe('/medicines/acetaminophen')
   })
 })
