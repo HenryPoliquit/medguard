@@ -18,7 +18,7 @@ const mountAs = (isPharmacist) => {
   return mount(App, {
     global: {
       plugins: [createVuetify({ components })],
-      stubs: { NavBar: true, AppFooter: true, OfflineBanner: true, 'router-view': true },
+      stubs: { NavBar: true, AppFooter: true, TabBar: true, OfflineBanner: true, 'router-view': true },
     },
     attachTo: document.body,
   })

@@ -3,16 +3,21 @@
     <PageHeader
       title="Medicines"
       description="Every medicine MedGuard holds, with the forms it comes in, its brands in each country, and its supply class."
+      :phone-description="false"
     />
     <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
     <!-- What most visitors want comes first (page reorganisation, 2026-10-31). A search
          replaces everything below while it shows. -->
-    <MedicineFinder class="meds-finder" @searching="searching = $event" />
+    <MedicineFinder class="meds-finder" compact-on-phone @searching="searching = $event" />
 
     <template v-if="!searching">
       <div class="meds-controls">
-        <div class="seg" role="group" aria-label="Country">
+        <!-- A phone's own picker: four choices and their counts would take two rows. -->
+        <select v-if="isPhone" class="search-input meds-country" aria-label="Country" :value="country" @change="setCountry($event.target.value)">
+          <option v-for="c in chips" :key="c.code" :value="c.code">{{ c.label }}</option>
+        </select>
+        <div v-else class="seg" role="group" aria-label="Country">
           <button
             v-for="c in chips" :key="c.code" type="button" class="country-chip"
             :aria-pressed="country === c.code" @click="setCountry(c.code)"
@@ -40,7 +45,7 @@
         >{{ name }}</button>
       </div>
 
-      <h2 ref="listTop" class="meds-heading">{{ heading }}</h2>
+      <h2 ref="listTop" class="meds-heading" :class="{ 'is-letter': browseBy === 'letter' }">{{ heading }}</h2>
       <LoadingLine v-if="loading" what="the medicines" class="meds-total" />
       <p v-else-if="rows.length" class="meds-total" role="status">
         {{ number(total) }} {{ total === 1 ? 'medicine' : 'medicines' }}<template v-if="pageCount > 1">.
@@ -50,10 +55,10 @@
       <EmptyState v-else-if="!loading && !rows.length" class="meds-state">{{ emptyLine }}</EmptyState>
 
       <ul class="med-list" :class="{ 'is-updating': loading }">
-        <li v-for="r in rows" :key="r.slug" class="med-row">
+        <li v-for="r in rows" :key="r.slug" class="med-row tap-row">
           <div>
             <div class="med-row-head">
-              <RouterLink :to="`/medicines/${r.slug}`" class="med-name">{{ titleOf(r) }}</RouterLink>
+              <RouterLink :to="`/medicines/${r.slug}`" class="med-name tap-link">{{ titleOf(r) }}</RouterLink>
               <span v-if="r.formulary" class="pndf-mark" title="Listed in the Philippine National Drug Formulary">PNDF</span>
             </div>
             <p v-if="otherNamesOf(r).length" class="med-aka">{{ otherNamesOf(r).join(', ') }}</p>
@@ -90,6 +95,7 @@ import { RouterLink } from 'vue-router'
 import { ALL_MARKETS, LETTERS, MARKETS, PUBLIC_DISCLAIMER, countryLabel, countryName, defaultMarket } from '@/config/site'
 import { ATC_GROUPS } from '@/config/atcGroups'
 import { otherNamesOf, titleOf } from '@/composables/usePublicDrugProfile'
+import { useIsPhone } from '@/composables/useMedia'
 import { api } from '@/util/api'
 import EmptyState from '@/components/EmptyState.vue'
 import FailedState from '@/components/FailedState.vue'
@@ -101,6 +107,7 @@ import ReferenceNote from '@/components/ReferenceNote.vue'
 // Browse and search the medicines (spec §7.2): public, identity only, from the public
 // medicines endpoint; the search is MedicineFinder's. One row per base medicine; a route entry
 // is a section of its base's page.
+const isPhone = useIsPhone()
 const PAGE = 100
 const LETTER_REQUEST = 200 // the endpoint's most in one answer
 const BROWSE = [{ key: 'letter', label: 'By name' }, { key: 'group', label: 'By body system' }]
@@ -258,4 +265,20 @@ const searching = ref('')
   .page-item[aria-current="page"]:hover { background: var(--mark-tint); }
 }
 .page-gap { cursor: default; color: var(--ink-muted); text-align: center; }
+/* A phone: the list begins on the first screen. The strip of letters says which one is shown. */
+@media (max-width: 599.98px) {
+  .meds-finder { margin-top: var(--space-3); }
+  .meds-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); margin-top: var(--space-2); }
+  .meds-country { padding-right: var(--space-6); }
+  .meds-controls .seg { flex-wrap: nowrap; }
+  .browse-by { padding-inline: var(--space-2); white-space: nowrap; }
+  .meds-jump { margin-top: var(--space-2); }
+  .meds-heading { margin: var(--space-3) 0 0; }
+  .meds-heading.is-letter { display: none; }
+  .meds-total { margin: var(--space-2) 0; font-size: var(--step-caption); }
+  .med-list { margin-inline: calc(-1*var(--space-4)); }
+  .med-row { gap: 0; padding: var(--space-2) var(--space-4); }
+  .med-class { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .med-counts { font-size: var(--step-caption); color: var(--ink-muted); }
+}
 </style>

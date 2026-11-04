@@ -1,5 +1,13 @@
 <template>
-  <v-footer color="transparent" class="footer-shell px-6 px-md-10 py-8">
+  <!-- The tab bar says the rest, so a phone's footer is what it does not say. Account lists these
+       as rows of its own. -->
+  <footer v-if="isPhone && route.name !== 'account'" class="phone-footer no-print">
+    <nav class="phone-footer-links" aria-label="More">
+      <router-link v-for="l in phoneLinks" :key="l.to" :to="l.to">{{ l.label }}</router-link>
+    </nav>
+    <span>© {{ year }} {{ site.legalEntity }}</span>
+  </footer>
+  <v-footer v-else-if="!isPhone" color="transparent" class="footer-shell px-6 px-md-10 py-8">
     <div class="footer-row">
       <div class="footer-col">
         <div class="footer-brand">
@@ -54,13 +62,20 @@
 </template>
 
 <script setup>
-import { site, footerLinks, socials } from '@/config/site'
+import { useRoute } from 'vue-router'
+import { site, footerLinks, phoneLinks, socials } from '@/config/site'
+import { useIsPhone } from '@/composables/useMedia'
 import BrandMark from '@/components/BrandMark.vue'
 
+const route = useRoute()
+const isPhone = useIsPhone()
 const year = new Date().getFullYear()
 </script>
 
 <style scoped>
+.phone-footer { padding: var(--space-3) var(--space-4) var(--space-5); border-top: 1px solid var(--rule); font-size: var(--step-caption); color: var(--ink-muted); }
+.phone-footer-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); font-size: var(--step-small); }
+.phone-footer-links a { display: inline-flex; align-items: center; min-height: var(--control-height); color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .footer-shell {
   border-top: 3px solid var(--mark);
   background-color: var(--ink) !important;
@@ -106,6 +121,7 @@ const year = new Date().getFullYear()
   border-bottom: 1px solid rgba(250, 251, 254, 0.3);
 }
 .footer-email:hover { border-bottom-color: var(--mark-light); }
+@media (max-width: 959.98px) { .footer-email { display: inline-flex; align-items: center; min-height: 1.5rem; } }
 .footer-icon {
   width: 36px; height: 36px;
   border: 1px solid rgba(250, 251, 254, 0.35);

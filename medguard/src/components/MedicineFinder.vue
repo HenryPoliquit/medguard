@@ -1,10 +1,14 @@
 <template>
-  <div class="finder">
-    <label class="field-label" :for="id">{{ label }}</label>
-    <input
-      :id="id" v-model="query" type="search" class="search-input finder-input"
-      placeholder="e.g. Paracetamol, Biogesic, Solmux" autocomplete="off"
-    >
+  <!-- On a phone, results take the screen down to the tab bar while there are words in the box. -->
+  <div class="finder" :class="{ 'is-searching': searching }">
+    <label class="field-label" :class="{ 'd-sr-only': compactOnPhone && isPhone }" :for="id">{{ label }}</label>
+    <div class="finder-box">
+      <input
+        :id="id" v-model="query" type="search" class="search-input finder-input"
+        :placeholder="compactOnPhone && isPhone ? label : 'e.g. Paracetamol, Biogesic, Solmux'" autocomplete="off"
+      >
+      <button v-if="isPhone && searching" type="button" class="btn-quiet finder-cancel" @click="query = ''">Cancel</button>
+    </div>
 
     <!-- A medicine by any of its names, a brand (which opens its own page), or a brand MedGuard
          holds back, with the reason. -->
@@ -12,8 +16,8 @@
       <LoadingLine v-if="searchLoading" doing="Searching" what="the medicines" />
       <FailedState v-else-if="searchFailure" :error="searchFailure" @retry="runSearch(searching)" />
       <ul v-else-if="hits.length || held.length" class="hit-list">
-        <li v-for="h in hits" :key="h.key" class="hit">
-          <RouterLink :to="h.to" class="hit-name">{{ h.title }}</RouterLink>
+        <li v-for="h in hits" :key="h.key" class="hit tap-row">
+          <RouterLink :to="h.to" class="hit-name tap-link">{{ h.title }}</RouterLink>
           <span v-if="h.sub" class="hit-sub">{{ h.sub }}</span>
         </li>
         <li v-for="h in held" :key="`${h.brand}|${h.country_code}|${h.source}`" class="hit is-held">
@@ -31,13 +35,14 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { onDeactivated, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { countryLabel } from '@/config/site'
 import { api } from '@/util/api'
 import { debounce } from '@/util/debounce'
 import { medicineLink } from '@/util/medicineLink'
 import { productDetail } from '@/util/presentation'
+import { useIsPhone } from '@/composables/useMedia'
 import FailedState from './FailedState.vue'
 import LoadingLine from './LoadingLine.vue'
 
@@ -47,7 +52,10 @@ import LoadingLine from './LoadingLine.vue'
 defineProps({
   id: { type: String, default: 'med-search' },
   label: { type: String, default: 'Find a medicine or a brand' },
+  // On a phone the label moves into the box, where a page has no room to spare above it.
+  compactOnPhone: { type: Boolean, default: false },
 })
+const isPhone = useIsPhone()
 // The trimmed query, '' when cleared, so the Medicines list can step aside while it shows.
 const emit = defineEmits(['searching'])
 
@@ -98,6 +106,9 @@ async function runSearch(q) {
 }
 const debouncedSearch = debounce(runSearch, 250)
 
+// A kept-alive page would come back still covered by the results that were left.
+onDeactivated(() => { if (isPhone.value) query.value = '' })
+
 watch(query, (v) => {
   const q = v.trim()
   searching.value = q
@@ -116,7 +127,9 @@ watch(query, (v) => {
 </script>
 
 <style scoped>
-.finder-input { margin-bottom: var(--space-4); }
+.finder-box { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.finder-input { flex: 1; min-width: 0; }
+.finder-cancel { flex: none; }
 .finder-none { margin: 0; font-size: var(--step-small); color: var(--ink-muted); }
 .hit-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
 .hit { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
@@ -125,4 +138,16 @@ watch(query, (v) => {
 .hit-sub { display: block; margin-top: var(--space-1); font-size: var(--step-small); color: var(--ink-muted); overflow-wrap: anywhere; }
 .held-tag { margin-left: var(--space-2); padding: 0 var(--space-1); border: 1px dashed var(--ink-muted); border-radius: var(--radius-sm); font-size: var(--step-caption); font-weight: 700; color: var(--ink); }
 .held-reasons { margin: var(--space-1) 0 0; padding-left: var(--space-4); font-size: var(--step-small); color: var(--ink-muted); }
+@media (max-width: 599.98px) {
+  .finder-box { margin-bottom: 0; }
+  .finder.is-searching {
+    position: fixed; top: 0; left: 0; right: 0; bottom: var(--tabbar-height); z-index: 1005; overflow-y: auto;
+    padding: var(--space-2) var(--space-4) var(--space-4); background: var(--surface-page);
+  }
+  .finder.is-searching .finder-box { margin-bottom: var(--space-2); }
+  .finder.is-searching .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hit-list { margin-inline: calc(-1*var(--space-4)); }
+  .hit { padding: var(--space-2) var(--space-4); }
+  .hit-sub { margin-top: 0; font-size: var(--step-caption); }
+}
 </style>

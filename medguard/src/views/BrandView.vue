@@ -18,8 +18,11 @@
       <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
       <div class="with-contents">
-        <nav v-if="jumps.length" class="med-jump" aria-label="On this page">
-          <a v-for="j in jumps" :key="j.href" :href="j.href">{{ j.label }}</a>
+        <nav v-if="jumps.length" ref="strip" class="med-jump" aria-label="On this page">
+          <a
+            v-for="j in jumps" :key="j.href" :href="j.href"
+            :class="{ 'is-here': here === j.href }" :aria-current="here === j.href ? 'true' : undefined"
+          >{{ j.label }}</a>
         </nav>
 
         <div class="contents-main">
@@ -135,6 +138,7 @@
 
 <script setup>
 import { computed, onActivated, reactive, ref, watch } from 'vue'
+import { useSectionSpy } from '@/composables/useSectionSpy'
 import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER, STRENGTHS_BY_POSITION, US_LABEL_NOTE, countryLabel, dailyMedUrl, site } from '@/config/site'
 import { genericOf, registeredIn } from '@/composables/usePublicDrugProfile'
@@ -198,6 +202,8 @@ const groups = computed(() => groupForms(product.value.presentations, { brand: p
 const usLabel = computed(() => product.value.usLabel)
 
 // The contents, when the page has more than its summary.
+const strip = ref(null)
+const here = useSectionSpy(computed(() => (product.value ? jumps.value.map((j) => j.href) : [])), strip)
 const jumps = computed(() => {
   const rest = [
     usLabel.value?.boxedWarning && { label: 'US label', href: '#us-label' },
@@ -289,4 +295,16 @@ function documentsOf(r) {
 .brand-compare { margin: var(--space-6) 0 0; font-size: var(--step-small); font-weight: 700; }
 .brand-foot { margin-top: var(--space-7); }
 .brand-sources { margin: 0; max-width: 64ch; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
+/* A phone: everything runs to the edges, and Compare is in the top bar. */
+@media (max-width: 599.98px) {
+  .brand-compare { display: none; }
+  .form-list, .same-list { margin-inline: calc(-1*var(--space-4)); }
+  .form-row, .same-row { padding-inline: var(--space-4); }
+  .reg { margin: 0 calc(-1*var(--space-4)); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--rule); }
+  .reg-head { margin-bottom: 0; font-size: var(--step-small); }
+  .reg-docs a { display: inline-flex; align-items: center; min-height: var(--control-small); }
+  .reg-more { display: inline-flex; align-items: center; min-height: var(--control-height); margin-bottom: 0; }
+  .reg-caption { margin-top: var(--space-2); }
+  .brand-foot { margin-top: var(--space-6); }
+}
 </style>

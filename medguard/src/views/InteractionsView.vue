@@ -84,12 +84,12 @@
             <!-- On a phone the findings start below every slot, so the counts sit here too,
                  linking down to them. Hidden where the readout is beside the list. -->
             <a
-              v-if="interactionsStore.hasResult && listed.length"
+              v-if="interactionsStore.hasResult && listed.length && !(isPhone && findingsInView)"
               href="#findings"
               class="bench-summary no-print"
             >
               <SeverityCounts :interactions="listed" />
-              <span>See the findings</span>
+              <span class="bench-go">{{ isPhone ? 'Findings' : 'See the findings' }}<v-icon v-if="isPhone" :icon="mdiChevronRight" size="20" aria-hidden="true" /></span>
             </a>
 
             <IconButton
@@ -104,7 +104,7 @@
         </div>
 
         <!-- Readout: the findings -->
-        <div id="findings" class="check-readout">
+        <div id="findings" ref="findingsEl" class="check-readout">
           <FailedState
             v-if="interactionsStore.error"
             :error="interactionsStore.failure"
@@ -154,11 +154,12 @@
 </template>
 
 <script setup>
-import { mdiClose, mdiPencilOutline, mdiPlus, mdiPrinterOutline } from '@mdi/js'
+import { mdiChevronRight, mdiClose, mdiPencilOutline, mdiPlus, mdiPrinterOutline } from '@mdi/js'
 import IconButton from '@/components/IconButton.vue'
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { DISCLAIMER } from '@/config/site'
 import { insideOnly, loneCombination } from '@/config/severity'
+import { useIsPhone } from '@/composables/useMedia'
 import { useInteractionsStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { failureWords } from '@/util/states'
@@ -194,6 +195,21 @@ const slots = ref([emptySlot(), emptySlot()])
 function addSlot() {
   if (slots.value.length < MAX_SLOTS) slots.value.push(emptySlot())
 }
+// On a phone the next box is simply there once every other is filled, in place of the add button.
+const isPhone = useIsPhone()
+watch(() => isPhone.value && slots.value.every((s) => s.name), (full) => { if (full) addSlot() }, { immediate: true })
+
+// A phone's counts wait above the tab bar only while the findings are out of view: beside them
+// they would say the same thing twice.
+const findingsEl = ref(null)
+const findingsInView = ref(false)
+let findingsWatch = null
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined') return
+  findingsWatch = new IntersectionObserver(([e]) => { findingsInView.value = e.isIntersecting }, { rootMargin: '0px 0px -65px 0px' })
+  findingsWatch.observe(findingsEl.value)
+})
+onUnmounted(() => findingsWatch?.disconnect())
 // Two slots stay, so removing a medicine from one of them empties it instead.
 function removeSlot(id) {
   if (slots.value.length > 2) {
@@ -311,7 +327,11 @@ onUnmounted(() => {
   margin-top: var(--space-7);
   align-items: start;
 }
-@media (max-width: 900px) {
+/* Still side by side on an upright tablet, closer together. */
+@media (max-width: 959.98px) {
+  .check-worktable { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
+}
+@media (max-width: 719.98px) {
   .check-worktable { grid-template-columns: 1fr; gap: var(--space-6); margin-top: var(--space-6); }
 }
 
@@ -358,7 +378,7 @@ onUnmounted(() => {
   background: var(--brand-tint); color: var(--brand); border-radius: var(--radius-full);
   font-size: var(--step-caption); text-align: center;
 }
-@media (max-width: 900px) {
+@media (max-width: 719.98px) {
   .bench-tabs { gap: 0; }
   .bench-tabs [role="tab"] { flex: 1; }
 }
@@ -392,7 +412,7 @@ onUnmounted(() => {
 
 /* Phone only: the counts under the medicine list, linking down to the findings. */
 .bench-summary { display: none; }
-@media (max-width: 900px) {
+@media (max-width: 719.98px) {
   .bench-summary {
     display: flex;
     align-items: center;
@@ -408,5 +428,31 @@ onUnmounted(() => {
     font-weight: 700;
     text-decoration: none;
   }
+}
+/* A phone: the medicines are rows to the edges, and the counts wait above the tab bar while the
+   findings are out of view. The readout keeps its own counts in view. */
+@media (max-width: 599.98px) {
+  .check-worktable { gap: var(--space-5); margin-top: 0; }
+  .check-bench .check-note { margin-bottom: var(--space-3); }
+  .bench-tabs {
+    gap: var(--space-1); margin-bottom: var(--space-2); padding: var(--space-1);
+    background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg);
+  }
+  .bench-tabs [role="tab"] {
+    min-height: var(--control-small); margin-bottom: 0; padding: 0 var(--space-1);
+    border: 1px solid transparent; border-radius: var(--radius); font-weight: 400; color: var(--ink);
+  }
+  .bench-tabs [role="tab"][aria-selected="true"] { background: var(--mark-soft); border-color: var(--mark); }
+  .slot-stack { margin-inline: calc(-1*var(--space-4)); }
+  .add-slot { display: none; }
+  .slot-note { margin-top: var(--space-2); }
+  .bench-summary {
+    position: fixed; left: 0; right: 0; bottom: var(--tabbar-height); z-index: 999; flex-wrap: nowrap;
+    margin: 0; padding: var(--space-2) var(--space-4);
+    background: var(--surface-card); border-width: 1px 0 0;
+  }
+  .bench-summary :deep(.sev-counts) { gap: var(--space-1); }
+  .bench-go { display: inline-flex; align-items: center; flex: none; }
+  .check-readout { scroll-margin-top: var(--space-8); }
 }
 </style>

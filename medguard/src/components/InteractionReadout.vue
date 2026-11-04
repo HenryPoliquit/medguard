@@ -41,6 +41,8 @@
       </div>
 
       <template v-if="listed.length">
+        <!-- On a phone the counts stay in view while the findings scroll beneath them. -->
+        <div v-if="isPhone" class="counts-pin no-print"><SeverityCounts :interactions="listed" /></div>
         <!-- The answer first: how many, how bad, and where it comes from, said once here
              rather than on every row. -->
         <div class="summary-bar" role="status">
@@ -177,6 +179,7 @@
 </template>
 
 <script setup>
+import { useIsPhone } from '@/composables/useMedia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mdiCheckDecagram } from '@mdi/js'
 import BrandMark from '@/components/BrandMark.vue'
@@ -355,6 +358,8 @@ onUnmounted(() => {
   window.removeEventListener('beforeprint', openForPrint)
   window.removeEventListener('afterprint', closeAfterPrint)
 })
+
+const isPhone = useIsPhone()
 </script>
 
 <style scoped>
@@ -471,4 +476,19 @@ onUnmounted(() => {
 }
 .panel-drugs { font-weight: 600; overflow-wrap: anywhere; }
 .panel-class { color: var(--ink-muted); font-size: var(--step-caption); margin-left: auto; }
+/* A phone: findings are rows to the edges, not cards, and the words around them lose their boxes. */
+@media (max-width: 599.98px) {
+  .readout-body { gap: var(--space-3); }
+  .counts-pin {
+    position: sticky; top: var(--v-layout-top); z-index: 2;
+    margin-inline: calc(-1*var(--space-4)); padding: var(--space-2) var(--space-4);
+    background: var(--surface-card); border-block: 1px solid var(--rule);
+  }
+  .summary-bar { gap: var(--space-1); padding: 0; background: none; border: none; border-radius: 0; }
+  .summary-bar :deep(.sev-counts) { display: none; }
+  .row-group { gap: 0; margin-inline: calc(-1*var(--space-4)); border-top: 1px solid var(--rule); }
+  .caution-summary { min-height: var(--control-small); margin-bottom: var(--space-2); font-size: var(--step-small); }
+  .same-strip { border: none; background: var(--surface-panel); }
+  .gap-panel, .dup-panel { border-left-width: 1px; }
+}
 </style>

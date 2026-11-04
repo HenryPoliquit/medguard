@@ -5,6 +5,12 @@ import LoginView from '../views/LoginView.vue'
 import InteractionsView from '../views/InteractionsView.vue'
 import { useAuthStore } from '../stores/store'
 import { site } from '../config/site'
+import { productToken } from '../util/selection'
+
+// A phone's top bar shows the way back in place of the logo (meta.back), and a page's own action at
+// its other end (meta.action, worked out from the route). A wider screen keeps the logo and the menu.
+const backHome = { to: '/', label: 'Home' }
+const backToMedicines = { to: '/medicines', label: 'Medicines' }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -39,7 +45,7 @@ const router = createRouter({
       path: '/signup',
       name: 'signup',
       component: () => import('../views/SignupView.vue'),
-      meta: { requiresGuest: true, title: `Create an account · ${site.name}` },
+      meta: { requiresGuest: true, section: '/login', back: { to: '/login', label: 'Sign in' }, title: `Create an account · ${site.name}` },
     },
     {
       path: '/check',
@@ -70,7 +76,7 @@ const router = createRouter({
       path: '/medicines/:key',
       name: 'medicine',
       component: () => import('../views/MedicineView.vue'),
-      meta: { section: '/medicines', title: `Medicine · ${site.name}` },
+      meta: { section: '/medicines', back: backToMedicines, title: `Medicine · ${site.name}` },
     },
     // The Philippine National Drug Formulary (no auth): its editions, changes and names.
     {
@@ -84,7 +90,12 @@ const router = createRouter({
       path: '/brands/:id',
       name: 'brand',
       component: () => import('../views/BrandView.vue'),
-      meta: { section: '/medicines', title: `Brand · ${site.name}` },
+      meta: {
+        section: '/medicines',
+        back: backToMedicines,
+        action: (r) => ({ to: `/compare?a=${productToken(r.params.id)}`, label: 'Compare' }),
+        title: `Brand · ${site.name}`,
+      },
     },
     // The site administrator's page (no menu entry for anyone else); the API refuses its routes
     // to everyone else, so this guard is a courtesy.
@@ -92,38 +103,38 @@ const router = createRouter({
       path: '/admin',
       name: 'admin',
       component: () => import('../views/AdminView.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true, title: `Admin · ${site.name}` },
+      meta: { requiresAuth: true, requiresAdmin: true, section: '/account', back: { to: '/account', label: 'Account' }, title: `Admin · ${site.name}` },
     },
     // Public content pages — lazy-loaded (low traffic, keeps the initial bundle small).
     {
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
-      meta: { title: `About · ${site.name}` },
+      meta: { back: backHome, title: `About · ${site.name}` },
     },
     {
       path: '/contact',
       name: 'contact',
       component: () => import('../views/ContactView.vue'),
-      meta: { title: `Contact · ${site.name}` },
+      meta: { back: backHome, title: `Contact · ${site.name}` },
     },
     {
       path: '/faq',
       name: 'faq',
       component: () => import('../views/FaqView.vue'),
-      meta: { title: `FAQ · ${site.name}` },
+      meta: { back: backHome, title: `FAQ · ${site.name}` },
     },
     {
       path: '/privacy',
       name: 'privacy',
       component: () => import('../views/PrivacyView.vue'),
-      meta: { title: `Privacy · ${site.name}` },
+      meta: { back: backHome, title: `Privacy · ${site.name}` },
     },
     {
       path: '/terms',
       name: 'terms',
       component: () => import('../views/TermsView.vue'),
-      meta: { title: `Terms · ${site.name}` },
+      meta: { back: backHome, title: `Terms · ${site.name}` },
     },
     // An unknown address says so, with the search (it used to redirect to Home silently).
     {

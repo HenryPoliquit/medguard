@@ -144,4 +144,19 @@ const via = computed(() => {
   .class-list { grid-template-columns: 1fr; gap: 0; }
   .class-list dd + dt { margin-top: var(--space-2); }
 }
+/* Below the desktop the column is narrow: the badge and level on one line, the pair beneath them. */
+@media (max-width: 959.98px) {
+  .sev-row-head { gap: var(--space-1) var(--space-2); }
+  .sev-row-head .sev-badge { min-width: 0; }
+  .sev-pair { order: 3; flex: 1 1 100%; }
+  .sev-level, .fold-mark { margin-left: auto; }
+  .sev-level + .fold-mark { margin-left: 0; }
+}
+/* A phone: a row to the edges. The badge's label, form and colour carry the severity, so the
+   coloured edge goes with the card. */
+@media (max-width: 599.98px) {
+  .sev-row, .sev-row--critical, .sev-row--caution, .sev-row--ungraded {
+    background: none; border: none; border-bottom: 1px solid var(--rule); border-radius: 0;
+  }
+}
 </style>

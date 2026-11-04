@@ -105,4 +105,13 @@ const visibleItems = computed(() => {
 .med-slot.is-pending .slot-input :deep(.v-field) { border-color: var(--sev-caution-text) !important; }
 .slot-ref { margin: 0; font-size: var(--step-small); color: var(--ink-muted); }
 .slot-ref.slot-pick { color: var(--sev-caution-text); font-weight: 700; }
+/* A phone: a row to the edges. A picked medicine needs no arrow; its Remove says what it can do. */
+@media (max-width: 599.98px) {
+  .med-slot { padding: var(--space-1) var(--space-4); }
+  .med-slot.is-filled .slot-input :deep(.v-field__append-inner) { display: none; }
+  .med-slot.is-filled .slot-input :deep(.v-field__input) { padding-inline-start: 0; }
+  /* An empty box has nothing to remove; one waiting for a pick can still be dropped. */
+  .med-slot:not(.is-filled):not(.is-pending) .slot-remove { display: none; }
+  .slot-ref { padding-bottom: var(--space-1); font-size: var(--step-caption); }
+}
 </style>

@@ -283,3 +283,37 @@ describe('Formulary page', () => {
     expect(w.find('.frm-purpose a').text()).toBe('DOH Department Circular 2025-0341')
   })
 })
+
+// Owner, 2026-11-04: on a phone the names came after a page of circulars.
+describe('the Formulary on a phone', () => {
+  const phonePage = async () => {
+    window.matchMedia = () => ({ matches: true })
+    api.get.mockResolvedValue({ data: latest })
+    const w = mount(FormularyView, { global: { stubs: { 'v-icon': true } } })
+    await flushPromises()
+    return w
+  }
+  afterEach(() => { delete window.matchMedia })
+
+  it('folds the changes, saying how many are inside, and keeps every one of them', async () => {
+    const w = await phonePage()
+    const fold = w.findAll('details').find((d) => d.find('summary').text().includes('Changes since November 2022'))
+    expect(fold.attributes('open')).toBeUndefined()
+    expect(fold.find('summary').text()).toContain('2 circulars added 3 medicines')
+    expect(fold.findAll('.frm-change')).toHaveLength(2)
+  })
+
+  it('folds what the list is, with the same words and the source', async () => {
+    const w = await phonePage()
+    const fold = w.findAll('details').find((d) => d.find('summary').text().includes('What this list is'))
+    expect(fold.find('summary').text()).toContain('Source: PNDF Data Release (September 2026)')
+    expect(fold.text()).toContain('the mandatory basis for the procurement of drug products')
+    expect(w.findAll('.frm-purpose')).toHaveLength(1)
+  })
+
+  it('still carries the safety note and never says a name was removed', async () => {
+    const w = await phonePage()
+    expect(w.text()).toContain(PUBLIC_DISCLAIMER)
+    expect(w.text()).not.toMatch(/removed|discontinued/i)
+  })
+})
