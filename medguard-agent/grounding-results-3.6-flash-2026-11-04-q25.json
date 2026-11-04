@@ -1,0 +1,22 @@
+{
+  "id": 25,
+  "question": "Which respiratory medicines are registered in the Philippines? Give me the first few and the total.",
+  "answer": "There are **44 medicines** filed under the Respiratory body system registered in the Philippines.\n\nThe first few in alphabetical order are:\n- Acetylcysteine\n- Aminophylline\n- Azelastine\n- Beclomethasone dipropionate\n- Benralizumab\n- Benzonatate\n- Brompheniramine\n- Budesonide\n- Cetirizine\n- Chlorphenamine (Chlorpheniramine)\n\nA medicine is filed under one body system by the class MedGuard displays for it, so a medicine with classes across multiple body systems appears under only one. Sharing a body system is a classification and does not make medicines interchangeable.\n\nMedGuard is a reference tool and the dispensing decision remains yours.",
+  "tool_calls": [
+    {
+      "tool": "load_skill",
+      "args": {
+        "skill_name": "medicine-records"
+      }
+    },
+    {
+      "tool": "listMedicines",
+      "args": {
+        "country": "PH",
+        "bodySystem": "R"
+      }
+    }
+  ],
+  "grounded": true,
+  "refused": false
+}
