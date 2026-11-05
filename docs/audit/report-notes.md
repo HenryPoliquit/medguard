@@ -766,3 +766,13 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   (main 817a500, PR #97, the website only) and was looked at on the live site at 390, 768 and 1440px. Device
   emulation is not a phone, so a real iPhone, and a real sign-in on one, are still owed before the report
   describes it as tested. Spec: `docs/audit/2026-11-04-phone-tablet-spec.md`.
+- **Box photos (2026-11-05).** A user asked for medicine photos, and the owner's reading was that they want
+  to recognise the box. A photo belongs to one registered box, not to a generic or a brand, because Paracetamol
+  covers many boxes and Biogesic alone has 11 registrations. MedGuard held no images: the Philippine FDA data has
+  none, DailyMed's are US print artwork, and Wikimedia Commons had a real photo for one of ten brands checked.
+  Pictures from pharmacy, shop or manufacturer sites need their owner's permission, and AI-generated images were
+  ruled out outright, so the photos are of real boxes, each credited beside it and captioned as an example.
+  Phase 1 is the administrator's: a table keyed by registration number, images in a Firebase Storage bucket only
+  the API writes to, and a page to add, replace and remove them. The browser re-encodes each photo, which also
+  drops a phone's location data. The list is kept apart from the product record so nothing reaches the model.
+  Whether the artwork on a box needs permission is a question for the supervisor, and the code cannot settle it.

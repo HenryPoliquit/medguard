@@ -258,7 +258,6 @@ async function remove(reference) {
 .photo-about { display: grid; flex: 1 1 14rem; min-width: 0; gap: var(--space-1); justify-items: start; font-size: var(--step-small); color: var(--ink); overflow-wrap: anywhere; }
 .photo-about .box-actions { margin-top: var(--space-2); }
 .photo-brand { font-size: var(--step-body); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-/* A phone: the box runs to the edges, as a list's rows do. */
 @media (max-width: 599.98px) {
   .box-row { padding: var(--space-4); }
 }

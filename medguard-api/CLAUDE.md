@@ -41,6 +41,10 @@ Local auth (dev): none to start. **The Auth emulator is retired** — both the S
 
    Patients never get arbitrary interaction queries. `GET /api/me/medications/check` runs the same fixed lookup over the caller's own saved rows: same severity source, narrower scope. That is the difference between the tiers — not secrecy, scope.
 
+## Box photos
+
+**A photo belongs to one registered box (2026-11-05; plan `docs/audit/2026-11-05-medicine-photos-plan.md`).** `medguard.product_photos` (`ref`, `object_path`, `credit`, `uploaded_by`, `uploaded_at`) says which registration number has which photo. It is the administrator's, not reference data, and has **no foreign key**: product ids differ between local and Cloud SQL and a rebuild must leave it alone, so a photo whose registration leaves the register stays until it is removed. The images are in the Firebase Storage bucket `PHOTOS_BUCKET` (`config.photos.bucket`; unset, the lists are empty and a write answers 501) at `medicine-photos/<uuid>.jpg`, written only by the API through `firebase-admin/storage`, imported when first needed; the rules in `medguard/storage.rules` allow a public read of one object and nothing else. `src/services/photos.js` and `src/routes/photos.js`: `GET /api/public/photos` (no auth; `ref`, `url` and `credit`, never who uploaded it), and `GET`, `POST` (3 MB body, a JPEG as base64) and `DELETE /api/admin/photos?ref=` behind `authenticateAdmin`, which the POST runs in `onRequest`, so a stranger is refused before the body is read. **The row never points at a missing object**: a new photo gets a fresh name, the object is stored first, and the old object goes only after the row points at the new one; a failed clean-up is logged and leaves an object nothing links to. **Photos stay out of the product record**: `/api/public/products/:id` is what `medguard-mcp` reads, and it passes `registrations` to the model as they come, so a separate list keeps photos away from the agent.
+
 ## Gotchas
 
 - Local Postgres password is in `medguard-api/.env` (gitignored). An **old leaked password must be rotated** on any shared/deployed DB.
