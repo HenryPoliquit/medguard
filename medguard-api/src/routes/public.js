@@ -11,7 +11,7 @@ import {
 // stay pharmacist-only. Each route sets its own per-route rate limit, since it is open to the
 // internet: 120 a minute, sized for a demo room behind one address (looser than the code's
 // global default of 100, tighter than the deployed 600).
-const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
+export const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
 
 // Response schemas are enforced, which makes them a second, structural guarantee of the
 // public boundary: even if a future service change started returning severity data,

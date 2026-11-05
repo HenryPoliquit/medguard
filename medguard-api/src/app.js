@@ -18,6 +18,7 @@ import medicinesRoutes from './routes/medicines.js';
 import formularyRoutes from './routes/formulary.js';
 import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
+import photoRoutes from './routes/photos.js';
 import healthRoutes from './routes/health.js';
 
 // trustProxy: see config.server; the rate limits below key on request.ip.
@@ -144,6 +145,7 @@ fastify.register(interactionsRoutes);
 fastify.register(classesRoutes);
 fastify.register(meRoutes);
 fastify.register(adminRoutes); // the site administrator only (authenticateAdmin)
+fastify.register(photoRoutes); // box photos: a public list, and the administrator's writes
 fastify.register(chatRoutes);
 fastify.register(healthRoutes);
 
