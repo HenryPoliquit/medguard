@@ -21,7 +21,7 @@ MCP server (`cd medguard-mcp`, reads `.env`):
    Vue SPA ──Firebase ID token───────────────────────────────────┘
    ```
 
-   Why it is separate: so it can be deployed, versioned, and sold independently. The network hop is what buys that boundary — it is not accidental, and collapsing it back into the API would undo the product.
+   Why it is separate: so it can be deployed and versioned independently. It cannot be sold while it serves DDInter's data (the licence, in the root file). The network hop is what buys that boundary — it is not accidental, and collapsing it back into the API would undo the product.
 
    **The three Cloud Run services are not a cost problem, and the arithmetic is worth keeping written down** (asked 2026-09-06). Cloud Run bills per request-second, not per service, so three services at `min-instances=0` cost the same when idle as one: nothing. Under load the split is still not the driver — a chat turn spends 3–8 seconds waiting on Gemini while the MCP hop and the API lookup behind it are tens of milliseconds each, so the extra hops are under ~2% of the billed container time. At any plausible volume the bill is Vertex tokens and Cloud SQL. Also note the two splits have different causes: **the agent is separate because it is Python** and ADK is a Python framework, which is a language boundary rather than a design preference, while the MCP is separate for a product reason the DDInter licence has since weakened (it can be deployed and versioned independently, but not sold).
 

@@ -42,7 +42,7 @@ Words and colour:
 
 - `--sev-*` colours appear only on findings, and the pink accent never does.
 - Never "discontinued" or "removed" for the formulary, and never "registered" for the US.
-  - **`medguard.app` is another product's domain, never MedGuard's.** The contact address is `site.contactEmail` (`config/site.js`, the owner's address since 2026-10-26; Privacy and Terms send data requests to it), the sitemap and `robots.txt` name `medguard-501507.web.app`, and `src/config/site.test.js` fails if either names `medguard.app` or a profile link is a bare home page.
+- **`medguard.app` is another product's domain, never MedGuard's.** The contact address is `site.contactEmail` (`config/site.js`, the owner's address since 2026-10-26; Privacy and Terms send data requests to it), the sitemap and `robots.txt` name `medguard-501507.web.app`, and `src/config/site.test.js` fails if either names `medguard.app` or a profile link is a bare home page.
 
 Before acting:
 
@@ -50,7 +50,9 @@ Before acting:
 - **The local Postgres is the Windows service `postgresql-x64-17` on 5432 and hosts 18 databases, most for other projects: only ever touch `medguard`.**
 - Harvests that regenerate committed data never run inside `db:rebuild`, and the registers' harvests are the owner's call each time.
 - `docs/MedGuard_Project_Report.docx` is the submission copy, hand-edited in Word, and nothing may overwrite it. Report changes are committed from inside `docs/report/`.
-- Firebase project + service account, GCP/Cloud Run deploy, and the Gemini model choice are **pending real credentials/decisions** — ask before wiring them. (Decided already: the agent framework is Google ADK; the MCP server is its own package; agent auth is a static `MEDGUARD_SERVICE_KEY`, in `medguard-mcp/CLAUDE.md`.)
+
+The repository and its licence:
+
 - **Licence: the DDInter bulk download is CC BY-NC-SA 4.0.** Attribution is required, and **commercial operation on that data is not permitted**. This overrides the earlier framing of `medguard-mcp` as something that could be "sold independently" — it can be deployed and versioned independently, not sold, unless a differently licensed interaction source replaces DDInter or its authors grant permission. ShareAlike also binds any redistributed derivative of the dataset.
 - **Attribution is a licence obligation, not a courtesy.** DDInter's bulk data is CC BY-NC-SA 4.0 and RxNorm requires a specific NLM disclaimer verbatim. Both are on the SPA's About page. Do not remove them, and add one for any new source. `medguard-api/db/data/README.md` lists every input with its terms.
 - **The repository and its branch flow (2026-10-24).** `HenryPoliquit/medguard` is a fresh, private repository holding the rewritten history, with no `docs/report/` in any commit. The pre-rewrite history, report blobs included, lives in the private `HenryPoliquit/medguard-archive`; never push to it or merge from it. The local `backup/develop-with-report` branch is its offline copy. **`main` is what production runs; `develop` is where changes land.** A change starts on a feature branch from `develop` and goes back through a PR; a release goes `develop` → `main` through a PR, and the deploy follows `main`. A merged branch is deleted. Push and pull are normal; the old "never push" rule ended with the migration (`docs/audit/2026-09-20-audit.md` §3). Going public is still blocked by §4 of that audit: no `LICENSE`, the committed DDInter CSVs, the demo login, and the Firebase key's referrer restriction.
@@ -62,11 +64,11 @@ Before acting:
 - `cd medguard-mcp`: `npm test`, `npm start`.
 - `cd medguard-agent`: `pytest -q`, which calls no model.
 
-CI: `.github/workflows/test.yml` runs all four suites + lint + build on push/PR. Needs no DB, no secrets and no model key — the DB integration tests auto-skip when `DB_NAME` is unset, the MCP tests stub their upstream, and the agent tests assert structure.
+CI: `.github/workflows/test.yml` runs all four suites + lint + build on push/PR, and holds each `CLAUDE.md` to its size. Needs no DB, no secrets and no model key — the DB integration tests auto-skip when `DB_NAME` is unset, the MCP tests stub their upstream, and the agent tests assert structure.
 
 ## Stack
 
-**Postgres** (db `medguard`, schema `medguard`) — locally, and deployed on **Cloud SQL** · **Firebase Auth** (Admin SDK verifies ID tokens; email/password + Google, **no emulator** — dev and prod both hit the real project) · **two account tiers** (pharmacist vs patient, see `medguard-api/CLAUDE.md`) · the UK is researched but not built — see `docs/audit/2026-08-30-feature-research.md` · agent layer: **Google ADK** (Python) on **Gemini**, deployed to **Vertex AI Agent Engine** or Cloud Run. Node **24+** required: the Docker images, CI and every `engines` field pin 24, since Node 20 reached end of life on 30 April 2026. Supabase is fully retired.
+**Postgres** (db `medguard`, schema `medguard`) — locally, and deployed on **Cloud SQL** · **Firebase Auth** (Admin SDK verifies ID tokens; email/password + Google, **no emulator** — dev and prod both hit the real project) · **two account tiers** (pharmacist vs patient, see `medguard-api/CLAUDE.md`) · the UK is researched but not built — see `docs/audit/2026-08-30-feature-research.md` · agent layer: **Google ADK** (Python) on **Gemini**, serving `/api/chat` from Cloud Run, with a second copy on **Vertex AI Agent Engine**. Node **24+** required: the Docker images, CI and every `engines` field pin 24, since Node 20 reached end of life on 30 April 2026. Supabase is fully retired.
 
 Categorical features shipped: **brand↔generic resolution**, **drug-class (ATC) tags** (from RxNorm/RxClass), and **combination products** (one brand, several DDInter drugs; built 2026-10-22).
 
@@ -74,7 +76,7 @@ Categorical features shipped: **brand↔generic resolution**, **drug-class (ATC)
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
-graphify is a **dev tool only — NOT a runtime dependency** of `medguard/` or `medguard-api/`. Installed globally via pipx: PyPI package **`graphifyy`** (double-y; other `graphify*` packages are NOT affiliated). To include the Postgres schema in the graph it needs the SQL extra: `pipx install --force "graphifyy[sql]"`. `graphify-out/` is regenerable output — gitignore it if this becomes a git repo. The PreToolUse hooks in `.claude/settings.json` use an absolute Windows path to `graphify.exe`; adjust if run on another machine.
+graphify is a **dev tool only — NOT a runtime dependency** of `medguard/` or `medguard-api/`. Installed globally via pipx: PyPI package **`graphifyy`** (double-y; other `graphify*` packages are NOT affiliated). To include the Postgres schema in the graph it needs the SQL extra: `pipx install --force "graphifyy[sql]"`. `graphify-out/` is regenerable output and gitignored. The PreToolUse hooks in `.claude/settings.json` use an absolute Windows path to `graphify.exe`; adjust if run on another machine.
 
 Rules:
 - For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
