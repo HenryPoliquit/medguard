@@ -302,7 +302,16 @@ function documentsOf(r) {
 .reg { margin: 0 0 var(--space-5); }
 .reg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: var(--step-body); color: var(--ink); }
 .reg-ref { font-size: var(--step-small); color: var(--ink-muted); }
-.reg-photo { margin-bottom: var(--space-2); }
+/* A brand can have a dozen boxes, so a photo here is smaller than on the admin page, its caption
+   beside it. On a wide screen it sits to the right of the record, adding almost no height. */
+.reg .reg-photo { --box-photo: 120px; grid-template-columns: var(--box-photo) minmax(0, 1fr); align-items: end; gap: var(--space-3); margin-bottom: var(--space-2); }
+@media (min-width: 960px) {
+  /* The photo spans every row, and the last, flexible one takes what it adds, so the words keep their spacing. */
+  .reg:has(> .reg-photo) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto 1fr; column-gap: var(--space-5); }
+  .reg:has(> .reg-photo) > * { grid-column: 1; }
+  .reg:has(> .reg-photo) > .reg-more { justify-self: start; }
+  .reg:has(> .reg-photo) > .reg-photo { grid-column: 2; grid-row: 1 / -1; align-self: start; grid-template-columns: var(--box-photo) 10rem; }
+}
 .reg-docs { margin-bottom: var(--space-2); font-size: var(--step-small); font-weight: 700; }
 .reg-more { display: block; margin-bottom: var(--space-2); }
 .reg-caption { margin: 0; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
