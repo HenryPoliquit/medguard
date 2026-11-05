@@ -91,8 +91,9 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    // onRequest, unlike the other admin routes: a stranger is refused before a 3 MB body is read.
-    onRequest: [fastify.authenticateAdmin],
+    // preParsing, unlike the other admin routes: a stranger is refused before a 3 MB body is read.
+    // Not onRequest, whose hooks run ahead of the rate limit, so a refusal there is never counted.
+    preParsing: [fastify.authenticateAdmin],
   }, async (request, reply) => {
     if (!bucketName) return reply.code(501).send({ success: false, error: NO_BUCKET_WORDS });
     const image = Buffer.from(request.body.image, 'base64');

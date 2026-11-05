@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
+import Fastify from 'fastify';
+import rateLimit from '@fastify/rate-limit';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { buildApp, AUTH } from './helper.js';
+import photoRoutes from '../src/routes/photos.js';
 import { photoUrl, savePhoto, defaultGetBucket } from '../src/services/photos.js';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
@@ -137,6 +140,18 @@ test('a stranger is refused before their body is read', async () => {
   assert.equal((await post(app, huge, {})).statusCode, 401);
   assert.equal((await post(app, huge)).statusCode, 403);
   assert.equal((await post(app, {})).statusCode, 403);
+});
+
+// The limiter's hook runs after a route's own onRequest hooks, so a refusal there is never counted.
+test('a refused write still counts against the rate limit', async () => {
+  const app = Fastify();
+  await app.register(rateLimit, { max: 2, timeWindow: '1 minute' });
+  app.decorate('pg', { query: async () => ({ rows: [] }) });
+  app.decorate('authenticateAdmin', async (request, reply) => reply.code(403).send({ success: false, error: 'No.' }));
+  app.register(photoRoutes, { bucketName: 'test-bucket', getBucket: async () => ({}) });
+  const codes = [];
+  for (let i = 0; i < 3; i += 1) codes.push((await post(app, goodBody, {})).statusCode);
+  assert.deepEqual(codes, [403, 403, 429]);
 });
 
 test('what is not a JPEG is refused', async () => {
