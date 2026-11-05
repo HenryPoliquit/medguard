@@ -355,6 +355,56 @@ describe('Box photos page', () => {
     expect(box.find('.save').text()).toBe('Save')
   })
 
+  describe('another brand picked while a save is on its way', () => {
+    const saved = { data: { ref: 'DR-1', url: urlOf('new'), credit: 'Photo: MedGuard', uploadedAt: '2026-11-05T09:00:00.000Z' } }
+
+    async function saveStillRunning(w) {
+      let answer
+      api.post.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+      await pick(w)
+      const box = boxOf(w, 'DR-1')
+      await chooseFile(box)
+      await box.find('.save').trigger('click')
+      await flushPromises()
+      return answer
+    }
+
+    it('one still loading: the save is not called a failure', async () => {
+      const w = await open()
+      const answer = await saveStillRunning(w)
+      api.get.mockImplementation((path) => (path === '/api/public/products/6' ? new Promise(() => {}) : Promise.resolve({ data: biogesic })))
+      await pick(w, 'product:6')
+      answer(saved)
+      await flushPromises()
+      const row = w.find('.photo-row')
+      expect(row.text()).toContain('Biogesic')
+      expect(row.find('a[href="/brands/5"]').exists()).toBe(true)
+      await pick(w)
+      const box = boxOf(w, 'DR-1')
+      expect(box.find('.error-strip').exists()).toBe(false)
+      expect(box.find('.box-saved').exists()).toBe(true)
+      expect(box.find('.box-preview').exists()).toBe(false)
+    })
+
+    it('one already loaded: the photo stays under the brand it was saved for', async () => {
+      const w = await open()
+      const answer = await saveStillRunning(w)
+      api.get.mockImplementation(async (path) => (
+        path === '/api/public/products/6'
+          ? { data: { ...biogesic, brand: 'Panadol', registrations: [{ ref: 'DR-9', kind: 'fda-ph', presentation: '500 mg Tablet' }] } }
+          : { data: biogesic }
+      ))
+      await pick(w, 'product:6')
+      answer(saved)
+      await flushPromises()
+      const row = w.find('.photo-row')
+      expect(row.text()).toContain('Biogesic')
+      expect(row.text()).not.toContain('Panadol')
+      expect(row.find('a[href="/brands/5"]').exists()).toBe(true)
+      expect(row.find('a[href="/brands/6"]').exists()).toBe(false)
+    })
+  })
+
   it('a saved photo says so and links to its Brand page, until the next choice', async () => {
     api.post.mockResolvedValue({ data: { ref: 'DR-1', url: urlOf('new'), credit: 'Photo: MedGuard', uploadedAt: '2026-11-05T09:00:00.000Z' } })
     const w = await open()

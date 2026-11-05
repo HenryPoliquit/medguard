@@ -218,6 +218,8 @@ function refuse(reference) {
 // the choice stays, to try again, and the list below still shows the photo that is live.
 async function save(box) {
   const form = forms[box.ref]
+  // Read now: the search stays live during a save, and another brand may be picked before it answers.
+  const { brand, productId } = product.value
   form.saving = true
   form.error = ''
   form.saved = false
@@ -225,7 +227,7 @@ async function save(box) {
     const image = await prepareBoxPhoto(form.file)
     const { data } = await api.post('/api/admin/photos', { ref: box.ref, credit: form.credit.trim(), image })
     photos.value = [
-      { ...data, brand: product.value.brand, productId: product.value.productId, presentation: box.presentation },
+      { ...data, brand, productId, presentation: box.presentation },
       ...photos.value.filter((p) => p.ref !== box.ref),
     ]
     setFile(form, null)
