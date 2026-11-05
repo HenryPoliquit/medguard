@@ -288,6 +288,9 @@ class _StubSessionService:
     async def create_session(self, **_kwargs):
         return _StubSession()
 
+    async def delete_session(self, **_kwargs):
+        pass
+
 
 class _StubRunner:
     """Stands in for InMemoryRunner. Replays a fixed event stream so the response
@@ -492,3 +495,31 @@ def test_another_model_error_is_not_dressed_as_busy(agent_module, monkeypatch):
     monkeypatch.setattr(server, "runner", lambda: _Broken([]))
     with pytest.raises(Exception):
         TestClient(server.app, raise_server_exceptions=True).post("/ask", json={"message": "x"})
+
+
+@pytest.mark.parametrize("failure", [None, 429, 400], ids=["answered", "quota", "broken"])
+def test_a_turn_leaves_nothing_in_memory(agent_module, monkeypatch, failure):
+    # The real runner and session store, whose session holds the question, the earlier turns and
+    # every tool result; only the model is stood in for, so nothing here is billed.
+    import asyncio
+
+    import server
+    from google.adk.agents import LlmAgent
+    from google.adk.models import BaseLlm, LlmResponse
+    from google.adk.runners import InMemoryRunner
+    from google.genai import types
+    from google.genai.errors import ClientError
+
+    class _Model(BaseLlm):
+        async def generate_content_async(self, llm_request, stream=False):
+            if failure:
+                raise ClientError(failure, {"error": {"code": failure, "message": "refused"}})
+            yield LlmResponse(content=types.Content(role="model", parts=[types.Part(text="An answer.")]))
+
+    run = InMemoryRunner(agent=LlmAgent(name="stub", model=_Model(model="stub")), app_name=server.APP_NAME)
+    monkeypatch.setattr(server, "runner", lambda: run)
+    res = TestClient(server.app, raise_server_exceptions=False).post("/ask", json={"message": "a question"})
+    assert res.status_code == {None: 200, 429: 503, 400: 500}[failure]
+
+    kept = asyncio.run(run.session_service.list_sessions(app_name=server.APP_NAME))
+    assert kept.sessions == []
