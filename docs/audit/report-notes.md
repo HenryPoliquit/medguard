@@ -733,8 +733,15 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   website went out the deployed agent was asked two real questions, since only a real question shows a skill
   file reached the image. The fever question got the fixed sentence with no lookup. Warfarin's formulary, forms
   and strengths in the Philippines loaded `medicine-records` and matched the public record: four brands, tablets
-  of 1, 2.5 and 5 mg, prescription, both formulary editions. A follow-up through the website and the API had
-  still not been tried on the deployed stack, because it needs a signed-in professional account.
+  of 1, 2.5 and 5 mg, prescription, both formulary editions. A follow-up through the website and the API was
+  first tried on the deployed stack on 2026-11-05, with the demo account, and passed.
+- **Testing signed in on the live site (2026-11-05).** With the demo account on the deployed stack: a wrong
+  password, Check, the paste box, a chat question and its follow-up, Clear and sign-out. The follow-up sent its
+  earlier turn, looked the pair up again, and its level matched DDInter's file. The same run found what no test
+  had: the chat showed the model's Markdown as written (`**critical**`), and 22 of the last evaluation's 34
+  answers held some. Every chat test had stubbed a plain sentence, so none used what the model really writes. A
+  small renderer now makes elements of it, never HTML, and was run over all 34 recorded answers. A real iPhone,
+  real `/admin` and Apply are still untested.
 - **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
   does not do, including why the chat will not name a medicine for a symptom.
 - **Meta tags (2026-11-04).** Until now a shared link showed a title and nothing else. A link preview's crawler

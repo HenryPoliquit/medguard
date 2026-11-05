@@ -51,7 +51,7 @@
                   <span class="chat-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                   Looking up the reference data…
                 </div>
-                <div v-if="turn.answer" class="chat-bubble answer-block"><p>{{ turn.answer }}</p></div>
+                <div v-if="turn.answer" class="chat-bubble answer-block"><AnswerText :text="turn.answer" /></div>
                 <!-- An answer with no lookup behind it is a caution about the answer; a request that
                      did not work is a failure. Two states, two strips, each kept with its own question. -->
                 <p v-if="turn.unverified" class="warn-strip chat-strip" role="status">
@@ -108,6 +108,7 @@ import { nextTick, ref, watch } from 'vue'
 import { mdiClose, mdiMessageTextOutline, mdiSendOutline } from '@mdi/js'
 import { api } from '@/util/api'
 import { failureMessage } from '@/util/states'
+import { AnswerText } from '@/util/answerText'
 import BrandMark from '@/components/BrandMark.vue'
 import FailedState from '@/components/FailedState.vue'
 import IconButton from '@/components/IconButton.vue'
@@ -278,8 +279,15 @@ const isPhone = useIsPhone()
 }
 .chat-bubble p { margin: 0; }
 .chat-bubble p + p { margin-top: var(--space-2); }
-/* Keep the answer's paragraphs and list items; one <p> otherwise runs them together. */
-.answer-block p { white-space: pre-line; }
+/* An answer's elements come from util/answerText.js, so these reach into them. */
+.answer-block :deep(p), .answer-block :deep(ul), .answer-block :deep(ol) { margin: 0; }
+.answer-block :deep(* + p), .answer-block :deep(* + ul), .answer-block :deep(* + ol) { margin-top: var(--space-2); }
+.answer-block :deep(p) { white-space: pre-line; }
+.answer-block :deep(.answer-head) { font-weight: 700; }
+.answer-block :deep(ul), .answer-block :deep(ol) { padding-inline-start: var(--space-4); }
+.answer-block :deep(ul) { list-style: disc; }
+.answer-block :deep(ol) { list-style: decimal; }
+.answer-block :deep(.answer-sub) { margin-inline-start: var(--space-4); list-style: circle; }
 .chat-strip { margin-top: var(--space-2); }
 .chat-strip:first-child { margin-top: 0; }
 

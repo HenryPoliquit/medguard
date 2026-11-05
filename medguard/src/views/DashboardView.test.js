@@ -47,6 +47,20 @@ describe('My list', () => {
     expect(document.activeElement).toBe(document.body)
   })
 
+  // Found on live, 2026-11-05: an account with no list was told MedGuard could not reach its data.
+  it('gives the API\'s reason when it refuses the list, not a failure to reach it', async () => {
+    const reason = 'This is a personal medicine list, available on patient accounts.'
+    stores.meds.load = vi.fn(async () => { throw Object.assign(new Error(reason), { status: 403, kind: 'denied' }) })
+    const w = await mountPage()
+    expect(w.find('.failed-say').text()).toBe(reason)
+  })
+
+  it('still says its data could not be reached when the request failed', async () => {
+    stores.meds.load = vi.fn(async () => { throw Object.assign(new Error('Internal error, id 42'), { status: 500, kind: 'failed' }) })
+    const w = await mountPage()
+    expect(w.find('.failed-say').text()).toBe('MedGuard could not reach its data.')
+  })
+
   it('says what was added, beside the list', async () => {
     stores.meds.add = vi.fn(async () => '')
     const w = await mountPage()
