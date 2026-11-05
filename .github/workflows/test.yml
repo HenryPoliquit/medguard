@@ -11,6 +11,23 @@ on:
   pull_request:
 
 jobs:
+  # The root CLAUDE.md loads in every session, and a folder's reaches Claude cut short past
+  # 40,000 characters, so a long one costs every session or quietly loses its last rules.
+  instructions:
+    name: CLAUDE.md sizes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Each CLAUDE.md is within its limit
+        run: |
+          for f in $(git ls-files '*CLAUDE.md'); do
+            max=40000
+            [ "$f" = CLAUDE.md ] && max=15000
+            n=$(wc -m < "$f")
+            echo "$f: $n of $max"
+            [ "$n" -le "$max" ] || { echo "$f is over its limit"; exit 1; }
+          done
+
   api:
     name: API (node:test)
     runs-on: ubuntu-latest
