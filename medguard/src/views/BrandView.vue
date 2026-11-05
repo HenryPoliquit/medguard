@@ -88,6 +88,7 @@
             <div v-for="r in registers" :key="r.ref" class="reg">
               <!-- Which box it is, then its number, so a registration matches the box in hand. -->
               <p class="reg-head"><strong v-if="r.presentation" class="reg-what">{{ asWritten(r.presentation) }}</strong> <span class="reg-ref">{{ REF_LABEL[r.kind] }} <span class="data-token">{{ r.ref }}</span></span></p>
+              <BoxPhoto v-if="photos.has(r.ref)" v-bind="photos.get(r.ref)" :name="boxName(r)" class="reg-photo" />
               <!-- The FDA's own documents for this registration, linked, never read. -->
               <ul v-if="documentsOf(r).length" class="reg-docs">
                 <li v-for="d in documentsOf(r)" :key="d.link">
@@ -155,6 +156,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 import FoldedText from '@/components/FoldedText.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
+import BoxPhoto from '@/components/BoxPhoto.vue'
 import { describePage, hideFromSearch } from '@/util/pageMeta'
 
 // One product's page (docs/audit/2026-10-29-brand-page-and-history-spec.md): identity only, from
@@ -173,7 +175,21 @@ const nameTab = () => {
   document.title = `${product.value.brand} · ${site.name}`
   describePage(`What MedGuard has on record for ${product.value.brand}: its active ingredients, forms and strengths by country.`)
 }
-onActivated(nameTab)
+onActivated(() => {
+  nameTab()
+  // Kept alive: a page come back to reads the list again, so a photo just changed shows.
+  if (product.value) loadPhotos()
+})
+
+// Which boxes have a photo. An extra, so it is never waited for and a failure says nothing.
+const photos = ref(new Map())
+async function loadPhotos() {
+  try {
+    const { data } = await api.get('/api/public/photos')
+    photos.value = new Map(data.map(({ ref, url, credit }) => [ref, { url, credit }]))
+  } catch { /* the page reads as it does with no photos */ }
+}
+const boxName = (r) => [product.value.brand, asWritten(r.presentation)].filter(Boolean).join(', ')
 
 // The newest address wins: an earlier product's answer that arrives last is dropped.
 async function load(id) {
@@ -183,6 +199,7 @@ async function load(id) {
   failure.value = null
   if (!/^[1-9]\d*$/.test(id)) { notFound.value = true; hideFromSearch(); return }
   loading.value = true
+  loadPhotos()
   try {
     const { data } = await api.get(`/api/public/products/${id}`)
     if (mine !== seq) return
@@ -285,6 +302,16 @@ function documentsOf(r) {
 .reg { margin: 0 0 var(--space-5); }
 .reg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: var(--step-body); color: var(--ink); }
 .reg-ref { font-size: var(--step-small); color: var(--ink-muted); }
+/* A brand can have a dozen boxes, so a photo here is smaller than on the admin page, its caption
+   beside it. On a wide screen it sits to the right of the record, adding almost no height. */
+.reg .reg-photo { --box-photo: 120px; grid-template-columns: var(--box-photo) minmax(0, 1fr); align-items: end; gap: var(--space-3); margin-bottom: var(--space-2); }
+@media (min-width: 960px) {
+  /* The photo spans every row, and the last, flexible one takes what it adds, so the words keep their spacing. */
+  .reg:has(> .reg-photo) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto 1fr; column-gap: var(--space-5); }
+  .reg:has(> .reg-photo) > * { grid-column: 1; }
+  .reg:has(> .reg-photo) > .reg-more { justify-self: start; }
+  .reg:has(> .reg-photo) > .reg-photo { grid-column: 2; grid-row: 1 / -1; align-self: start; grid-template-columns: var(--box-photo) 10rem; }
+}
 .reg-docs { margin-bottom: var(--space-2); font-size: var(--step-small); font-weight: 700; }
 .reg-more { display: block; margin-bottom: var(--space-2); }
 .reg-caption { margin: 0; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }

@@ -115,6 +115,12 @@ const router = createRouter({
       component: () => import('../views/AdminView.vue'),
       meta: { requiresAuth: true, requiresAdmin: true, section: '/account', back: { to: '/account', label: 'Account' }, title: `Admin · ${site.name}` },
     },
+    {
+      path: '/admin/photos',
+      name: 'admin-photos',
+      component: () => import('../views/AdminPhotosView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: '/account', back: { to: '/admin', label: 'Admin' }, title: `Box photos · ${site.name}` },
+    },
     // Public content pages — lazy-loaded (low traffic, keeps the initial bundle small).
     {
       path: '/about',

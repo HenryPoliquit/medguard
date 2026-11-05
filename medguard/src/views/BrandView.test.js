@@ -73,6 +73,89 @@ async function show(profile, id = '5') {
   return w
 }
 
+// The product and the photo list are two requests, so each can be held or fail on its own.
+function answer(profile, photos) {
+  api.get.mockImplementation((url) => (url === '/api/public/photos' ? photos() : Promise.resolve({ data: profile })))
+}
+const photoOf = (ref) => ({ ref, url: `https://photos.example/${ref}.jpg`, credit: 'Photo: MedGuard' })
+
+describe('BrandView photos', () => {
+  afterEach(() => api.get.mockReset())
+
+  it('a box with a photo shows it, and a box without one shows none', async () => {
+    route.params.id = '5'
+    answer(artol, async () => ({ data: [photoOf('DR-2')] }))
+    const w = mount(BrandView)
+    await flushPromises()
+    const [first, second] = w.findAll('.reg')
+    expect(first.find('img').exists()).toBe(false)
+    expect(second.find('.reg-head + figure img').attributes('alt')).toBe('Box of Artol, 50 mg Tablet')
+    expect(second.find('figcaption').text()).toBe('Example packaging; it may differ. Photo: MedGuard')
+    // The record is folded, and the photo is not part of what folds.
+    expect(second.find('.reg-more').attributes('aria-expanded')).toBe('false')
+    expect(second.find('dl figure').exists()).toBe(false)
+  })
+
+  it('a box the register gives no strength for is still named', async () => {
+    route.params.id = '5'
+    answer({ ...artol, registrations: [ph('DR-1', { presentation: null })] }, async () => ({ data: [photoOf('DR-1')] }))
+    const w = mount(BrandView)
+    await flushPromises()
+    expect(w.find('.reg img').attributes('alt')).toBe('Box of Artol')
+  })
+
+  it('a photo never changes the order of the boxes', async () => {
+    route.params.id = '5'
+    answer(artol, async () => ({ data: [photoOf('DR-2')] }))
+    const w = mount(BrandView)
+    await flushPromises()
+    expect(w.findAll('.reg')[1].find('figure').exists()).toBe(true)
+    expect(w.findAll('.reg .reg-ref .data-token').map((t) => t.text())).toEqual(['DR-1', 'DR-2'])
+  })
+
+  it('the page reads as normal when the photo list fails', async () => {
+    route.params.id = '5'
+    answer(artol, () => Promise.reject(new Error('down')))
+    const w = mount(BrandView)
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledWith('/api/public/photos')
+    expect(w.findAll('.reg')).toHaveLength(2)
+    expect(w.find('img').exists()).toBe(false)
+    expect(w.text()).not.toContain('Try again')
+    expect(w.find('h1').text()).toBe('Artol')
+  })
+
+  it('the photo list is not waited for', async () => {
+    route.params.id = '5'
+    answer(artol, () => new Promise(() => {}))
+    const w = mount(BrandView)
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledWith('/api/public/photos')
+    expect(w.findAll('.reg')).toHaveLength(2)
+    expect(w.find('.loading-line').exists()).toBe(false)
+  })
+
+  it('a kept page reads the list again when it comes back, so a change shows', async () => {
+    route.params.id = '5'
+    answer(artol, async () => ({ data: [] }))
+    const Host = {
+      components: { BrandView },
+      props: ['on'],
+      template: '<KeepAlive><BrandView v-if="on" /></KeepAlive>',
+    }
+    const w = mount(Host, { props: { on: true } })
+    await flushPromises()
+    const reads = () => api.get.mock.calls.filter(([url]) => url === '/api/public/photos').length
+    expect(reads()).toBe(1)
+    await w.setProps({ on: false })
+    answer(artol, async () => ({ data: [photoOf('DR-2')] }))
+    await w.setProps({ on: true })
+    await flushPromises()
+    expect(reads()).toBe(2)
+    expect(w.find('figure img').exists()).toBe(true)
+  })
+})
+
 describe('BrandView', () => {
   afterEach(() => api.get.mockReset())
 

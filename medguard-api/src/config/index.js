@@ -37,6 +37,11 @@ export default {
   admin: {
     uids: parseAdminUids(process.env.ADMIN_UIDS)
   },
+  photos: {
+    // The Firebase Storage bucket of the box photos. Unset means no photos: the lists are empty
+    // and a write answers 501, as chat does with no agent.
+    bucket: process.env.PHOTOS_BUCKET || null
+  },
   chat: {
     // Two different limits, because they defend against two different things. dailyMax
     // is the money: every chat turn is a billed model call, so it is counted per account

@@ -109,6 +109,8 @@
           endorsed MedGuard.
         </p>
 
+        <p>Box photos are examples of the packaging, each credited beside it.</p>
+
         <h2 id="what-medguard-is-not">What MedGuard is not</h2>
         <ul>
           <li>It does not make clinical decisions. The healthcare professional makes every one.</li>

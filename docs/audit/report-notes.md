@@ -764,5 +764,28 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   menu. Medicines' list used to start below the first screen and now starts on it. The desktop was held still
   and measured: 13 public pages sat in the same positions as the live site at 1440px. It went live the same day
   (main 817a500, PR #97, the website only) and was looked at on the live site at 390, 768 and 1440px. Device
-  emulation is not a phone, so a real iPhone, and a real sign-in on one, are still owed before the report
-  describes it as tested. Spec: `docs/audit/2026-11-04-phone-tablet-spec.md`.
+  emulation is not a phone. On 2026-11-05 a real iPhone, a friend's, showed Home, Sign in, Medicines, Formulary and
+  Compare without fault in the owner's screenshots, but no one signed in, so a real sign-in on a phone is still owed
+  before the report describes that as tested. Spec: `docs/audit/2026-11-04-phone-tablet-spec.md`.
+- **Box photos (2026-11-05).** A user asked for medicine photos, and the owner's reading was that they want
+  to recognise the box. A photo belongs to one registered box, not to a generic or a brand, because Paracetamol
+  covers many boxes and Biogesic alone has 11 registrations. MedGuard held no images: the Philippine FDA data has
+  none, DailyMed's are US print artwork, and Wikimedia Commons had a real photo for one of ten brands checked.
+  Pictures from pharmacy, shop or manufacturer sites need their owner's permission, and AI-generated images were
+  ruled out outright, so the photos are of real boxes, each credited beside it and captioned as an example.
+  Phase 1 is the administrator's: a table keyed by registration number, images in a Firebase Storage bucket only
+  the API writes to, and a page to add, replace and remove them. The browser re-encodes each photo, which also
+  drops a phone's location data. The list is kept apart from the product record so nothing reaches the model.
+  Whether the artwork on a box needs permission is a question for the supervisor, and the code cannot settle it.
+  **Where the photo sits on the Brand page.** Left is the more common layout, and the owner asked about it. Nielsen
+  Norman Group's advice (Harley, 2015, nngroup.com/articles/mobile-list-thumbnail) is left when the image is essential
+  for choosing and right when it is secondary or some items have none. DailyMed, the closest real example, uses left
+  with a "Package image not available" tile. The owner chose right, since the target is 20 to 50 photos and most boxes
+  will have none, which keeps the words on one edge with no empty column. The evidence is limited: that article is
+  expert judgement about phone screens, not a test, the choice applies from 960px wide, and no study comparing the two
+  in a list like this was found. Left becomes the better layout if most boxes come to have a photo.
+  **A fresh review found what 854 passing tests had not.** Until then only the author had reviewed the code. A separate
+  reviewer, given the plan and the diff but none of the session, found three faults: refused uploads never reached the
+  rate limit, picking another brand during a save called a saved photo a failure or filed it under the wrong brand, and
+  a long credit stretched a 320px phone page to 1,078px. Each was reproduced before it was fixed. The review also led
+  to the plan's sideways phone photo being tried near its stated size, at 11 MB rather than 329 KB.
