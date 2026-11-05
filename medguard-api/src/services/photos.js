@@ -59,8 +59,9 @@ async function deleteQuietly(bucket, objectPath, log) {
 }
 
 // The row now names this object, and the object it named before goes. `db` is anything with
-// `query`, so a caller can run this in a transaction. The old path comes back from one statement,
-// because Postgres 17 cannot return old values.
+// `query`, but this is not yet safe in a transaction: it deletes the old object itself, so a rollback
+// would leave the row naming a deleted object (the plan's Phase 2 has to change that). The old path
+// comes back from one statement, because Postgres 17 cannot return old values.
 export async function publishObject(db, bucket, { ref, objectPath, credit, adminUid, log }) {
   const { rows } = await db.query(
     `WITH old AS (SELECT object_path FROM medguard.product_photos WHERE ref = $1)

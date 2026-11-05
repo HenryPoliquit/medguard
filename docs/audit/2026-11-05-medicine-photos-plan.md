@@ -411,6 +411,9 @@ Starts only after Phase 1 is live and the owner's first upload has worked.
 3. A sender at their limit: the 11th photo of the day answers 429 and stores nothing, and a failed upload doesn't use up an allowance. Tests in Task 8.
 4. A photo showing a patient's label: rejecting it deletes the image at once, and deleting the sender's account deletes their waiting photos. Tests in Task 8.
 5. Approve pressed twice, or in two tabs: the second answers 409 and makes no second copy. Test in Task 8.
+6. From the review of Phase 1: `publishObject` deletes the old object itself, so Task 8's transaction can roll back onto a row naming a deleted object, once a box gains a photo between sending and approval. Have it return `old_path`, and delete after the commit.
+7. From the review of Phase 1: the server checks only a JPEG's first three bytes. The 1200 px limit, the upright photo and the removal of GPS all happen in the sender's browser, so a crafted request from an approved professional keeps its location data, which a reviewer looking at the picture won't see. Decide before Task 8 whether the server re-encodes.
+8. From the review of Phase 1: a failed clean-up on Remove answers success and only logs a warning, leaving the object public at its URL. That matters more once a photo can show a patient's label, so the administrator needs telling.
 
 ### Task 8: The API for sending and reviewing
 

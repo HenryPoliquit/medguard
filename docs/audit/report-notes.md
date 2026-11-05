@@ -764,8 +764,9 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   menu. Medicines' list used to start below the first screen and now starts on it. The desktop was held still
   and measured: 13 public pages sat in the same positions as the live site at 1440px. It went live the same day
   (main 817a500, PR #97, the website only) and was looked at on the live site at 390, 768 and 1440px. Device
-  emulation is not a phone, so a real iPhone, and a real sign-in on one, are still owed before the report
-  describes it as tested. Spec: `docs/audit/2026-11-04-phone-tablet-spec.md`.
+  emulation is not a phone. On 2026-11-05 a real iPhone, a friend's, showed Home, Sign in, Medicines, Formulary and
+  Compare without fault in the owner's screenshots, but no one signed in, so a real sign-in on a phone is still owed
+  before the report describes that as tested. Spec: `docs/audit/2026-11-04-phone-tablet-spec.md`.
 - **Box photos (2026-11-05).** A user asked for medicine photos, and the owner's reading was that they want
   to recognise the box. A photo belongs to one registered box, not to a generic or a brand, because Paracetamol
   covers many boxes and Biogesic alone has 11 registrations. MedGuard held no images: the Philippine FDA data has
@@ -783,3 +784,8 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   will have none, which keeps the words on one edge with no empty column. The evidence is limited: that article is
   expert judgement about phone screens, not a test, the choice applies from 960px wide, and no study comparing the two
   in a list like this was found. Left becomes the better layout if most boxes come to have a photo.
+  **A fresh review found what 854 passing tests had not.** Until then only the author had reviewed the code. A separate
+  reviewer, given the plan and the diff but none of the session, found three faults: refused uploads never reached the
+  rate limit, picking another brand during a save called a saved photo a failure or filed it under the wrong brand, and
+  a long credit stretched a 320px phone page to 1,078px. Each was reproduced before it was fixed. The review also led
+  to the plan's sideways phone photo being tried near its stated size, at 11 MB rather than 329 KB.
