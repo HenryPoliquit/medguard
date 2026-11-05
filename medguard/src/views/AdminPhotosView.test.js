@@ -1,0 +1,297 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+
+vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn(), del: vi.fn() } }))
+vi.mock('@/util/photoFile', () => ({ prepareBoxPhoto: vi.fn() }))
+
+import { api } from '@/util/api'
+import { prepareBoxPhoto } from '@/util/photoFile'
+import AdminPhotosView from './AdminPhotosView.vue'
+
+enableAutoUnmount(afterEach)
+
+const ODD_REF = 'DR-XY24987 (For Export Only)'
+const urlOf = (name) => `https://firebasestorage.googleapis.com/v0/b/b/o/medicine-photos%2F${name}.jpg?alt=media`
+const photo = (over = {}) => ({
+  ref: 'DR-1',
+  url: urlOf('one'),
+  credit: 'Photo: MedGuard',
+  uploadedAt: '2026-11-05T08:00:00.000Z',
+  brand: 'Biogesic',
+  productId: 5,
+  presentation: '500 mg Tablet',
+  ...over,
+})
+const biogesic = {
+  kind: 'drug',
+  brand: 'Biogesic',
+  drugName: 'Acetaminophen',
+  registrations: [
+    { ref: 'DR-1', kind: 'fda-ph', presentation: '500 mg Tablet' },
+    { ref: ODD_REF, kind: 'fda-ph', presentation: '250 mg Syrup' },
+    { ref: 'SIN1', kind: 'hsa', presentation: null },
+    { ref: '200977', kind: 'rxnorm', presentation: null },
+  ],
+}
+
+const Search = {
+  name: 'DrugSearchField',
+  props: ['modelValue', 'items', 'loading'],
+  emits: ['update:modelValue', 'search', 'focus'],
+  template: '<input class="search-stub">',
+}
+
+function answers({ photos = [], product = biogesic } = {}) {
+  api.get.mockImplementation(async (path) => {
+    if (path === '/api/admin/photos') return { data: photos }
+    if (path.startsWith('/api/public/products/')) return { data: product }
+    return { data: [] }
+  })
+}
+
+async function open(options) {
+  answers(options)
+  const w = mount(AdminPhotosView, {
+    global: {
+      stubs: {
+        DrugSearchField: Search,
+        RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+        'v-icon': true,
+      },
+    },
+  })
+  await flushPromises()
+  return w
+}
+
+async function pick(w, value = 'product:5') {
+  w.findComponent(Search).vm.$emit('update:modelValue', value)
+  await flushPromises()
+}
+
+const boxOf = (w, ref) => w.findAll('.box-row').find((b) => b.text().includes(ref))
+
+async function chooseFile(box, name = 'box.jpg') {
+  const input = box.find('input[type="file"]')
+  Object.defineProperty(input.element, 'files', { value: [new File(['photo'], name)], configurable: true })
+  await input.trigger('change')
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  prepareBoxPhoto.mockResolvedValue('YWJj')
+})
+
+describe('Box photos page', () => {
+  it('it lists the photos so far, with their brand and a count', async () => {
+    const w = await open({
+      photos: [
+        photo(),
+        photo({ ref: 'DR-GONE', url: urlOf('two'), brand: null, productId: null, presentation: null }),
+      ],
+    })
+    expect(api.get).toHaveBeenCalledWith('/api/admin/photos')
+    expect(w.find('h1').text()).toBe('Box photos')
+    expect(w.find('.photos-count').text()).toBe('2')
+    const [first, gone] = w.findAll('.photo-row')
+    expect(first.text()).toContain('Biogesic')
+    expect(first.text()).toContain('500 mg Tablet')
+    expect(first.text()).toContain('DR-1')
+    expect(first.find('a[href="/brands/5"]').exists()).toBe(true)
+    // A registration that has left the register: the photo still shows, and can be removed.
+    expect(gone.text()).toContain('DR-GONE')
+    expect(gone.text()).toContain('No longer on the register')
+    expect(gone.find('.remove').exists()).toBe(true)
+  })
+
+  it('a list that could not be read is not an empty one', async () => {
+    const w = await open()
+    api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { kind: 'failed' }))
+    const again = mount(AdminPhotosView, {
+      global: { stubs: { DrugSearchField: Search, RouterLink: true, 'v-icon': true } },
+    })
+    await flushPromises()
+    expect(again.text()).toContain('MedGuard could not reach its data.')
+    expect(again.text()).not.toContain('No photos yet')
+    expect(w.text()).toContain('No photos yet')
+  })
+
+  it('picking a generic says to pick a brand', async () => {
+    const w = await open()
+    await pick(w, 'Acetaminophen')
+    expect(w.text()).toContain('Pick a brand: a photo belongs to one box.')
+    expect(api.get).not.toHaveBeenCalledWith(expect.stringContaining('/api/public/products/'))
+    expect(w.findAll('.box-row')).toHaveLength(0)
+  })
+
+  it('picking a brand lists every box with its registration number', async () => {
+    const w = await open()
+    await pick(w)
+    expect(api.get).toHaveBeenCalledWith('/api/public/products/5')
+    const boxes = w.findAll('.box-row')
+    expect(boxes).toHaveLength(3)
+    expect(boxes[0].text()).toContain('500 mg Tablet')
+    expect(boxes[0].find('.data-token').text()).toBe('DR-1')
+    expect(boxes[1].find('.data-token').text()).toBe(ODD_REF)
+    expect(boxes[2].find('.data-token').text()).toBe('SIN1')
+  })
+
+  it('a US product has no box, and the page says so', async () => {
+    const w = await open({ product: { ...biogesic, registrations: [{ ref: '200977', kind: 'rxnorm', presentation: null }] } })
+    await pick(w)
+    expect(w.findAll('.box-row')).toHaveLength(0)
+    expect(w.text()).toContain('no Philippine or Singapore registration')
+  })
+
+  it('Save stays off until there is a file and a credit, and says why', async () => {
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    const save = () => box.find('.save')
+    expect(box.find('input[type="file"]').attributes('accept')).toBe('image/*')
+    expect(box.find('input.credit').element.value).toBe('Photo: MedGuard')
+    expect(save().attributes('disabled')).toBeDefined()
+    expect(box.text()).toContain('Choose a photo to save it.')
+
+    await chooseFile(box)
+    expect(save().attributes('disabled')).toBeUndefined()
+    expect(box.text()).not.toContain('Choose a photo to save it.')
+
+    await box.find('input.credit').setValue('Ph')
+    expect(save().attributes('disabled')).toBeDefined()
+    expect(box.find('.field-error').text()).toBe('Say who took it, or where it is from, in 3 characters or more.')
+
+    await box.find('input.credit').setValue('     ')
+    expect(save().attributes('disabled')).toBeDefined()
+    expect(box.find('.field-error').exists()).toBe(true)
+
+    await box.find('input.credit').setValue('Pho')
+    expect(save().attributes('disabled')).toBeUndefined()
+    expect(box.find('.field-error').exists()).toBe(false)
+  })
+
+  it('saving posts ref, credit and image, then shows the photo without a reload', async () => {
+    api.post.mockResolvedValue({ data: { ref: ODD_REF, url: urlOf('new'), credit: 'Photo: Ana', uploadedAt: '2026-11-05T09:00:00.000Z' } })
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, ODD_REF)
+    await chooseFile(box)
+    await box.find('input.credit').setValue('  Photo: Ana ')
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(api.post).toHaveBeenCalledWith('/api/admin/photos', { ref: ODD_REF, credit: 'Photo: Ana', image: 'YWJj' })
+    expect(prepareBoxPhoto).toHaveBeenCalledOnce()
+
+    const img = boxOf(w, ODD_REF).find('figure img')
+    expect(img.attributes('src')).toBe(urlOf('new'))
+    expect(img.attributes('alt')).toBe('Box of Biogesic, 250 mg Syrup')
+    // And in the list below, with its brand, the file cleared for the next one.
+    expect(w.find('.photos-count').text()).toBe('1')
+    expect(w.find('.photo-row').text()).toContain('Biogesic')
+    expect(w.find('.photo-row a[href="/brands/5"]').exists()).toBe(true)
+    expect(boxOf(w, ODD_REF).find('.save').attributes('disabled')).toBeDefined()
+  })
+
+  it('a replacement takes the old photo\'s place in the list', async () => {
+    api.post.mockResolvedValue({ data: { ref: 'DR-1', url: urlOf('new'), credit: 'Photo: MedGuard', uploadedAt: '2026-11-05T09:00:00.000Z' } })
+    const w = await open({ photos: [photo()] })
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box)
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(w.find('.photos-count').text()).toBe('1')
+    expect(boxOf(w, 'DR-1').find('figure img').attributes('src')).toBe(urlOf('new'))
+  })
+
+  it('an unreadable file says so and sends nothing', async () => {
+    prepareBoxPhoto.mockRejectedValue(Object.assign(new Error('cannot decode'), { code: 'unreadable' }))
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box, 'box.heic')
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(boxOf(w, 'DR-1').find('.error-strip').text()).toBe('This image could not be read. Use a JPEG or PNG.')
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('removing asks first, then deletes by the encoded number', async () => {
+    api.del.mockResolvedValue({ success: true })
+    const w = await open({ photos: [photo({ ref: ODD_REF })] })
+    await pick(w)
+    const box = boxOf(w, ODD_REF)
+    expect(boxOf(w, 'DR-1').find('.remove').exists()).toBe(false)
+    await box.find('.remove').trigger('click')
+    expect(api.del).not.toHaveBeenCalled()
+    await box.find('.confirm-remove').trigger('click')
+    await flushPromises()
+    expect(api.del).toHaveBeenCalledWith('/api/admin/photos?ref=DR-XY24987%20(For%20Export%20Only)')
+    expect(boxOf(w, ODD_REF).find('figure').exists()).toBe(false)
+    expect(w.find('.photos-count').text()).toBe('0')
+  })
+
+  it('a photo in the list is removed from the list', async () => {
+    api.del.mockResolvedValue({ success: true })
+    const w = await open({ photos: [photo({ ref: 'DR-GONE', brand: null, productId: null, presentation: null })] })
+    const row = w.find('.photo-row')
+    await row.find('.remove').trigger('click')
+    await row.find('.confirm-remove').trigger('click')
+    await flushPromises()
+    expect(api.del).toHaveBeenCalledWith('/api/admin/photos?ref=DR-GONE')
+    expect(w.findAll('.photo-row')).toHaveLength(0)
+  })
+
+  it("a failed removal says why and keeps the photo", async () => {
+    api.del.mockRejectedValue(Object.assign(new Error('This box has no photo.'), { status: 404, kind: 'not-found' }))
+    const w = await open({ photos: [photo()] })
+    const row = w.find('.photo-row')
+    await row.find('.remove').trigger('click')
+    await row.find('.confirm-remove').trigger('click')
+    await flushPromises()
+    expect(w.find('.photo-row .error-strip').text()).toBe('This box has no photo.')
+    expect(w.findAll('.photo-row')).toHaveLength(1)
+  })
+
+  it("a failed save shows the API's words and keeps the old photo", async () => {
+    api.post.mockRejectedValue(Object.assign(new Error('That number is not a Philippine or Singapore registration.'), { status: 404, kind: 'not-found' }))
+    const w = await open({ photos: [photo()] })
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box)
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(boxOf(w, 'DR-1').find('.error-strip').text()).toBe('That number is not a Philippine or Singapore registration.')
+    expect(boxOf(w, 'DR-1').find('figure img').attributes('src')).toBe(urlOf('one'))
+    expect(api.post).toHaveBeenCalledOnce()
+  })
+
+  it("the bucket's refusal reads in the API's words", async () => {
+    api.post.mockRejectedValue(Object.assign(new Error('The photo could not be stored. Try again.'), { status: 502, kind: 'failed' }))
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box)
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(boxOf(w, 'DR-1').find('.error-strip').text()).toBe('The photo could not be stored. Try again.')
+  })
+
+  it('the newest pick wins', async () => {
+    let answerFirst
+    api.get.mockImplementation((path) => {
+      if (path === '/api/public/products/1') return new Promise((resolve) => { answerFirst = resolve })
+      if (path === '/api/public/products/2') return Promise.resolve({ data: { ...biogesic, brand: 'Tempra' } })
+      return Promise.resolve({ data: [] })
+    })
+    const w = mount(AdminPhotosView, {
+      global: { stubs: { DrugSearchField: Search, RouterLink: true, 'v-icon': true } },
+    })
+    await flushPromises()
+    await pick(w, 'product:1')
+    await pick(w, 'product:2')
+    answerFirst({ data: { ...biogesic, brand: 'Old' } })
+    await flushPromises()
+    expect(w.find('.picked-brand').text()).toBe('Tempra')
+  })
+})

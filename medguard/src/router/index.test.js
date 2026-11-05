@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/util/staleBuild', () => ({ openNewBuild: vi.fn() }))
-vi.mock('../stores/store', () => ({ useAuthStore: () => ({}) }))
+const { auth } = vi.hoisted(() => ({ auth: {} }))
+vi.mock('../stores/store', () => ({ useAuthStore: () => auth }))
 vi.mock('../views/HomeView.vue', () => ({ default: {} }))
 vi.mock('../views/LoginView.vue', () => ({ default: {} }))
 vi.mock('../views/InteractionsView.vue', () => ({ default: {} }))
@@ -18,6 +19,7 @@ describe('what a phone reads from the routes', () => {
     expect(meta('medicine').back).toEqual({ to: '/medicines', label: 'Medicines' })
     expect(meta('brand').back).toEqual({ to: '/medicines', label: 'Medicines' })
     expect(meta('admin').back).toEqual({ to: '/account', label: 'Account' })
+    expect(meta('admin-photos').back).toEqual({ to: '/admin', label: 'Admin' })
     expect(meta('signup').back).toEqual({ to: '/login', label: 'Sign in' })
   })
 
@@ -33,11 +35,22 @@ describe('what a phone reads from the routes', () => {
     expect(meta('medicine').section).toBe('/medicines')
     expect(meta('brand').section).toBe('/medicines')
     expect(meta('admin').section).toBe('/account')
+    expect(meta('admin-photos').section).toBe('/account')
     expect(meta('signup').section).toBe('/login')
   })
 
   it('offers Compare on a brand, with that brand already in it', () => {
     expect(meta('brand').action({ params: { id: '12' } })).toEqual({ to: '/compare?a=product:12', label: 'Compare' })
+  })
+})
+
+describe("the administrator's pages", () => {
+  it('send anyone else to Home', async () => {
+    Object.assign(auth, { isAuthenticated: true, isAdmin: false })
+    for (const path of ['/admin', '/admin/photos']) {
+      await router.push(path)
+      expect(router.currentRoute.value.path).toBe('/')
+    }
   })
 })
 
