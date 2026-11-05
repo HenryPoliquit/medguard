@@ -5,6 +5,7 @@
         title="Applications"
         description="Check each licence on the PRC's register, then approve or reject it. A decision takes effect on the person's next visit."
       />
+      <p class="admin-links"><RouterLink to="/admin/photos" class="btn-quiet">Box photos</RouterLink></p>
 
       <LoadingLine v-if="loading" what="the applications" class="admin-state" />
       <!-- Applications that could not be read are never an empty list. -->
@@ -139,6 +140,7 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { mdiCancel, mdiCheck, mdiClose } from '@mdi/js'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
@@ -209,6 +211,7 @@ async function act(a, decision) {
 
 <style scoped>
 .admin-state { margin-top: var(--space-5); }
+.admin-links { margin: var(--space-3) 0 0; }
 .admin-section { margin-top: var(--space-7); }
 .section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0 0 var(--space-4); font-family: var(--font-body); font-size: var(--step-section); font-weight: 700; color: var(--ink); }
 .count { font-size: var(--step-small); font-weight: 400; color: var(--ink-muted); }

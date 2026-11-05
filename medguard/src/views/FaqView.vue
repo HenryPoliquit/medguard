@@ -65,6 +65,14 @@
           </p>
         </PhoneFold>
 
+        <PhoneFold heading="h3" title="Why do some boxes have a photo?">
+          <p>
+            A photo shows an example of that box, so it can be recognised. Only some boxes have one,
+            and having one says nothing about how good or common a medicine is. The box in your hand
+            may look different, so read its label.
+          </p>
+        </PhoneFold>
+
         <PhoneFold heading="h3" title="Why does one brand name show different medicines?">
           <p>
             Brands are national, and one name can be a different medicine in each country. Levitra is

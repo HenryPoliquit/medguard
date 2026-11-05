@@ -12,6 +12,7 @@ const FIELD_WORDS = {
   message: 'Write your question, in 2,000 characters or fewer.',
   text: 'Paste the prescription, in 4,000 characters or fewer.',
   reason: 'Keep the reason to 200 characters or fewer.',
+  credit: 'Say who took the photo, or where it is from and its licence, in 3 to 200 characters.',
 };
 
 // What a schema lets through and the database cannot hold: a NUL byte in text (22021), a number

@@ -30,6 +30,9 @@ is have moved to [`archive/`](./archive/).
 - **[`2026-11-04-phone-tablet-spec.md`](./2026-11-04-phone-tablet-spec.md) — phones and tablets.**
   The research, the tab bar and the rules for each width, and where the build differs from the
   mockups. The desktop did not move.
+- **[`2026-11-05-medicine-photos-plan.md`](./2026-11-05-medicine-photos-plan.md) — box photos.**
+  A photo of a registered box on its Brand page, the administrator's page to manage them, then
+  professionals sending photos for review. Its own spec, in two phases released separately.
 - **[`report-notes.md`](./report-notes.md) — running notes for the December report**, one
   entry per change as it lands.
 

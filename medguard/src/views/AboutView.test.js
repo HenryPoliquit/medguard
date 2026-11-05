@@ -26,5 +26,7 @@ describe('About', () => {
     expect(text).toContain('Department Circulars')
     expect(text).toContain('2,276 drugs')
     expect(text).toContain('295,164 interactions')
+    // A photo is credited where it is shown (2026-11-05).
+    expect(text).toContain('Box photos are examples of the packaging, each credited beside it.')
   })
 })

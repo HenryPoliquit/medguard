@@ -32,6 +32,7 @@ Each is the database, then the services, in the order given. Latest last.
 - The agent reading all of MedGuard's data, follow-ups and the FAQ the same day (main ed8f232, PR #94: API `medguard-api-00025-847`, MCP `medguard-mcp-00010-rr6`, agent `medguard-agent-00008-65d`, then two real questions of the deployed agent, then the website; no database change).
 - The phone and tablet layouts the same day (main 817a500, PR #97: the website only again).
 - The meta tags on 2026-11-05 (main b83e078, PR #100: the website only again).
+- The chat's Markdown shown as elements, `/dashboard` giving the API's reason, each chat session deleted when its turn ends and the `CLAUDE.md` split the same day (main 6d9117d, PR #105: agent `medguard-agent-00009-ngv`, then the website, `index-nU7u65dS.js`; no database change, and the API and MCP did not change).
 
 ## Where it runs
 
@@ -45,6 +46,7 @@ Each is the database, then the services, in the order given. Latest last.
   - `ADMIN_UIDS` on the API's Cloud Run service names the site administrator (the owner's Firebase UID). Unset, `/admin` and its routes answer 403 to everyone.
   - **Google sign-in is on** (`defaultSupportedIdpConfigs` holds `google.com`, read 2026-11-05). If it were off, `signInWithPopup` would return `auth/operation-not-allowed`, which `LoginView.vue` maps to a plain-English message rather than a raw code. Enabling it took the Firebase console toggle (Authentication → Sign-in method → Google), which auto-creates the OAuth client; the Identity Toolkit API refuses with `client_id cannot be empty` and there is no supported way to mint that client from the CLI.
   - `localhost` **is** an authorized domain now. That became necessary the moment Google sign-in was added: `authorizedDomains` gates OAuth popup/redirect flows, which email/password never used.
+  - **Box photos are in the Firebase Storage bucket `gs://medguard-501507.firebasestorage.app`** (`asia-southeast1`, which can't be changed; created by the owner in the console on 2026-11-05). `medguard/storage.rules` lets anyone `get` an object under `medicine-photos/` and nothing else, so uploads go only through the API: `medguard-run@` holds `roles/storage.objectAdmin` on this bucket, with no storage role on the project. Read with `curl` and no credentials on 2026-11-05: an object's `firebasestorage.googleapis.com` URL answers 200, while a listing, an object outside `medicine-photos/`, a POST and the bare `storage.googleapis.com` URL each answer 403.
   - Secrets in Secret Manager: `medguard-db-app-password` (the API's `medguard_app` login, what Cloud Run's `DB_PASSWORD` reads since 2026-10-11), `medguard-db-password` (the operator's `postgres` login, now used only by `db:*` scripts through the proxy), `medguard-service-key`. None is in any `.env`; the deployed DB password is freshly generated, which is what closes the standing "rotate the credential before a shared deployment" item.
 
 ## Backups

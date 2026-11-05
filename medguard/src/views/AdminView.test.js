@@ -8,6 +8,8 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 import { api } from '@/util/api'
 import AdminView from './AdminView.vue'
 
+const global = { stubs: { 'v-icon': true, RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } }
+
 const at = '2026-10-27T08:00:00.000Z'
 const row = (over) => ({
   user_id: 1, email: 'ana@gmail.com', full_name: 'Ana Reyes', licence_no: '0123456', profession: 'nurse',
@@ -24,7 +26,7 @@ const DOMAINS = [{ domain: 'pgh.gov.ph', institution: 'Philippine General Hospit
 async function open(data = DATA) {
   api.get.mockImplementation((path) => Promise.resolve(path === '/api/admin/domains'
     ? { data: DOMAINS } : { data: JSON.parse(JSON.stringify(data)) }))
-  const w = mount(AdminView, { global: { stubs: { 'v-icon': true } } })
+  const w = mount(AdminView, { global })
   await flushPromises()
   return w
 }
@@ -32,6 +34,11 @@ async function open(data = DATA) {
 beforeEach(() => { vi.clearAllMocks(); auth.pendingApplications = 0 })
 
 describe('Admin page', () => {
+  it('links to the box photos', async () => {
+    const w = await open()
+    expect(w.find('a[href="/admin/photos"]').text()).toBe('Box photos')
+  })
+
   it('lists each waiting application with what is needed to check it', async () => {
     const w = await open()
     const first = w.findAll('.app-row.is-pending')[0]
@@ -151,7 +158,7 @@ describe('Admin page', () => {
   // "Nothing waiting" would be false when the applications could not be read.
   it('says a failed load failed, shows no empty lists, and Try again asks again', async () => {
     api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
-    const w = mount(AdminView, { global: { stubs: { 'v-icon': true } } })
+    const w = mount(AdminView, { global })
     await flushPromises()
     expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
     expect(w.text()).not.toContain('Nothing waiting')

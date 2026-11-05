@@ -670,6 +670,25 @@ describe('least privilege', () => {
     assert.deepStrictEqual(missing, [], 'add these tables to db/fingerprint.sql');
   });
 
+  test("product_photos is the administrator's: the API login can write it, and it hangs on no reference row", async (t) => {
+    if (!guard(t)) return;
+    const ref = `${ITEST_PREFIX}photo`;
+    await pool.query(
+      `INSERT INTO medguard.product_photos (ref, object_path, credit, uploaded_by) VALUES ($1, 'p/a.jpg', 'Photo: MedGuard', 'uid')`, [ref]);
+    try {
+      const updated = await pool.query(`UPDATE medguard.product_photos SET object_path = 'p/b.jpg' WHERE ref = $1`, [ref]);
+      assert.strictEqual(updated.rowCount, 1);
+    } finally {
+      const deleted = await pool.query('DELETE FROM medguard.product_photos WHERE ref = $1', [ref]);
+      assert.strictEqual(deleted.rowCount, 1);
+    }
+    const { rows } = await pool.query(
+      `SELECT constraint_name FROM information_schema.table_constraints
+        WHERE table_schema = 'medguard' AND table_name = 'product_photos' AND constraint_type = 'FOREIGN KEY'`
+    );
+    assert.deepStrictEqual(rows, [], 'product ids differ between local and Cloud SQL, and a rebuild must leave this table alone');
+  });
+
   test('every table has a privilege decision for the API login', async (t) => {
     // A table added to schema.sql but not to grants.sql would only surface as a 500 on
     // the first request that touched it.

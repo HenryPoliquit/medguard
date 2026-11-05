@@ -175,6 +175,12 @@ describe('style rules', () => {
     expect(rule).toContain('color: var(--ink)')
   })
 
+  // A credit can be a pasted link, and a caption that cannot wrap pushes a phone's page sideways.
+  it("wraps a long credit in a box photo's caption", () => {
+    const css = styleOf('components/BoxPhoto.vue', read('components/BoxPhoto.vue'))
+    expect(css.match(/\.box-photo figcaption\s*{([^}]*)}/)?.[1] ?? '').toContain('overflow-wrap: anywhere')
+  })
+
   // Owner, 2026-11-04: phones have a tab bar and tablets the desktop's menu, so nothing opens a drawer.
   it('has no phone drawer left', () => {
     expect(offenders((f, t) => (/v-navigation-drawer|v-app-bar-nav-icon/.test(t) ? ['drawer'] : []))).toEqual([])

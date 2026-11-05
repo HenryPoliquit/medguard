@@ -766,6 +766,7 @@ test('every admin route refuses anyone but the administrator', async () => {
       ['GET', '/api/admin/applications'], ['GET', '/api/admin/domains'],
       ['POST', '/api/admin/applications/5/approve'], ['POST', '/api/admin/applications/5/reject'],
       ['POST', '/api/admin/applications/5/revoke'],
+      ['GET', '/api/admin/photos'], ['POST', '/api/admin/photos'], ['DELETE', '/api/admin/photos?ref=DR-XY1'],
     ]) {
       assert.equal((await app.inject({ method, url, headers: AUTH, payload: {} })).statusCode, 403, `${role} ${method} ${url}`);
     }
