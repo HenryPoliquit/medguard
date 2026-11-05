@@ -51,7 +51,7 @@
       <!-- What the reference data records about them -->
       <section class="dash-readout">
         <!-- A list that could not be read is never an empty one. -->
-        <FailedState v-if="loadFailure" :error="loadFailure" @retry="loadList" />
+        <FailedState v-if="loadFailure" :error="loadFailure" :message="failureWords(loadFailure)" @retry="loadList" />
 
         <LoadingLine v-else-if="store.loading && !store.medications.length" what="your list" />
 

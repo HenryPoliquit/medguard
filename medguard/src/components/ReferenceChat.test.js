@@ -120,6 +120,19 @@ describe('Looking like a chat', () => {
 })
 
 describe('The conversation', () => {
+  // Found on live, 2026-11-05: 22 of the last evaluation's 34 answers held **bold**, shown as written.
+  it('shows the model\'s bold as bold, and sends the answer back as it was written', async () => {
+    const w = await open()
+    await ask(w, 'First?', answered('A **critical** pair.'))
+    expect(w.find('.answer-block').text()).toBe('A critical pair.')
+    expect(w.find('.answer-block strong').text()).toBe('critical')
+    await ask(w, 'Next?', answered('Two.'))
+    expect(apiPost).toHaveBeenLastCalledWith('/api/chat', {
+      message: 'Next?',
+      history: [{ question: 'First?', answer: 'A **critical** pair.' }],
+    })
+  })
+
   it('keeps earlier questions and answers on screen, in order', async () => {
     const w = await open()
     await ask(w, 'Warfarin and aspirin?', answered('Critical: A + B.'))
