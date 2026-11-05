@@ -106,6 +106,12 @@ async def ask(body: Ask):
         if err.code != 429:
             raise
         return JSONResponse(status_code=503, content={"error": "model_busy", "billed": billed})
+    finally:
+        # The session holds the question, the earlier turns and every tool result, and the store
+        # never drops one by itself: left there, each stays in memory until the instance stops.
+        await run.session_service.delete_session(
+            app_name=APP_NAME, user_id=body.user_id, session_id=session.id
+        )
 
     answer = "".join(answer_parts).strip()
     return {

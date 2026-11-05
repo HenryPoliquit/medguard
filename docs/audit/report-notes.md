@@ -742,6 +742,12 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   answers held some. Every chat test had stubbed a plain sentence, so none used what the model really writes. A
   small renderer now makes elements of it, never HTML, and was run over all 34 recorded answers. A real iPhone,
   real `/admin` and Apply are still untested.
+- **Chat sessions (2026-11-05).** The agent opened a session for each question and never closed it, so the
+  question, its earlier turns and its tool results stayed in the instance's memory until the instance stopped,
+  while the docs said nothing was kept. Nothing was written to disk and no user was named on it. Each session is
+  now deleted when its turn ends, including a failed turn. A test holds that with ADK's real runner and session
+  store and a stand-in for the model, so it bills nothing. What Google itself keeps of a question is a separate
+  matter, still to be checked before the report describes it.
 - **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
   does not do, including why the chat will not name a medicine for a symptom.
 - **Meta tags (2026-11-04).** Until now a shared link showed a title and nothing else. A link preview's crawler
