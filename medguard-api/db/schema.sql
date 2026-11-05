@@ -625,6 +625,21 @@ CREATE TABLE IF NOT EXISTS medguard.domain_blocks (
 );
 ALTER TABLE IF EXISTS medguard.domain_blocks OWNER TO postgres;
 
+-- ---------- product_photos ----------
+-- Which registered box has which photo (docs/audit/2026-11-05-medicine-photos-plan.md). It is the
+-- administrator's, not reference data. Keyed by registration number with NO foreign key: product
+-- ids differ between local and Cloud SQL, and a rebuild of the reference tables must leave this
+-- table alone, so a photo whose registration leaves the register stays until it is removed.
+CREATE TABLE IF NOT EXISTS medguard.product_photos (
+  ref         TEXT NOT NULL,
+  object_path TEXT NOT NULL,
+  credit      TEXT NOT NULL,
+  uploaded_by TEXT NOT NULL,
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT product_photos_pkey PRIMARY KEY (ref)
+);
+ALTER TABLE IF EXISTS medguard.product_photos OWNER TO postgres;
+
 CREATE TABLE IF NOT EXISTS medguard.chat_usage (
   user_id INTEGER NOT NULL,
   day     DATE    NOT NULL,

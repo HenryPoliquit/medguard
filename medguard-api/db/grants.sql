@@ -58,6 +58,9 @@ REVOKE ALL ON medguard.app_users, medguard.patients, medguard.pharmacists,
 -- block records its latest decider and date; the login can already add and delete one.
 REVOKE ALL ON medguard.domain_blocks FROM medguard_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.domain_blocks TO medguard_app;
+-- The administrator's box photos, written only by the admin routes (authenticateAdmin).
+REVOKE ALL ON medguard.product_photos FROM medguard_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.product_photos TO medguard_app;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON medguard.app_users, medguard.patients, medguard.pharmacists,
      medguard.patient_medications, medguard.chat_usage
