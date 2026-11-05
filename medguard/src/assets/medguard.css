@@ -103,6 +103,8 @@
      inside a list's row. */
   --control-height: 44px;
   --control-small:  36px;
+  /* A box photo's square, large enough to read the name on the box. */
+  --box-photo: 160px;
   /* A phone's tab bar: 52px tabs and their padding. */
   --tabbar-height:  65px;
 

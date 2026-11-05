@@ -15,8 +15,8 @@ describe('BoxPhoto', () => {
     expect(img.attributes('alt')).toBe('Box of Biogesic, 500 mg Tablet')
     expect(img.attributes('src')).toBe(URL)
     expect(img.attributes('loading')).toBe('lazy')
-    expect(img.attributes('width')).toBe('120')
-    expect(img.attributes('height')).toBe('120')
+    expect(img.attributes('width')).toBe('160')
+    expect(img.attributes('height')).toBe('160')
   })
 
   it('links to the full image in a new tab', () => {

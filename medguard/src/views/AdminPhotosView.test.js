@@ -80,6 +80,9 @@ async function chooseFile(box, name = 'box.jpg') {
 beforeEach(() => {
   vi.clearAllMocks()
   prepareBoxPhoto.mockResolvedValue('YWJj')
+  // jsdom has neither; a real browser's preview is checked in a browser.
+  URL.createObjectURL = vi.fn(() => 'blob:chosen')
+  URL.revokeObjectURL = vi.fn()
 })
 
 describe('Box photos page', () => {
@@ -262,7 +265,7 @@ describe('Box photos page', () => {
     await box.find('.save').trigger('click')
     await flushPromises()
     expect(boxOf(w, 'DR-1').find('.error-strip').text()).toBe('That number is not a Philippine or Singapore registration.')
-    expect(boxOf(w, 'DR-1').find('figure img').attributes('src')).toBe(urlOf('one'))
+    expect(w.find('.photo-row figure img').attributes('src')).toBe(urlOf('one'))
     expect(api.post).toHaveBeenCalledOnce()
   })
 
@@ -275,6 +278,142 @@ describe('Box photos page', () => {
     await box.find('.save').trigger('click')
     await flushPromises()
     expect(boxOf(w, 'DR-1').find('.error-strip').text()).toBe('The photo could not be stored. Try again.')
+  })
+
+  it('says a saved photo goes on the site at once', async () => {
+    const w = await open()
+    expect(w.text()).toContain('A saved photo shows on the site straight away.')
+  })
+
+  it('a chosen photo shows before it is saved, and says it is not saved', async () => {
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    expect(box.find('.box-preview').exists()).toBe(false)
+    await chooseFile(box)
+    expect(box.find('.box-preview').attributes('src')).toBe('blob:chosen')
+    expect(box.find('.box-preview').attributes('alt')).toBe('Chosen photo of Biogesic, 500 mg Tablet, not saved yet')
+    expect(box.text()).toContain('Not saved yet')
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('a chosen photo stands in for the current one, which comes back if the save fails', async () => {
+    api.post.mockRejectedValue(Object.assign(new Error('The photo could not be stored. Try again.'), { status: 502, kind: 'failed' }))
+    const w = await open({ photos: [photo()] })
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box)
+    expect(box.find('figure').exists()).toBe(false)
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    // The choice stays, to try again, and nothing live has changed.
+    expect(boxOf(w, 'DR-1').find('.box-preview').exists()).toBe(true)
+    expect(w.find('.photo-row figure img').attributes('src')).toBe(urlOf('one'))
+  })
+
+  it('a saved photo replaces its preview, and the preview is let go', async () => {
+    api.post.mockResolvedValue({ data: { ref: 'DR-1', url: urlOf('new'), credit: 'Photo: MedGuard', uploadedAt: '2026-11-05T09:00:00.000Z' } })
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box)
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(box.find('.box-preview').exists()).toBe(false)
+    expect(box.text()).not.toContain('Not saved yet')
+    expect(box.find('figure img').attributes('src')).toBe(urlOf('new'))
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:chosen')
+  })
+
+  it('a file the browser cannot show is refused as soon as it is chosen', async () => {
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box, 'box.heic')
+    await box.find('.box-preview').trigger('error')
+    expect(box.find('.error-strip').text()).toBe('This image could not be read. Use a JPEG or PNG.')
+    expect(box.find('.box-preview').exists()).toBe(false)
+    expect(box.find('.save').attributes('disabled')).toBeDefined()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:chosen')
+  })
+
+  it('Save says it is saving, and the file cannot change meanwhile', async () => {
+    let answer
+    api.post.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box)
+    expect(box.find('.save').text()).toBe('Save')
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(box.find('.save').text()).toBe('Saving…')
+    expect(box.find('.save').attributes('disabled')).toBeDefined()
+    expect(box.find('input[type="file"]').attributes('disabled')).toBeDefined()
+    answer({ data: { ref: 'DR-1', url: urlOf('new'), credit: 'Photo: MedGuard', uploadedAt: '2026-11-05T09:00:00.000Z' } })
+    await flushPromises()
+    expect(box.find('.save').text()).toBe('Save')
+  })
+
+  it('a saved photo says so and links to its Brand page, until the next choice', async () => {
+    api.post.mockResolvedValue({ data: { ref: 'DR-1', url: urlOf('new'), credit: 'Photo: MedGuard', uploadedAt: '2026-11-05T09:00:00.000Z' } })
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    expect(box.find('.box-saved').exists()).toBe(false)
+    await chooseFile(box)
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    expect(box.find('.box-saved').text()).toContain('Saved.')
+    expect(box.find('.box-saved a[href="/brands/5"]').text()).toBe('See it on the Brand page')
+    expect(box.text()).not.toContain('Choose a photo to save it.')
+    await chooseFile(box)
+    expect(box.find('.box-saved').exists()).toBe(false)
+  })
+
+  it('removing a photo takes back its Saved note', async () => {
+    api.post.mockResolvedValue({ data: { ref: 'DR-1', url: urlOf('new'), credit: 'Photo: MedGuard', uploadedAt: '2026-11-05T09:00:00.000Z' } })
+    api.del.mockResolvedValue({ success: true })
+    const w = await open()
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await chooseFile(box)
+    await box.find('.save').trigger('click')
+    await flushPromises()
+    await box.find('.remove').trigger('click')
+    await box.find('.confirm-remove').trigger('click')
+    await flushPromises()
+    expect(box.find('.box-saved').exists()).toBe(false)
+  })
+
+  it('a box with no photo says so, and one with a photo does not', async () => {
+    const w = await open({ photos: [photo()] })
+    await pick(w)
+    expect(boxOf(w, ODD_REF).find('.box-empty').text()).toBe('No photo yet')
+    expect(boxOf(w, 'DR-1').find('.box-empty').exists()).toBe(false)
+  })
+
+  it('counts how many of the brand\'s boxes have a photo', async () => {
+    const w = await open({ photos: [photo(), photo({ ref: 'ELSEWHERE' })] })
+    await pick(w)
+    expect(w.find('.boxes-count').text()).toBe('1 of 3 with a photo')
+  })
+
+  it('a brand with no box has no count', async () => {
+    const w = await open({ product: { ...biogesic, registrations: [{ ref: '200977', kind: 'rxnorm', presentation: null }] } })
+    await pick(w)
+    expect(w.find('.boxes-count').exists()).toBe(false)
+  })
+
+  it('pressing Remove again takes the question back', async () => {
+    const w = await open({ photos: [photo()] })
+    await pick(w)
+    const box = boxOf(w, 'DR-1')
+    await box.find('.remove').trigger('click')
+    expect(box.find('.confirm-remove').exists()).toBe(true)
+    await box.find('.remove').trigger('click')
+    expect(box.find('.confirm-remove').exists()).toBe(false)
+    expect(api.del).not.toHaveBeenCalled()
   })
 
   it('the newest pick wins', async () => {

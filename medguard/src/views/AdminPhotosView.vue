@@ -2,7 +2,7 @@
   <div class="page-wide">
     <PageHeader
       title="Box photos"
-      description="A photo belongs to one registered box. Match the number printed on the box to the number here before saving."
+      description="A photo belongs to one registered box. Match the number printed on the box to the number here before saving. A saved photo shows on the site straight away."
     >
       <template #crumb><nav aria-label="Breadcrumb"><RouterLink to="/admin">Admin</RouterLink></nav></template>
     </PageHeader>
@@ -25,44 +25,55 @@
       <FailedState v-else-if="productFailure" :error="productFailure" class="photos-state" @retry="loadProduct(productIdOf(picked))" />
 
       <template v-else-if="product">
-        <h2 class="section-title picked-brand">{{ product.brand }}</h2>
+        <h2 class="section-title"><span class="picked-brand">{{ product.brand }}</span> <span v-if="boxes.length" class="count boxes-count">{{ boxesWithPhoto }} of {{ boxes.length }} with a photo</span></h2>
         <p v-if="!boxes.length" class="photos-note">This product has no Philippine or Singapore registration, so it has no box to add a photo to.</p>
         <ul v-else class="box-list">
           <li v-for="(b, i) in boxes" :key="b.ref" class="box-row">
             <!-- Which box it is, then its number, so it can be matched against the box in hand. -->
             <p class="box-head"><strong v-if="b.presentation">{{ asWritten(b.presentation) }}</strong> <span class="data-token">{{ b.ref }}</span></p>
-            <BoxPhoto v-if="photoFor(b.ref)" :url="photoFor(b.ref).url" :credit="photoFor(b.ref).credit" :name="nameOf(b)" />
-
-            <div class="box-fields">
-              <div class="box-field">
-                <label class="field-label" :for="`photo-file-${i}`">{{ photoFor(b.ref) ? 'Replace with' : 'Photo' }}</label>
-                <input :id="`photo-file-${i}`" :key="forms[b.ref].chosen" type="file" accept="image/*" class="box-file" @change="choose(b.ref, $event)">
-              </div>
-              <div class="box-field">
-                <label class="field-label" :for="`photo-credit-${i}`">Credit</label>
-                <input
-                  :id="`photo-credit-${i}`"
-                  v-model="forms[b.ref].credit"
-                  maxlength="200"
-                  class="search-input credit"
-                  :aria-invalid="creditIsShort(b.ref) ? 'true' : undefined"
-                  :aria-describedby="`photo-credit-${i}-hint`"
-                >
-                <p :id="`photo-credit-${i}-hint`" class="caption box-hint">Who took it, or where it is from and its licence</p>
-                <p v-if="creditIsShort(b.ref)" class="field-error" role="alert">Say who took it, or where it is from, in 3 characters or more.</p>
-              </div>
+            <!-- One place for the picture: what was chosen, else what is live, else that there is none. -->
+            <div class="box-media">
+              <template v-if="forms[b.ref].preview">
+                <img class="box-tile box-preview" :src="forms[b.ref].preview" :alt="`Chosen photo of ${nameOf(b)}, not saved yet`" width="160" height="160" @error="refuse(b.ref)">
+                <p class="caption box-note">Not saved yet</p>
+              </template>
+              <BoxPhoto v-else-if="photoFor(b.ref)" :url="photoFor(b.ref).url" :credit="photoFor(b.ref).credit" :name="nameOf(b)" />
+              <p v-else class="box-tile box-empty">No photo yet</p>
             </div>
 
-            <p v-if="forms[b.ref].error" class="error-strip" role="alert">{{ forms[b.ref].error }}</p>
-            <div class="box-actions">
-              <button type="button" class="btn-primary save" :disabled="!canSave(b.ref)" @click="save(b)">Save</button>
-              <span v-if="!forms[b.ref].file" class="caption">Choose a photo to save it.</span>
-              <button v-if="photoFor(b.ref)" type="button" class="btn-danger-ghost remove" @click="ask(`box:${b.ref}`)"><v-icon :icon="mdiTrashCanOutline" size="18" aria-hidden="true" />Remove</button>
-            </div>
-            <div v-if="asking === `box:${b.ref}`" class="box-confirm">
-              <span>Remove this photo from the site?</span>
-              <button type="button" class="btn-danger confirm-remove" :disabled="removing === b.ref" @click="remove(b.ref)">Confirm remove</button>
-              <p v-if="removeError" class="error-strip" role="alert">{{ removeError }}</p>
+            <div class="box-form">
+              <div class="box-fields">
+                <div class="box-field">
+                  <label class="field-label" :for="`photo-file-${i}`">{{ photoFor(b.ref) ? 'Replace with' : 'Photo' }}</label>
+                  <input :id="`photo-file-${i}`" :key="forms[b.ref].chosen" type="file" accept="image/*" class="box-file" :disabled="forms[b.ref].saving" @change="choose(b.ref, $event)">
+                </div>
+                <div class="box-field">
+                  <label class="field-label" :for="`photo-credit-${i}`">Credit</label>
+                  <input
+                    :id="`photo-credit-${i}`"
+                    v-model="forms[b.ref].credit"
+                    maxlength="200"
+                    class="search-input credit"
+                    :aria-invalid="creditIsShort(b.ref) ? 'true' : undefined"
+                    :aria-describedby="`photo-credit-${i}-hint`"
+                  >
+                  <p :id="`photo-credit-${i}-hint`" class="caption box-hint">Who took it, or where it is from and its licence</p>
+                  <p v-if="creditIsShort(b.ref)" class="field-error" role="alert">Say who took it, or where it is from, in 3 characters or more.</p>
+                </div>
+              </div>
+
+              <p v-if="forms[b.ref].error" class="error-strip" role="alert">{{ forms[b.ref].error }}</p>
+              <div class="box-actions">
+                <button type="button" class="btn-primary save" :disabled="!canSave(b.ref)" @click="save(b)">{{ forms[b.ref].saving ? 'Saving…' : 'Save' }}</button>
+                <span v-if="forms[b.ref].saved" class="caption box-saved" role="status">Saved. <RouterLink :to="`/brands/${product.productId}`">See it on the Brand page</RouterLink></span>
+                <span v-else-if="!forms[b.ref].file" class="caption">Choose a photo to save it.</span>
+                <button v-if="photoFor(b.ref)" type="button" class="btn-danger-ghost remove" @click="ask(`box:${b.ref}`)"><v-icon :icon="mdiTrashCanOutline" size="18" aria-hidden="true" />Remove</button>
+              </div>
+              <div v-if="asking === `box:${b.ref}`" class="box-confirm">
+                <span>Remove this photo from the site?</span>
+                <button type="button" class="btn-danger confirm-remove" :disabled="removing === b.ref" @click="remove(b.ref)">Confirm remove</button>
+                <p v-if="removeError" class="error-strip" role="alert">{{ removeError }}</p>
+              </div>
             </div>
           </li>
         </ul>
@@ -154,6 +165,7 @@ let seq = 0
 
 // RxNorm has no box row, so a US record is not offered: the API would refuse it.
 const boxes = computed(() => (product.value?.registrations ?? []).filter((r) => r.kind === 'fda-ph' || r.kind === 'hsa'))
+const boxesWithPhoto = computed(() => boxes.value.filter((b) => photoFor(b.ref)).length)
 
 // The newest pick wins: an earlier product's answer that arrives last is dropped.
 async function loadProduct(id) {
@@ -166,7 +178,7 @@ async function loadProduct(id) {
     const { data } = await api.get(`/api/public/products/${id}`)
     if (mine !== seq) return
     for (const r of data.registrations ?? []) {
-      forms[r.ref] ??= { file: null, credit: DEFAULT_CREDIT, error: '', saving: false, chosen: 0 }
+      forms[r.ref] ??= { file: null, preview: '', credit: DEFAULT_CREDIT, error: '', saving: false, saved: false, chosen: 0 }
     }
     product.value = { ...data, productId: id }
   } catch (e) {
@@ -181,17 +193,34 @@ const nameOf = (b) => [product.value.brand, asWritten(b.presentation)].filter(Bo
 const creditIsShort = (reference) => forms[reference].credit.trim().length < MIN_CREDIT
 const canSave = (reference) => Boolean(forms[reference].file) && !creditIsShort(reference) && !forms[reference].saving
 
+function setFile(form, file) {
+  if (form.preview) URL.revokeObjectURL(form.preview)
+  form.file = file
+  form.preview = file ? URL.createObjectURL(file) : ''
+}
+
 function choose(reference, event) {
-  forms[reference].file = event.target.files[0] ?? null
-  forms[reference].error = ''
+  const form = forms[reference]
+  setFile(form, event.target.files[0] ?? null)
+  form.error = ''
+  form.saved = false
+}
+
+// What the browser cannot show, it could not have prepared either, so it says so before Save.
+function refuse(reference) {
+  const form = forms[reference]
+  setFile(form, null)
+  form.chosen += 1
+  form.error = UNREADABLE
 }
 
 // Prepared before anything is sent, so a file the browser cannot read sends nothing. On a failure
-// the list is untouched, so the photo on show is the one still live.
+// the choice stays, to try again, and the list below still shows the photo that is live.
 async function save(box) {
   const form = forms[box.ref]
   form.saving = true
   form.error = ''
+  form.saved = false
   try {
     const image = await prepareBoxPhoto(form.file)
     const { data } = await api.post('/api/admin/photos', { ref: box.ref, credit: form.credit.trim(), image })
@@ -199,8 +228,9 @@ async function save(box) {
       { ...data, brand: product.value.brand, productId: product.value.productId, presentation: box.presentation },
       ...photos.value.filter((p) => p.ref !== box.ref),
     ]
-    form.file = null
+    setFile(form, null)
     form.chosen += 1
+    form.saved = true
   } catch (e) {
     // A 502 is the bucket refusing: the API's words say so, where the shared ones would blame the data.
     form.error = e.code === 'unreadable' ? UNREADABLE : e.status === 502 ? e.message : failureWords(e)
@@ -215,7 +245,7 @@ const removing = ref(null)
 const removeError = ref('')
 
 function ask(where) {
-  asking.value = where
+  asking.value = asking.value === where ? null : where
   removeError.value = ''
 }
 
@@ -225,6 +255,7 @@ async function remove(reference) {
   try {
     await api.del(`/api/admin/photos?ref=${encodeURIComponent(reference)}`)
     photos.value = photos.value.filter((p) => p.ref !== reference)
+    if (forms[reference]) forms[reference].saved = false
     asking.value = null
   } catch (e) {
     removeError.value = failureWords(e)
@@ -243,22 +274,45 @@ async function remove(reference) {
 .count { font-size: var(--step-small); font-weight: 400; color: var(--ink-muted); }
 
 .box-list, .photo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-.box-row { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg); }
-.box-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--step-body); color: var(--ink); overflow-wrap: anywhere; }
+.box-row { display: grid; grid-template-columns: var(--box-photo) minmax(0, 1fr); gap: var(--space-4) var(--space-5); padding: var(--space-5); background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+.box-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--step-body); color: var(--ink); overflow-wrap: anywhere; }
+.box-media { min-width: 0; }
+.box-tile { display: block; width: var(--box-photo); height: var(--box-photo); object-fit: contain; background: var(--surface-panel); border-radius: var(--radius); }
+.box-note { margin: var(--space-1) 0 0; font-weight: 700; color: var(--ink); }
+.box-empty { display: flex; align-items: center; justify-content: center; margin: 0; font-size: var(--step-small); color: var(--ink-muted); }
+.box-form { display: grid; gap: var(--space-4); min-width: 0; }
 .box-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--space-4); }
 .box-field { min-width: 0; }
 .box-field .field-label { margin-bottom: var(--space-1); }
 .box-file { display: block; width: 100%; min-height: var(--control-height); font-size: var(--step-small); color: var(--ink); }
+/* The browser's own button, dressed as .btn-secondary. */
+.box-file::file-selector-button {
+  min-height: var(--control-height); margin-right: var(--space-3); padding: var(--space-2) var(--space-5);
+  font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; line-height: 1.2; color: var(--ink);
+  background: var(--surface-card); border: 1px solid var(--rule-strong); border-radius: var(--radius); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
 .box-hint { margin: var(--space-1) 0 0; }
 .box-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .box-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--step-small); color: var(--ink); }
 .box-confirm .error-strip { flex-basis: 100%; margin: 0; }
+/* Away from Save, and not moved by what appears beside it. */
+.box-form .remove { margin-left: auto; }
+.box-saved { color: var(--ink); }
+.box-saved a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 
-.photo-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3) var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--rule); }
-.photo-about { display: grid; flex: 1 1 14rem; min-width: 0; gap: var(--space-1); justify-items: start; font-size: var(--step-small); color: var(--ink); overflow-wrap: anywhere; }
+/* A sheet of every photo, so one that is wrong or crooked shows at a glance. */
+.photo-list { grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: var(--space-5); }
+.photo-row { display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
+.photo-about { display: grid; min-width: 0; gap: var(--space-1); justify-items: start; font-size: var(--step-small); color: var(--ink); overflow-wrap: anywhere; }
 .photo-about .box-actions { margin-top: var(--space-2); }
 .photo-brand { font-size: var(--step-body); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .box-file:hover:not(:disabled)::file-selector-button { background: var(--mark-hover); box-shadow: var(--shadow-hover); }
+}
 @media (max-width: 599.98px) {
-  .box-row { padding: var(--space-4); }
+  .box-row { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .box-form .remove { margin-left: 0; }
+  .photo-row { padding-bottom: var(--space-4); border-bottom: 1px solid var(--rule); }
 }
 </style>
