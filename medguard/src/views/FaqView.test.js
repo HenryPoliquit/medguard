@@ -31,6 +31,13 @@ describe('FAQ', () => {
     expect(w.findAll('.page-contents a').map((a) => a.attributes('href'))).toEqual(sections.map((id) => `#${id}`))
   })
 
+  it('says a box photo is an example and says nothing about the medicine', () => {
+    const text = view().text()
+    expect(text).toContain('Why do some boxes have a photo?')
+    expect(text).toContain('says nothing about how good or common a medicine is')
+    expect(text).toContain('read its label')
+  })
+
   it('says why the chat will not name a medicine for a fever, and sends the reader to someone who can', () => {
     const text = view().text()
     expect(text).toContain('MedGuard does not record what medicines are used for, and it does not choose between them.')
