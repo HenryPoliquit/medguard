@@ -16,7 +16,7 @@
       />
       <IconButton
         v-if="removable || model" class="slot-remove" :icon="mdiClose"
-        :label="`Remove ${label || 'this medicine'}`" tip="Remove" @click="$emit('remove')"
+        :label="`Remove ${removeName}`" tip="Remove" @click="$emit('remove')"
       />
     </div>
     <!-- Picked by a brand or alias: what it is, beneath: the reference name it resolved
@@ -56,6 +56,10 @@ const props = defineProps({
 })
 
 defineEmits(['remove'])
+
+// A drug from a pasted prescription has no label of its own, and a product's token is no name.
+const removeName = computed(() => label.value
+  || (model.value && !/^(product|combination):/.test(model.value) ? model.value : 'this medicine'))
 
 // One search instance per slot so open dropdowns never share results.
 const { items, loading, onSearch: searchFor, loadInitial, labelFor, detailFor } = useDrugSearch()
@@ -97,6 +101,8 @@ const visibleItems = computed(() => {
 .slot-input { flex: 1; min-width: 0; }
 /* A filled slot reads as a line of the list, not a box: the name in bold, no frame. */
 .med-slot.is-filled .slot-input :deep(.v-field) { border-color: transparent !important; background: none !important; padding-inline: 0 !important; }
+/* Being changed, it is a field again, or its name sits against the focus edge. */
+.med-slot.is-filled .slot-input :deep(.v-field--focused) { padding-inline: var(--space-3) !important; }
 .med-slot.is-filled .slot-input :deep(.v-field__input) { font-weight: 700; }
 .med-slot.is-filled .slot-input :deep(.v-field__prepend-inner) { display: none; }
 .slot-input :deep(.v-field__input) { font-family: var(--font-body); font-size: var(--step-body); }

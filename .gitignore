@@ -52,6 +52,7 @@ Thumbs.db
 docs/*
 # ...but keep the written audit reports version-controlled
 !docs/audit/
+!docs/CLAUDE.md
 # docs/report/ is deliberately NOT here: the BSc report has its own standalone git repo at
 # docs/report/.git, so it is version-controlled without ever entering this repo or its remote.
 

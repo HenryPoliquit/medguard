@@ -733,15 +733,30 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   website went out the deployed agent was asked two real questions, since only a real question shows a skill
   file reached the image. The fever question got the fixed sentence with no lookup. Warfarin's formulary, forms
   and strengths in the Philippines loaded `medicine-records` and matched the public record: four brands, tablets
-  of 1, 2.5 and 5 mg, prescription, both formulary editions. A follow-up through the website and the API had
-  still not been tried on the deployed stack, because it needs a signed-in professional account.
+  of 1, 2.5 and 5 mg, prescription, both formulary editions. A follow-up through the website and the API was
+  first tried on the deployed stack on 2026-11-05, with the demo account, and passed.
+- **Testing signed in on the live site (2026-11-05).** With the demo account on the deployed stack: a wrong
+  password, Check, the paste box, a chat question and its follow-up, Clear and sign-out. The follow-up sent its
+  earlier turn, looked the pair up again, and its level matched DDInter's file. The same run found what no test
+  had: the chat showed the model's Markdown as written (`**critical**`), and 22 of the last evaluation's 34
+  answers held some. Every chat test had stubbed a plain sentence, so none used what the model really writes. A
+  small renderer now makes elements of it, never HTML, and was run over all 34 recorded answers. A real iPhone,
+  real `/admin` and Apply are still untested.
+- **Chat sessions (2026-11-05).** The agent opened a session for each question and never closed it, so the
+  question, its earlier turns and its tool results stayed in the instance's memory until the instance stopped,
+  while the docs said nothing was kept. Nothing was written to disk and no user was named on it. Each session is
+  now deleted when its turn ends, including a failed turn. A test holds that with ADK's real runner and session
+  store and a stand-in for the model, so it bills nothing. What Google itself keeps of a question is a separate
+  matter, still to be checked before the report describes it.
 - **FAQ (2026-11-04).** A public page, at the owner's request, that says in plain words what the site does and
   does not do, including why the chat will not name a medicine for a symptom.
 - **Meta tags (2026-11-04).** Until now a shared link showed a title and nothing else. A link preview's crawler
   runs no JavaScript and every address serves one file, so a shared link has one preview for the whole site,
   while Google, which runs it, reads a description and a canonical address per page. Firebase answers 200 for
   every address, so a page that is not found marks itself noindex, the approach Google's JavaScript SEO guide
-  gives for a single-page app.
+  gives for a single-page app. It went live on 2026-11-05 (main b83e078, PR #100, the website only). The tags
+  were read from the live site as a crawler and in a browser, and the owner shared a real link and saw the
+  preview work. A preview can only be judged in the app that fetches it.
 - **Phones and tablets (2026-11-04).** Feedback that the menu looked heavy led the owner to say the site felt
   odd away from a desktop, which they rarely use, so they asked for research and mockups before any code. The
   research was Apple's and Android's guidance and NN/g's studies: on a phone, people used a hidden menu in 57%

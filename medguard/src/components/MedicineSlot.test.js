@@ -36,6 +36,17 @@ describe('MedicineSlot', () => {
     expect(w.emitted('remove')).toHaveLength(1)
   })
 
+  // A pasted drug has no label of its own (found on live, 2026-11-05: "Remove this medicine").
+  it('names a drug on its Remove by the drug, and never reads out a token', () => {
+    const remove = (modelValue) => mount(MedicineSlot, {
+      props: { index: 0, modelValue },
+      global: { plugins: [createVuetify()] },
+    }).find('button.slot-remove').attributes('aria-label')
+    expect(remove('Warfarin')).toBe('Remove Warfarin')
+    expect(remove('product:1')).toBe('Remove this medicine')
+    expect(remove('combination:Co-amoxiclav')).toBe('Remove this medicine')
+  })
+
   // A pasted name that matches several products arrives as `query`: it must stay in the box,
   // and the list must hold what it matches, for the pharmacist to pick (2026-10-26: pasting
   // "Voltaren 25mg BD" left slot B empty).
