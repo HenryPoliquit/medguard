@@ -776,3 +776,10 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   the API writes to, and a page to add, replace and remove them. The browser re-encodes each photo, which also
   drops a phone's location data. The list is kept apart from the product record so nothing reaches the model.
   Whether the artwork on a box needs permission is a question for the supervisor, and the code cannot settle it.
+  **Where the photo sits on the Brand page.** Left is the more common layout, and the owner asked about it. Nielsen
+  Norman Group's advice (Harley, 2015, nngroup.com/articles/mobile-list-thumbnail) is left when the image is essential
+  for choosing and right when it is secondary or some items have none. DailyMed, the closest real example, uses left
+  with a "Package image not available" tile. The owner chose right, since the target is 20 to 50 photos and most boxes
+  will have none, which keeps the words on one edge with no empty column. The evidence is limited: that article is
+  expert judgement about phone screens, not a test, the choice applies from 960px wide, and no study comparing the two
+  in a list like this was found. Left becomes the better layout if most boxes come to have a photo.
