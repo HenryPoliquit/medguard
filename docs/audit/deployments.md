@@ -32,6 +32,7 @@ Each is the database, then the services, in the order given. Latest last.
 - The agent reading all of MedGuard's data, follow-ups and the FAQ the same day (main ed8f232, PR #94: API `medguard-api-00025-847`, MCP `medguard-mcp-00010-rr6`, agent `medguard-agent-00008-65d`, then two real questions of the deployed agent, then the website; no database change).
 - The phone and tablet layouts the same day (main 817a500, PR #97: the website only again).
 - The meta tags on 2026-11-05 (main b83e078, PR #100: the website only again).
+- The chat's Markdown shown as elements, `/dashboard` giving the API's reason, each chat session deleted when its turn ends and the `CLAUDE.md` split the same day (main 6d9117d, PR #105: agent `medguard-agent-00009-ngv`, then the website, `index-nU7u65dS.js`; no database change, and the API and MCP did not change).
 
 ## Where it runs
 
