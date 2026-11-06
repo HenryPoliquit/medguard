@@ -49,7 +49,7 @@ import {
   mdiViewDashboardOutline,
 } from '@mdi/js'
 import { useAuthStore } from '@/stores/store'
-import { DESKTOP, useIsPhone, useMedia } from '@/composables/useMedia'
+import { useIsPhone } from '@/composables/useMedia'
 
 const PAGES = [
   { name: 'admin', to: '/admin', label: 'Overview', icon: mdiViewDashboardOutline },
@@ -63,20 +63,19 @@ const KEY = 'medguard.adminPanel'
 const auth = useAuthStore()
 const route = useRoute()
 const isPhone = useIsPhone()
-const isDesktop = useMedia(DESKTOP)
 
 // By the route's name, not its address, so an address ending in a slash is marked too.
 const here = (p) => route.name === p.name
 const waiting = computed(() => (auth.pendingApplications > 0 ? auth.pendingApplications : 0))
 
 // Open or collapsed, as the administrator left it. A browser that refuses storage still gets a
-// working panel; with no choice stored, it is open from 960px and collapsed on a tablet, where an
-// open one would take a quarter of the width.
+// working panel. With no choice stored it starts open, a tablet's included (owner, 2026-11-06): a
+// tap on an icon alone may leave its name showing, and the words are what the research keeps.
 function stored() {
   try { return localStorage.getItem(KEY) } catch { return null }
 }
 const choice = ref(stored())
-const collapsed = computed(() => (['open', 'collapsed'].includes(choice.value) ? choice.value === 'collapsed' : !isDesktop.value))
+const collapsed = computed(() => choice.value === 'collapsed')
 // A phone has the row of names instead, whatever was chosen on a wider screen.
 const rail = computed(() => !isPhone.value && collapsed.value)
 
@@ -88,7 +87,9 @@ function toggle() {
 
 <style scoped>
 .admin-area { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-.admin-page { min-width: 0; }
+/* A page's own layout reads its column's width (@container), since the panel takes part of the
+   window. */
+.admin-page { min-width: 0; container-type: inline-size; }
 
 /* The panel stays in view under the site's bar (84px on a desktop, 72px on a tablet), its toggle at
    the foot. It opens and closes on the toggle only, never under a passing pointer. */

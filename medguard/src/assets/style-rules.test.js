@@ -189,6 +189,16 @@ describe('style rules', () => {
     expect(phone.match(/\.admin-pages\s*{([^}]*)}/)?.[1] ?? '').toMatch(/padding: var\(--space-[1-9]\)/)
   })
 
+  // Owner, 2026-11-06: the admin panel starts open on a tablet, where it takes 200px of the window, so
+  // the decided-applications table stacks by the width of its own column, not of the window.
+  it('stacks the applications table by the width of the admin column', () => {
+    const layout = styleOf('views/AdminLayout.vue', read('views/AdminLayout.vue'))
+    expect(layout.match(/\.admin-page\s*{([^}]*)}/)?.[1] ?? '').toContain('container-type: inline-size')
+    const page = styleOf('views/AdminView.vue', read('views/AdminView.vue'))
+    expect(page).toMatch(/@container \(max-width: 720px\)\s*{\s*\.app-table,/)
+    expect(page).not.toMatch(/@media \(max-width: 720px\)/)
+  })
+
   // Owner, 2026-11-04: phones have a tab bar and tablets the desktop's menu, so nothing opens a drawer.
   it('has no phone drawer left', () => {
     expect(offenders((f, t) => (/v-navigation-drawer|v-app-bar-nav-icon/.test(t) ? ['drawer'] : []))).toEqual([])

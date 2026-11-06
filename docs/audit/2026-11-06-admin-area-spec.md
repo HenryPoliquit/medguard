@@ -35,6 +35,7 @@ The administrator (today only the owner) signs in for two reasons: to decide pro
 - The panel collapses to icons only, with no labels under them, at **72px** wide. The owner looked at 56px ("too thin… kind of looks weird"), 64px, 72px and 80px, and at icons with small labels underneath.
 - The admin area opens on an **Overview** that is a short to-do list, not a page of figures. The owner chose this over opening straight on Applications with the counts as badges: "only the application and photos are urgent for an admin since that's the main reason to login".
 - The Overview's applications row gives the count with no age, since the data holds only a person's first application date ("do B", after the builder check).
+- With no choice stored, the panel starts open on a tablet too ("Let's do open on tablet", after the final review).
 - The rest, as played back and confirmed ("nothing's missing"): the panel starts open with icons and labels; it remembers open or collapsed; on a phone the admin pages become a row of tabs at the top; the Overview says "Nothing needs you right now." when nothing waits.
 
 ## The design
@@ -64,7 +65,7 @@ Every one of them keeps `requiresAuth` and `requiresAdmin`, `section: '/account'
 - **Collapsed:** 72px wide; each item a 48 × 44px button around a 24px icon; the count sits on the icon's corner. The name shows in a tooltip on hover and on keyboard focus, as `IconButton`'s does, and is the link's accessible name.
 - **The toggle** sits at the foot of the panel: a real `<button>` with `aria-expanded` and `aria-controls` pointing at the panel. Open, it reads "Collapse" beside its icon; collapsed, it is an icon alone, labelled "Open the admin menu", with the same tooltip. No `→` character (`style-rules.test.js`); a chevron icon is fine.
 - **It opens and closes only on the toggle.** No expand-on-hover: words revealed only by hovering are what the research warns against (Research, below), and a panel that grows under a passing pointer covers the page.
-- **Remembered:** the choice is kept in `localStorage`, read and written inside `try/catch`, so a browser that refuses storage still gets a working panel. With no choice stored, the panel starts open from 960px and collapsed from 600 to 959px.
+- **Remembered:** the choice is kept in `localStorage`, read and written inside `try/catch`, so a browser that refuses storage still gets a working panel. With no choice stored, the panel starts open, a tablet's included (owner, 2026-11-06, after the final review).
 - If it animates at all, it uses the one curve and a duration from `:root` (`--ease-out`, `--dur-*`), and it does not animate under reduced motion.
 
 ### The Overview
@@ -111,7 +112,7 @@ Every rule in `medguard/CLAUDE.md` applies. The ones this touches most:
 
 1. Applications and Email domains become two pages. Today they share one, and the mockups showed them apart.
 2. Phase 2's page and Overview row are not shown, greyed or otherwise, until Phase 2 builds them. The mockups showed a greyed row only to show where it would go.
-3. With no stored choice, the panel starts open from 960px and collapsed from 600 to 959px, where an open panel would take a quarter of the width.
+3. With no stored choice, the panel started open from 960px and collapsed from 600 to 959px. Overruled by the owner after the final review ("Let's do open on tablet"): it starts open at every width from 600px, since a tap on an icon alone may leave its name showing on a touch tablet. A page's own layout now reads its column's width, so the Applications table stacks beside the open panel.
 4. No expand-on-hover; the toggle alone opens and closes it.
 5. On a phone, every admin page's back link goes to Account.
 6. The Overview's title is "Admin" and its description "What needs you now."

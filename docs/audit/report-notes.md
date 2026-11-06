@@ -796,8 +796,8 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   **An icon rail against the advice.** NN/g advises keeping icon labels visible at all times, and says collapsing a
   side menu to icons "is not a recommended strategy" on a site used now and then (nngroup.com/articles/vertical-nav,
   nngroup.com/articles/icon-usability). The owner still wanted a panel that shrinks to icons, and chose 72px after
-  seeing 56 ("too thin"), 64, 72 and 80px. Three things answer the advice: the panel opens with its words on a
-  desktop and only collapses when asked; a collapsed icon shows its name in a tooltip on hover and on keyboard
+  seeing 56 ("too thin"), 64, 72 and 80px. Three things answer the advice: the panel opens with its words, on a
+  tablet too, and only collapses when asked; a collapsed icon shows its name in a tooltip on hover and on keyboard
   focus, never on hover alone; and each name stays as the link's accessible name. It opens and closes on its button
   only, because a panel that grows under a passing pointer covers the page. Material 3's collapsible rail and
   GitLab's remembered sidebar are the nearest published patterns. On a phone there is no panel, only a row of the

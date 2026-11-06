@@ -232,8 +232,9 @@ async function act(a, decision) {
 .app-action { width: 1%; padding-right: 0 !important; text-align: right; white-space: nowrap; }
 .app-action .prc-link { margin-right: var(--space-3); }
 
-/* On a phone each person is a block, each value under its name. */
-@media (max-width: 720px) {
+/* In a narrow column (a phone, or a tablet beside the open admin panel) each person is a block,
+   each value under its name. */
+@container (max-width: 720px) {
   .app-table, .app-table tbody, .app-table tr, .app-table td { display: block; }
   .app-table thead { display: none; }
   .app-table tbody { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }

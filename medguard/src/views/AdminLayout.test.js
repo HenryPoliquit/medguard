@@ -64,14 +64,21 @@ describe('the admin side panel', () => {
     expect(nav(w).find('.nav-count').exists()).toBe(false)
   })
 
-  it('starts open on a desktop and collapsed on a tablet when nothing is stored', () => {
-    let w = panel()
-    expect(toggle(w).attributes('aria-expanded')).toBe('true')
-    expect(toggle(w).text()).toContain('Collapse')
-    expect(nav(w).classes()).not.toContain('is-rail')
-    at('tablet')
-    w = panel()
-    expect(toggle(w).attributes('aria-expanded')).toBe('false')
+  // Owner, 2026-11-06, after the final review: a tablet starts open too, since a tap on an icon
+  // alone may leave its name showing, and the words are what the research says to keep.
+  it('starts open on a desktop and on a tablet when nothing is stored', () => {
+    for (const width of ['desktop', 'tablet']) {
+      at(width)
+      const w = panel()
+      expect(toggle(w).attributes('aria-expanded'), width).toBe('true')
+      expect(toggle(w).text(), width).toContain('Collapse')
+      expect(nav(w).classes(), width).not.toContain('is-rail')
+    }
+  })
+
+  it('names the toggle for what it does once collapsed', async () => {
+    const w = panel()
+    await toggle(w).trigger('click')
     expect(toggle(w).attributes('aria-label')).toBe('Open the admin menu')
     expect(nav(w).classes()).toContain('is-rail')
   })
@@ -86,10 +93,11 @@ describe('the admin side panel', () => {
     await toggle(w).trigger('click')
     expect(toggle(w).attributes('aria-expanded')).toBe('true')
     expect(localStorage.getItem(KEY)).toBe('open')
-    // A stored choice beats the width.
+    // The choice holds at another width too.
+    localStorage.setItem(KEY, 'collapsed')
     at('tablet')
     w = panel()
-    expect(toggle(w).attributes('aria-expanded')).toBe('true')
+    expect(toggle(w).attributes('aria-expanded')).toBe('false')
   })
 
   it('points the toggle at the panel it controls', () => {
@@ -122,7 +130,7 @@ describe('the admin side panel', () => {
     localStorage.setItem(KEY, 'sideways')
     expect(toggle(panel()).attributes('aria-expanded')).toBe('true')
     at('tablet')
-    expect(toggle(panel()).attributes('aria-expanded')).toBe('false')
+    expect(toggle(panel()).attributes('aria-expanded')).toBe('true')
   })
 
   it('on a phone shows every name in one row, with no toggle, whatever was stored', () => {
