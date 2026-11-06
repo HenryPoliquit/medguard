@@ -107,19 +107,20 @@ const router = createRouter({
         title: `Brand · ${site.name}`,
       },
     },
-    // The site administrator's page (no menu entry for anyone else); the API refuses its routes
-    // to everyone else, so this guard is a courtesy.
+    // The administrator's area (docs/audit/2026-11-06-admin-area-spec.md): a side panel and four
+    // pages, in no menu but the account menu's Admin link. The API refuses its routes to everyone
+    // else, so this guard is a courtesy. Each child reads the parent's meta merged with its own, and
+    // on a phone every page goes back to Account.
     {
       path: '/admin',
-      name: 'admin',
-      component: () => import('../views/AdminView.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true, section: '/account', back: { to: '/account', label: 'Account' }, title: `Admin · ${site.name}` },
-    },
-    {
-      path: '/admin/photos',
-      name: 'admin-photos',
-      component: () => import('../views/AdminPhotosView.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true, section: '/account', back: { to: '/admin', label: 'Admin' }, title: `Box photos · ${site.name}` },
+      component: () => import('../views/AdminLayout.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: '/account', back: { to: '/account', label: 'Account' } },
+      children: [
+        { path: '', name: 'admin', component: () => import('../views/AdminOverviewView.vue'), meta: { title: `Admin · ${site.name}` } },
+        { path: 'applications', name: 'admin-applications', component: () => import('../views/AdminView.vue'), meta: { title: `Applications · ${site.name}` } },
+        { path: 'domains', name: 'admin-domains', component: () => import('../views/AdminDomainsView.vue'), meta: { title: `Work-email domains · ${site.name}` } },
+        { path: 'photos', name: 'admin-photos', component: () => import('../views/AdminPhotosView.vue'), meta: { title: `Box photos · ${site.name}` } },
+      ],
     },
     // Public content pages — lazy-loaded (low traffic, keeps the initial bundle small).
     {

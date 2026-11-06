@@ -789,3 +789,20 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   rate limit, picking another brand during a save called a saved photo a failure or filed it under the wrong brand, and
   a long credit stretched a 320px phone page to 1,078px. Each was reproduced before it was fixed. The review also led
   to the plan's sideways phone photo being tried near its stated size, at 11 MB rather than 329 KB.
+- **The admin area (2026-11-06).** The administrator signs in to decide applications and to add box photos, and
+  both sat behind the account menu, then Admin, then a link. The owner asked for an area of its own, with the
+  site's menu left alone. Its pages are reached from a side panel inside the admin pages only, and it opens on an
+  Overview that lists what needs doing, each thing with its button, rather than a page of figures.
+  **An icon rail against the advice.** NN/g advises keeping icon labels visible at all times, and says collapsing a
+  side menu to icons "is not a recommended strategy" on a site used now and then (nngroup.com/articles/vertical-nav,
+  nngroup.com/articles/icon-usability). The owner still wanted a panel that shrinks to icons, and chose 72px after
+  seeing 56 ("too thin"), 64, 72 and 80px. Three things answer the advice: the panel opens with its words, on a
+  tablet too, and only collapses when asked; a collapsed icon shows its name in a tooltip on hover and on keyboard
+  focus, never on hover alone; and each name stays as the link's accessible name. It opens and closes on its button
+  only, because a panel that grows under a passing pointer covers the page. Material 3's collapsible rail and
+  GitLab's remembered sidebar are the nearest published patterns. On a phone there is no panel, only a row of the
+  four page names, since NN/g finds 4 or 5 choices are better shown than hidden.
+  **No age on the waiting count.** A count with the oldest application's age was considered. The data keeps only a
+  person's first application date, which a re-application keeps, so someone who applied again today would read as
+  weeks old. The owner chose the count alone over changing the API.
+  Spec: `docs/audit/2026-11-06-admin-area-spec.md`.
