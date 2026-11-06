@@ -5,7 +5,6 @@
         title="Applications"
         description="Check each licence on the PRC's register, then approve or reject it. A decision takes effect on the person's next visit."
       />
-      <p class="admin-links"><RouterLink to="/admin/photos" class="btn-quiet">Box photos</RouterLink></p>
 
       <LoadingLine v-if="loading" what="the applications" class="admin-state" />
       <!-- Applications that could not be read are never an empty list. -->
@@ -124,15 +123,6 @@
             </tbody>
           </table>
         </section>
-
-        <section class="admin-section">
-          <h2 class="section-title">Work-email domains</h2>
-          <p class="admin-note">A verified email on one of these is approved without a licence check. They are changed from the command line, not here.</p>
-          <ul class="domain-list">
-            <li v-for="d in domains" :key="d.domain"><span class="data-token">{{ d.domain }}</span><span v-if="d.institution">, {{ d.institution }}</span></li>
-            <li v-if="!domains.length" class="admin-none">None.</li>
-          </ul>
-        </section>
       </template>
     </div>
   </div>
@@ -140,7 +130,6 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { mdiCancel, mdiCheck, mdiClose } from '@mdi/js'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
@@ -149,16 +138,16 @@ import FailedState from '@/components/FailedState.vue'
 import LoadingLine from '@/components/LoadingLine.vue'
 import PageHeader from '@/components/PageHeader.vue'
 
-// The site administrator's page (docs/audit/2026-10-27-professional-access-spec.md §6): the
-// professional applications, decided here, and the work-email domains, read-only. The route guard
-// keeps everyone else away as a courtesy; the API's 403 is the control.
+// The site administrator's Applications page (docs/audit/2026-10-27-professional-access-spec.md §6):
+// the professional applications, decided here. The work-email domains have a page of their own
+// (AdminDomainsView). The route guard keeps everyone else away as a courtesy; the API's 403 is the
+// control.
 const PRC_LOOKUP = 'https://verification.prc.gov.ph/'
 const PROFESSIONS = { doctor: 'Doctor', nurse: 'Nurse', pharmacist: 'Pharmacist' }
 const NO_NAME = '(no name given)'
 
 const auth = useAuthStore()
 const data = reactive({ pending: [], approved: [], rejected: [] })
-const domains = ref([])
 const loading = ref(true)
 const failure = ref(null) // the lists could not be read
 const error = ref('') // a decision could not be recorded
@@ -173,9 +162,8 @@ async function load() {
   loading.value = true
   failure.value = null
   try {
-    const [apps, doms] = await Promise.all([api.get('/api/admin/applications'), api.get('/api/admin/domains')])
-    Object.assign(data, { pending: apps.data.pending, approved: apps.data.approved, rejected: apps.data.rejected })
-    domains.value = doms.data
+    const { data: apps } = await api.get('/api/admin/applications')
+    Object.assign(data, { pending: apps.pending, approved: apps.approved, rejected: apps.rejected })
     auth.pendingApplications = data.pending.length
   } catch (e) {
     failure.value = e
@@ -211,12 +199,10 @@ async function act(a, decision) {
 
 <style scoped>
 .admin-state { margin-top: var(--space-5); }
-.admin-links { margin: var(--space-3) 0 0; }
 .admin-section { margin-top: var(--space-7); }
 .section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0 0 var(--space-4); font-family: var(--font-body); font-size: var(--step-section); font-weight: 700; color: var(--ink); }
 .count { font-size: var(--step-small); font-weight: 400; color: var(--ink-muted); }
-.admin-none, .admin-note { margin: 0 0 var(--space-3); font-size: var(--step-small); color: var(--ink-muted); }
-.domain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--step-small); color: var(--ink); }
+.admin-none { margin: 0 0 var(--space-3); font-size: var(--step-small); color: var(--ink-muted); }
 
 .app-name { font-size: var(--step-body); color: var(--ink); }
 .app-prof { font-size: var(--step-small); color: var(--ink-muted); }

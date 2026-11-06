@@ -21,11 +21,9 @@ const DATA = {
   rejected: [],
   counts: { pending: 2 },
 }
-const DOMAINS = [{ domain: 'pgh.gov.ph', institution: 'Philippine General Hospital', note: null, created_at: at }]
 
 async function open(data = DATA) {
-  api.get.mockImplementation((path) => Promise.resolve(path === '/api/admin/domains'
-    ? { data: DOMAINS } : { data: JSON.parse(JSON.stringify(data)) }))
+  api.get.mockImplementation(() => Promise.resolve({ data: JSON.parse(JSON.stringify(data)) }))
   const w = mount(AdminView, { global })
   await flushPromises()
   return w
@@ -34,9 +32,12 @@ async function open(data = DATA) {
 beforeEach(() => { vi.clearAllMocks(); auth.pendingApplications = 0 })
 
 describe('Admin page', () => {
-  it('links to the box photos', async () => {
+  // The domains have a page of their own, and the admin area's panel links the box photos.
+  it('holds the applications only: no domains, no box photos link', async () => {
     const w = await open()
-    expect(w.find('a[href="/admin/photos"]').text()).toBe('Box photos')
+    expect(api.get.mock.calls.map((c) => c[0])).toEqual(['/api/admin/applications'])
+    expect(w.find('.domain-list').exists()).toBe(false)
+    expect(w.find('a[href="/admin/photos"]').exists()).toBe(false)
   })
 
   it('lists each waiting application with what is needed to check it', async () => {
@@ -147,14 +148,6 @@ describe('Admin page', () => {
     expect(w.find('.reject').classes()).not.toContain('btn-small')
   })
 
-  it('shows the work-email domains, with no way to change them here', async () => {
-    const w = await open()
-    expect(w.find('.domain-list').text()).toContain('pgh.gov.ph')
-    expect(w.find('.domain-list').text()).toContain('Philippine General Hospital')
-    expect(w.find('.domain-list button').exists()).toBe(false)
-    expect(w.find('.domain-list input').exists()).toBe(false)
-  })
-
   // "Nothing waiting" would be false when the applications could not be read.
   it('says a failed load failed, shows no empty lists, and Try again asks again', async () => {
     api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
@@ -163,7 +156,7 @@ describe('Admin page', () => {
     expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
     expect(w.text()).not.toContain('Nothing waiting')
     api.get.mockReset()
-    api.get.mockImplementation(async (path) => ({ data: path.endsWith('applications') ? { pending: [], approved: [], rejected: [] } : [] }))
+    api.get.mockResolvedValue({ data: { pending: [], approved: [], rejected: [] } })
     await w.find('.error-strip button').trigger('click')
     await flushPromises()
     expect(w.find('.error-strip').exists()).toBe(false)
