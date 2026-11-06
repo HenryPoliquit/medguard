@@ -1,9 +1,12 @@
-import { listApplications, decide, listDomains } from '../services/admin.js';
+import {
+  listApplications, decide, listDomains, addDomain, editDomain, publishDomain, unpublishDomain, deleteDomain,
+} from '../services/admin.js';
 import { commonErrors, errorResponse, refused, nullableString, notFound } from './schemas.js';
 
 // The site administrator's routes (docs/audit/2026-10-27-professional-access-spec.md §6–7): the
-// professional applications and the decisions on them, and the work-email domains, read-only (the
-// database itself stops the API from writing pharmacist_domains). Every route is behind
+// professional applications and the decisions on them, and the work-email domains, managed from the
+// page since 2026-11-06 (docs/audit/2026-11-06-email-domains-spec.md; the table's own CHECKs refuse
+// public mail and malformed names, whatever the API sends). Every route is behind
 // authenticateAdmin: anyone else, an approved professional included, gets 403. The response
 // schemas are the boundary of what leaves: an application row and nothing else.
 const forbidden = { ...errorResponse, description: 'Not the site administrator' };
@@ -35,6 +38,43 @@ const reasonBody = {
   type: 'object',
   properties: { reason: { type: 'string', maxLength: 200, description: 'Shown to the applicant' } },
 };
+
+// A work-email domain as the page sees it. The two counts come only with the list.
+const domainRow = {
+  type: 'object',
+  properties: {
+    id: { type: 'integer' },
+    domain: { type: 'string' },
+    institution: nullableString,
+    note: { ...nullableString, description: 'Seen only by the administrator' },
+    status: { type: 'string', enum: ['draft', 'published', 'unpublished'] },
+    changed_by: { ...nullableString, description: 'Who last published or unpublished it' },
+    changed_at: { type: ['string', 'null'], format: 'date-time' },
+    created_at: { type: 'string', format: 'date-time' },
+    accounts: { type: 'integer', description: 'Accounts with an email on this domain' },
+    through_domain: { type: 'integer', description: 'People with access only through this domain' },
+    removed: { type: 'integer', description: 'On unpublish: approvals taken back' },
+    pending: { type: 'integer', description: 'On unpublish: approvals returned to waiting, since an application was behind them' },
+  },
+};
+const domainBody = {
+  type: 'object',
+  required: ['domain'],
+  additionalProperties: false,
+  properties: {
+    domain: { type: 'string', minLength: 1, maxLength: 260, description: 'Normalised: trimmed, lower-cased, a leading @ dropped' },
+    institution: { type: ['string', 'null'], maxLength: 160 },
+    note: { type: ['string', 'null'], maxLength: 200 },
+  },
+};
+const domainParams = {
+  type: 'object',
+  required: ['id'],
+  properties: { id: { type: 'integer', minimum: 1 } },
+};
+const one = { type: 'object', properties: { success: { type: 'boolean' }, data: domainRow } };
+const conflict = { ...errorResponse, description: 'The state does not allow it, or the domain is already listed' };
+const domainErrors = { 403: forbidden, 404: { ...notFound, description: 'No such domain' }, 409: conflict, ...commonErrors };
 
 async function routes(fastify) {
   fastify.get('/api/admin/applications', {
@@ -101,33 +141,77 @@ async function routes(fastify) {
   fastify.get('/api/admin/domains', {
     schema: {
       tags: ['Admin'],
-      summary: 'The allowlisted work-email domains, read-only (administrator only)',
+      summary: 'The work-email domains in every state, with their counts (administrator only)',
       security: [{ bearerAuth: [] }],
       response: {
-        200: {
-          type: 'object',
-          properties: {
-            success: { type: 'boolean' },
-            data: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  domain: { type: 'string' },
-                  institution: nullableString,
-                  note: nullableString,
-                  created_at: { type: 'string', format: 'date-time' },
-                },
-              },
-            },
-          },
-        },
+        200: { type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'array', items: domainRow } } },
         403: forbidden,
         ...commonErrors,
       },
     },
     preHandler: [fastify.authenticateAdmin],
   }, async () => ({ success: true, data: await listDomains(fastify.pg) }));
+
+  // The domain routes authenticate before validation (preValidation, not preHandler), so a stranger is
+  // refused with 403 and never learns from a 400 what the form expects.
+  fastify.post('/api/admin/domains', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Add a work-email domain as a draft, which gives no one access (administrator only)',
+      security: [{ bearerAuth: [] }],
+      body: domainBody,
+      response: { 200: one, 400: refused, ...domainErrors },
+    },
+    preValidation: [fastify.authenticateAdmin],
+  }, async (request) => ({ success: true, data: await addDomain(fastify.pg, request.body) }));
+
+  fastify.put('/api/admin/domains/:id', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Edit a draft or an unpublished domain; a published one answers 409 (administrator only)',
+      security: [{ bearerAuth: [] }],
+      params: domainParams,
+      body: domainBody,
+      response: { 200: one, 400: refused, ...domainErrors },
+    },
+    preValidation: [fastify.authenticateAdmin],
+  }, async (request) => ({ success: true, data: await editDomain(fastify.pg, request.params.id, request.body) }));
+
+  fastify.post('/api/admin/domains/:id/publish', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Publish a domain: every verified email on it, signed in with a password, gets professional access (administrator only)',
+      security: [{ bearerAuth: [] }],
+      params: domainParams,
+      response: { 200: one, ...domainErrors },
+    },
+    preValidation: [fastify.authenticateAdmin],
+  }, async (request) => ({ success: true, data: await publishDomain(fastify.pg, request.params.id, request.user.uid) }));
+
+  fastify.post('/api/admin/domains/:id/unpublish', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Unpublish a domain and take back the access it alone gave (administrator only)',
+      security: [{ bearerAuth: [] }],
+      params: domainParams,
+      response: { 200: one, ...domainErrors },
+    },
+    preValidation: [fastify.authenticateAdmin],
+  }, async (request) => ({ success: true, data: await unpublishDomain(fastify.pg, request.params.id, request.user.uid) }));
+
+  fastify.delete('/api/admin/domains/:id', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Delete a draft or an unpublished domain for good; a published one answers 409 (administrator only)',
+      security: [{ bearerAuth: [] }],
+      params: domainParams,
+      response: { 200: { type: 'object', properties: { success: { type: 'boolean' } } }, ...domainErrors },
+    },
+    preValidation: [fastify.authenticateAdmin],
+  }, async (request) => {
+    await deleteDomain(fastify.pg, request.params.id);
+    return { success: true };
+  });
 }
 
 export default routes;

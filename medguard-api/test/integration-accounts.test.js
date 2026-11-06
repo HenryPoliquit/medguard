@@ -36,7 +36,7 @@ import {
   unblockDomainApproval,
 } from '../src/services/users.js';
 import { reserveChatTurn } from '../src/services/chat.js';
-import { listApplications, decide, listDomains } from '../src/services/admin.js';
+import { listApplications, decide, listDomains, publishDomain, unpublishDomain } from '../src/services/admin.js';
 import { spawnSync } from 'node:child_process';
 
 const { Pool } = pg;
@@ -239,6 +239,81 @@ describe('published domains and the mark', () => {
       await holder.query('ROLLBACK').catch(() => {});
       holder.release();
       await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [domain]);
+    }
+  });
+});
+
+// Unpublishing takes back exactly what the domain gave (docs/audit/2026-11-06-email-domains-spec.md):
+// a person the administrator approved keeps access, and so does an approval with a licence and no
+// decision date, which may be a human one from before decided_at existed.
+describe('unpublishing a domain', () => {
+  const DOMAIN = 'itest-unpub.example';
+  const claims = (name, emailVerified = true, email = `${name}@${DOMAIN}`) => ({
+    uid: `${ITEST_PREFIX}unpub-${name}`, email, emailVerified, signInProvider: 'password',
+  });
+  const rowOf = async (userId) => (await pool.query(
+    'SELECT status, licence_no, via_domain FROM medguard.pharmacists WHERE user_id = $1', [userId])).rows[0];
+
+  test('unpublish takes back only the approvals that came through that domain, and a republish gives them back', async (t) => {
+    if (!guard(t)) return;
+    const { rows: [{ domain_id: id }] } = await admin.query(
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published' RETURNING domain_id`, [DOMAIN]);
+    try {
+      // (a) approved by the administrator through an application.
+      const a = await getOrProvisionUser(db, claims('a', false));
+      await applyForPharmacist(db, a.user_id, { fullName: 'A', licenceNo: '101', profession: 'doctor' });
+      await decide(db, { userId: a.user_id, decision: 'approve', adminUid: 'itest-admin' });
+      await getOrProvisionUser(db, claims('a'));
+      // (b) approved by the domain, with no application.
+      const b = await getOrProvisionUser(db, claims('b'));
+      // (c) applied with a licence, then approved by the domain.
+      const c = await getOrProvisionUser(db, claims('c', false));
+      await applyForPharmacist(db, c.user_id, { fullName: 'C', licenceNo: '303', profession: 'nurse' });
+      await getOrProvisionUser(db, claims('c'));
+      // (d) the shape of an approval made from the command line before 2026-10-27.
+      const d = await getOrProvisionUser(db, claims('d', false));
+      await applyForPharmacist(db, d.user_id, { fullName: 'D', licenceNo: '404', profession: 'pharmacist' });
+      await admin.query("UPDATE medguard.pharmacists SET status = 'approved' WHERE user_id = $1", [d.user_id]);
+      await getOrProvisionUser(db, claims('d'));
+      assert.deepStrictEqual((await rowOf(b.user_id)).via_domain, DOMAIN);
+      assert.deepStrictEqual((await rowOf(c.user_id)).via_domain, DOMAIN);
+
+      const result = await unpublishDomain(db, id, 'itest-admin');
+      assert.strictEqual(result.status, 'unpublished');
+      assert.strictEqual(result.removed, 1);
+      assert.strictEqual(result.pending, 1);
+
+      assert.strictEqual((await rowOf(a.user_id)).status, 'approved', "the administrator's approval stands");
+      assert.strictEqual(await rowOf(b.user_id), undefined, 'the domain-only approval is gone');
+      assert.deepStrictEqual(await rowOf(c.user_id), { status: 'pending', licence_no: '303', via_domain: null });
+      assert.strictEqual((await rowOf(d.user_id)).status, 'approved', 'an ambiguous approval is never taken back');
+      assert.strictEqual((await getOrProvisionUser(db, claims('b'))).role, 'patient');
+
+      await publishDomain(db, id, 'itest-admin');
+      assert.strictEqual((await getOrProvisionUser(db, claims('b'))).role, 'pharmacist', 'a republish approves them again');
+    } finally {
+      await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [DOMAIN]);
+    }
+  });
+
+  test('the counts match what a dialog promises', async (t) => {
+    if (!guard(t)) return;
+    // A domain of its own: the test above leaves its accounts on DOMAIN until the file's clean-up.
+    const counted = 'itest-count.example';
+    await admin.query(
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [counted]);
+    try {
+      await getOrProvisionUser(db, claims('count1', true, `count1@${counted}`));
+      await getOrProvisionUser(db, claims('count2', true, `Count2@${counted.toUpperCase()}`));
+      await getOrProvisionUser(db, claims('count3', false, `count3@${counted}`));
+      const row = (await listDomains(db)).find((r) => r.domain === counted);
+      assert.strictEqual(row.status, 'published');
+      assert.strictEqual(row.accounts, 3, 'every account with an email on it, whatever its case');
+      assert.strictEqual(row.through_domain, 2, 'the verified ones the domain approved');
+    } finally {
+      await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [counted]);
     }
   });
 });

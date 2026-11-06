@@ -13,6 +13,8 @@ const FIELD_WORDS = {
   text: 'Paste the prescription, in 4,000 characters or fewer.',
   reason: 'Keep the reason to 200 characters or fewer.',
   credit: 'Say who took the photo, or where it is from and its licence, in 3 to 200 characters.',
+  domain: 'Enter a domain such as hospital.ph: letters, digits and hyphens, with a dot.',
+  note: 'Keep the note to 200 characters or fewer.',
 };
 
 // What a schema lets through and the database cannot hold: a NUL byte in text (22021), a number
@@ -36,9 +38,12 @@ export default fp(async function errorHandler(fastify) {
     const words = FIELD_WORDS[field];
     if (words) return reply.code(400).send({ success: false, error: words, fields: { [field]: words } });
     const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
+    // A service's refusal can name its field too (src/services/admin.js, the domains).
+    const fields = status < 500 && err.fields ? { fields: err.fields } : {};
     reply.code(status).send({
       success: false,
       error: status === 500 ? 'Internal Server Error' : err.message,
+      ...fields,
     });
   });
 });

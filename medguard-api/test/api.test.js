@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { buildApp, AUTH } from './helper.js';
+import { DOMAIN_WORDS } from '../src/config/domains.js';
 import Fastify from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import config from '../src/config/index.js';
@@ -767,6 +768,8 @@ test('every admin route refuses anyone but the administrator', async () => {
       ['POST', '/api/admin/applications/5/approve'], ['POST', '/api/admin/applications/5/reject'],
       ['POST', '/api/admin/applications/5/revoke'],
       ['GET', '/api/admin/photos'], ['POST', '/api/admin/photos'], ['DELETE', '/api/admin/photos?ref=DR-XY1'],
+      ['POST', '/api/admin/domains'], ['PUT', '/api/admin/domains/7'], ['POST', '/api/admin/domains/7/publish'],
+      ['POST', '/api/admin/domains/7/unpublish'], ['DELETE', '/api/admin/domains/7'],
     ]) {
       assert.equal((await app.inject({ method, url, headers: AUTH, payload: {} })).statusCode, 403, `${role} ${method} ${url}`);
     }
@@ -795,6 +798,67 @@ test('a decision answers with the row, strips what the page does not need, and c
   const gone = await missing.inject({ method: 'POST', url: '/api/admin/applications/99/approve', headers: AUTH, payload: {} });
   assert.equal(gone.statusCode, 404);
   assert.deepEqual(JSON.parse(gone.payload), { success: false, error: 'Application not found' });
+});
+
+// Email domains from the website (docs/audit/2026-11-06-email-domains-spec.md). The database is the wall;
+// these are the reasons in words, beneath the field the page shows them under.
+const domainRow = (over = {}) => ({
+  id: 7, domain: 'pgh.gov.ph', institution: 'PGH', note: null, status: 'draft',
+  changed_by: null, changed_at: null, created_at: new Date().toISOString(), ...over,
+});
+const adminApp = (query) => buildApp(query, {}, 'patient', 'password', { admin: true });
+const send = (app, method, url, payload) => app.inject({ method, url, headers: AUTH, payload });
+
+test('adding a domain normalises it, and refuses its shape, public mail and a duplicate in words beneath the field', async () => {
+  let inserted = null;
+  const app = adminApp(async (text, params) => {
+    if (/INSERT INTO medguard\.pharmacist_domains/.test(text)) {
+      inserted = params;
+      return { rows: [domainRow({ domain: params[0] })], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+  const ok = await send(app, 'POST', '/api/admin/domains', { domain: ' @PGH.gov.ph ', institution: 'PGH' });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(inserted[0], 'pgh.gov.ph');
+  assert.equal(JSON.parse(ok.payload).data.status, 'draft');
+
+  for (const [domain, words] of [['gmail.com', DOMAIN_WORDS.public], ['x', DOMAIN_WORDS.shape]]) {
+    const res = await send(app, 'POST', '/api/admin/domains', { domain });
+    assert.equal(res.statusCode, 400, domain);
+    assert.deepEqual(JSON.parse(res.payload).fields, { domain: words });
+  }
+
+  const taken = adminApp(async () => { throw Object.assign(new Error('duplicate key'), { code: '23505' }); });
+  const dup = await send(taken, 'POST', '/api/admin/domains', { domain: 'PGH.GOV.PH' });
+  assert.equal(dup.statusCode, 409);
+  assert.deepEqual(JSON.parse(dup.payload).fields, { domain: DOMAIN_WORDS.duplicate });
+});
+
+test('an edit is refused for a published domain and for public mail', async () => {
+  const app = adminApp(async (text) => {
+    if (/^\s*UPDATE medguard\.pharmacist_domains/.test(text)) return { rows: [], rowCount: 0 };
+    if (/SELECT status FROM medguard\.pharmacist_domains/.test(text)) return { rows: [{ status: 'published' }], rowCount: 1 };
+    return { rows: [], rowCount: 0 };
+  });
+  const live = await send(app, 'PUT', '/api/admin/domains/7', { domain: 'pgh.gov.ph', institution: 'PGH' });
+  assert.equal(live.statusCode, 409);
+  assert.equal(JSON.parse(live.payload).error, 'Unpublish it first.');
+  const pub = await send(app, 'PUT', '/api/admin/domains/7', { domain: 'gmail.com' });
+  assert.equal(pub.statusCode, 400);
+  assert.deepEqual(JSON.parse(pub.payload).fields, { domain: DOMAIN_WORDS.public });
+});
+
+test('a state change the state does not allow answers 409, and a missing domain 404', async () => {
+  const published = adminApp(async (text) => (/SELECT status FROM medguard\.pharmacist_domains/.test(text)
+    ? { rows: [{ status: 'published' }], rowCount: 1 } : { rows: [], rowCount: 0 }));
+  const again = await send(published, 'POST', '/api/admin/domains/7/publish', {});
+  assert.equal(again.statusCode, 409);
+  assert.equal(JSON.parse(again.payload).error, 'It is already published.');
+  const gone = adminApp(async () => ({ rows: [], rowCount: 0 }));
+  const missing = await gone.inject({ method: 'DELETE', url: '/api/admin/domains/99', headers: AUTH });
+  assert.equal(missing.statusCode, 404);
+  assert.equal(JSON.parse(missing.payload).error, 'Domain not found');
 });
 
 test('auth/me gives the administrator the count of waiting applications, and no one else', async () => {
