@@ -25,8 +25,6 @@ END $$;
 GRANT USAGE ON SCHEMA medguard TO medguard_app;
 
 -- Reference data, imported from DDInter, RxNorm, HSA and the PNDF: read only.
--- pharmacist_domains is here on purpose. If the API could write it, it could promote any
--- email domain to the pharmacist tier.
 REVOKE ALL ON medguard.drugs, medguard.interactions, medguard.drug_classes,
               medguard.drug_legal_status, medguard.drug_formulary,
               medguard.products, medguard.product_ingredients, medguard.formulary_combinations,
@@ -34,8 +32,7 @@ REVOKE ALL ON medguard.drugs, medguard.interactions, medguard.drug_classes,
               medguard.formulary_changes, medguard.formulary_additions,
               medguard.combination_names,
               medguard.product_presentations, medguard.product_registrations, medguard.held_back_products,
-              medguard.us_labels, medguard.product_labels,
-              medguard.pharmacist_domains
+              medguard.us_labels, medguard.product_labels
   FROM medguard_app;
 GRANT SELECT ON medguard.drugs, medguard.interactions, medguard.drug_classes,
                 medguard.drug_legal_status, medguard.drug_formulary,
@@ -44,9 +41,16 @@ GRANT SELECT ON medguard.drugs, medguard.interactions, medguard.drug_classes,
                 medguard.formulary_changes, medguard.formulary_additions,
                 medguard.combination_names,
                 medguard.product_presentations, medguard.product_registrations, medguard.held_back_products,
-                medguard.us_labels, medguard.product_labels,
-                medguard.pharmacist_domains
+                medguard.us_labels, medguard.product_labels
   TO medguard_app;
+
+-- The work-email domains: the administrator manages them from /admin/domains since 2026-11-06
+-- (docs/audit/2026-11-06-email-domains-spec.md), so the API's login writes them. Until then it
+-- could only read them, so no fault in the API could list a domain. The wall is now the table's own
+-- CHECKs (db/schema.sql): no public mail provider and nothing that is not a domain, whatever the API
+-- asks, and only a published domain grants anything.
+REVOKE ALL ON medguard.pharmacist_domains FROM medguard_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.pharmacist_domains TO medguard_app;
 
 -- Account data: exactly what the account routes do (provision, shelf, application,
 -- chat quota, delete-my-account).

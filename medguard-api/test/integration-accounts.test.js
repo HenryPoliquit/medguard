@@ -107,8 +107,8 @@ describe('account provisioning', () => {
   test('an allowlisted domain grants the pharmacist tier', async (t) => {
     if (!guard(t)) return;
     await admin.query(
-      `INSERT INTO medguard.pharmacist_domains (domain, institution) VALUES ($1, $2)
-       ON CONFLICT (domain) DO NOTHING`,
+      `INSERT INTO medguard.pharmacist_domains (domain, institution, status) VALUES ($1, $2, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published'`,
       [ITEST_DOMAIN, 'Integration Test Pharmacy']
     );
     const user = await getOrProvisionUser(db, {
@@ -127,8 +127,8 @@ describe('account provisioning', () => {
     // which is the entire access-control problem this design exists to solve.
     if (!guard(t)) return;
     await admin.query(
-      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1)
-       ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [ITEST_DOMAIN]
     );
     const user = await getOrProvisionUser(db, {
       uid: `${ITEST_PREFIX}unverified`, email: `liar@${ITEST_DOMAIN}`, emailVerified: false, signInProvider: 'password',
@@ -144,8 +144,8 @@ describe('account provisioning', () => {
     assert.strictEqual(before.role, 'patient');
 
     await admin.query(
-      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ('promote-me.example')
-       ON CONFLICT (domain) DO NOTHING`
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ('promote-me.example', 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published'`
     );
     try {
       const after2 = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
@@ -214,8 +214,8 @@ describe('pharmacist applications', () => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}noprovider`;
     await admin.query(
-      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1)
-       ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [ITEST_DOMAIN]
     );
     const user = await getOrProvisionUser(db, {
       uid, email: `someone@${ITEST_DOMAIN}`, emailVerified: true,
@@ -609,18 +609,55 @@ describe('the chat quota', () => {
 describe('least privilege', () => {
   // db/grants.sql. Only meaningful when the API and the operator use different logins;
   // with one login for both there is nothing to separate, so it skips.
-  test('THE API LOGIN CANNOT WRITE REFERENCE DATA OR ALLOWLIST A DOMAIN', async (t) => {
+  // Owner, 2026-11-06 (docs/audit/2026-11-06-email-domains-spec.md): the API may now write the work-email
+  // domains, so the wall moved into the table itself. It still refuses public mail and any malformed
+  // name, whatever the API asks.
+  test('THE API LOGIN CANNOT WRITE REFERENCE DATA OR LIST A PUBLIC MAIL DOMAIN', async (t) => {
     if (!guard(t)) return;
     if (!separateLogins()) { t.skip('API and admin share a login'); return; }
     for (const sql of [
       'UPDATE medguard.interactions SET severity = severity WHERE false',
       'DELETE FROM medguard.drugs WHERE false',
-      `INSERT INTO medguard.pharmacist_domains (domain) VALUES ('${ITEST_DOMAIN}')`,
     ]) {
       await assert.rejects(pool.query(sql), /permission denied/, sql);
     }
+    for (const [domain, check] of [['gmail.com', 'public_mail'], ['yahoo.com.ph', 'public_mail'], ['not a domain', 'shape'], ['localhost', 'shape']]) {
+      await assert.rejects(
+        pool.query('INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1)', [domain]),
+        new RegExp(`pharmacist_domains_${check}_chk`), domain,
+      );
+    }
+    const wall = 'itest-wall.example';
+    try {
+      const { rows } = await pool.query('INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) RETURNING status', [wall]);
+      assert.strictEqual(rows[0].status, 'draft', 'a domain the API adds starts as a draft');
+    } finally {
+      await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [wall]);
+    }
     const { rows } = await pool.query('SELECT rolsuper FROM pg_roles WHERE rolname = current_user');
     assert.strictEqual(rows[0].rolsuper, false, 'the API must not log in as a superuser');
+  });
+
+  test('a new domain starts as a draft', async (t) => {
+    if (!guard(t)) return;
+    const domain = 'itest-draft.example';
+    try {
+      const { rows } = await admin.query('INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) RETURNING status', [domain]);
+      assert.strictEqual(rows[0].status, 'draft');
+    } finally {
+      await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [domain]);
+    }
+  });
+
+  // Builder check, 2026-11-06: with ON CONFLICT DO NOTHING, every db:schema would put a deleted demo
+  // domain back, live. It is seeded only where no domain exists at all: a fresh clone.
+  test('the seed adds the demo domain only to an empty table, as published', async (t) => {
+    if (!guard(t)) return;
+    const sql = fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+    const seed = sql.slice(sql.indexOf("'medguard.demo'") - 200, sql.indexOf("'medguard.demo'") + 400);
+    assert.match(seed, /WHERE NOT EXISTS \(SELECT 1 FROM medguard\.pharmacist_domains\)/);
+    const { rows } = await admin.query("SELECT status FROM medguard.pharmacist_domains WHERE domain = 'medguard.demo'");
+    assert.strictEqual(rows[0]?.status, 'published');
   });
 
   test('the API login can read the product tables and write none of them', async (t) => {
@@ -709,7 +746,7 @@ describe('applications and decisions', () => {
     uid: `${ITEST_PREFIX}${name}`, email: `${name}@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password',
   });
   const allowDomain = () => admin.query(
-    `INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]);
+    `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published') ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [ITEST_DOMAIN]);
 
   test('A REVOKED PROFESSIONAL STAYS OUT, EVEN ON AN ALLOWLISTED DOMAIN', async (t) => {
     if (!guard(t)) return;
@@ -880,7 +917,7 @@ describe('the administrator', () => {
 
   test('a revoke blocks the domain even after the account is deleted, and an approval lifts it', async (t) => {
     if (!guard(t)) return;
-    await admin.query(`INSERT INTO medguard.pharmacist_domains (domain) VALUES ($1) ON CONFLICT (domain) DO NOTHING`, [ITEST_DOMAIN]);
+    await admin.query(`INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published') ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [ITEST_DOMAIN]);
     const claims = { uid: `${ITEST_PREFIX}adm-domain`, email: `adm-domain@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password' };
     const first = await getOrProvisionUser(db, claims);
     assert.strictEqual(first.role, 'pharmacist');
