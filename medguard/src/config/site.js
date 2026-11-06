@@ -80,6 +80,10 @@ export const countryLabel = (code) => countryName(code).replace(/^the /, '')
 // The row of letters an A to Z list jumps with (.az-jump).
 export const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
+// The owner's target for box photos, which the admin Overview counts toward: a target, not a limit
+// (docs/audit/2026-11-05-medicine-photos-plan.md).
+export const PHOTO_TARGET = { least: 20, most: 50 }
+
 // The "no filter" option. Kept because it is genuinely useful rather than as a hedge: a
 // pharmacist handed a box a returning worker brought back needs to see every country's
 // names at once, which is also why drug-name RESOLUTION is never filtered by this.
