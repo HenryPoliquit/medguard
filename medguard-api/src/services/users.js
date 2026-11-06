@@ -151,12 +151,14 @@ async function getOrProvisionUser(pg, claims) {
     // row rather than losing it — the tables are additive, and dropping the patient
     // row would silently delete their medicine list along with it.
     if (role === 'pharmacist') {
-      // A domain match auto-approves. An already-approved record just has its
-      // institution refreshed; `status` is never downgraded here, because demoting
-      // someone is a decision, not a side effect of them signing in.
-      // `via_domain` marks an approval the domain gave. A later sign-in reaches the approved-row
-      // branch of roleFor and passes NULL, which must not wipe the mark, hence the COALESCE.
-      await client.query(
+      // Only the domain path writes here, and only after the FOR SHARE re-check above. A person
+      // already approved reaches roleFor's approved-row branch with no viaDomain and no re-check, so
+      // writing for them could put back what an unpublish was taking away at that moment: a fresh
+      // approval with no mark, or an approval of an application nobody decided (final review,
+      // 2026-11-06). Their row already says what it needs to. `status` is never downgraded here,
+      // because demoting someone is a decision, not a side effect of them signing in, and
+      // `via_domain` marks the approval the domain gave, so an unpublish can take it back.
+      if (viaDomain) await client.query(
         `INSERT INTO medguard.pharmacists (user_id, institution, status, via_domain)
               VALUES ($1, $2, 'approved', $3)
          ON CONFLICT (user_id) DO UPDATE

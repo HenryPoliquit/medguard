@@ -425,4 +425,5 @@ git commit -m "Record email domains from the website in the notes"
   - The five routes answer 401 with no token.
   - Home looks as before.
   - The owner opens `/admin/domains`, where the demo account isn't an admin, and tries a draft.
-- [ ] **Step 6:** Add the Releases line to `docs/audit/deployments.md` on a docs PR, and update the memory `email-domains-plan`.
+- [ ] **Step 6:** Add the Releases line to `docs/audit/deployments.md` on a docs PR, and update the memory `email-domains-plan`. The line names the rollback below.
+- **Rollback (final review, 2026-11-06):** the API before this release reads `pharmacist_domains` with no status, so rolling the API back past it makes every draft and unpublished domain live, and the approvals it then writes carry no mark. Before any such rollback, record and delete every row whose `status` is not `published`, or leave the decision to the owner. The CHECKs still keep public mail out either way.

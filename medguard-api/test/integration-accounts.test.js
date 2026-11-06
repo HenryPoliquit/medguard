@@ -297,6 +297,52 @@ describe('unpublishing a domain', () => {
     }
   });
 
+  // Final review, 2026-11-06: a person who already holds a domain approval goes through roleFor's
+  // approved-row branch, with no re-check of the domain. If their sign-in lands while an unpublish is
+  // taking that approval back, it must not write it again: not a fresh approval for someone with no
+  // application, and not an approval of an application nobody decided.
+  test('a returning sign-in during an unpublish does not approve them again', async (t) => {
+    if (!guard(t)) return;
+    const raced = 'itest-unpub-race.example';
+    const at = (name, emailVerified = true) => claims(name, emailVerified, `${name}@${raced}`);
+    const { rows: [{ domain_id: id }] } = await admin.query(
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published' RETURNING domain_id`, [raced]);
+    const holder = await admin.connect();
+    try {
+      const b = await getOrProvisionUser(db, at('rb'));
+      const c = await getOrProvisionUser(db, at('rc', false));
+      await applyForPharmacist(db, c.user_id, { fullName: 'C', licenceNo: '505', profession: 'nurse' });
+      await getOrProvisionUser(db, at('rc'));
+      assert.strictEqual((await rowOf(b.user_id)).via_domain, raced);
+      assert.strictEqual((await rowOf(c.user_id)).status, 'approved');
+
+      // unpublishDomain's three statements, held open.
+      await holder.query('BEGIN');
+      await holder.query("UPDATE medguard.pharmacist_domains SET status = 'unpublished' WHERE domain_id = $1", [id]);
+      await holder.query(
+        `UPDATE medguard.pharmacists SET status = 'pending', via_domain = NULL
+          WHERE via_domain = $1 AND status = 'approved' AND decided_at IS NULL AND licence_no IS NOT NULL`, [raced]);
+      await holder.query(
+        `DELETE FROM medguard.pharmacists
+          WHERE via_domain = $1 AND status = 'approved' AND decided_at IS NULL AND licence_no IS NULL`, [raced]);
+      const signIns = Promise.all([getOrProvisionUser(db, at('rb')), getOrProvisionUser(db, at('rc'))]);
+      await new Promise((r) => setTimeout(r, 200));
+      await holder.query('COMMIT');
+      await signIns;
+
+      assert.strictEqual(await rowOf(b.user_id), undefined, 'no fresh approval for someone with no application');
+      assert.deepStrictEqual(await rowOf(c.user_id), { status: 'pending', licence_no: '505', via_domain: null },
+        'the application waits again, undecided');
+      assert.strictEqual((await getOrProvisionUser(db, at('rb'))).role, 'patient');
+      assert.strictEqual((await getOrProvisionUser(db, at('rc'))).role, 'patient');
+    } finally {
+      await holder.query('ROLLBACK').catch(() => {});
+      holder.release();
+      await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [raced]);
+    }
+  });
+
   test('the counts match what a dialog promises', async (t) => {
     if (!guard(t)) return;
     // A domain of its own: the test above leaves its accounts on DOMAIN until the file's clean-up.

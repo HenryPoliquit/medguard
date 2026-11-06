@@ -819,7 +819,9 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   **Unpublishing takes back exactly what the domain gave.** The first sign-in on a listed domain writes the person an
   approval of their own, so removing a domain used to change nothing for them. Each approval the domain grants is now
   marked with it, and unpublishing removes only marked approvals, returning to waiting anyone who had also applied. A
-  sign-in landing during an unpublish waits on a row lock (`FOR SHARE`), and a test holds a transaction open to prove it.
+  first sign-in landing during an unpublish waits on a row lock (`FOR SHARE`) and then sees it; a returning one writes
+  nothing, since only that first path may write an approval. Two tests hold an unpublish open to prove both. The second
+  was added after a fresh review of the whole branch found that a returning sign-in could write the approval back.
   **A fresh reader caught a case the design missed.** Before handing the spec over, a separate reader planning the build
   found that approvals made from the command line before 2026-10-27 also have no decision date, so "no decision date"
   alone would have taken access from people the owner had approved by hand. Only plain domain approvals, with no
