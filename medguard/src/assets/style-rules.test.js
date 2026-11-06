@@ -181,6 +181,14 @@ describe('style rules', () => {
     expect(css.match(/\.box-photo figcaption\s*{([^}]*)}/)?.[1] ?? '').toContain('overflow-wrap: anywhere')
   })
 
+  // Final review, 2026-11-06: the admin area's phone row scrolls sideways, which clips whatever
+  // overflows it, so the row itself leaves room for the focus ring (2px, 2px out) round each link.
+  it("leaves room for the focus ring inside the admin area's phone row", () => {
+    const css = styleOf('views/AdminLayout.vue', read('views/AdminLayout.vue')).replace(/\/\*[\s\S]*?\*\//g, '')
+    const phone = css.slice(css.indexOf('@media (max-width: 599.98px)'))
+    expect(phone.match(/\.admin-pages\s*{([^}]*)}/)?.[1] ?? '').toMatch(/padding: var\(--space-[1-9]\)/)
+  })
+
   // Owner, 2026-11-04: phones have a tab bar and tablets the desktop's menu, so nothing opens a drawer.
   it('has no phone drawer left', () => {
     expect(offenders((f, t) => (/v-navigation-drawer|v-app-bar-nav-icon/.test(t) ? ['drawer'] : []))).toEqual([])

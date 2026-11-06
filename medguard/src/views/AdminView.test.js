@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { h, KeepAlive, nextTick, ref } from 'vue'
 
 const { auth } = vi.hoisted(() => ({ auth: { isAdmin: true, pendingApplications: 0 } }))
 vi.mock('@/stores/store', () => ({ useAuthStore: () => auth }))
@@ -8,7 +9,12 @@ vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 import { api } from '@/util/api'
 import AdminView from './AdminView.vue'
 
+enableAutoUnmount(afterEach)
+
 const global = { stubs: { 'v-icon': true, RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } }
+// The admin area keeps its pages alive, so the page is mounted as it is there.
+const shown = ref(true)
+const Host = { setup: () => () => h(KeepAlive, null, [shown.value ? h(AdminView) : null]) }
 
 const at = '2026-10-27T08:00:00.000Z'
 const row = (over) => ({
@@ -24,12 +30,12 @@ const DATA = {
 
 async function open(data = DATA) {
   api.get.mockImplementation(() => Promise.resolve({ data: JSON.parse(JSON.stringify(data)) }))
-  const w = mount(AdminView, { global })
+  const w = mount(Host, { global })
   await flushPromises()
   return w
 }
 
-beforeEach(() => { vi.clearAllMocks(); auth.pendingApplications = 0 })
+beforeEach(() => { vi.clearAllMocks(); auth.pendingApplications = 0; shown.value = true })
 
 describe('Admin page', () => {
   // The domains have a page of their own, and the admin area's panel links the box photos.
@@ -151,7 +157,7 @@ describe('Admin page', () => {
   // "Nothing waiting" would be false when the applications could not be read.
   it('says a failed load failed, shows no empty lists, and Try again asks again', async () => {
     api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
-    const w = mount(AdminView, { global })
+    const w = mount(Host, { global })
     await flushPromises()
     expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
     expect(w.text()).not.toContain('Nothing waiting')
@@ -170,6 +176,21 @@ describe('Admin page', () => {
     await flushPromises()
     expect(w.find('.error-strip').text()).toBe('MedGuard could not reach its data.')
     expect(w.findAll('.app-row.is-pending')).toHaveLength(2)
+  })
+
+  // Final review, 2026-11-06: the Overview reads the list each time it is shown, so this page must
+  // too, or a decision here would set the waiting count from a list that has gone stale.
+  it('reads the applications again each time it is shown', async () => {
+    const w = await open({ ...DATA, pending: [DATA.pending[0]] })
+    expect(w.findAll('.app-row.is-pending')).toHaveLength(1)
+    api.get.mockImplementation(() => Promise.resolve({ data: JSON.parse(JSON.stringify(DATA)) }))
+    shown.value = false
+    await nextTick()
+    shown.value = true
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(w.findAll('.app-row.is-pending')).toHaveLength(2)
+    expect(auth.pendingApplications).toBe(2)
   })
 
   it('says so when nothing is waiting', async () => {

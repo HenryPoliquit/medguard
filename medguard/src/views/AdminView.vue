@@ -6,7 +6,7 @@
         description="Check each licence on the PRC's register, then approve or reject it. A decision takes effect on the person's next visit."
       />
 
-      <LoadingLine v-if="loading" what="the applications" class="admin-state" />
+      <LoadingLine v-if="!loaded && !failure" what="the applications" class="admin-state" />
       <!-- Applications that could not be read are never an empty list. -->
       <FailedState v-else-if="failure" :error="failure" class="admin-state" @retry="load" />
 
@@ -129,7 +129,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onActivated, reactive, ref } from 'vue'
 import { mdiCancel, mdiCheck, mdiClose } from '@mdi/js'
 import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
@@ -148,7 +148,7 @@ const NO_NAME = '(no name given)'
 
 const auth = useAuthStore()
 const data = reactive({ pending: [], approved: [], rejected: [] })
-const loading = ref(true)
+const loaded = ref(false) // the lists have been read at least once
 const failure = ref(null) // the lists could not be read
 const error = ref('') // a decision could not be recorded
 const busy = ref(null)
@@ -159,19 +159,20 @@ const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeri
 const key = (a, kind) => `${kind}:${a.user_id}`
 
 async function load() {
-  loading.value = true
   failure.value = null
   try {
     const { data: apps } = await api.get('/api/admin/applications')
     Object.assign(data, { pending: apps.pending, approved: apps.approved, rejected: apps.rejected })
     auth.pendingApplications = data.pending.length
+    loaded.value = true
   } catch (e) {
     failure.value = e
-  } finally {
-    loading.value = false
   }
 }
-onMounted(load)
+// The admin area keeps this page alive, so it reads the lists each time it is shown, the first time
+// included: the Overview does too, and a decision here must count from the list as it is now. A
+// re-read leaves the lists on screen until the new ones land.
+onActivated(load)
 
 function open(a, kind) {
   asking.value = key(a, kind)

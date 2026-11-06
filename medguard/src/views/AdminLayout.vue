@@ -129,10 +129,11 @@ function toggle() {
 @media (max-width: 599.98px) {
   .admin-area { display: block; }
   .admin-nav {
-    width: auto; height: auto; overflow: visible; padding: var(--space-1) var(--space-2);
+    width: auto; height: auto; overflow: visible; padding: 0;
     background: var(--surface-page); border-right: 0; border-bottom: 1px solid var(--rule);
   }
-  .admin-pages { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  /* The row scrolls, which clips what overflows it, so its padding is the focus ring's room. */
+  .admin-pages { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: var(--space-1) var(--space-2); }
   .admin-pages::-webkit-scrollbar { display: none; }
   .admin-pages li { flex: none; }
   .admin-link { white-space: nowrap; }
