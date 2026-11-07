@@ -23,7 +23,9 @@
         <h2 id="what-is-stored">What is stored</h2>
         <p>
           Your <strong>account</strong>: the email address you signed in with, managed by
-          Firebase Authentication, and whether the account has professional access. If you add
+          Firebase Authentication, and whether the account has professional access. If you sign in
+          with Google, Firebase Authentication also keeps the name and picture on your Google account,
+          which MedGuard does not use. If you add
           any, <strong>the medicines you record</strong> on My list. Each one is stored as a
           link to an entry in the public drug list, with the name you picked it by, never as
           text you typed. A professional who uses Reference chat also has a count of questions asked

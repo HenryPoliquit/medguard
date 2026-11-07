@@ -827,3 +827,10 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   alone would have taken access from people the owner had approved by hand. Only plain domain approvals, with no
   licence number, were marked at release; an approval with a licence and no date counts as a human one and is never
   taken back. Spec: `docs/audit/2026-11-06-email-domains-spec.md`.
+- **Google sign-in came back (2026-11-07).** On 2026-10-26 Google's Safe Browsing flagged the sign-in page as
+  phishing: a Google-branded button that could not work, because the provider was still switched off, on a free
+  Firebase address. The button was taken off rather than argued with. Once the provider was on, the owner asked for it
+  back on both Sign in and Create an account, with one line beneath it: a Google account gets a medicine list, and
+  professional access needs an email and password, the rule the API has enforced since the two tiers began. The
+  privacy notice now says Firebase also keeps the Google account's name and picture, which MedGuard does not use.
+  Whether Safe Browsing accepts a working button is checked after the release.
