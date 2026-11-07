@@ -7309,7 +7309,7 @@
     },
     "/api/admin/domains": {
       "get": {
-        "summary": "The allowlisted work-email domains, read-only (administrator only)",
+        "summary": "The work-email domains in every state, with their counts (administrator only)",
         "tags": [
           "Admin"
         ],
@@ -7334,6 +7334,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
                           "domain": {
                             "type": "string"
                           },
@@ -7347,11 +7350,50 @@
                             "type": [
                               "null",
                               "string"
+                            ],
+                            "description": "Seen only by the administrator"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "published",
+                              "unpublished"
                             ]
+                          },
+                          "changed_by": {
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "description": "Who last published or unpublished it"
+                          },
+                          "changed_at": {
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "format": "date-time"
                           },
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "accounts": {
+                            "type": "integer",
+                            "description": "Accounts with an email on this domain"
+                          },
+                          "through_domain": {
+                            "type": "integer",
+                            "description": "People with access only through this domain"
+                          },
+                          "removed": {
+                            "type": "integer",
+                            "description": "On unpublish: approvals taken back"
+                          },
+                          "pending": {
+                            "type": "integer",
+                            "description": "On unpublish: approvals returned to waiting, since an application was behind them"
                           }
                         }
                       }
@@ -7415,6 +7457,1315 @@
                     }
                   },
                   "description": "Not the site administrator"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a work-email domain as a draft, which gives no one access (administrator only)",
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "domain"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 260,
+                    "description": "Normalised: trimmed, lower-cased, a leading @ dropped"
+                  },
+                  "institution": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 160
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "domain": {
+                          "type": "string"
+                        },
+                        "institution": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Seen only by the administrator"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "unpublished"
+                          ]
+                        },
+                        "changed_by": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Who last published or unpublished it"
+                        },
+                        "changed_at": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "format": "date-time"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "accounts": {
+                          "type": "integer",
+                          "description": "Accounts with an email on this domain"
+                        },
+                        "through_domain": {
+                          "type": "integer",
+                          "description": "People with access only through this domain"
+                        },
+                        "removed": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals taken back"
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals returned to waiting, since an application was behind them"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field was refused; `fields` says which and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "A field was refused; `fields` says which and why"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the site administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Not the site administrator"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "No such domain"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The state does not allow it, or the domain is already listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The state does not allow it, or the domain is already listed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/domains/{id}": {
+      "put": {
+        "summary": "Edit a draft or an unpublished domain; a published one answers 409 (administrator only)",
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "domain"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 260,
+                    "description": "Normalised: trimmed, lower-cased, a leading @ dropped"
+                  },
+                  "institution": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 160
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "domain": {
+                          "type": "string"
+                        },
+                        "institution": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Seen only by the administrator"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "unpublished"
+                          ]
+                        },
+                        "changed_by": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Who last published or unpublished it"
+                        },
+                        "changed_at": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "format": "date-time"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "accounts": {
+                          "type": "integer",
+                          "description": "Accounts with an email on this domain"
+                        },
+                        "through_domain": {
+                          "type": "integer",
+                          "description": "People with access only through this domain"
+                        },
+                        "removed": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals taken back"
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals returned to waiting, since an application was behind them"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field was refused; `fields` says which and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "A field was refused; `fields` says which and why"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the site administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Not the site administrator"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "No such domain"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The state does not allow it, or the domain is already listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The state does not allow it, or the domain is already listed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a draft or an unpublished domain for good; a published one answers 409 (administrator only)",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the site administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Not the site administrator"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "No such domain"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The state does not allow it, or the domain is already listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The state does not allow it, or the domain is already listed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/domains/{id}/publish": {
+      "post": {
+        "summary": "Publish a domain: every verified email on it, signed in with a password, gets professional access (administrator only)",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "domain": {
+                          "type": "string"
+                        },
+                        "institution": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Seen only by the administrator"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "unpublished"
+                          ]
+                        },
+                        "changed_by": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Who last published or unpublished it"
+                        },
+                        "changed_at": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "format": "date-time"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "accounts": {
+                          "type": "integer",
+                          "description": "Accounts with an email on this domain"
+                        },
+                        "through_domain": {
+                          "type": "integer",
+                          "description": "People with access only through this domain"
+                        },
+                        "removed": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals taken back"
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals returned to waiting, since an application was behind them"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the site administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Not the site administrator"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "No such domain"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The state does not allow it, or the domain is already listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The state does not allow it, or the domain is already listed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/domains/{id}/unpublish": {
+      "post": {
+        "summary": "Unpublish a domain and take back the access it alone gave (administrator only)",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "domain": {
+                          "type": "string"
+                        },
+                        "institution": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Seen only by the administrator"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "unpublished"
+                          ]
+                        },
+                        "changed_by": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "description": "Who last published or unpublished it"
+                        },
+                        "changed_at": {
+                          "type": [
+                            "null",
+                            "string"
+                          ],
+                          "format": "date-time"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "accounts": {
+                          "type": "integer",
+                          "description": "Accounts with an email on this domain"
+                        },
+                        "through_domain": {
+                          "type": "integer",
+                          "description": "People with access only through this domain"
+                        },
+                        "removed": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals taken back"
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "description": "On unpublish: approvals returned to waiting, since an application was behind them"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the site administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Not the site administrator"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "No such domain"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The state does not allow it, or the domain is already listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The state does not allow it, or the domain is already listed"
                 }
               }
             }

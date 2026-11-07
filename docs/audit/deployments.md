@@ -33,6 +33,8 @@ Each is the database, then the services, in the order given. Latest last.
 - The phone and tablet layouts the same day (main 817a500, PR #97: the website only again).
 - The meta tags on 2026-11-05 (main b83e078, PR #100: the website only again).
 - The chat's Markdown shown as elements, `/dashboard` giving the API's reason, each chat session deleted when its turn ends and the `CLAUDE.md` split the same day (main 6d9117d, PR #105: agent `medguard-agent-00009-ngv`, then the website, `index-nU7u65dS.js`; no database change, and the API and MCP did not change).
+- Box photos, Phase 1 of `docs/audit/2026-11-05-medicine-photos-plan.md`, the same day (main bb69e17, PR #107: backup `medguard-2026-11-05-pre-photos.sql.gz`, then `db:schema` on Cloud SQL, reference rows unchanged and `product_photos` empty, then API `medguard-api-00026-7b7` with `--update-env-vars PHOTOS_BUCKET=medguard-501507.firebasestorage.app`, then the website and the Storage rules, `index-CJCx2a-c.js`, by `firebase deploy --only "hosting,storage"`, whose list PowerShell needs quoted; the MCP and agent did not change). The owner's first real upload is still to come.
+- The admin area on 2026-11-06 (main f4c6b16, PR #109 from #108: the website only, `index-3bZx2unA.js`; no database change, and no service was redeployed). The demo account is not an admin on live, so the owner opens `/admin` there.
 
 ## Where it runs
 

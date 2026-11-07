@@ -806,3 +806,24 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   person's first application date, which a re-application keeps, so someone who applied again today would read as
   weeks old. The owner chose the count alone over changing the API.
   Spec: `docs/audit/2026-11-06-admin-area-spec.md`.
+- **Work-email domains from the website (2026-11-06).** A verified email on a listed domain gives professional
+  access without a licence check, so on 2026-10-27 the owner had kept "a wall": the database refused to let the API's
+  own login write the list, and domains were a command-line task. After the admin area went live the owner asked to
+  manage them from the website, with no single click able to change who is a professional. A new domain is saved as
+  a draft, Publish makes it live and Unpublish takes it back, each behind a dialog that says how many accounts it
+  affects, and Delete is a separate action for a domain that is not live.
+  **The wall was lowered, not removed.** The API's login now writes the table, and the table's own CHECKs refuse a
+  public mail domain (gmail.com and 18 others) or anything that is not a domain, whatever the API sends. A fault could
+  still publish an ordinary domain, which is the same trust the administrator's account already holds when approving
+  an application.
+  **Unpublishing takes back exactly what the domain gave.** The first sign-in on a listed domain writes the person an
+  approval of their own, so removing a domain used to change nothing for them. Each approval the domain grants is now
+  marked with it, and unpublishing removes only marked approvals, returning to waiting anyone who had also applied. A
+  first sign-in landing during an unpublish waits on a row lock (`FOR SHARE`) and then sees it; a returning one writes
+  nothing, since only that first path may write an approval. Two tests hold an unpublish open to prove both. The second
+  was added after a fresh review of the whole branch found that a returning sign-in could write the approval back.
+  **A fresh reader caught a case the design missed.** Before handing the spec over, a separate reader planning the build
+  found that approvals made from the command line before 2026-10-27 also have no decision date, so "no decision date"
+  alone would have taken access from people the owner had approved by hand. Only plain domain approvals, with no
+  licence number, were marked at release; an approval with a licence and no date counts as a human one and is never
+  taken back. Spec: `docs/audit/2026-11-06-email-domains-spec.md`.
