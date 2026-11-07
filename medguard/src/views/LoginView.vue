@@ -54,10 +54,8 @@
                 Sign in
               </v-btn>
 
-              <!-- No "Continue with Google" until the provider is switched on (owner, 2026-10-26):
-                   a Google-branded button that cannot work, on a free Firebase address, got
-                   this page flagged as phishing by Safe Browsing. The store keeps
-                   loginWithGoogle, so bringing it back is this template and its handler. -->
+              <GoogleSignIn />
+
               <!-- Patients create their own account (owner, 2026-10-27). A new account is always a
                    patient: the API provisions it so, and the pharmacist tier needs an approved PRC
                    licence, so sign-up opens My list, never Check or Reference chat. -->
@@ -79,6 +77,7 @@ import { focusFirstError } from '@/util/forms'
 import { validateEmail, validatePassword } from '@/util/validation'
 import PageHeader from '@/components/PageHeader.vue'
 import PasswordField from '@/components/PasswordField.vue'
+import GoogleSignIn from '@/components/GoogleSignIn.vue'
 
 const email = ref('')
 const password = ref('')

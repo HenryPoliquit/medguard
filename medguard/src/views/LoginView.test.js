@@ -17,9 +17,6 @@ const stubs = {
 }
 
 describe('Sign in', () => {
-  // Google sign-in is not enabled on the project, and a Google-branded button that cannot
-  // work, on a free Firebase address, is what got the sign-in page flagged as phishing
-  // (Safe Browsing, 2026-10-26). It comes back when the provider is switched on.
   it('is one narrow column under the shared title', () => {
     const w = mount(LoginView, { global: { stubs } })
     expect(w.classes()).toContain('page-narrow')
@@ -33,10 +30,13 @@ describe('Sign in', () => {
     expect(w.text()).not.toContain('reveal')
   })
 
-  it('offers email and password only, no Google button', () => {
+  // The button left on 2026-10-26, when the provider was off and a Google-branded button that
+  // could not work got the page flagged as phishing. The provider is on, so it is back (owner,
+  // 2026-11-07), after the email and password.
+  it('offers Google after email and password', () => {
     const w = mount(LoginView, { global: { stubs } })
-    expect(w.text()).toContain('Sign in')
-    expect(w.text()).not.toMatch(/google/i)
+    expect(w.findComponent({ name: 'GoogleSignIn' }).exists()).toBe(true)
+    expect(w.text().indexOf('Continue with Google')).toBeGreaterThan(w.text().indexOf('Password'))
   })
 })
 
