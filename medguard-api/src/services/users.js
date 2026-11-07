@@ -30,8 +30,11 @@ const MAX_SHELF = 25;
 //
 //   1. it has an APPROVED pharmacists record — a human read the PRC licence number
 //      against the roster and approved it (db/approve-pharmacist.js); or
-//   2. its VERIFIED email sits on a domain in medguard.pharmacist_domains, which
-//      auto-approves and exists as a fast path for hospitals and universities.
+//   2. its VERIFIED email sits on a PUBLISHED domain in medguard.pharmacist_domains,
+//      which auto-approves and exists as a fast path for hospitals and universities. A
+//      draft or an unpublished domain grants nothing (docs/audit/2026-11-06-email-domains-spec.md),
+//      and the approval it writes is marked with the domain (pharmacists.via_domain), so
+//      unpublishing it takes back exactly what it gave.
 //
 // Approval is the primary route, not the fallback. Most pharmacists have no
 // institutional email — community and retail staff use personal addresses — so a
@@ -87,11 +90,11 @@ async function roleFor(pg, { uid, email, emailVerified, signInProvider }) {
   const res = await pg.query(
     `SELECT institution
        FROM medguard.pharmacist_domains
-      WHERE domain = $1`,
+      WHERE domain = $1 AND status = 'published'`,
     [domain]
   );
   if (!res.rows.length) return { role: 'patient', institution: null, autoApproved: false };
-  return { role: 'pharmacist', institution: res.rows[0].institution || domain, autoApproved: true };
+  return { role: 'pharmacist', institution: res.rows[0].institution || domain, autoApproved: true, viaDomain: domain };
 }
 
 // Look up the account for a verified Firebase token, creating it on first sight.
@@ -108,10 +111,27 @@ async function getOrProvisionUser(pg, claims) {
   const { uid, email = null, emailVerified = false, signInProvider = null } = claims;
   if (!uid) throw new Error('getOrProvisionUser requires a uid');
 
-  const { role, institution } = await roleFor(pg, { uid, email, emailVerified, signInProvider });
+  const tier = await roleFor(pg, { uid, email, emailVerified, signInProvider });
+  let { role, institution } = tier;
+  let viaDomain = tier.viaDomain ?? null;
   const client = await pg.pool.connect();
   try {
     await client.query('BEGIN');
+
+    // The domain was read as published outside this transaction. Read it again here, FOR SHARE,
+    // so a sign-in that lands while it is being unpublished waits for the unpublish and then sees
+    // it: otherwise it could approve the person again just after the unpublish took that back.
+    if (viaDomain) {
+      const still = await client.query(
+        `SELECT 1 FROM medguard.pharmacist_domains WHERE domain = $1 AND status = 'published' FOR SHARE`,
+        [viaDomain]
+      );
+      if (!still.rows.length) {
+        role = 'patient';
+        institution = null;
+        viaDomain = null;
+      }
+    }
 
     // Upsert on the Firebase uid. `role` is recomputed above, so a promotion lands
     // here too. Email can change on the Firebase side; keep it in step.
@@ -131,17 +151,22 @@ async function getOrProvisionUser(pg, claims) {
     // row rather than losing it — the tables are additive, and dropping the patient
     // row would silently delete their medicine list along with it.
     if (role === 'pharmacist') {
-      // A domain match auto-approves. An already-approved record just has its
-      // institution refreshed; `status` is never downgraded here, because demoting
-      // someone is a decision, not a side effect of them signing in.
-      await client.query(
-        `INSERT INTO medguard.pharmacists (user_id, institution, status)
-              VALUES ($1, $2, 'approved')
+      // Only the domain path writes here, and only after the FOR SHARE re-check above. A person
+      // already approved reaches roleFor's approved-row branch with no viaDomain and no re-check, so
+      // writing for them could put back what an unpublish was taking away at that moment: a fresh
+      // approval with no mark, or an approval of an application nobody decided (final review,
+      // 2026-11-06). Their row already says what it needs to. `status` is never downgraded here,
+      // because demoting someone is a decision, not a side effect of them signing in, and
+      // `via_domain` marks the approval the domain gave, so an unpublish can take it back.
+      if (viaDomain) await client.query(
+        `INSERT INTO medguard.pharmacists (user_id, institution, status, via_domain)
+              VALUES ($1, $2, 'approved', $3)
          ON CONFLICT (user_id) DO UPDATE
                 SET institution = COALESCE(EXCLUDED.institution, medguard.pharmacists.institution),
-                    status = 'approved'
+                    status = 'approved',
+                    via_domain = COALESCE(EXCLUDED.via_domain, medguard.pharmacists.via_domain)
               WHERE medguard.pharmacists.status <> 'rejected' AND medguard.pharmacists.decided_at IS NULL`,
-        [user.user_id, institution]
+        [user.user_id, institution, viaDomain]
       );
     } else {
       await client.query(

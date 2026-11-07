@@ -57,7 +57,8 @@ async function request(path, { method = 'GET', body } = {}) {
 export const api = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: 'POST', body }),
-  // The account routes are the only ones that write. DELETE is already in the API's
-  // CORS methods list; PATCH is not, so don't reach for it.
+  // DELETE and PUT are in the API's CORS methods list; PATCH is not, so don't reach for it.
+  // PUT edits a work-email domain (the admin's Email domains page).
+  put: (path, body) => request(path, { method: 'PUT', body }),
   del: (path) => request(path, { method: 'DELETE' }),
 }
