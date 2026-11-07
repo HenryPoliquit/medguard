@@ -34,6 +34,23 @@ describe('Continue with Google', () => {
     expect(w.text()).toContain('A Google account gets a medicine list. Professional access needs an email and password.')
   })
 
+  // Owner, 2026-11-07: it did not look like Google's button. Google's branding guidelines allow a
+  // custom button only with the standard full-colour G, never a one-colour one.
+  it("draws Google's own G, in its four colours", () => {
+    const w = mount(GoogleSignIn, { global: { stubs } })
+    const fills = w.findAll('button svg path').map((p) => p.attributes('fill')?.toUpperCase())
+    expect(fills).toEqual(expect.arrayContaining(['#EA4335', '#4285F4', '#FBBC05', '#34A853']))
+    expect(w.find('button svg').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('cannot be pressed again while the Google window is open', async () => {
+    loginWithGoogle.mockReturnValue(new Promise(() => {}))
+    const w = mount(GoogleSignIn, { global: { stubs } })
+    await w.find('button').trigger('click')
+    expect(w.find('button').attributes('disabled')).toBeDefined()
+    expect(w.find('button').attributes('aria-busy')).toBe('true')
+  })
+
   it('opens My list once signed in', async () => {
     loginWithGoogle.mockResolvedValue({})
     await press()
