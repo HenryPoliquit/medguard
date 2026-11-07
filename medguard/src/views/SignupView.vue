@@ -56,6 +56,8 @@
                     Create account
                   </v-btn>
 
+                  <GoogleSignIn />
+
                   <div class="form-foot">
                     <span>Already registered?</span>
                     <RouterLink to="/login" class="form-link">Sign in</RouterLink>
@@ -93,6 +95,7 @@ import { focusFirstError } from '@/util/forms'
 import { validateEmail, validatePassword } from '@/util/validation'
 import PageHeader from '@/components/PageHeader.vue'
 import PasswordField from '@/components/PasswordField.vue'
+import GoogleSignIn from '@/components/GoogleSignIn.vue'
 
 const email = ref('')
 const password = ref('')
