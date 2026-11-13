@@ -13,6 +13,7 @@ const FIELD_WORDS = {
   text: 'Paste the prescription, in 4,000 characters or fewer.',
   reason: 'Keep the reason to 200 characters or fewer.',
   credit: 'Say who took the photo, or where it is from and its licence, in 3 to 200 characters.',
+  confirmed: "Tick the box to confirm you took this photo and it shows no patient's details.",
   domain: 'Enter a domain such as hospital.ph: letters, digits and hyphens, with a dot.',
   note: 'Keep the note to 200 characters or fewer.',
 };

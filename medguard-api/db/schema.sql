@@ -700,6 +700,27 @@ CREATE TABLE IF NOT EXISTS medguard.product_photos (
 );
 ALTER TABLE IF EXISTS medguard.product_photos OWNER TO postgres;
 
+-- ---------- photo_submissions ----------
+-- Box photos sent by professionals with a checked PRC licence, waiting for the administrator
+-- (docs/audit/2026-11-14-photo-contributions-plan.md). Account data, not reference data: a row says
+-- which account sent which photo of which box, and goes with the account. The image waits at a
+-- private path of the photo bucket; a rejection deletes it at once (a dispensed box can show a
+-- patient's label), and an approval copies it to the public path under the administrator's name.
+-- One photo waits per box, and the day's allowance is counted from submitted_at.
+CREATE TABLE IF NOT EXISTS medguard.photo_submissions (
+  submission_id BIGSERIAL PRIMARY KEY,
+  ref TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES medguard.app_users(user_id) ON DELETE CASCADE,
+  object_path TEXT,  -- NULL once the private object is gone
+  status VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_by TEXT, decided_at TIMESTAMPTZ,
+  decision_reason TEXT CHECK (char_length(decision_reason) <= 200)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS photo_submissions_one_waiting ON medguard.photo_submissions (ref) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS photo_submissions_by_day ON medguard.photo_submissions (user_id, submitted_at);
+ALTER TABLE IF EXISTS medguard.photo_submissions OWNER TO postgres;
+
 CREATE TABLE IF NOT EXISTS medguard.chat_usage (
   user_id INTEGER NOT NULL,
   day     DATE    NOT NULL,

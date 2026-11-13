@@ -1,7 +1,9 @@
 // Login/logout are handled by Firebase Auth on the client; the server only
 // verifies ID tokens. This route echoes the decoded token for the current user.
+import config from '../config/index.js';
 import { getPharmacistApplication } from '../services/users.js';
 import { countPending } from '../services/admin.js';
+import { canSendPhotos } from '../services/photoSubmissions.js';
 import { commonErrors, nullableString } from './schemas.js';
 
 async function routes(fastify) {
@@ -31,6 +33,7 @@ async function routes(fastify) {
                 profession: { ...nullableString, description: 'doctor, nurse or pharmacist, once an application is approved; null for access by work-email domain' },
                 isAdmin: { type: 'boolean', description: 'The site administrator: offers the admin page' },
                 pendingApplications: { type: 'integer', description: 'The administrator only: applications waiting' },
+                canSendPhotos: { type: 'boolean', description: 'A professional with an approved PRC licence number: may send box photos for review' },
               },
             },
           },
@@ -59,6 +62,9 @@ async function routes(fastify) {
         profession: application?.status === 'approved' ? (application.profession ?? null) : null,
         isAdmin: request.isAdmin === true,
         ...(request.isAdmin === true ? { pendingApplications: await countPending(fastify.pg) } : {}),
+        // As POST /api/me/photo-submissions decides it: the professional tier, then the licence.
+        canSendPhotos: request.appUser.role === 'pharmacist'
+          && canSendPhotos(application, request.appUser.email, config.photos.blockedDomains),
       },
     };
   });

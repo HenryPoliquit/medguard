@@ -116,5 +116,6 @@ SELECT 'acct', t, n, '' FROM (
   UNION ALL SELECT 'patient_medications', count(*) FROM medguard.patient_medications
   UNION ALL SELECT 'chat_usage', count(*) FROM medguard.chat_usage
   UNION ALL SELECT 'product_photos', count(*) FROM medguard.product_photos
+  UNION ALL SELECT 'photo_submissions', count(*) FROM medguard.photo_submissions
 ) a
 ORDER BY 1, 2;

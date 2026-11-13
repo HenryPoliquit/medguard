@@ -9,7 +9,10 @@
 // /api/interactions/check; a patient cannot, and instead gets
 // GET /api/me/medications/check, which runs the same fixed lookup over the rows they
 // have saved. Same severity source, narrower scope.
+import config from '../config/index.js';
 import { checkInteractions } from '../services/interactions.js';
+import { defaultGetBucket, deleteQuietly } from '../services/photos.js';
+import { privateObjectsOf } from '../services/photoSubmissions.js';
 import {
   getPatientId,
   listMedications,
@@ -63,7 +66,7 @@ async function requirePatient(request, reply, fastify) {
   return patientId;
 }
 
-async function routes(fastify) {
+async function routes(fastify, { bucketName = config.photos.bucket, getBucket = defaultGetBucket } = {}) {
   fastify.get('/api/me/medications', {
     schema: {
       tags: ['Account'],
@@ -393,7 +396,15 @@ async function routes(fastify) {
     },
     preHandler: [fastify.authenticate],
   }, async (request) => {
-    await deleteAccount(fastify.pg, request.appUser.user_id);
+    const userId = request.appUser.user_id;
+    const waiting = await privateObjectsOf(fastify.pg, userId);
+    await deleteAccount(fastify.pg, userId);
+    // After the rows, so none names a missing object. A storage failure is logged and leaves an
+    // object nothing links to; it never stops the deletion.
+    if (waiting.length && bucketName) {
+      const bucket = await getBucket(bucketName);
+      for (const objectPath of waiting) await deleteQuietly(bucket, objectPath, request.log);
+    }
     return { success: true };
   });
 }
