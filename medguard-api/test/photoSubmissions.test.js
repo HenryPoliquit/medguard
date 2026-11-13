@@ -33,7 +33,10 @@ const SCAN = Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 
 const jpeg = (...segments) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...segments, SCAN]);
 const SENT = jpeg(APP0, EXIF, DQT, COM);
 
-const APPROVED = { status: 'approved', licence_no: '0012345' };
+// As getPharmacistApplication reads it: via_domain is NULL for an approval the administrator made.
+const APPROVED = { status: 'approved', licence_no: '0012345', via_domain: null };
+// Applied with a licence, then approved by a published work-email domain before anyone checked it.
+const DOMAIN_APPROVED = { ...APPROVED, via_domain: 'hospital.ph' };
 const WAITING = { submission_id: '41', ref: 'DR-XY1', user_id: 7, object_path: PRIVATE, status: 'pending' };
 const DATE = new Date('2026-11-14T00:00:00Z');
 
@@ -50,7 +53,7 @@ function world({
       return rows([]);
     }
     if (/FROM medguard\.pharmacists/.test(text) && !/photo_submissions/.test(text)) {
-      log.push({ op: 'application', params });
+      log.push({ op: 'application', text, params });
       return rows(application ? [application] : []);
     }
     if (/AS registered/.test(text)) {
@@ -146,8 +149,11 @@ test('canSendPhotos', () => {
   assert.equal(canSendPhotos(APPROVED, 'nurse@gmail.com', blocked), true);
   assert.equal(canSendPhotos({ ...APPROVED, status: 'pending' }, 'nurse@gmail.com', blocked), false);
   assert.equal(canSendPhotos({ ...APPROVED, status: 'rejected' }, 'nurse@gmail.com', blocked), false);
-  assert.equal(canSendPhotos({ status: 'approved', licence_no: null }, 'nurse@hospital.ph', blocked), false, 'a domain approval has no licence');
-  assert.equal(canSendPhotos({ status: 'approved', licence_no: '   ' }, 'nurse@gmail.com', blocked), false);
+  assert.equal(canSendPhotos({ ...APPROVED, licence_no: null }, 'nurse@gmail.com', blocked), false, 'no licence');
+  assert.equal(canSendPhotos({ ...APPROVED, licence_no: '   ' }, 'nurse@gmail.com', blocked), false);
+  assert.equal(canSendPhotos(DOMAIN_APPROVED, 'nurse@hospital.ph', blocked), false, 'approved by a domain: nobody checked the licence');
+  const { via_domain: _unread, ...unread } = APPROVED;
+  assert.equal(canSendPhotos(unread, 'nurse@gmail.com', blocked), false, 'a row read without via_domain fails closed');
   assert.equal(canSendPhotos(null, 'nurse@gmail.com', blocked), false);
   assert.equal(canSendPhotos(APPROVED, 'pharmacist@MedGuard.Demo', blocked), false, 'the shared demo login');
   assert.equal(canSendPhotos(APPROVED, 'pharmacist@medguard.demo', []), true);
@@ -173,13 +179,28 @@ test('sending needs a checked licence', async () => {
   const w = world();
   assert.equal((await send(appFor(w), goodBody, {})).statusCode, 401);
   assert.equal((await send(appFor(w, { role: 'patient' }), goodBody)).statusCode, 403);
-  for (const application of [{ status: 'approved', licence_no: null }, { ...APPROVED, status: 'pending' }, null]) {
+  for (const application of [{ ...APPROVED, licence_no: null }, { ...APPROVED, status: 'pending' }, null]) {
     const refused = world({ application });
     const res = await send(appFor(refused), goodBody);
     assert.equal(res.statusCode, 403, JSON.stringify(application));
     assert.equal(words(res), SENDER_WORDS);
     assert.deepEqual(refused.ops(), ['application'], 'refused before anything is stored');
   }
+});
+
+// Security review, 2026-11-14: a licence typed into an application that a work-email domain then
+// approved was never checked by anyone, so it is not enough to send.
+test('a licence a domain approved, not the administrator, cannot send', async () => {
+  const w = world({ application: DOMAIN_APPROVED });
+  const res = await send(appFor(w), goodBody);
+  assert.equal(res.statusCode, 403);
+  assert.equal(words(res), SENDER_WORDS);
+  assert.deepEqual(w.ops(), ['application']);
+  // The reader selects the mark, so an unread column can never pass as "not through a domain".
+  assert.match(w.log[0].text, /\bvia_domain\b/);
+
+  const me = await appFor(world({ application: DOMAIN_APPROVED })).inject({ url: '/api/auth/me', headers: AUTH });
+  assert.equal(JSON.parse(me.payload).user.canSendPhotos, false);
 });
 
 test('a stranger is refused before the request is read', async () => {
@@ -478,7 +499,7 @@ test('deleting an account deletes its waiting photos', async () => {
 test('/api/auth/me says whether this account can send', async () => {
   const me = async (w, role) => JSON.parse((await appFor(w, { role }).inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
   assert.equal((await me(world(), 'pharmacist')).canSendPhotos, true);
-  assert.equal((await me(world({ application: { status: 'approved', licence_no: null } }), 'pharmacist')).canSendPhotos, false);
+  assert.equal((await me(world({ application: { ...APPROVED, licence_no: null } }), 'pharmacist')).canSendPhotos, false);
   assert.equal((await me(world({ application: null }), 'patient')).canSendPhotos, false);
   // An approved licence on an account that is not a professional now (a Google sign-in) cannot send.
   assert.equal((await me(world(), 'patient')).canSendPhotos, false);

@@ -12,12 +12,15 @@ const CREDIT = 'Photo: MedGuard contributor';
 
 const refusal = (statusCode, words) => Object.assign(new Error(words), { statusCode });
 
-// An approved application with a licence number on file, from an email on no blocked domain. A
-// professional approved by a work-email domain has no licence number, and the shared demo login is
-// refused by its domain, whatever its row says.
+// An application the administrator approved, with a licence number on file, from an email on no
+// blocked domain. An approval a work-email domain gave (via_domain set) never had its licence checked,
+// even when the applicant typed one (security review, 2026-11-14), and `=== null` fails closed should
+// a reader ever leave the column out. The shared demo login is refused by its domain, whatever its
+// row says.
 export function canSendPhotos(application, email, blockedDomains) {
   const domain = String(email ?? '').toLowerCase().split('@').pop();
-  return application?.status === 'approved' && Boolean(application.licence_no?.trim()) && !blockedDomains.includes(domain);
+  return application?.status === 'approved' && application.via_domain === null
+    && Boolean(application.licence_no?.trim()) && !blockedDomains.includes(domain);
 }
 
 // The box a registration names. A registration can be on two products, so one of them, by a lateral

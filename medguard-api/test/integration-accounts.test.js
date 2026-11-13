@@ -38,7 +38,7 @@ import {
 import { reserveChatTurn } from '../src/services/chat.js';
 import { listApplications, decide, listDomains, publishDomain, unpublishDomain } from '../src/services/admin.js';
 import {
-  submitPhoto, listOwnSubmissions, listWaitingSubmissions, approveSubmission, rejectSubmission, privateObjectsOf,
+  submitPhoto, listOwnSubmissions, listWaitingSubmissions, approveSubmission, rejectSubmission, privateObjectsOf, canSendPhotos,
 } from '../src/services/photoSubmissions.js';
 import { spawnSync } from 'node:child_process';
 
@@ -1025,6 +1025,29 @@ describe('photo submissions', () => {
       await pool.query('DELETE FROM medguard.product_photos WHERE ref = $1', [box.ref]);
       await pool.query('DELETE FROM medguard.photo_submissions WHERE user_id = $1', [user.user_id]);
     }
+  });
+
+  // Security review, 2026-11-14: an application with a licence that a published domain then approved
+  // holds a number nobody checked. The application as the routes read it carries the domain's mark.
+  test('only a licence the administrator approved can send, as the routes read the application', async (t) => {
+    if (!guard(t)) return;
+    await admin.query(
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [ITEST_DOMAIN]);
+    const claims = { uid: `${ITEST_PREFIX}photo-domain`, email: `photo-domain@${ITEST_DOMAIN}`, emailVerified: false, signInProvider: 'password' };
+    const viaDomain = await getOrProvisionUser(db, claims);
+    await applyForPharmacist(db, viaDomain.user_id, { fullName: 'Dr Typed', licenceNo: '7770001', profession: 'doctor' });
+    assert.strictEqual((await getOrProvisionUser(db, { ...claims, emailVerified: true })).role, 'pharmacist');
+    const typed = await getPharmacistApplication(db, viaDomain.user_id);
+    assert.deepStrictEqual([typed.status, typed.licence_no, typed.via_domain], ['approved', '7770001', ITEST_DOMAIN]);
+    assert.strictEqual(canSendPhotos(typed, claims.email, []), false);
+
+    const checked = await sender('photo-checked');
+    await applyForPharmacist(db, checked.user_id, { fullName: 'Dr Checked', licenceNo: '7770002', profession: 'nurse' });
+    await decide(db, { userId: checked.user_id, decision: 'approve', adminUid: 'itest-admin' });
+    const human = await getPharmacistApplication(db, checked.user_id);
+    assert.strictEqual(human.via_domain, null, 'selected, and NULL for a human approval');
+    assert.strictEqual(canSendPhotos(human, 'photo-checked@gmail.com', []), true);
   });
 
   test('the unique index refuses a second waiting photo for a box', async (t) => {
