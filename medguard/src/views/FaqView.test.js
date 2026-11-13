@@ -38,6 +38,13 @@ describe('FAQ', () => {
     expect(text).toContain('read its label')
   })
 
+  it('says who can send a photo of a box, and that each is reviewed first', () => {
+    const text = view().text()
+    expect(text).toContain('Can I send a photo of a box?')
+    expect(text).toContain('Only a doctor, nurse or pharmacist whose application for professional access the administrator approved can send one')
+    expect(text).toContain('Each photo is reviewed before it appears, and one that is not used is deleted.')
+  })
+
   it('says why the chat will not name a medicine for a fever, and sends the reader to someone who can', () => {
     const text = view().text()
     expect(text).toContain('MedGuard does not record what medicines are used for, and it does not choose between them.')

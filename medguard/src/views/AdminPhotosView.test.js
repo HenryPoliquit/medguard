@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { h, KeepAlive, nextTick, ref } from 'vue'
 
+const { auth } = vi.hoisted(() => ({ auth: { pendingPhotos: 0 } }))
+vi.mock('@/stores/store', () => ({ useAuthStore: () => auth }))
 vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn(), del: vi.fn() } }))
 vi.mock('@/util/photoFile', () => ({ prepareBoxPhoto: vi.fn() }))
 
@@ -41,25 +44,33 @@ const Search = {
   template: '<input class="search-stub">',
 }
 
-function answers({ photos = [], product = biogesic } = {}) {
+function answers({ photos = [], product = biogesic, waiting = [], image = 'QUJD' } = {}) {
   api.get.mockImplementation(async (path) => {
     if (path === '/api/admin/photos') return { data: photos }
+    if (path === '/api/admin/photo-submissions') return { data: waiting }
+    if (/^\/api\/admin\/photo-submissions\/\d+\/image$/.test(path)) {
+      if (image === null) throw Object.assign(new Error('This image is no longer stored.'), { status: 404, kind: 'not-found' })
+      return { data: { image } }
+    }
     if (path.startsWith('/api/public/products/')) return { data: product }
     return { data: [] }
   })
 }
 
+// onActivated runs only inside KeepAlive, as the admin area mounts the page.
+const shown = ref(true)
+const Host = { setup: () => () => h(KeepAlive, null, [shown.value ? h(AdminPhotosView) : null]) }
+const global = {
+  stubs: {
+    DrugSearchField: Search,
+    RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+    'v-icon': true,
+  },
+}
+
 async function open(options) {
   answers(options)
-  const w = mount(AdminPhotosView, {
-    global: {
-      stubs: {
-        DrugSearchField: Search,
-        RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-        'v-icon': true,
-      },
-    },
-  })
+  const w = mount(Host, { global })
   await flushPromises()
   return w
 }
@@ -79,6 +90,8 @@ async function chooseFile(box, name = 'box.jpg') {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  shown.value = true
+  auth.pendingPhotos = 0
   prepareBoxPhoto.mockResolvedValue('YWJj')
   // jsdom has neither; a real browser's preview is checked in a browser.
   URL.createObjectURL = vi.fn(() => 'blob:chosen')
@@ -110,9 +123,7 @@ describe('Box photos page', () => {
   it('a list that could not be read is not an empty one', async () => {
     const w = await open()
     api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { kind: 'failed' }))
-    const again = mount(AdminPhotosView, {
-      global: { stubs: { DrugSearchField: Search, RouterLink: true, 'v-icon': true } },
-    })
+    const again = mount(Host, { global })
     await flushPromises()
     expect(again.text()).toContain('MedGuard could not reach its data.')
     expect(again.text()).not.toContain('No photos yet')
@@ -473,14 +484,224 @@ describe('Box photos page', () => {
       if (path === '/api/public/products/2') return Promise.resolve({ data: { ...biogesic, brand: 'Tempra' } })
       return Promise.resolve({ data: [] })
     })
-    const w = mount(AdminPhotosView, {
-      global: { stubs: { DrugSearchField: Search, RouterLink: true, 'v-icon': true } },
-    })
+    const w = mount(Host, { global })
     await flushPromises()
     await pick(w, 'product:1')
     await pick(w, 'product:2')
     answerFirst({ data: { ...biogesic, brand: 'Old' } })
     await flushPromises()
     expect(w.find('.picked-brand').text()).toBe('Tempra')
+  })
+})
+
+// Sent by a professional with a checked licence, and waiting for the administrator.
+const sent = (over = {}) => ({
+  submissionId: 7, ref: 'DR-1', brand: 'Biogesic', productId: 5, presentation: '500 mg Tablet',
+  submittedAt: '2026-11-12T08:00:00.000Z', fullName: 'Ana Reyes', profession: 'nurse', licenceNo: '0123456', ...over,
+})
+const waitingRow = (w, ref = 'DR-1') => w.findAll('.waiting-row').find((r) => r.find('.box-head .data-token').text() === ref)
+const refusal = (status, message, kind = 'ambiguous') => Object.assign(new Error(message), { status, kind })
+const approved = { data: { ref: 'DR-1', url: urlOf('contributed'), credit: 'Photo: MedGuard contributor', uploadedAt: '2026-11-14T09:00:00.000Z' } }
+const reads = (path) => api.get.mock.calls.filter(([p]) => p === path).length
+
+describe('Waiting for review', () => {
+  it('each waiting photo shows its box, its number and who sent it', async () => {
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1', brand: null, productId: null, presentation: null, fullName: null, profession: null, licenceNo: null })] })
+    expect(w.find('.waiting-section h2').text()).toContain('Waiting for review')
+    expect(w.find('.waiting-count').text()).toBe('2')
+    const first = waitingRow(w)
+    expect(first.find('.box-head').text()).toBe('Biogesic 500 mg Tablet DR-1')
+    expect(first.find('.box-head a[href="/brands/5"]').exists()).toBe(true)
+    expect(first.find('.box-head .data-token').text()).toBe('DR-1')
+    expect(first.text()).toContain('Ana Reyes, nurse')
+    expect(first.text()).toContain('0123456')
+    expect(first.text()).toContain('12 Nov 2026')
+    // A registration that has left the register, from a sender whose details are not on file.
+    const second = waitingRow(w, 'SIN1')
+    expect(second.text()).toContain('No longer on the register')
+    expect(second.text()).toContain('SIN1')
+    expect(second.text()).toContain('No name given')
+    expect(second.text()).toContain('Not given')
+  })
+
+  it('says what to check, under the heading', async () => {
+    const w = await open({ waiting: [sent()] })
+    expect(w.find('.waiting-note').text()).toBe("Check the number on the box matches, and that no patient's details, prices or faces show.")
+  })
+
+  it('says so when nothing waits, and keeps the rest of the page', async () => {
+    const w = await open()
+    expect(w.find('.waiting-section').text()).toContain('Nothing waiting.')
+    expect(w.find('.waiting-note').exists()).toBe(false)
+    expect(w.find('.waiting-count').text()).toBe('0')
+    expect(w.text()).toContain('Photos so far')
+  })
+
+  it("loads each photo from the administrator's route, as a JPEG data URL, one request each", async () => {
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })], image: 'QUJD' })
+    expect(api.get).toHaveBeenCalledWith('/api/admin/photo-submissions/7/image')
+    expect(api.get).toHaveBeenCalledWith('/api/admin/photo-submissions/8/image')
+    expect(api.get.mock.calls.filter(([path]) => path.endsWith('/image'))).toHaveLength(2)
+    const img = waitingRow(w).find('img')
+    expect(img.attributes('src')).toBe('data:image/jpeg;base64,QUJD')
+    expect(img.attributes('alt')).toBe('Photo of Biogesic, 500 mg Tablet, waiting for review')
+  })
+
+  it('a photo that cannot be read says so beside its row, cannot be approved blind, and can still be rejected', async () => {
+    const w = await open({ waiting: [sent()], image: null })
+    const row = waitingRow(w)
+    expect(row.find('img').exists()).toBe(false)
+    expect(row.find('.box-empty').text()).toBe('This photo could not be read.')
+    expect(row.find('.approve').attributes('disabled')).toBeDefined()
+    expect(row.find('.reject').attributes('disabled')).toBeUndefined()
+  })
+
+  it('counts them for the admin panel', async () => {
+    api.post.mockResolvedValue(approved)
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
+    expect(auth.pendingPhotos).toBe(2)
+    await waitingRow(w).find('.approve').trigger('click')
+    await flushPromises()
+    expect(auth.pendingPhotos).toBe(1)
+  })
+
+  it('approving moves it to the photos so far, in one press', async () => {
+    api.post.mockResolvedValue(approved)
+    const w = await open({ waiting: [sent()], photos: [photo({ ref: 'DR-1', url: urlOf('old') }), photo({ ref: 'DR-2', url: urlOf('two') })] })
+    await waitingRow(w).find('.approve').trigger('click')
+    await flushPromises()
+    // Nothing to send but the decision: an empty object, since the API refuses a JSON post with no body.
+    expect(api.post).toHaveBeenCalledWith('/api/admin/photo-submissions/7/approve', {})
+    expect(api.post).toHaveBeenCalledOnce()
+    expect(w.findAll('.waiting-row')).toHaveLength(0)
+    expect(w.find('.waiting-section').text()).toContain('Nothing waiting.')
+    // It took the old photo's place, with its brand, and is credited as the API credited it.
+    expect(w.find('.photos-count').text()).toBe('2')
+    const row = w.find('.photo-row')
+    expect(row.find('img').attributes('src')).toBe(urlOf('contributed'))
+    expect(row.text()).toContain('Biogesic')
+    expect(row.text()).toContain('Photo: MedGuard contributor')
+    expect(row.find('a[href="/brands/5"]').exists()).toBe(true)
+  })
+
+  it('rejecting asks for an optional reason, then removes it', async () => {
+    api.post.mockResolvedValue({ success: true })
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })], photos: [photo({ ref: 'DR-9' })] })
+    const row = waitingRow(w)
+    expect(row.find('.confirm-reject').exists()).toBe(false)
+    await row.find('.reject').trigger('click')
+    expect(api.post).not.toHaveBeenCalled()
+    expect(row.find('.confirm-reject').exists()).toBe(true)
+    expect(row.find('.reject-reason').attributes('maxlength')).toBe('200')
+    await row.find('.reject-reason').setValue('  A label shows  ')
+    await row.find('.confirm-reject').trigger('click')
+    await flushPromises()
+    expect(api.post).toHaveBeenCalledWith('/api/admin/photo-submissions/7/reject', { reason: 'A label shows' })
+    expect(w.findAll('.waiting-row')).toHaveLength(1)
+    expect(waitingRow(w, 'DR-1')).toBeUndefined()
+    // A rejected photo is deleted, never published: the photos so far are as they were.
+    expect(w.find('.photos-count').text()).toBe('1')
+    expect(w.find('.waiting-count').text()).toBe('1')
+  })
+
+  it('a rejection with no reason sends an empty object', async () => {
+    api.post.mockResolvedValue({ success: true })
+    const w = await open({ waiting: [sent()] })
+    await waitingRow(w).find('.reject').trigger('click')
+    await waitingRow(w).find('.reject-reason').setValue('   ')
+    await waitingRow(w).find('.confirm-reject').trigger('click')
+    await flushPromises()
+    expect(api.post).toHaveBeenCalledWith('/api/admin/photo-submissions/7/reject', {})
+    expect(w.findAll('.waiting-row')).toHaveLength(0)
+  })
+
+  it('pressing Reject on another photo moves the question to it, with a clean box', async () => {
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
+    await waitingRow(w).find('.reject').trigger('click')
+    await waitingRow(w).find('.reject-reason').setValue('Blurred')
+    await waitingRow(w, 'SIN1').find('.reject').trigger('click')
+    expect(waitingRow(w).find('.confirm-reject').exists()).toBe(false)
+    expect(waitingRow(w, 'SIN1').find('.reject-reason').element.value).toBe('')
+  })
+
+  it("a refused decision reads the list again and shows the API's words", async () => {
+    api.post.mockRejectedValue(refusal(409, 'This photo has already been reviewed.'))
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
+    expect(reads('/api/admin/photo-submissions')).toBe(1)
+    // Another tab decided it first, so the list now holds only the other one.
+    answers({ waiting: [sent({ submissionId: 8, ref: 'SIN1' })] })
+    await waitingRow(w).find('.approve').trigger('click')
+    await flushPromises()
+    expect(w.find('.waiting-error').text()).toBe('This photo has already been reviewed.')
+    expect(reads('/api/admin/photo-submissions')).toBe(2)
+    expect(w.findAll('.waiting-row')).toHaveLength(1)
+    expect(waitingRow(w, 'DR-1')).toBeUndefined()
+    expect(auth.pendingPhotos).toBe(1)
+    expect(w.find('.photos-count').text()).toBe('0')
+  })
+
+  it("a photo that could not be deleted is still waiting, and the API's words say why", async () => {
+    api.post.mockRejectedValue(refusal(502, 'The photo could not be deleted. Try again.', 'failed'))
+    const w = await open({ waiting: [sent()] })
+    await waitingRow(w).find('.reject').trigger('click')
+    await waitingRow(w).find('.confirm-reject').trigger('click')
+    await flushPromises()
+    expect(w.find('.waiting-error').text()).toBe('The photo could not be deleted. Try again.')
+    expect(waitingRow(w)).toBeDefined()
+    expect(reads('/api/admin/photo-submissions')).toBe(2)
+  })
+
+  it('a waiting list that could not be read says so, and is never an empty one', async () => {
+    api.get.mockImplementation(async (path) => {
+      if (path === '/api/admin/photo-submissions') throw Object.assign(new Error('down'), { kind: 'failed' })
+      return { data: [] }
+    })
+    const w = mount(Host, { global })
+    await flushPromises()
+    const section = w.find('.waiting-section')
+    expect(section.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
+    expect(section.text()).not.toContain('Nothing waiting')
+    expect(section.find('.waiting-count').exists()).toBe(false)
+    // The rest of the page does not wait for it.
+    expect(w.text()).toContain('No photos yet.')
+    answers({ waiting: [sent()] })
+    await section.find('.error-strip button').trigger('click')
+    await flushPromises()
+    expect(waitingRow(w)).toBeDefined()
+  })
+
+  it('says what is loading while the first read is out', async () => {
+    api.get.mockReturnValue(new Promise(() => {}))
+    const w = mount(Host, { global })
+    await flushPromises()
+    expect(w.find('.waiting-section').text()).toContain('Loading the waiting photos…')
+    expect(w.find('.waiting-section').text()).not.toContain('Nothing waiting')
+  })
+
+  // The admin pages are kept alive, so a photo sent since, or decided in another tab, shows on the way back.
+  it('the lists are read again when the page comes back', async () => {
+    const w = await open({ waiting: [sent()], photos: [photo()] })
+    expect([reads('/api/admin/photos'), reads('/api/admin/photo-submissions')]).toEqual([1, 1])
+    answers({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })], photos: [photo(), photo({ ref: 'DR-2' })] })
+    shown.value = false
+    await nextTick()
+    shown.value = true
+    await flushPromises()
+    expect([reads('/api/admin/photos'), reads('/api/admin/photo-submissions')]).toEqual([2, 2])
+    expect(w.findAll('.waiting-row')).toHaveLength(2)
+    expect(w.find('.photos-count').text()).toBe('2')
+  })
+
+  // A re-read must not blank the page: the sheet of photos stays while the new list is on its way.
+  it('a re-read keeps what is on screen until the new lists land', async () => {
+    const w = await open({ waiting: [sent()], photos: [photo()] })
+    api.get.mockImplementation(() => new Promise(() => {}))
+    shown.value = false
+    await nextTick()
+    shown.value = true
+    await flushPromises()
+    expect(w.findAll('.waiting-row')).toHaveLength(1)
+    expect(w.findAll('.photo-row')).toHaveLength(1)
+    expect(w.text()).not.toContain('Loading')
   })
 })

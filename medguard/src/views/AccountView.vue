@@ -90,6 +90,21 @@
         </dd>
       </div>
 
+      <!-- Box photos this account has sent, and what became of each. Only for someone who has sent one. -->
+      <div v-if="sentPhotos.length" class="sent-block">
+        <dt>Photos you have sent</dt>
+        <dd>
+          <ul class="sent-list">
+            <li v-for="p in sentPhotos" :key="`${p.ref}|${p.submittedAt}`" class="sent-photo">
+              <p><strong>{{ [p.brand, asWritten(p.presentation)].filter(Boolean).join(', ') || 'No longer on the register' }}</strong> <span class="data-token">{{ p.ref }}</span></p>
+              <p class="caption">Sent {{ dateOf(p.submittedAt) }}</p>
+              <p class="sent-status">{{ SENT_STATUS[p.status] }}</p>
+              <p v-if="p.reason" class="decision-reason">{{ p.reason }}</p>
+            </li>
+          </ul>
+        </dd>
+      </div>
+
       <!-- A phone has no account menu and a short footer, so what they hold is here. -->
       <div v-if="isPhone" class="account-more">
         <dt class="d-sr-only">More</dt>
@@ -143,7 +158,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onActivated, ref, watch } from 'vue'
 import { mdiTrashCanOutline } from '@mdi/js'
 import { RouterLink, useRouter } from 'vue-router'
 import { phoneLinks } from '@/config/site'
@@ -151,14 +166,31 @@ import { useIsPhone } from '@/composables/useMedia'
 import PageHeader from '@/components/PageHeader.vue'
 import PasswordField from '@/components/PasswordField.vue'
 import { useAuthStore, useMedicationsStore } from '@/stores/store'
+import { api } from '@/util/api'
 import { POPUP_CANCELLED } from '@/util/firebase'
 import { focusFirstError } from '@/util/forms'
+import { asWritten } from '@/util/presentation'
 import { failureWords } from '@/util/states'
 
 const authStore = useAuthStore()
 const meds = useMedicationsStore()
 const router = useRouter()
 const isPhone = useIsPhone()
+
+// The box photos this account has sent, newest first. An extra: if the list cannot be read the
+// section is simply not there, which claims nothing. The page is kept alive, so it reads the list
+// each time it is shown, and lets go of it at sign-out, so the next account never sees it.
+const SENT_STATUS = { pending: 'Waiting for review', approved: 'Approved', rejected: 'Not approved' }
+const sentPhotos = ref([])
+const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+onActivated(async () => {
+  try {
+    sentPhotos.value = (await api.get('/api/me/photo-submissions')).data
+  } catch {
+    sentPhotos.value = []
+  }
+})
+watch(() => authStore.isAuthenticated, (on) => { if (!on) sentPhotos.value = [] })
 
 const signOut = async () => {
   await authStore.logout()
@@ -256,6 +288,9 @@ async function deleteAccount() {
 .row-with-action { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .row-text { flex: 1 1 16rem; display: grid; gap: var(--space-2); }
 .decision-reason { color: var(--ink-muted); }
+.sent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.sent-photo { display: grid; gap: var(--space-1); }
+.sent-status { font-weight: 700; }
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-4); }
 
 .confirm-card { padding: var(--space-5); }

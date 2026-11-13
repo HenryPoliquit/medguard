@@ -10,9 +10,9 @@
           <RouterLink :to="p.to" class="admin-link" :class="{ 'is-here': here(p) }" :aria-current="here(p) ? 'page' : undefined">
             <v-icon :icon="p.icon" :size="rail ? 24 : 20" class="admin-icon" aria-hidden="true" />
             <span class="admin-label" :class="{ 'd-sr-only': rail }">{{ p.label }}</span>
-            <template v-if="p.name === 'admin-applications' && waiting">
-              <span class="nav-count" aria-hidden="true">{{ waiting }}</span>
-              <span class="d-sr-only">{{ waiting }} waiting</span>
+            <template v-if="waitingFor(p)">
+              <span class="nav-count" aria-hidden="true">{{ waitingFor(p) }}</span>
+              <span class="d-sr-only">{{ waitingFor(p) }} waiting</span>
             </template>
             <!-- An icon alone always keeps its name: a tooltip on hover and on focus. -->
             <v-tooltip activator="parent" :text="p.label" location="end" :open-delay="200" :disabled="!rail" />
@@ -66,7 +66,12 @@ const isPhone = useIsPhone()
 
 // By the route's name, not its address, so an address ending in a slash is marked too.
 const here = (p) => route.name === p.name
-const waiting = computed(() => (auth.pendingApplications > 0 ? auth.pendingApplications : 0))
+// What waits on a page, from the store: the applications from the profile, the photos as the admin
+// pages read them. Only above 0.
+function waitingFor(p) {
+  const n = { 'admin-applications': auth.pendingApplications, 'admin-photos': auth.pendingPhotos }[p.name]
+  return n > 0 ? n : 0
+}
 
 // Open or collapsed, as the administrator left it. A browser that refuses storage still gets a
 // working panel. With no choice stored it starts open, a tablet's included (owner, 2026-11-06): a

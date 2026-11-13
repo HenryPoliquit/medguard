@@ -356,6 +356,41 @@ describe('pharmacist application', () => {
     expect(auth.profession).toBeNull()
   })
 
+  // Only decides whether the Brand page offers to send a photo; the API refuses anyone else.
+  it('reads whether the account may send box photos, and forgets it on sign-out and when the profile cannot be read', async () => {
+    const auth = useAuthStore()
+    expect(auth.canSendPhotos).toBe(false)
+    api.get.mockResolvedValue({ user: { uid: 'u1', role: 'pharmacist', canSendPhotos: true } })
+    auth.isAuthenticated = true
+    await auth.loadProfile()
+    expect(auth.canSendPhotos).toBe(true)
+    await auth.logout()
+    expect(auth.canSendPhotos).toBe(false)
+    auth.isAuthenticated = true
+    await auth.loadProfile()
+    api.get.mockRejectedValue(new Error('offline'))
+    await auth.loadProfile()
+    expect(auth.canSendPhotos).toBe(false)
+    // An answer that does not say (an older API) is not a yes.
+    api.get.mockResolvedValue({ user: { uid: 'u1', role: 'pharmacist' } })
+    await auth.loadProfile()
+    expect(auth.canSendPhotos).toBe(false)
+  })
+
+  it('forgets the photos waiting for review on sign-out and when the profile cannot be read', async () => {
+    api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient' } })
+    const auth = useAuthStore()
+    auth.isAuthenticated = true
+    auth.pendingPhotos = 3
+    await auth.logout()
+    expect(auth.pendingPhotos).toBe(0)
+    auth.isAuthenticated = true
+    auth.pendingPhotos = 3
+    api.get.mockRejectedValue(new Error('offline'))
+    await auth.loadProfile()
+    expect(auth.pendingPhotos).toBe(0)
+  })
+
   it('never applied reads as null, not pending', async () => {
     api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: null } })
     const auth = useAuthStore()

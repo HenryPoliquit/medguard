@@ -89,6 +89,9 @@
               <!-- Which box it is, then its number, so a registration matches the box in hand. -->
               <p class="reg-head"><strong v-if="r.presentation" class="reg-what">{{ asWritten(r.presentation) }}</strong> <span class="reg-ref">{{ REF_LABEL[r.kind] }} <span class="data-token">{{ r.ref }}</span></span></p>
               <BoxPhoto v-if="photos.has(r.ref)" v-bind="photos.get(r.ref)" :name="boxName(r)" class="reg-photo" />
+              <!-- Where its photo would be, for a professional the administrator has approved. Not
+                   before the photo list is read: a box that has a photo is not offered one. -->
+              <SendBoxPhoto v-else-if="auth.canSendPhotos && photosRead" :reference="r.ref" :name="boxName(r)" />
               <!-- The FDA's own documents for this registration, linked, never read. -->
               <ul v-if="documentsOf(r).length" class="reg-docs">
                 <li v-for="d in documentsOf(r)" :key="d.link">
@@ -157,11 +160,14 @@ import ReferenceNote from '@/components/ReferenceNote.vue'
 import FoldedText from '@/components/FoldedText.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
 import BoxPhoto from '@/components/BoxPhoto.vue'
+import SendBoxPhoto from '@/components/SendBoxPhoto.vue'
+import { useAuthStore } from '@/stores/store'
 import { describePage, hideFromSearch } from '@/util/pageMeta'
 
 // One product's page (docs/audit/2026-10-29-brand-page-and-history-spec.md): identity only, from
 // the public product endpoint, which never touches the interaction table.
 const route = useRoute()
+const auth = useAuthStore()
 
 const product = ref(null)
 const loading = ref(false)
@@ -183,10 +189,12 @@ onActivated(() => {
 
 // Which boxes have a photo. An extra, so it is never waited for and a failure says nothing.
 const photos = ref(new Map())
+const photosRead = ref(false)
 async function loadPhotos() {
   try {
     const { data } = await api.get('/api/public/photos')
     photos.value = new Map(data.map(({ ref, url, credit }) => [ref, { url, credit }]))
+    photosRead.value = true
   } catch { /* the page reads as it does with no photos */ }
 }
 const boxName = (r) => [product.value.brand, asWritten(r.presentation)].filter(Boolean).join(', ')

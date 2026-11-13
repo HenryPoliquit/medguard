@@ -16,6 +16,17 @@
         </template>
       </li>
 
+      <!-- Sent for review: a row only while some wait, or while the list cannot be read, which is
+           not the same as none waiting. -->
+      <li v-if="sent.failure || sent.count" class="todo-row sent-row">
+        <FailedState v-if="sent.failure" :error="sent.failure" @retry="loadSent" />
+        <template v-else>
+          <span class="todo-n">{{ sent.count }}</span>
+          <div class="todo-words"><strong class="todo-what">{{ sent.count === 1 ? 'photo' : 'photos' }} waiting for review</strong></div>
+          <RouterLink to="/admin/photos" class="btn-primary">Review</RouterLink>
+        </template>
+      </li>
+
       <li class="todo-row photos-row">
         <FailedState v-if="photos.failure" :error="photos.failure" @retry="loadPhotos" />
         <LoadingLine v-else-if="photos.count === null" what="the photos" />
@@ -42,13 +53,14 @@ import FailedState from '@/components/FailedState.vue'
 import LoadingLine from '@/components/LoadingLine.vue'
 import PageHeader from '@/components/PageHeader.vue'
 
-// The admin area's first page (docs/audit/2026-11-06-admin-area-spec.md): applications waiting,
-// then box photos toward the owner's target. The count has no age: created_at is a person's first
-// application, and a re-application keeps it. The route guard is a courtesy; the API's 403 is the
-// control.
+// The admin area's first page (docs/audit/2026-11-06-admin-area-spec.md): applications waiting, the
+// box photos sent for review, then box photos toward the owner's target. The count has no age:
+// created_at is a person's first application, and a re-application keeps it. The route guard is a
+// courtesy; the API's 403 is the control.
 const auth = useAuthStore()
 const apps = reactive({ count: null, failure: null })
 const photos = reactive({ count: null, failure: null })
+const sent = reactive({ count: null, failure: null })
 
 const aim = computed(() => (photos.count >= PHOTO_TARGET.most
   ? `Aim met: ${PHOTO_TARGET.most} or more`
@@ -76,10 +88,22 @@ async function loadPhotos() {
   }
 }
 
+async function loadSent() {
+  sent.failure = null
+  try {
+    sent.count = (await api.get('/api/admin/photo-submissions')).data.length
+    auth.pendingPhotos = sent.count
+  } catch (e) {
+    sent.failure = e
+    sent.count = null
+  }
+}
+
 // The admin area keeps its pages alive, so this runs each time the Overview is shown, the first
-// time included: a decision on Applications, or a photo saved, shows on the way back.
+// time included: a decision on Applications or Box photos, or a photo saved, shows on the way back.
 onActivated(() => {
   loadApps()
+  loadSent()
   loadPhotos()
 })
 </script>
