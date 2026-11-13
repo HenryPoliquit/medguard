@@ -338,11 +338,11 @@ async function removeMedication(pg, patientId, { drugId = null, productId = null
 
 // The pharmacist application on this account, or null. `status` is what the UI shows:
 // null means "never applied", 'pending' means waiting on a human, 'approved' means the
-// tier is granted. `via_domain` is the work-email domain that approved it, NULL for a person's
-// decision: sending a box photo needs the latter (canSendPhotos).
+// tier is granted. `decided_at` is stamped only by the administrator's decision: sending a box
+// photo needs one (canSendPhotos).
 async function getPharmacistApplication(pg, userId) {
   const res = await pg.query(
-    `SELECT full_name, licence_no, institution, status, created_at, profession, decision_reason, via_domain
+    `SELECT full_name, licence_no, institution, status, created_at, profession, decision_reason, decided_at
        FROM medguard.pharmacists
       WHERE user_id = $1`,
     [userId]

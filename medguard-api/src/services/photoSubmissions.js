@@ -12,14 +12,17 @@ const CREDIT = 'Photo: MedGuard contributor';
 
 const refusal = (statusCode, words) => Object.assign(new Error(words), { statusCode });
 
-// An application the administrator approved, with a licence number on file, from an email on no
-// blocked domain. An approval a work-email domain gave (via_domain set) never had its licence checked,
-// even when the applicant typed one (security review, 2026-11-14), and `=== null` fails closed should
-// a reader ever leave the column out. The shared demo login is refused by its domain, whatever its
-// row says.
+// An application approved by a decision the administrator recorded, with a licence number on file,
+// from an email on no blocked domain. decided_at is the proof: only decide() stamps it, and the
+// work-email domain's approval never does, nor touches a row that has it. A domain can approve an
+// application whose licence was typed and never checked, and one approved before 2026-11-06 carries
+// no domain mark either (security review, 2026-11-14), so the absence of a mark proves nothing. The
+// cost: an approval made only from the command line has no date and cannot send until the
+// administrator decides it on /admin. A row read without the column is undefined, so it fails
+// closed. The shared demo login is refused by its domain, whatever its row says.
 export function canSendPhotos(application, email, blockedDomains) {
   const domain = String(email ?? '').toLowerCase().split('@').pop();
-  return application?.status === 'approved' && application.via_domain === null
+  return application?.status === 'approved' && application.decided_at != null
     && Boolean(application.licence_no?.trim()) && !blockedDomains.includes(domain);
 }
 

@@ -1028,26 +1028,43 @@ describe('photo submissions', () => {
   });
 
   // Security review, 2026-11-14: an application with a licence that a published domain then approved
-  // holds a number nobody checked. The application as the routes read it carries the domain's mark.
-  test('only a licence the administrator approved can send, as the routes read the application', async (t) => {
+  // holds a number nobody checked, and before 2026-11-06 such an approval carried no domain mark
+  // either. Only the date the administrator's decision stamps is proof, read as the routes read it.
+  test('only a licence the administrator decided on can send, as the routes read the application', async (t) => {
     if (!guard(t)) return;
     await admin.query(
       `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
        ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [ITEST_DOMAIN]);
-    const claims = { uid: `${ITEST_PREFIX}photo-domain`, email: `photo-domain@${ITEST_DOMAIN}`, emailVerified: false, signInProvider: 'password' };
-    const viaDomain = await getOrProvisionUser(db, claims);
-    await applyForPharmacist(db, viaDomain.user_id, { fullName: 'Dr Typed', licenceNo: '7770001', profession: 'doctor' });
-    assert.strictEqual((await getOrProvisionUser(db, { ...claims, emailVerified: true })).role, 'pharmacist');
-    const typed = await getPharmacistApplication(db, viaDomain.user_id);
-    assert.deepStrictEqual([typed.status, typed.licence_no, typed.via_domain], ['approved', '7770001', ITEST_DOMAIN]);
-    assert.strictEqual(canSendPhotos(typed, claims.email, []), false);
+    const onDomain = (name, emailVerified) => ({
+      uid: `${ITEST_PREFIX}${name}`, email: `${name}@${ITEST_DOMAIN}`, emailVerified, signInProvider: 'password',
+    });
+    const markOf = async (userId) => (await pool.query(
+      'SELECT via_domain FROM medguard.pharmacists WHERE user_id = $1', [userId])).rows[0].via_domain;
 
+    // A licence typed, then approved by the domain: no decision.
+    const typed = await getOrProvisionUser(db, onDomain('photo-domain', false));
+    await applyForPharmacist(db, typed.user_id, { fullName: 'Dr Typed', licenceNo: '7770001', profession: 'doctor' });
+    assert.strictEqual((await getOrProvisionUser(db, onDomain('photo-domain', true))).role, 'pharmacist');
+    const unchecked = await getPharmacistApplication(db, typed.user_id);
+    assert.deepStrictEqual([unchecked.status, unchecked.licence_no, unchecked.decided_at], ['approved', '7770001', null]);
+    assert.strictEqual(canSendPhotos(unchecked, `photo-domain@${ITEST_DOMAIN}`, []), false);
+
+    // The administrator's approval.
     const checked = await sender('photo-checked');
     await applyForPharmacist(db, checked.user_id, { fullName: 'Dr Checked', licenceNo: '7770002', profession: 'nurse' });
     await decide(db, { userId: checked.user_id, decision: 'approve', adminUid: 'itest-admin' });
     const human = await getPharmacistApplication(db, checked.user_id);
-    assert.strictEqual(human.via_domain, null, 'selected, and NULL for a human approval');
+    assert.ok(human.decided_at, 'selected, and stamped by the decision');
     assert.strictEqual(canSendPhotos(human, 'photo-checked@gmail.com', []), true);
+
+    // Approved by the domain, revoked, then approved by the administrator: the mark stays, and so
+    // does the decision.
+    const back = await getOrProvisionUser(db, onDomain('photo-back', true));
+    await decide(db, { userId: back.user_id, decision: 'revoke', adminUid: 'itest-admin' });
+    await applyForPharmacist(db, back.user_id, { fullName: 'Dr Back', licenceNo: '7770003', profession: 'pharmacist' });
+    await decide(db, { userId: back.user_id, decision: 'approve', adminUid: 'itest-admin' });
+    assert.strictEqual(await markOf(back.user_id), ITEST_DOMAIN);
+    assert.strictEqual(canSendPhotos(await getPharmacistApplication(db, back.user_id), `photo-back@${ITEST_DOMAIN}`, []), true);
   });
 
   test('the unique index refuses a second waiting photo for a box', async (t) => {

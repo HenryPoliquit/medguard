@@ -33,10 +33,11 @@ const SCAN = Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 
 const jpeg = (...segments) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...segments, SCAN]);
 const SENT = jpeg(APP0, EXIF, DQT, COM);
 
-// As getPharmacistApplication reads it: via_domain is NULL for an approval the administrator made.
-const APPROVED = { status: 'approved', licence_no: '0012345', via_domain: null };
-// Applied with a licence, then approved by a published work-email domain before anyone checked it.
-const DOMAIN_APPROVED = { ...APPROVED, via_domain: 'hospital.ph' };
+// As getPharmacistApplication reads it: decided_at is stamped only by the administrator's decision.
+const APPROVED = { status: 'approved', licence_no: '0012345', decided_at: new Date('2026-11-10T00:00:00Z') };
+// Approved with a licence nobody decided on: a work-email domain approved an application, or a row
+// was approved from the command line.
+const UNDECIDED = { ...APPROVED, decided_at: null };
 const WAITING = { submission_id: '41', ref: 'DR-XY1', user_id: 7, object_path: PRIVATE, status: 'pending' };
 const DATE = new Date('2026-11-14T00:00:00Z');
 
@@ -151,9 +152,12 @@ test('canSendPhotos', () => {
   assert.equal(canSendPhotos({ ...APPROVED, status: 'rejected' }, 'nurse@gmail.com', blocked), false);
   assert.equal(canSendPhotos({ ...APPROVED, licence_no: null }, 'nurse@gmail.com', blocked), false, 'no licence');
   assert.equal(canSendPhotos({ ...APPROVED, licence_no: '   ' }, 'nurse@gmail.com', blocked), false);
-  assert.equal(canSendPhotos(DOMAIN_APPROVED, 'nurse@hospital.ph', blocked), false, 'approved by a domain: nobody checked the licence');
-  const { via_domain: _unread, ...unread } = APPROVED;
-  assert.equal(canSendPhotos(unread, 'nurse@gmail.com', blocked), false, 'a row read without via_domain fails closed');
+  assert.equal(canSendPhotos({ ...APPROVED, via_domain: 'hospital.ph' }, 'nurse@hospital.ph', blocked), true,
+    'a domain approved, the administrator revoked, then approved: a decision');
+  assert.equal(canSendPhotos(UNDECIDED, 'nurse@gmail.com', blocked), false, 'no decision: nobody checked the licence');
+  assert.equal(canSendPhotos({ ...UNDECIDED, via_domain: 'hospital.ph' }, 'nurse@hospital.ph', blocked), false, 'approved by a domain');
+  const { decided_at: _unread, ...unread } = APPROVED;
+  assert.equal(canSendPhotos(unread, 'nurse@gmail.com', blocked), false, 'a row read without decided_at fails closed');
   assert.equal(canSendPhotos(null, 'nurse@gmail.com', blocked), false);
   assert.equal(canSendPhotos(APPROVED, 'pharmacist@MedGuard.Demo', blocked), false, 'the shared demo login');
   assert.equal(canSendPhotos(APPROVED, 'pharmacist@medguard.demo', []), true);
@@ -189,17 +193,17 @@ test('sending needs a checked licence', async () => {
 });
 
 // Security review, 2026-11-14: a licence typed into an application that a work-email domain then
-// approved was never checked by anyone, so it is not enough to send.
-test('a licence a domain approved, not the administrator, cannot send', async () => {
-  const w = world({ application: DOMAIN_APPROVED });
+// approved was never checked by anyone, so it is not enough to send. Only a decision is proof.
+test('a licence no administrator decided on cannot send', async () => {
+  const w = world({ application: UNDECIDED });
   const res = await send(appFor(w), goodBody);
   assert.equal(res.statusCode, 403);
   assert.equal(words(res), SENDER_WORDS);
   assert.deepEqual(w.ops(), ['application']);
-  // The reader selects the mark, so an unread column can never pass as "not through a domain".
-  assert.match(w.log[0].text, /\bvia_domain\b/);
+  // The reader selects the decision's date, so an unread column can never pass as decided.
+  assert.match(w.log[0].text, /\bdecided_at\b/);
 
-  const me = await appFor(world({ application: DOMAIN_APPROVED })).inject({ url: '/api/auth/me', headers: AUTH });
+  const me = await appFor(world({ application: UNDECIDED })).inject({ url: '/api/auth/me', headers: AUTH });
   assert.equal(JSON.parse(me.payload).user.canSendPhotos, false);
 });
 
