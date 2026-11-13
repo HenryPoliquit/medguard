@@ -91,7 +91,7 @@ CREATE INDEX IF NOT EXISTS photo_submissions_by_day ON medguard.photo_submission
 
 - Private objects: `photo-submissions/<uuid>.jpg`, saved with `contentType: 'image/jpeg'`, `resumable: false` and no public cache header. The bucket's rules match nothing there, so they need no change.
 - Config, in `src/config/index.js` under `photos`: `PHOTO_DAILY_MAX` (default 10, per account per rolling day, counted in the database because the API scales to zero), `PHOTO_RATE_MAX` (default 5 a minute, keyed on a hash of the bearer token), `PHOTO_BLOCKED_DOMAINS` (comma-separated, default `medguard.demo`; set empty it blocks none).
-- `canSendPhotos(application, email, blockedDomains): boolean`, pure, exported from the service: `application?.status === 'approved'`, a non-empty trimmed `licence_no`, and the text after the last `@` of the lower-cased email not in the list.
+- `canSendPhotos(application, email, blockedDomains): boolean`, pure, exported from the service: `application?.status === 'approved'`, a `via_domain` that is NULL, a non-empty trimmed `licence_no`, and the text after the last `@` of the lower-cased email not in the list. `via_domain` marks an approval the work-email path wrote, and such a row can hold a licence number the applicant typed and nobody checked (found by the commit's security review, 2026-11-14).
 - Routes, each answering in the API's `{ success, data }` and `{ success: false, error }` envelopes:
   - `POST /api/me/photo-submissions`, `authenticatePharmacist` in `preParsing`, `bodyLimit: 3145728`, body `{ ref, image, confirmed }` where `image` is base64 as `POST /api/admin/photos` takes it and `confirmed` must be `true`: 201 `{ success, data: { submissionId, status: 'pending' } }`.
   - `GET /api/me/photo-submissions`, `authenticate`: the caller's own, `[{ ref, brand, presentation, status, reason, submittedAt }]`, newest first.
@@ -105,7 +105,7 @@ CREATE INDEX IF NOT EXISTS photo_submissions_by_day ON medguard.photo_submission
 
 In `test/photoSubmissions.test.js`, with storage stubbed the way `test/photos.test.js` stubs it:
 
-- `canSendPhotos`: true for an approved application with a licence; false for pending, for rejected, for no licence, for a licence of spaces, for no application, and for an `@medguard.demo` email with a licence; true for that email when the blocked list is empty.
+- `canSendPhotos`: true for an approved application with a licence; false for one approved through a work-email domain (`via_domain` set) even with a licence; false for pending, for rejected, for no licence, for a licence of spaces, for no application, and for an `@medguard.demo` email with a licence; true for that email when the blocked list is empty.
 - `stripJpegMetadata`: a JPEG built in the test with an APP1 segment holding `Exif` and a COM segment comes back without either, still starting `FF D8` and with its scan bytes unchanged; APP0 and APP14 are kept; a buffer that is not a JPEG, and one whose segment length runs past the end, return `null`.
 - `sending needs a checked licence`: 401 with no token, 403 for a patient, and 403 `Sending photos needs an approved account with a PRC licence number.` for a professional failing `canSendPhotos`.
 - `a stranger is refused before the request is read`: with no token, an empty body and a body with `confirmed: false` both answer 401, never 400, on the sending route; and each of the four administrator routes answers 401 with no token for an id of `0` and for a reason of 201 characters.
