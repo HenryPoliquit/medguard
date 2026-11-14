@@ -855,10 +855,11 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   patients cannot send. Each photo is also limited: one waiting per box, none for a box that already has one, and by
   default 10 a day for an account and 5 a minute.
   **What happens to a sender's data.** MedGuard keeps which account sent which photo, the date, the decision and the
-  reason, and a sender's name is never shown beside a photo. The server strips the photo's EXIF, XMP, IPTC and
-  comments before storing it, because a crafted upload would otherwise keep its GPS position, which a reviewer looking
-  at the picture cannot see. Deleting an account deletes its waiting photos and their rows; a photo already in use
-  stays, credited to no one by name. The Privacy page says so.
+  reason. A published photo never names its sender; the administrator sees the sender's name, profession and licence
+  number while it waits. The server strips the photo's EXIF, XMP, IPTC and comments before storing it, because a
+  crafted upload would otherwise keep its GPS position, which a reviewer looking at the picture cannot see. Deleting
+  an account deletes its waiting photos and their rows; a photo already in use stays, credited to no one by name. The
+  Privacy page says so.
   **Three changes to Phase 1 came with it.** Publishing no longer deletes the photo it replaces, so a failed approval
   cannot leave a row naming a deleted image; Remove deletes the image first and answers 502 if it cannot, where until
   now it answered success with the image still public at its address; and the new administrator routes check who is
