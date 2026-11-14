@@ -19,11 +19,20 @@
       <template v-else>
         <p class="photos-note waiting-note">Check the number on the box matches, and that no patient's details, prices or faces show.</p>
         <ul class="waiting-list">
-          <li v-for="s in waiting" :key="s.submissionId" class="waiting-row">
+          <li v-for="s in waiting" :key="s.submissionId" class="waiting-row" :class="{ 'is-large': images[s.submissionId]?.large }">
             <!-- Which box it is, then its number, so it can be matched against the box in hand. -->
             <p class="box-head"><RouterLink v-if="s.productId" :to="`/brands/${s.productId}`" class="photo-brand">{{ s.brand }}</RouterLink><strong v-else>No longer on the register</strong> <span v-if="s.presentation">{{ asWritten(s.presentation) }}</span> <span class="data-token">{{ s.ref }}</span></p>
             <div class="box-media">
-              <img v-if="images[s.submissionId]?.src" class="box-tile" :src="images[s.submissionId].src" :alt="`Photo of ${boxNameOf(s)}, waiting for review`" width="160" height="160">
+              <!-- A number or a label on the box cannot be read at the tile's size, and reading them is the
+                   review, so pressing the photo shows it at its own size, in place. -->
+              <button
+                v-if="images[s.submissionId]?.src" type="button" class="waiting-zoom"
+                :aria-expanded="String(images[s.submissionId].large)"
+                :aria-label="images[s.submissionId].large ? 'Show this photo smaller' : 'Show this photo larger'"
+                @click="images[s.submissionId].large = !images[s.submissionId].large"
+              >
+                <img class="box-tile" :src="images[s.submissionId].src" :alt="`Photo of ${boxNameOf(s)}, waiting for review`" width="160" height="160">
+              </button>
               <p v-else class="box-tile box-empty">{{ images[s.submissionId]?.failed ? 'This photo could not be read.' : 'Loading…' }}</p>
             </div>
             <div class="box-form">
@@ -195,18 +204,21 @@ async function loadList() {
 }
 
 // The photos sent for review. Each photo is its own request, since it is private and only this
-// route serves it. One that cannot be read says so, and cannot be approved unseen.
+// route serves it. One that cannot be read says so, and cannot be approved unseen. `large` is
+// whether the row shows it at its own size, and goes with the row.
 const waiting = ref(null) // null until read
 const waitingFailure = ref(null)
 const images = reactive({})
 
 async function loadImage(id) {
   if (images[id]?.src) return
-  images[id] = { src: '', failed: false }
+  // The entry is held here, so an answer that arrives after its row has gone writes to nothing.
+  const entry = reactive({ src: '', failed: false, large: false })
+  images[id] = entry
   try {
-    images[id].src = `data:image/jpeg;base64,${(await api.get(`/api/admin/photo-submissions/${id}/image`)).data.image}`
+    entry.src = `data:image/jpeg;base64,${(await api.get(`/api/admin/photo-submissions/${id}/image`)).data.image}`
   } catch {
-    images[id].failed = true
+    entry.failed = true
   }
 }
 
@@ -215,6 +227,9 @@ async function loadWaiting() {
   try {
     waiting.value = (await api.get('/api/admin/photo-submissions')).data
     auth.pendingPhotos = waiting.value.length
+    for (const id of Object.keys(images)) {
+      if (!waiting.value.some((s) => String(s.submissionId) === id)) delete images[id]
+    }
     waiting.value.forEach((s) => loadImage(s.submissionId))
   } catch (e) {
     waitingFailure.value = e
@@ -415,6 +430,11 @@ async function decide(s, decision) {
 .box-confirm .field-label { flex-basis: 100%; margin: 0; }
 .reject-reason { flex: 1 1 16rem; width: auto; }
 .waiting-error { margin: 0 0 var(--space-4); }
+/* The photo is a button: at the tile's size, then at its own size across the row, never wider than it. */
+.waiting-zoom { display: block; max-width: 100%; min-height: var(--control-height); padding: 0; background: none; border: 0; border-radius: var(--radius); line-height: 0; cursor: zoom-in; transition: box-shadow var(--dur-fast) var(--ease-out); }
+.is-large .waiting-zoom { cursor: zoom-out; }
+.is-large > .box-media, .is-large > .box-form { grid-column: 1 / -1; }
+.is-large .box-tile { width: auto; max-width: 100%; height: auto; }
 /* Away from Save, and not moved by what appears beside it. */
 .box-form .remove { margin-left: auto; }
 .box-saved { color: var(--ink); }
@@ -427,6 +447,7 @@ async function decide(s, decision) {
 .photo-about .box-actions { margin-top: var(--space-2); }
 .photo-brand { font-size: var(--step-body); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
+  .waiting-zoom:hover { box-shadow: var(--shadow-hover); }
   .box-file:hover:not(:disabled)::file-selector-button { background: var(--mark-hover); box-shadow: var(--shadow-hover); }
 }
 @media (max-width: 599.98px) {

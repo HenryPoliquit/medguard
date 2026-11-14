@@ -547,9 +547,68 @@ describe('Waiting for review', () => {
     expect(img.attributes('alt')).toBe('Photo of Biogesic, 500 mg Tablet, waiting for review')
   })
 
+  // At 160px a number or a label on the box cannot be read, and reading them is the review.
+  it('a waiting photo can be shown larger, and smaller again', async () => {
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
+    const zoom = (ref) => waitingRow(w, ref).find('button.waiting-zoom')
+    const larger = (ref) => waitingRow(w, ref).classes().includes('is-large')
+    expect(zoom('DR-1').attributes('type')).toBe('button')
+    expect(zoom('DR-1').find('img').exists()).toBe(true)
+    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded')]).toEqual(['Show this photo larger', 'false'])
+    await zoom('DR-1').trigger('click')
+    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1')]).toEqual(['Show this photo smaller', 'true', true])
+    // The other photo is its own row's business, so the two can be compared.
+    expect([zoom('SIN1').attributes('aria-label'), zoom('SIN1').attributes('aria-expanded'), larger('SIN1')]).toEqual(['Show this photo larger', 'false', false])
+    await zoom('SIN1').trigger('click')
+    expect([larger('DR-1'), larger('SIN1')]).toEqual([true, true])
+    await zoom('DR-1').trigger('click')
+    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1'), larger('SIN1')]).toEqual(['Show this photo larger', 'false', false, true])
+    // Looking does not decide anything.
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('a row that leaves the list takes its enlargement with it, and one that stays keeps it', async () => {
+    const w = await open({ waiting: [sent()] })
+    const readAgain = async () => {
+      shown.value = false
+      await nextTick()
+      shown.value = true
+      await flushPromises()
+    }
+    await waitingRow(w).find('.waiting-zoom').trigger('click')
+    await readAgain()
+    expect(waitingRow(w).classes()).toContain('is-large')
+    answers({ waiting: [] })
+    await readAgain()
+    expect(w.findAll('.waiting-row')).toHaveLength(0)
+    answers({ waiting: [sent()] })
+    await readAgain()
+    expect(waitingRow(w).classes()).not.toContain('is-large')
+    expect(waitingRow(w).find('.waiting-zoom').attributes('aria-expanded')).toBe('false')
+  })
+
+  // A photo still on its way can be rejected unseen; its answer then arrives for a row that is gone.
+  it('a photo that fails to arrive after its row has gone is dropped without a fuss', async () => {
+    let arrive
+    api.post.mockResolvedValue({ success: true })
+    answers({ waiting: [sent()] })
+    const normal = api.get.getMockImplementation()
+    api.get.mockImplementation((path) => (path.endsWith('/image') ? new Promise((_, reject) => { arrive = reject }) : normal(path)))
+    const w = mount(Host, { global })
+    await flushPromises()
+    await waitingRow(w).find('.reject').trigger('click')
+    await waitingRow(w).find('.confirm-reject').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.waiting-row')).toHaveLength(0)
+    arrive(Object.assign(new Error('down'), { kind: 'failed' }))
+    await flushPromises()
+    expect(w.findAll('.waiting-row')).toHaveLength(0)
+  })
+
   it('a photo that cannot be read says so beside its row, cannot be approved blind, and can still be rejected', async () => {
     const w = await open({ waiting: [sent()], image: null })
     const row = waitingRow(w)
+    expect(row.find('.waiting-zoom').exists()).toBe(false)
     expect(row.find('img').exists()).toBe(false)
     expect(row.find('.box-empty').text()).toBe('This photo could not be read.')
     expect(row.find('.approve').attributes('disabled')).toBeDefined()
