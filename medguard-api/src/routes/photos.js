@@ -10,8 +10,8 @@ import { commonErrors, errorResponse, refused, nullableString, notFound } from '
 // medguard-mcp passes that record's registrations to the model, and a photo is nothing the agent
 // needs. Writes are the administrator's. The response schemas are the boundary of what leaves.
 const forbidden = { ...errorResponse, description: 'Not the site administrator' };
-const noBucket = { ...errorResponse, description: 'No photo bucket is configured on this deployment' };
-const NO_BUCKET_WORDS = 'Photos are not enabled on this deployment. PHOTOS_BUCKET is not configured.';
+export const noBucket = { ...errorResponse, description: 'No photo bucket is configured on this deployment' };
+export const NO_BUCKET_WORDS = 'Photos are not enabled on this deployment. PHOTOS_BUCKET is not configured.';
 
 const ref = { type: 'string', minLength: 1, maxLength: 64, description: 'A Philippine or Singapore registration number' };
 const url = { type: 'string', description: 'The image, public in the bucket' };
@@ -121,6 +121,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         403: forbidden,
         404: notFound,
         501: noBucket,
+        502: { ...errorResponse, description: 'The bucket could not delete the photo; nothing changed' },
         ...commonErrors,
       },
     },

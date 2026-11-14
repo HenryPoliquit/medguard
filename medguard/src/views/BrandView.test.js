@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 // The route is reactive, as vue-router's is, so a change of address reloads the page.
-const { hold } = vi.hoisted(() => ({ hold: { route: null } }))
+const { hold } = vi.hoisted(() => ({ hold: { route: null, auth: { canSendPhotos: false } } }))
 vi.mock('vue-router', async () => {
   const { reactive } = await import('vue')
   hold.route = reactive({ params: { id: '5' }, hash: '' })
@@ -11,7 +11,8 @@ vi.mock('vue-router', async () => {
     RouterLink: { props: ['to'], template: '<a :href="typeof to === \'string\' ? to : to.path"><slot /></a>' },
   }
 })
-vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
+vi.mock('@/stores/store', () => ({ useAuthStore: () => hold.auth }))
+vi.mock('@/util/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 
 import { api } from '@/util/api'
 import { PUBLIC_DISCLAIMER } from '@/config/site'
@@ -153,6 +154,88 @@ describe('BrandView photos', () => {
     await flushPromises()
     expect(reads()).toBe(2)
     expect(w.find('figure img').exists()).toBe(true)
+  })
+})
+
+describe('BrandView sending a photo', () => {
+  afterEach(() => { api.get.mockReset(); hold.auth.canSendPhotos = false })
+  const global = { stubs: { 'v-icon': true } }
+  const add = (box) => box.findAll('button').filter((b) => b.text() === 'Add a photo of this box')
+
+  it('only someone who can send sees the button, and only on a box with no photo', async () => {
+    hold.auth.canSendPhotos = true
+    route.params.id = '5'
+    answer(artol, async () => ({ data: [photoOf('DR-2')] }))
+    const w = mount(BrandView, { global })
+    await flushPromises()
+    const [first, second] = w.findAll('.reg')
+    expect(add(first)).toHaveLength(1)
+    expect(add(second)).toHaveLength(0)
+    expect(second.find('figure img').exists()).toBe(true)
+    // It sits where a photo would, under the box's name and number.
+    expect(first.find('.reg-head + .send-photo').exists()).toBe(true)
+  })
+
+  it('asks for the number of the box it was pressed on', async () => {
+    hold.auth.canSendPhotos = true
+    route.params.id = '5'
+    answer(artol, async () => ({ data: [] }))
+    const w = mount(BrandView, { global })
+    await flushPromises()
+    await add(w.findAll('.reg')[1])[0].trigger('click')
+    expect(w.findAll('.reg')[1].find('.send-hint').text()).toBe('Check the number on the box is DR-2.')
+    expect(w.findAll('.reg')[0].find('.send-hint').exists()).toBe(false)
+    expect(w.findAll('.reg')[1].find('.send-preview').exists()).toBe(false)
+  })
+
+  // A visitor, a patient and a professional the administrator has not approved all read false.
+  it('is not shown to anyone who cannot send', async () => {
+    hold.auth.canSendPhotos = false
+    route.params.id = '5'
+    answer(artol, async () => ({ data: [] }))
+    const w = mount(BrandView, { global })
+    await flushPromises()
+    expect(w.text()).not.toContain('Add a photo of this box')
+  })
+
+  it('is not shown on a US product, which has no box', async () => {
+    hold.auth.canSendPhotos = true
+    route.params.id = '5'
+    answer({ ...panadol, registrations: panadol.registrations.filter((r) => r.kind === 'rxnorm') }, async () => ({ data: [] }))
+    const w = mount(BrandView, { global })
+    await flushPromises()
+    expect(w.text()).not.toContain('Add a photo of this box')
+  })
+
+  // A box that may already have a photo is not offered one: the list says which have.
+  it('is not offered until the photo list has been read, or when it cannot be', async () => {
+    hold.auth.canSendPhotos = true
+    route.params.id = '5'
+    answer(artol, () => new Promise(() => {}))
+    let w = mount(BrandView, { global })
+    await flushPromises()
+    expect(w.text()).not.toContain('Add a photo of this box')
+    w.unmount()
+    answer(artol, () => Promise.reject(new Error('down')))
+    w = mount(BrandView, { global })
+    await flushPromises()
+    expect(w.text()).not.toContain('Add a photo of this box')
+    expect(w.findAll('.reg')).toHaveLength(2)
+  })
+
+  it('is taken back when the page comes back and the box has a photo by then', async () => {
+    hold.auth.canSendPhotos = true
+    route.params.id = '5'
+    answer(artol, async () => ({ data: [] }))
+    const Host = { components: { BrandView }, props: ['on'], template: '<KeepAlive><BrandView v-if="on" /></KeepAlive>' }
+    const w = mount(Host, { props: { on: true }, global })
+    await flushPromises()
+    expect(add(w.findAll('.reg')[1])).toHaveLength(1)
+    await w.setProps({ on: false })
+    answer(artol, async () => ({ data: [photoOf('DR-2')] }))
+    await w.setProps({ on: true })
+    await flushPromises()
+    expect(add(w.findAll('.reg')[1])).toHaveLength(0)
   })
 })
 

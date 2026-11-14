@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
-import { reactive } from 'vue'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { h, KeepAlive, nextTick, reactive, ref } from 'vue'
 
 const { stores } = vi.hoisted(() => ({ stores: {} }))
 vi.mock('@/stores/store', () => ({
@@ -13,6 +13,9 @@ vi.mock('vue-router', () => ({
   RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
 }))
 vi.mock('@/util/firebase', () => ({ POPUP_CANCELLED: new Set() }))
+vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
+
+import { api } from '@/util/api'
 
 import AccountView from './AccountView.vue'
 
@@ -25,6 +28,8 @@ const field = {
     <p v-if="errorMessages" class="field-said">{{ errorMessages }}</p>
   </div>`,
 }
+enableAutoUnmount(afterEach)
+
 const stubs = {
   'v-btn': { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] },
   'v-text-field': field,
@@ -216,5 +221,106 @@ describe('Account on a phone', () => {
     const w = await mountPage()
     expect(w.find('.account-rows').exists()).toBe(false)
     expect(w.find('.account-signout').exists()).toBe(false)
+  })
+})
+
+// The page is kept alive, so it reads the list each time it is shown: onActivated runs only inside KeepAlive.
+describe('Photos you have sent', () => {
+  const shown = ref(true)
+  const Host = { setup: () => () => h(KeepAlive, null, [shown.value ? h(AccountView) : null]) }
+  const sentPhoto = (over = {}) => ({
+    ref: 'DR-1', brand: 'Biogesic', presentation: '500 mg Tablet', status: 'pending', reason: null,
+    submittedAt: '2026-11-12T08:00:00.000Z', ...over,
+  })
+  async function show(list) {
+    api.get.mockResolvedValue({ data: list })
+    const w = mount(Host, { global: { stubs: { ...stubs, 'v-icon': true } } })
+    await flushPromises()
+    return w
+  }
+  beforeEach(() => {
+    shown.value = true
+    api.get.mockReset()
+    stores.auth.isAuthenticated = true
+  })
+
+  it("a person's sent photos show their status and any reason", async () => {
+    const w = await show([
+      sentPhoto(),
+      sentPhoto({ ref: 'SIN1', presentation: null, status: 'approved' }),
+      sentPhoto({ ref: 'DR-3', status: 'rejected', reason: 'The number was not on the box.' }),
+      sentPhoto({ ref: 'DR-4', status: 'rejected', reason: null }),
+      sentPhoto({ ref: 'DR-5', brand: null, presentation: null, status: 'pending' }),
+    ])
+    expect(api.get).toHaveBeenCalledWith('/api/me/photo-submissions')
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).toContain('Photos you have sent')
+    const rows = w.findAll('.sent-photo')
+    expect(rows).toHaveLength(5)
+    expect(rows[0].text()).toContain('Biogesic, 500 mg Tablet')
+    expect(rows[0].text()).toContain('DR-1')
+    expect(rows[0].text()).toContain('Sent 12 Nov 2026')
+    expect(rows[0].find('.sent-status').text()).toBe('Waiting for review')
+    expect(rows[1].text()).toContain('Biogesic')
+    expect(rows[1].find('.sent-status').text()).toBe('Approved')
+    expect(rows[2].find('.sent-status').text()).toBe('Not approved')
+    expect(rows[2].find('.decision-reason').text()).toBe('The number was not on the box.')
+    expect(rows[3].find('.decision-reason').exists()).toBe(false)
+    // A registration that has left the register still names its number.
+    expect(rows[4].text()).toContain('No longer on the register')
+    expect(rows[4].text()).toContain('DR-5')
+  })
+
+  it('the section is absent for someone who has sent none', async () => {
+    const w = await show([])
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).not.toContain('Photos you have sent')
+    expect(w.find('.sent-photo').exists()).toBe(false)
+    expect(w.text()).toContain('Delete your account')
+  })
+
+  // An extra, like the photos on a Brand page: it claims nothing when it cannot be read.
+  it('says nothing, and breaks nothing, when the list cannot be read', async () => {
+    api.get.mockRejectedValue(Object.assign(new Error('down'), { kind: 'failed' }))
+    const w = mount(Host, { global: { stubs: { ...stubs, 'v-icon': true } } })
+    await flushPromises()
+    expect(w.find('.sent-photo').exists()).toBe(false)
+    expect(w.find('.access-block').exists()).toBe(true)
+    expect(w.find('.error-strip').exists()).toBe(false)
+  })
+
+  it('reads the list again when the page comes back, so a decision shows', async () => {
+    const w = await show([sentPhoto()])
+    expect(w.find('.sent-status').text()).toBe('Waiting for review')
+    api.get.mockResolvedValue({ data: [sentPhoto({ status: 'approved' })] })
+    shown.value = false
+    await nextTick()
+    shown.value = true
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(w.find('.sent-status').text()).toBe('Approved')
+  })
+
+  // A read still in flight at sign-out must not refill the list the sign-out has just emptied: the
+  // page is kept alive, so the next account would see it until its own read landed.
+  it('a read that lands after sign-out leaves the list empty', async () => {
+    stores.auth.user = { uid: 'ana', email: 'ana@example.com' }
+    let land
+    api.get.mockImplementation(() => new Promise((resolve) => { land = resolve }))
+    const w = mount(Host, { global: { stubs: { ...stubs, 'v-icon': true } } })
+    await flushPromises()
+    // As the store's setSession does at sign-out.
+    stores.auth.isAuthenticated = false
+    stores.auth.user = null
+    await nextTick()
+    land({ data: [sentPhoto()] })
+    await flushPromises()
+    expect(w.find('.sent-photo').exists()).toBe(false)
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).not.toContain('Photos you have sent')
+  })
+
+  it("does not show one person's photos to the next, whatever the next read does", async () => {
+    const w = await show([sentPhoto()])
+    stores.auth.isAuthenticated = false
+    await nextTick()
+    expect(w.find('.sent-photo').exists()).toBe(false)
   })
 })

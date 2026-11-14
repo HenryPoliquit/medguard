@@ -65,6 +65,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.domain_blocks TO medguard_app;
 -- The administrator's box photos, written only by the admin routes (authenticateAdmin).
 REVOKE ALL ON medguard.product_photos FROM medguard_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.product_photos TO medguard_app;
+-- Box photos sent for review: written by the sending route and the administrator's review, and
+-- deleted with the account. Its BIGSERIAL draws on a sequence, which an IDENTITY column does not need.
+REVOKE ALL ON medguard.photo_submissions FROM medguard_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON medguard.photo_submissions TO medguard_app;
+GRANT USAGE ON SEQUENCE medguard.photo_submissions_submission_id_seq TO medguard_app;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON medguard.app_users, medguard.patients, medguard.pharmacists,
      medguard.patient_medications, medguard.chat_usage

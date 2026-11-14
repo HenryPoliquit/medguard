@@ -5,7 +5,7 @@ import rateLimit from '@fastify/rate-limit';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { buildApp, AUTH } from './helper.js';
 import photoRoutes from '../src/routes/photos.js';
-import { photoUrl, savePhoto, defaultGetBucket } from '../src/services/photos.js';
+import { photoUrl, savePhoto, publishObject, defaultGetBucket } from '../src/services/photos.js';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
 const ODD_REF = 'DR-XY24987 (For Export Only)';
@@ -14,8 +14,10 @@ const YEAR_LONG = 'public, max-age=31536000, immutable';
 
 // One ordered log of what happened, across the database and storage, because the order is what
 // keeps a row from ever pointing at a missing object.
+// `gone` lists objects already missing from the bucket: deleting one fails unless told to ignore it.
 function world({
   registered = true, oldPath = null, upsertFails = false, saveFails = false, deleteFails = false, removedPath = OLD_PATH, listRows = [],
+  gone = [],
 } = {}) {
   const log = [];
   const query = async (text, params) => {
@@ -32,7 +34,11 @@ function world({
       };
     }
     if (/DELETE FROM medguard\.product_photos/.test(text)) {
-      log.push({ op: 'remove', params });
+      log.push({ op: 'remove', text, params });
+      return { rows: [], rowCount: removedPath ? 1 : 0 };
+    }
+    if (/SELECT object_path FROM medguard\.product_photos WHERE ref/.test(text)) {
+      log.push({ op: 'found', params });
       return { rows: removedPath ? [{ object_path: removedPath }] : [], rowCount: removedPath ? 1 : 0 };
     }
     if (/FROM medguard\.product_photos/.test(text)) {
@@ -47,9 +53,10 @@ function world({
         log.push({ op: 'save', path, data, options });
         if (saveFails) throw new Error('storage down');
       },
-      delete: async () => {
-        log.push({ op: 'delete', path });
+      delete: async (options) => {
+        log.push({ op: 'delete', path, options });
         if (deleteFails) throw new Error('storage down');
+        if (gone.includes(path) && !options?.ignoreNotFound) throw Object.assign(new Error('No such object'), { code: 404 });
       },
     }),
   };
@@ -204,11 +211,18 @@ test('a new photo is stored under a fresh name, as a year-long immutable JPEG', 
   assert.deepEqual(upsert.params, ['DR-XY1', saved.path, 'Photo: MedGuard', 'test-uid']);
 });
 
-test('a replacement deletes the old object only after the row points at the new one', async () => {
+// publishObject only writes the row and says what it named before; the caller deletes that object
+// once its own write is durable, so a rolled-back transaction never leaves a row naming nothing.
+test('replacing a photo deletes the old object after the row points at the new one', async () => {
   const w = world({ oldPath: OLD_PATH });
   assert.equal((await post(appFor(w), goodBody)).statusCode, 200);
   assert.deepEqual(w.ops(), ['registered', 'save', 'upsert', 'delete']);
   assert.equal(w.log.at(-1).path, OLD_PATH);
+
+  const alone = world({ oldPath: OLD_PATH });
+  const row = await publishObject({ query: alone.query }, { ref: 'DR-XY1', objectPath: 'medicine-photos/new.jpg', credit: 'c', adminUid: 'uid' });
+  assert.equal(row.old_path, OLD_PATH);
+  assert.deepEqual(alone.ops(), ['upsert'], 'publishObject touches no storage');
 });
 
 test("if the row can't be written, the new object goes and the old one stays", async () => {
@@ -240,18 +254,48 @@ test('if storage refuses, no row is written', async () => {
   assert.equal(w.ops().includes('upsert'), false);
 });
 
-test('removing deletes the row, then the object', async () => {
+const remove = (app, ref = 'DR-XY1') => app.inject({ method: 'DELETE', url: `/api/admin/photos?ref=${ref}`, headers: AUTH });
+
+// Until 2026-11-14 the row went first, so a failed clean-up answered success and left the image
+// public at its address.
+test('Remove deletes the object before the row', async () => {
   const w = world();
-  const res = await appFor(w).inject({ method: 'DELETE', url: '/api/admin/photos?ref=DR-XY1', headers: AUTH });
+  const res = await remove(appFor(w));
   assert.equal(res.statusCode, 200);
   assert.deepEqual(JSON.parse(res.payload), { success: true });
-  assert.deepEqual(w.ops(), ['remove', 'delete']);
+  assert.deepEqual(w.ops(), ['found', 'delete', 'remove']);
   assert.equal(w.log[1].path, OLD_PATH);
+  assert.deepEqual(w.log[2].params, ['DR-XY1', OLD_PATH]);
 
   const none = world({ removedPath: null });
-  const missing = await appFor(none).inject({ method: 'DELETE', url: '/api/admin/photos?ref=DR-NONE', headers: AUTH });
+  const missing = await remove(appFor(none), 'DR-NONE');
   assert.equal(missing.statusCode, 404);
-  assert.deepEqual(none.ops(), ['remove']);
+  assert.deepEqual(none.ops(), ['found']);
+});
+
+// Final review, 2026-11-14: a photo replaced between the read and the delete would lose its new row
+// while its new object stayed, so the delete names the object it read.
+test('Remove deletes only the row that names the object it deleted', async () => {
+  const w = world();
+  assert.equal((await remove(appFor(w))).statusCode, 200);
+  const { text, params } = w.log.find((e) => e.op === 'remove');
+  assert.match(text, /WHERE ref = \$1 AND object_path = \$2/);
+  assert.deepEqual(params, ['DR-XY1', OLD_PATH]);
+});
+
+test('Remove answers 502 and keeps the row when storage fails', async () => {
+  const w = world({ deleteFails: true });
+  const res = await remove(appFor(w));
+  assert.equal(res.statusCode, 502);
+  assert.equal(JSON.parse(res.payload).error, 'The photo could not be deleted. Try again.');
+  assert.deepEqual(w.ops(), ['found', 'delete']);
+});
+
+test('Remove still works when the object is already gone', async () => {
+  const w = world({ gone: [OLD_PATH] });
+  assert.equal((await remove(appFor(w))).statusCode, 200);
+  assert.deepEqual(w.ops(), ['found', 'delete', 'remove']);
+  assert.deepEqual(w.log[1].options, { ignoreNotFound: true });
 });
 
 test('a registration number with spaces and brackets survives the query string', async () => {
@@ -273,5 +317,7 @@ test('the real SDK hands back the named bucket', async () => {
   if (!getApps().length) initializeApp({ projectId: 'medguard-test' });
   const bucket = await defaultGetBucket('test-bucket');
   assert.equal(bucket.name, 'test-bucket');
-  assert.equal(typeof bucket.file('medicine-photos/a.jpg').save, 'function');
+  for (const method of ['save', 'delete', 'copy', 'download']) {
+    assert.equal(typeof bucket.file('medicine-photos/a.jpg')[method], 'function', method);
+  }
 });

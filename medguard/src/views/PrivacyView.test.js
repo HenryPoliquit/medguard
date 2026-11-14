@@ -27,6 +27,15 @@ describe('Privacy notice', () => {
     expect(text()).toContain('the name, PRC licence number, profession and workplace you give')
   })
 
+  // A sent photo can show a dispensed box, so the notice says how long it is kept and what is kept of it.
+  it('says what a box photo sent for review keeps, and when it is deleted', () => {
+    const said = text()
+    expect(said).toContain('If a professional sends a photo of a box, MedGuard keeps it until it has been reviewed, and deletes it if it is not used.')
+    expect(said).toContain('It keeps which account sent it, the date and the decision, and the reason if one was given.')
+    expect(said).toContain('A photo that is in use shows no name, and stays on the site if that account is deleted.')
+    expect(said).toContain('A photo still waiting is deleted with the account.')
+  })
+
   it('says a refused email is kept only as a one-way fingerprint, and why', () => {
     expect(text()).toContain('a one-way fingerprint of the email address (never the address itself)')
   })

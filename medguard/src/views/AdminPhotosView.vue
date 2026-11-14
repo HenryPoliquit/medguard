@@ -7,6 +7,55 @@
       <template #crumb><nav aria-label="Breadcrumb"><RouterLink to="/admin">Admin</RouterLink></nav></template>
     </PageHeader>
 
+    <!-- What was sent, for the administrator to check against the box and decide. A rejected photo is
+         deleted on the spot: it may show a dispensed box's label. -->
+    <section class="photos-section waiting-section">
+      <h2 class="section-title">Waiting for review <span v-if="waiting && !waitingFailure" class="count waiting-count">{{ waiting.length }}</span></h2>
+      <p v-if="decisionError" class="error-strip waiting-error" role="alert">{{ decisionError }}</p>
+      <LoadingLine v-if="!waiting && !waitingFailure" what="the waiting photos" />
+      <!-- A list that could not be read is never an empty one. -->
+      <FailedState v-else-if="waitingFailure" :error="waitingFailure" @retry="loadWaiting" />
+      <p v-else-if="!waiting.length" class="photos-note">Nothing waiting.</p>
+      <template v-else>
+        <p class="photos-note waiting-note">Check the number on the box matches, and that no patient's details, prices or faces show.</p>
+        <ul class="waiting-list">
+          <li v-for="s in waiting" :key="s.submissionId" class="waiting-row" :class="{ 'is-large': images[s.submissionId]?.large }">
+            <!-- Which box it is, then its number, so it can be matched against the box in hand. -->
+            <p class="box-head"><RouterLink v-if="s.productId" :to="`/brands/${s.productId}`" class="photo-brand">{{ s.brand }}</RouterLink><strong v-else>No longer on the register</strong> <span v-if="s.presentation">{{ asWritten(s.presentation) }}</span> <span class="data-token">{{ s.ref }}</span></p>
+            <div class="box-media">
+              <!-- A number or a label on the box cannot be read at the tile's size, and reading them is the
+                   review, so pressing the photo shows it at its own size, in place. -->
+              <button
+                v-if="images[s.submissionId]?.src" type="button" class="waiting-zoom"
+                :aria-expanded="String(images[s.submissionId].large)"
+                :aria-label="`Show the photo of ${boxNameOf(s)} ${images[s.submissionId].large ? 'smaller' : 'larger'}`"
+                @click="images[s.submissionId].large = !images[s.submissionId].large"
+              >
+                <img class="box-tile" :src="images[s.submissionId].src" :alt="`Photo of ${boxNameOf(s)}, waiting for review`" width="160" height="160" @error="unreadable(images[s.submissionId])">
+              </button>
+              <p v-else class="box-tile box-empty">{{ images[s.submissionId]?.failed ? 'This photo could not be read.' : 'Loading…' }}</p>
+            </div>
+            <div class="box-form">
+              <dl class="facts">
+                <div><dt>Sent by</dt><dd>{{ s.fullName || 'No name given' }}<template v-if="s.profession">, {{ s.profession }}</template></dd></div>
+                <div><dt>PRC licence</dt><dd class="data-token">{{ s.licenceNo || 'Not given' }}</dd></div>
+                <div><dt>Sent</dt><dd>{{ dateOf(s.submittedAt) }}</dd></div>
+              </dl>
+              <div class="box-actions">
+                <button type="button" class="btn-danger-ghost reject" @click="askReason(s)"><v-icon :icon="mdiClose" size="18" aria-hidden="true" />Reject</button>
+                <button type="button" class="btn-primary approve" :disabled="!images[s.submissionId]?.src || deciding === s.submissionId" @click="decide(s, 'approve')"><v-icon :icon="mdiCheck" size="18" aria-hidden="true" />Approve</button>
+              </div>
+              <div v-if="rejecting === s.submissionId" class="box-confirm">
+                <label class="field-label" :for="`reject-${s.submissionId}`">Reason, shown to the sender (optional)</label>
+                <input :id="`reject-${s.submissionId}`" v-model="reason" maxlength="200" class="search-input reject-reason">
+                <button type="button" class="btn-danger confirm-reject" :disabled="deciding === s.submissionId" @click="decide(s, 'reject')">Confirm rejection</button>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </template>
+    </section>
+
     <section class="photos-section">
       <label class="field-label" for="photo-brand">Find a brand</label>
       <DrugSearchField
@@ -81,8 +130,8 @@
     </section>
 
     <section class="photos-section">
-      <h2 class="section-title">Photos so far <span v-if="!loadingList && !listFailure" class="count photos-count">{{ photos.length }}</span></h2>
-      <LoadingLine v-if="loadingList" what="the photos" />
+      <h2 class="section-title">Photos so far <span v-if="listRead && !listFailure" class="count photos-count">{{ photos.length }}</span></h2>
+      <LoadingLine v-if="!listRead && !listFailure" what="the photos" />
       <!-- A list that could not be read is never an empty one. -->
       <FailedState v-else-if="listFailure" :error="listFailure" @retry="loadList" />
       <p v-else-if="!photos.length" class="photos-note">No photos yet.</p>
@@ -111,9 +160,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onActivated, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { mdiTrashCanOutline } from '@mdi/js'
+import { mdiCheck, mdiClose, mdiTrashCanOutline } from '@mdi/js'
+import { useAuthStore } from '@/stores/store'
 import { api } from '@/util/api'
 import { useDrugSearch } from '@/composables/useDrugSearch'
 import { prepareBoxPhoto } from '@/util/photoFile'
@@ -135,24 +185,71 @@ const MIN_CREDIT = 3
 
 const { items, loading: searching, onSearch, loadInitial } = useDrugSearch({ endpoint: '/api/public/drugs' })
 
+const auth = useAuthStore()
 const photos = ref([])
-const loadingList = ref(true)
+const listRead = ref(false) // the list has been read at least once
 const listFailure = ref(null)
 const photoFor = (reference) => photos.value.find((p) => p.ref === reference)
 const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
+// A re-read leaves what is on screen until the new list lands.
 async function loadList() {
-  loadingList.value = true
   listFailure.value = null
   try {
     photos.value = (await api.get('/api/admin/photos')).data
+    listRead.value = true
   } catch (e) {
     listFailure.value = e
-  } finally {
-    loadingList.value = false
   }
 }
-onMounted(loadList)
+
+// The photos sent for review. Each photo is its own request, since it is private and only this
+// route serves it. One that cannot be read says so, and cannot be approved unseen. `large` is
+// whether the row shows it at its own size, and goes with the row.
+const waiting = ref(null) // null until read
+const waitingFailure = ref(null)
+const images = reactive({})
+
+async function loadImage(id) {
+  if (images[id]?.src) return
+  // The entry is held here, so an answer that arrives after its row has gone writes to nothing.
+  const entry = reactive({ src: '', failed: false, large: false })
+  images[id] = entry
+  try {
+    entry.src = `data:image/jpeg;base64,${(await api.get(`/api/admin/photo-submissions/${id}/image`)).data.image}`
+  } catch {
+    entry.failed = true
+  }
+}
+
+// Bytes that downloaded but do not decode are as unread as bytes that never came: no photo to enlarge,
+// and Approve stays off until the image has loaded.
+function unreadable(entry) {
+  entry.src = ''
+  entry.failed = true
+  entry.large = false
+}
+
+async function loadWaiting() {
+  waitingFailure.value = null
+  try {
+    waiting.value = (await api.get('/api/admin/photo-submissions')).data
+    auth.pendingPhotos = waiting.value.length
+    for (const id of Object.keys(images)) {
+      if (!waiting.value.some((s) => String(s.submissionId) === id)) delete images[id]
+    }
+    waiting.value.forEach((s) => loadImage(s.submissionId))
+  } catch (e) {
+    waitingFailure.value = e
+  }
+}
+
+// The admin area keeps this page alive, so it reads both lists each time it is shown, the first
+// time included: a photo sent since, or decided in another tab, shows on the way back.
+onActivated(() => {
+  loadList()
+  loadWaiting()
+})
 
 const picked = ref(null)
 const product = ref(null)
@@ -265,6 +362,46 @@ async function remove(reference) {
     removing.value = null
   }
 }
+
+// A decision on a waiting photo. Approving is one press; rejecting asks first, in place, and takes
+// an optional reason the sender will see. An approved photo joins the photos so far under its box.
+const deciding = ref(null)
+const rejecting = ref(null)
+const reason = ref('')
+const decisionError = ref('')
+const boxNameOf = (s) => [s.brand, asWritten(s.presentation)].filter(Boolean).join(', ') || s.ref
+
+function askReason(s) {
+  rejecting.value = s.submissionId
+  reason.value = ''
+}
+
+// The API answers a JSON post with no body 400, so a decision always sends an object. A refusal
+// (another tab decided first, or the store failed) reads the list again, so what is shown is what
+// is waiting now, with the API's words beside it.
+async function decide(s, decision) {
+  deciding.value = s.submissionId
+  decisionError.value = ''
+  try {
+    const why = reason.value.trim()
+    const { data } = await api.post(`/api/admin/photo-submissions/${s.submissionId}/${decision}`, decision === 'reject' && why ? { reason: why } : {})
+    if (decision === 'approve') {
+      photos.value = [
+        { ...data, brand: s.brand, productId: s.productId, presentation: s.presentation },
+        ...photos.value.filter((p) => p.ref !== s.ref),
+      ]
+    }
+    waiting.value = waiting.value.filter((w) => w.submissionId !== s.submissionId)
+    delete images[s.submissionId]
+    auth.pendingPhotos = waiting.value.length
+    rejecting.value = null
+  } catch (e) {
+    decisionError.value = e.status === 502 ? e.message : failureWords(e)
+    await loadWaiting()
+  } finally {
+    deciding.value = null
+  }
+}
 </script>
 
 <style scoped>
@@ -275,8 +412,8 @@ async function remove(reference) {
 .photos-section > .section-title:first-child { margin-top: 0; }
 .count { font-size: var(--step-small); font-weight: 400; color: var(--ink-muted); }
 
-.box-list, .photo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-.box-row { display: grid; grid-template-columns: var(--box-photo) minmax(0, 1fr); gap: var(--space-4) var(--space-5); padding: var(--space-5); background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+.box-list, .photo-list, .waiting-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.box-row, .waiting-row { display: grid; grid-template-columns: var(--box-photo) minmax(0, 1fr); gap: var(--space-4) var(--space-5); padding: var(--space-5); background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg); }
 .box-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--step-body); color: var(--ink); overflow-wrap: anywhere; }
 .box-media { min-width: 0; }
 .box-tile { display: block; width: var(--box-photo); height: var(--box-photo); object-fit: contain; background: var(--surface-panel); border-radius: var(--radius); }
@@ -298,6 +435,14 @@ async function remove(reference) {
 .box-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .box-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--step-small); color: var(--ink); }
 .box-confirm .error-strip { flex-basis: 100%; margin: 0; }
+.box-confirm .field-label { flex-basis: 100%; margin: 0; }
+.reject-reason { flex: 1 1 16rem; width: auto; }
+.waiting-error { margin: 0 0 var(--space-4); }
+/* The photo is a button: at the tile's size, then at its own size across the row, never wider than it. */
+.waiting-zoom { display: block; max-width: 100%; min-height: var(--control-height); padding: 0; background: none; border: 0; border-radius: var(--radius); line-height: 0; cursor: zoom-in; transition: box-shadow var(--dur-fast) var(--ease-out); }
+.is-large .waiting-zoom { cursor: zoom-out; }
+.is-large > .box-media, .is-large > .box-form { grid-column: 1 / -1; }
+.is-large .box-tile { width: auto; max-width: 100%; height: auto; }
 /* Away from Save, and not moved by what appears beside it. */
 .box-form .remove { margin-left: auto; }
 .box-saved { color: var(--ink); }
@@ -310,10 +455,11 @@ async function remove(reference) {
 .photo-about .box-actions { margin-top: var(--space-2); }
 .photo-brand { font-size: var(--step-body); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
+  .waiting-zoom:hover { box-shadow: var(--shadow-hover); }
   .box-file:hover:not(:disabled)::file-selector-button { background: var(--mark-hover); box-shadow: var(--shadow-hover); }
 }
 @media (max-width: 599.98px) {
-  .box-row { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .box-row, .waiting-row { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
   .box-form .remove { margin-left: 0; }
   .photo-row { padding-bottom: var(--space-4); border-bottom: 1px solid var(--rule); }
 }

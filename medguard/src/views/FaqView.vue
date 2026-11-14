@@ -73,6 +73,15 @@
           </p>
         </PhoneFold>
 
+        <PhoneFold heading="h3" title="Can I send a photo of a box?">
+          <p>
+            Only a doctor, nurse or pharmacist whose application for professional access the
+            administrator approved can send one, with “Add a photo of this box” on the Brand page of
+            a box that has no photo yet. Each photo is reviewed before it appears, and one that is not
+            used is deleted.
+          </p>
+        </PhoneFold>
+
         <PhoneFold heading="h3" title="Why does one brand name show different medicines?">
           <p>
             Brands are national, and one name can be a different medicine in each country. Levitra is
