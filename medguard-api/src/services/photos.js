@@ -19,31 +19,46 @@ export function isJpeg(buffer) {
   return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
 }
 
-// APP0 (JFIF) and APP14 (Adobe, which says how to read the colours) stay; APP1 to APP13 and APP15
-// (EXIF with any GPS position, XMP, IPTC and the rest) and comments go. The reviewer sees the
-// picture, never these, so a sent photo loses them on the server, with no image library.
-const KEPT_APP = new Set([0xe0, 0xee]);
+// Only APP14 (Adobe, which says how to read the colours) stays of the APPn segments; APP0 (JFIF, where
+// a thumbnail can hide), APP1 to APP13 and APP15 (EXIF with any GPS position, XMP, IPTC and the rest)
+// and comments go. The reviewer sees the picture, never these, so a sent photo loses them on the
+// server, with no image library.
+const KEPT_APP = new Set([0xee]);
 
 // The JPEG without its metadata, or null for anything that is not one or whose segments run past
-// the end. Segments are walked from the start marker to the start of scan; from there to the end the
-// bytes are copied as they are.
+// the end (a segment length under 2 included). Every marker is walked, the segments of the header and
+// those between scans too; the data of a scan is copied as it is, up to the next real marker, and
+// nothing is kept after the end-of-image marker, so a photo carries no EXIF or video placed there.
 export function stripJpegMetadata(buffer) {
   if (!isJpeg(buffer)) return null;
   const kept = [buffer.subarray(0, 2)];
   let i = 2;
+  let scanned = false;
   while (i + 1 < buffer.length) {
     if (buffer[i] !== 0xff) return null;
     const marker = buffer[i + 1];
     if (marker === 0xff) { i += 1; continue; } // a fill byte before a marker
-    if (marker === 0xda) return Buffer.concat([...kept, buffer.subarray(i)]);
+    if (marker === 0xd9) return Buffer.concat([...kept, buffer.subarray(i, i + 2)]);
     if (i + 4 > buffer.length) return null;
     const end = i + 2 + buffer.readUInt16BE(i + 2);
     if (end < i + 4 || end > buffer.length) return null;
     const app = marker >= 0xe0 && marker <= 0xef;
     if (app ? KEPT_APP.has(marker) : marker !== 0xfe) kept.push(buffer.subarray(i, end));
     i = end;
+    if (marker === 0xda) {
+      // The scan's data: an FF followed by 00, a restart marker D0 to D7 or another FF belongs to it.
+      scanned = true;
+      let j = i;
+      while (j < buffer.length) {
+        const next = buffer[j + 1];
+        if (buffer[j] === 0xff && next !== undefined && next !== 0 && next !== 0xff && !(next >= 0xd0 && next <= 0xd7)) break;
+        j += 1;
+      }
+      kept.push(buffer.subarray(i, j));
+      i = j;
+    }
   }
-  return null;
+  return scanned ? Buffer.concat(kept) : null;
 }
 
 // Imported when first needed, so nothing that never touches a photo loads the storage client.
@@ -146,6 +161,7 @@ export async function removePhoto(pg, bucket, { ref, log }) {
     log.warn({ err, ref }, 'a photo could not be deleted');
     throw Object.assign(new Error('The photo could not be deleted. Try again.'), { statusCode: 502 });
   }
-  await pg.query('DELETE FROM medguard.product_photos WHERE ref = $1', [ref]);
+  // The path read above too: a photo replaced meanwhile has a new row and object, and both stay.
+  await pg.query('DELETE FROM medguard.product_photos WHERE ref = $1 AND object_path = $2', [ref, rows[0].object_path]);
   return true;
 }

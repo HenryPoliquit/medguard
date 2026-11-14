@@ -80,7 +80,7 @@ function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'passw
   app.register(errorHandler);
   app.register(trimBody);
   app.register(makeFakeAuth(role, signInProvider, admin));
-  app.register(authRoutes);
+  app.register(authRoutes, photos);
   app.register(drugsRoutes);
   app.register(interactionsRoutes);
   app.register(classesRoutes);

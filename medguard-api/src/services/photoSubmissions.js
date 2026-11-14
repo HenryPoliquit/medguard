@@ -17,9 +17,9 @@ const refusal = (statusCode, words) => Object.assign(new Error(words), { statusC
 // work-email domain's approval never does, nor touches a row that has it. A domain can approve an
 // application whose licence was typed and never checked, and one approved before 2026-11-06 carries
 // no domain mark either (security review, 2026-11-14), so the absence of a mark proves nothing. The
-// cost: an approval made only from the command line has no date and cannot send until the
-// administrator decides it on /admin. A row read without the column is undefined, so it fails
-// closed. The shared demo login is refused by its domain, whatever its row says.
+// cost: an approval from before 2026-10-27, when decisions began to be dated, has no date and cannot
+// send until it is decided again, on /admin or with the script. A row read without the column is
+// undefined, so it fails closed. The shared demo login is refused by its domain, whatever its row says.
 export function canSendPhotos(application, email, blockedDomains) {
   const domain = String(email ?? '').toLowerCase().split('@').pop();
   return application?.status === 'approved' && application.decided_at != null

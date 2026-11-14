@@ -399,11 +399,15 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
     const userId = request.appUser.user_id;
     const waiting = await privateObjectsOf(fastify.pg, userId);
     await deleteAccount(fastify.pg, userId);
-    // After the rows, so none names a missing object. A storage failure is logged and leaves an
-    // object nothing links to; it never stops the deletion.
+    // After the rows, so none names a missing object. A storage failure, the bucket lookup included,
+    // is logged and leaves objects nothing links to; it never stops the deletion.
     if (waiting.length && bucketName) {
-      const bucket = await getBucket(bucketName);
-      for (const objectPath of waiting) await deleteQuietly(bucket, objectPath, request.log);
+      try {
+        const bucket = await getBucket(bucketName);
+        for (const objectPath of waiting) await deleteQuietly(bucket, objectPath, request.log);
+      } catch (err) {
+        request.log.error({ err, objectPaths: waiting }, 'waiting photo objects could not be deleted');
+      }
     }
     return { success: true };
   });

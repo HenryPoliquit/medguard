@@ -36,7 +36,7 @@ const SENT = jpeg(APP0, EXIF, DQT, COM);
 // As getPharmacistApplication reads it: decided_at is stamped only by the administrator's decision.
 const APPROVED = { status: 'approved', licence_no: '0012345', decided_at: new Date('2026-11-10T00:00:00Z') };
 // Approved with a licence nobody decided on: a work-email domain approved an application, or a row
-// was approved from the command line.
+// was approved before 2026-10-27, when decisions began to be dated, and not decided again.
 const UNDECIDED = { ...APPROVED, decided_at: null };
 const WAITING = { submission_id: '41', ref: 'DR-XY1', user_id: 7, object_path: PRIVATE, status: 'pending' };
 const DATE = new Date('2026-11-14T00:00:00Z');
@@ -165,18 +165,97 @@ test('canSendPhotos', () => {
 
 test('stripJpegMetadata', () => {
   const stripped = stripJpegMetadata(jpeg(APP0, EXIF, DQT, COM, APP14));
-  assert.deepEqual(stripped, jpeg(APP0, DQT, APP14), 'APP0, APP14 and the tables stay; EXIF and the comment go');
+  assert.deepEqual(stripped, jpeg(DQT, APP14), 'APP14 and the tables stay; APP0, EXIF and the comment go');
   assert.deepEqual([...stripped.subarray(0, 2)], [0xff, 0xd8]);
   assert.deepEqual(stripped.subarray(stripped.length - SCAN.length), SCAN, 'the scan is copied unchanged');
   assert.equal(stripped.includes('Exif'), false);
   assert.equal(stripped.includes('counter'), false);
   // XMP and IPTC ride in APP1 and APP13; APP15 is dropped too.
-  assert.deepEqual(stripJpegMetadata(jpeg(segment(0xed, 'Photoshop 3.0'), segment(0xef, 'x'), APP0)), jpeg(APP0));
+  assert.deepEqual(stripJpegMetadata(jpeg(segment(0xed, 'Photoshop 3.0'), segment(0xef, 'x'), DQT)), jpeg(DQT));
 
   assert.equal(stripJpegMetadata(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), null, 'a PNG');
   assert.equal(stripJpegMetadata(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x7f, 0xff]), Buffer.from('Exif')])), null,
     'a segment that runs past the end');
   assert.equal(stripJpegMetadata(Buffer.concat([Buffer.from([0xff, 0xd8]), APP0])), null, 'no scan at all');
+});
+
+// The final review of 2026-11-14: the first version copied everything from the first scan to the end
+// of the data, so EXIF after the end of the image, or between the scans of a progressive JPEG, was kept.
+const SOI = Buffer.from([0xff, 0xd8]);
+const EOI = Buffer.from([0xff, 0xd9]);
+const SOF2 = segment(0xc2, [8, 0, 1, 0, 1, 1, 1, 0x11, 0]);
+const scanOf = (data) => Buffer.concat([segment(0xda, [1, 1, 0, 0, 0x3f, 0]), Buffer.from(data)]);
+// The first scan holds a stuffed FF 00 and a restart marker FF D0, the second FF 00 and FF D7.
+const FIRST = scanOf([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56]);
+const SECOND = scanOf([0x78, 0xff, 0x00, 0xff, 0xd7, 0x9a]);
+const progressive = (...between) => Buffer.concat([SOI, SOF2, DQT, FIRST, ...between, SECOND, EOI]);
+
+test('stripJpegMetadata drops EXIF placed after the end of the image', () => {
+  const stripped = stripJpegMetadata(Buffer.concat([SENT, EXIF]));
+  assert.deepEqual(stripped, jpeg(DQT));
+  assert.deepEqual([...stripped.subarray(stripped.length - 2)], [0xff, 0xd9], 'ends with the end-of-image marker');
+  assert.equal(stripped.includes('Exif'), false);
+  assert.equal(stripped.includes('GPS'), false);
+});
+
+test('stripJpegMetadata drops bytes appended after the end of the image', () => {
+  // A phone "motion photo" is a JPEG with an MP4 after its end marker.
+  const video = Buffer.concat([Buffer.from('\0\0\0\x18ftypmp42'), Buffer.alloc(2000, 0xab)]);
+  assert.deepEqual(stripJpegMetadata(Buffer.concat([SENT, video])), jpeg(DQT));
+  // A second whole picture with its own metadata goes the same way.
+  assert.deepEqual(stripJpegMetadata(Buffer.concat([SENT, SENT])), jpeg(DQT));
+});
+
+test('stripJpegMetadata drops metadata between the scans and keeps every scan byte for byte', () => {
+  const stripped = stripJpegMetadata(progressive(EXIF, COM));
+  assert.deepEqual(stripped, progressive());
+  assert.equal(stripped.includes('Exif'), false);
+  assert.equal(stripped.includes('counter'), false);
+  assert.ok(stripped.includes(Buffer.from([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56])), 'the first scan: a stuffed byte and a restart marker');
+  assert.ok(stripped.includes(Buffer.from([0x78, 0xff, 0x00, 0xff, 0xd7, 0x9a])), 'the second scan');
+  // Tables and the like between scans are kept whole.
+  assert.deepEqual(stripJpegMetadata(progressive(EXIF, DQT, COM)), progressive(DQT));
+});
+
+test('stripJpegMetadata drops APP0, thumbnails included, and keeps APP14', () => {
+  const JFXX = segment(0xe0, Buffer.concat([Buffer.from('JFXX\0\x10'), Buffer.alloc(40, 0x77)]));
+  assert.deepEqual(stripJpegMetadata(jpeg(APP0, JFXX, DQT, APP14)), jpeg(DQT, APP14));
+  assert.deepEqual(stripJpegMetadata(jpeg(APP14, APP0)), jpeg(APP14));
+  assert.equal(stripJpegMetadata(jpeg(APP0, JFXX, DQT)).includes('JFXX'), false);
+});
+
+test('stripJpegMetadata skips fill bytes before a marker', () => {
+  const fill = Buffer.from([0xff, 0xff]);
+  assert.deepEqual(stripJpegMetadata(Buffer.concat([SOI, fill, DQT, fill, EXIF, fill, SCAN])), jpeg(DQT));
+  // After a scan the fill bytes belong to the scan data and come out as they went in; the marker is read after them.
+  assert.deepEqual(stripJpegMetadata(Buffer.concat([SOI, SOF2, DQT, FIRST, fill, EXIF, SECOND, EOI])), Buffer.concat([SOI, SOF2, DQT, FIRST, fill, SECOND, EOI]));
+  // Inside a scan a fill byte is scan data and comes out as it went in.
+  const padded = Buffer.concat([SOI, DQT, scanOf([0x12, 0xff, 0x00, 0x34, 0xff, 0xff, 0xff, 0xd9])]);
+  assert.deepEqual(stripJpegMetadata(padded), padded);
+});
+
+test('stripJpegMetadata refuses a segment whose length is under 2 or runs past the end', () => {
+  const short = (length) => Buffer.concat([SOI, Buffer.from([0xff, 0xdb, 0x00, length, 0x00, 0x00]), SCAN]);
+  assert.equal(stripJpegMetadata(short(0)), null, 'a length of 0');
+  assert.equal(stripJpegMetadata(short(1)), null, 'a length of 1');
+  assert.deepEqual(stripJpegMetadata(jpeg(segment(0xe1, ''), DQT)), jpeg(DQT), 'a length of 2 is an empty segment');
+  const past = Buffer.from([0xff, 0xe1, 0x7f, 0xff, ...Buffer.from('Exif')]);
+  assert.equal(stripJpegMetadata(Buffer.concat([SOI, DQT, scanOf([0x12]), past])), null, 'one after a scan');
+  assert.equal(stripJpegMetadata(Buffer.concat([SOI, DQT, scanOf([0x12]), Buffer.from([0xff, 0xe1, 0x00])])), null, 'cut in its length');
+  assert.equal(stripJpegMetadata(Buffer.concat([SOI, Buffer.from([0x45, 0x78]), DQT, SCAN])), null, 'a stray byte where a marker belongs');
+});
+
+test('stripJpegMetadata ends the output where the data ends when there is no end-of-image marker', () => {
+  const cut = Buffer.concat([SOI, DQT, scanOf([0x12, 0xff, 0x00, 0x34])]);
+  assert.deepEqual(stripJpegMetadata(Buffer.concat([SOI, EXIF, DQT, scanOf([0x12, 0xff, 0x00, 0x34])])), cut);
+  assert.deepEqual(stripJpegMetadata(Buffer.concat([cut, Buffer.from([0xff])])), Buffer.concat([cut, Buffer.from([0xff])]), 'a last FF is scan data');
+});
+
+test('stripJpegMetadata keeps every other byte of a baseline JPEG in order', () => {
+  const SOF0 = segment(0xc0, [8, 0, 1, 0, 1, 1, 1, 0x11, 0]);
+  const DHT = segment(0xc4, Buffer.alloc(20, 3));
+  const DRI = segment(0xdd, [0, 4]);
+  assert.deepEqual(stripJpegMetadata(jpeg(APP0, DQT, SOF0, DHT, DRI)), jpeg(DQT, SOF0, DHT, DRI));
 });
 
 test('sending needs a checked licence', async () => {
@@ -500,9 +579,32 @@ test('deleting an account deletes its waiting photos', async () => {
   assert.equal(warnings.length, 2);
 });
 
+// Final review, 2026-11-14: the bucket lookup sat outside the quiet path, so a failure there answered
+// 500 after the rows were gone, and the website stopped before it deleted the Firebase sign-in.
+test('deleting an account still succeeds when the bucket cannot be reached, and logs the paths it left', async () => {
+  const objects = [PRIVATE, 'photo-submissions/66666666-7777-8888-9999-000000000000.jpg'];
+  const w = world({ accountObjects: objects });
+  const errors = [];
+  const logger = {
+    level: 'info', info() {}, warn() {}, debug() {}, fatal() {}, trace() {},
+    error: (...args) => errors.push(args), child() { return this; },
+  };
+  const app = buildApp(w.query, w.pool, 'pharmacist', 'password', {
+    logger, photos: { bucketName: 'test-bucket', getBucket: async () => { throw new Error('storage unavailable'); } },
+  });
+  const res = await app.inject({ method: 'DELETE', url: '/api/me', headers: AUTH });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(JSON.parse(res.payload), { success: true });
+  assert.ok(w.ops().includes('account'), 'the rows are gone');
+  assert.equal(errors.length, 1);
+  assert.deepEqual(errors[0][0].objectPaths, objects, 'the objects nothing links to now are logged');
+});
+
 test('/api/auth/me says whether this account can send', async () => {
-  const me = async (w, role) => JSON.parse((await appFor(w, { role }).inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
+  const me = async (w, role, options) => JSON.parse((await appFor(w, { role, ...options }).inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
   assert.equal((await me(world(), 'pharmacist')).canSendPhotos, true);
+  // With no bucket the sending route answers 501, so the website must not offer the form.
+  assert.equal((await me(world(), 'pharmacist', { bucketName: null })).canSendPhotos, false);
   assert.equal((await me(world({ application: { ...APPROVED, licence_no: null } }), 'pharmacist')).canSendPhotos, false);
   assert.equal((await me(world({ application: null }), 'patient')).canSendPhotos, false);
   // An approved licence on an account that is not a professional now (a Google sign-in) cannot send.

@@ -6,7 +6,7 @@ import { countPending } from '../services/admin.js';
 import { canSendPhotos } from '../services/photoSubmissions.js';
 import { commonErrors, nullableString } from './schemas.js';
 
-async function routes(fastify) {
+async function routes(fastify, { bucketName = config.photos.bucket } = {}) {
   // GET /api/auth/me — validate the Firebase ID token and return the user claims.
   fastify.get('/api/auth/me', {
     schema: {
@@ -62,8 +62,9 @@ async function routes(fastify) {
         profession: application?.status === 'approved' ? (application.profession ?? null) : null,
         isAdmin: request.isAdmin === true,
         ...(request.isAdmin === true ? { pendingApplications: await countPending(fastify.pg) } : {}),
-        // As POST /api/me/photo-submissions decides it: the professional tier, then the licence.
-        canSendPhotos: request.appUser.role === 'pharmacist'
+        // As POST /api/me/photo-submissions decides it: a bucket (it answers 501 without one), the
+        // professional tier, then the licence.
+        canSendPhotos: Boolean(bucketName) && request.appUser.role === 'pharmacist'
           && canSendPhotos(application, request.appUser.email, config.photos.blockedDomains),
       },
     };

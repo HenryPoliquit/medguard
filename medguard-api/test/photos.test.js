@@ -34,7 +34,7 @@ function world({
       };
     }
     if (/DELETE FROM medguard\.product_photos/.test(text)) {
-      log.push({ op: 'remove', params });
+      log.push({ op: 'remove', text, params });
       return { rows: [], rowCount: removedPath ? 1 : 0 };
     }
     if (/SELECT object_path FROM medguard\.product_photos WHERE ref/.test(text)) {
@@ -265,12 +265,22 @@ test('Remove deletes the object before the row', async () => {
   assert.deepEqual(JSON.parse(res.payload), { success: true });
   assert.deepEqual(w.ops(), ['found', 'delete', 'remove']);
   assert.equal(w.log[1].path, OLD_PATH);
-  assert.deepEqual(w.log[2].params, ['DR-XY1']);
+  assert.deepEqual(w.log[2].params, ['DR-XY1', OLD_PATH]);
 
   const none = world({ removedPath: null });
   const missing = await remove(appFor(none), 'DR-NONE');
   assert.equal(missing.statusCode, 404);
   assert.deepEqual(none.ops(), ['found']);
+});
+
+// Final review, 2026-11-14: a photo replaced between the read and the delete would lose its new row
+// while its new object stayed, so the delete names the object it read.
+test('Remove deletes only the row that names the object it deleted', async () => {
+  const w = world();
+  assert.equal((await remove(appFor(w))).statusCode, 200);
+  const { text, params } = w.log.find((e) => e.op === 'remove');
+  assert.match(text, /WHERE ref = \$1 AND object_path = \$2/);
+  assert.deepEqual(params, ['DR-XY1', OLD_PATH]);
 });
 
 test('Remove answers 502 and keeps the row when storage fails', async () => {
