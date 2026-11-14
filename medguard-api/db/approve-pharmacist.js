@@ -71,6 +71,7 @@ async function setStatus(target, decision) {
   const r = rows[0];
   console.log(`${decision === 'approve' ? 'Approved' : 'Revoked'}: ${r.email} (${r.full_name || 'no name'}, licence ${r.licence_no || 'none'})`);
   console.log('Takes effect on their next request — the role is recomputed per request.');
+  if (decision === 'revoke') console.log('Photos they sent that are still waiting are not removed by this script: reject them on /admin/photos.');
 }
 
 try {

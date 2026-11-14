@@ -91,15 +91,28 @@
       </div>
 
       <!-- Box photos this account has sent, and what became of each. Only for someone who has sent one. -->
-      <div v-if="sentPhotos.length" class="sent-block">
+      <div v-if="sentPhotos.length || withdrawn" class="sent-block">
         <dt>Photos you have sent</dt>
         <dd>
-          <ul class="sent-list">
-            <li v-for="p in sentPhotos" :key="`${p.ref}|${p.submittedAt}`" class="sent-photo">
-              <p><strong>{{ [p.brand, asWritten(p.presentation)].filter(Boolean).join(', ') || 'No longer on the register' }}</strong> <span class="data-token">{{ p.ref }}</span></p>
+          <!-- Kept after the last photo goes, so what it says is still there to be read. -->
+          <p ref="noteEl" class="sent-note" role="status" aria-live="polite" tabindex="-1">{{ withdrawn }}</p>
+          <ul v-if="sentPhotos.length" class="sent-list">
+            <li v-for="p in sentPhotos" :key="p.submissionId" class="sent-photo">
+              <p><strong>{{ boxName(p) || 'No longer on the register' }}</strong> <span class="data-token">{{ p.ref }}</span></p>
               <p class="caption">Sent {{ dateOf(p.submittedAt) }}</p>
               <p class="sent-status">{{ SENT_STATUS[p.status] }}</p>
               <p v-if="p.reason" class="decision-reason">{{ p.reason }}</p>
+              <template v-if="p.status === 'pending'">
+                <button :id="`withdraw-${p.submissionId}`" type="button" class="btn-danger-ghost withdraw" @click="askWithdraw(p)">
+                  <v-icon :icon="mdiTrashCanOutline" size="18" aria-hidden="true" />Withdraw<span class="d-sr-only"> the photo of {{ boxName(p) }} {{ p.ref }}</span>
+                </button>
+                <div v-if="asking === p.submissionId" class="withdraw-confirm">
+                  <span>Withdraw this photo? It is deleted at once.</span>
+                  <button type="button" class="btn-danger" :disabled="withdrawing === p.submissionId" @click="withdraw(p)">Withdraw photo</button>
+                  <button type="button" class="btn-secondary" @click="cancelWithdraw(p)">Cancel</button>
+                  <p v-if="withdrawError" class="error-strip" role="alert">{{ withdrawError }}</p>
+                </div>
+              </template>
             </li>
           </ul>
         </dd>
@@ -158,7 +171,7 @@
 </template>
 
 <script setup>
-import { computed, onActivated, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, ref, watch } from 'vue'
 import { mdiTrashCanOutline } from '@mdi/js'
 import { RouterLink, useRouter } from 'vue-router'
 import { phoneLinks } from '@/config/site'
@@ -183,7 +196,53 @@ const isPhone = useIsPhone()
 const SENT_STATUS = { pending: 'Waiting for review', approved: 'Approved', rejected: 'Not approved' }
 const sentPhotos = ref([])
 const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const boxName = (p) => [p.brand, asWritten(p.presentation)].filter(Boolean).join(', ')
+
+// A photo still waiting can be withdrawn. It asks first, in place, as Remove does on Box photos, one
+// question at a time; the API's own words are shown when it refuses, and the row stays.
+const asking = ref(null)
+const withdrawing = ref(null)
+const withdrawError = ref('')
+const withdrawn = ref('')
+const noteEl = ref(null)
+
+function askWithdraw(p) {
+  asking.value = asking.value === p.submissionId ? null : p.submissionId
+  withdrawError.value = ''
+}
+
+async function cancelWithdraw(p) {
+  asking.value = null
+  await nextTick()
+  document.getElementById(`withdraw-${p.submissionId}`)?.focus()
+}
+
+async function withdraw(p) {
+  const uid = authStore.user?.uid
+  withdrawing.value = p.submissionId
+  withdrawError.value = ''
+  withdrawn.value = ''
+  try {
+    await api.del(`/api/me/photo-submissions/${p.submissionId}`)
+    if (authStore.user?.uid !== uid) return
+    sentPhotos.value = sentPhotos.value.filter((s) => s.submissionId !== p.submissionId)
+    asking.value = null
+    withdrawn.value = 'Photo withdrawn.'
+    // The button it was pressed on is gone, so the focus goes to what says it worked.
+    await nextTick()
+    noteEl.value?.focus()
+  } catch (e) {
+    // failureWords shows the API's words for a refusal but not for a 502, which here says to try again.
+    withdrawError.value = e.status === 502 ? e.message : failureWords(e)
+  } finally {
+    withdrawing.value = null
+  }
+}
+
 onActivated(async () => {
+  asking.value = null
+  withdrawError.value = ''
+  withdrawn.value = ''
   // An answer that lands after sign-out is not for whoever is here now, so it is written only for the
   // account the read began for.
   const uid = authStore.user?.uid
@@ -194,7 +253,13 @@ onActivated(async () => {
     sentPhotos.value = []
   }
 })
-watch(() => authStore.isAuthenticated, (on) => { if (!on) sentPhotos.value = [] })
+watch(() => authStore.isAuthenticated, (on) => {
+  if (!on) {
+    sentPhotos.value = []
+    asking.value = null
+    withdrawn.value = ''
+  }
+})
 
 const signOut = async () => {
   await authStore.logout()
@@ -295,6 +360,10 @@ async function deleteAccount() {
 .sent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
 .sent-photo { display: grid; gap: var(--space-1); }
 .sent-status { font-weight: 700; }
+.sent-note:not(:empty) { margin-bottom: var(--space-3); }
+.withdraw { justify-self: start; margin-top: var(--space-2); }
+.withdraw-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--step-small); color: var(--ink); }
+.withdraw-confirm .error-strip { flex-basis: 100%; margin: 0; }
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-4); }
 
 .confirm-card { padding: var(--space-5); }

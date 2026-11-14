@@ -6775,7 +6775,7 @@
         "tags": [
           "Admin"
         ],
-        "description": "Keeps or returns the account to a patient, with an optional reason the applicant sees; also blocks approval by a work-email domain for that email.",
+        "description": "Keeps or returns the account to a patient, with an optional reason the applicant sees; also blocks approval by a work-email domain for that email, and rejects the photos they sent that are still waiting, deleting their images.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7046,7 +7046,7 @@
         "tags": [
           "Admin"
         ],
-        "description": "Keeps or returns the account to a patient, with an optional reason the applicant sees; also blocks approval by a work-email domain for that email.",
+        "description": "Keeps or returns the account to a patient, with an optional reason the applicant sees; also blocks approval by a work-email domain for that email, and rejects the photos they sent that are still waiting, deleting their images.",
         "requestBody": {
           "required": true,
           "content": {
@@ -9998,6 +9998,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "submissionId": {
+                            "type": "integer"
+                          },
                           "ref": {
                             "type": "string",
                             "minLength": 1,
@@ -10098,6 +10101,222 @@
                     }
                   },
                   "description": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/photo-submissions/{id}": {
+      "delete": {
+        "summary": "Withdraw a photo I sent that is still waiting: its image is deleted at once",
+        "tags": [
+          "Account"
+        ],
+        "description": "Only the sender, and only while the photo is waiting; one already reviewed answers 409.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Missing or invalid credentials"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such photo, or it is not mine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "No such photo, or it is not mine"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It has already been reviewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "It has already been reviewed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "Internal server error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "No photo bucket is configured on this deployment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "No photo bucket is configured on this deployment"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The bucket could not delete the image; the photo is still waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The bucket could not delete the image; the photo is still waiting"
                 }
               }
             }

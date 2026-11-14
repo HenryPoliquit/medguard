@@ -8,8 +8,9 @@ import rateLimit from '@fastify/rate-limit';
 import { buildApp, AUTH } from './helper.js';
 import config from '../src/config/index.js';
 import submissionRoutes from '../src/routes/photoSubmissions.js';
-import { canSendPhotos } from '../src/services/photoSubmissions.js';
+import { canSendPhotos, rejectWaitingOf, ACCESS_ENDED_REASON } from '../src/services/photoSubmissions.js';
 import { photoUrl, stripJpegMetadata } from '../src/services/photos.js';
+import { NO_BUCKET_WORDS } from '../src/routes/photos.js';
 
 const YEAR_LONG = 'public, max-age=31536000, immutable';
 const PRIVATE = 'photo-submissions/11111111-2222-3333-4444-555555555555.jpg';
@@ -44,7 +45,7 @@ const DATE = new Date('2026-11-14T00:00:00Z');
 function world({
   application = APPROVED, registered = true, published = false, atLimit = false, alreadyWaiting = false,
   saveFails = false, submission = WAITING, oldPath = null, publishFails = false, copyFails = false,
-  deleteFails = false, gone = false, mine = [], waiting = [], accountObjects = [],
+  deleteFails = false, gone = false, mine = [], waiting = [], accountObjects = [], decided = null, pendingIds = [],
 } = {}) {
   const log = [];
   const rows = (r) => ({ rows: r, rowCount: r.length });
@@ -71,8 +72,21 @@ function world({
       return rows([]);
     }
     if (/FOR UPDATE/.test(text)) {
-      log.push({ op: 'lock', params });
-      return rows(submission ? [submission] : []);
+      log.push({ op: 'lock', text, params });
+      // A lock that names an owner finds only that owner's row.
+      return rows(submission && (params[1] == null || params[1] === submission.user_id) ? [submission] : []);
+    }
+    if (/UPDATE medguard\.pharmacists/.test(text)) {
+      log.push({ op: 'decision', params });
+      return rows(decided ? [decided] : []);
+    }
+    if (/INSERT INTO medguard\.domain_blocks/.test(text)) {
+      log.push({ op: 'block' });
+      return rows([]);
+    }
+    if (/SELECT submission_id FROM medguard\.photo_submissions WHERE user_id/.test(text)) {
+      log.push({ op: 'pending', text, params });
+      return rows(pendingIds.map((id) => ({ submission_id: String(id) })));
     }
     if (/INSERT INTO medguard\.product_photos/.test(text)) {
       log.push({ op: 'publish', params });
@@ -409,14 +423,14 @@ test('the burst limit is keyed on the token', async () => {
 test('a person sees only their own photos', async () => {
   const w = world({
     mine: [{
-      ref: 'DR-XY1', brand: 'Biogesic', presentation: '500 mg Tablet', status: 'rejected', reason: 'The number is not readable.',
-      submitted_at: DATE, user_id: 1, object_path: null, decided_by: 'admin-uid',
+      submission_id: '41', ref: 'DR-XY1', brand: 'Biogesic', presentation: '500 mg Tablet', status: 'rejected',
+      reason: 'The number is not readable.', submitted_at: DATE, user_id: 1, object_path: null, decided_by: 'admin-uid',
     }],
   });
   const res = await appFor(w, { role: 'patient' }).inject({ url: '/api/me/photo-submissions', headers: AUTH });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(JSON.parse(res.payload).data, [{
-    ref: 'DR-XY1', brand: 'Biogesic', presentation: '500 mg Tablet', status: 'rejected',
+    submissionId: 41, ref: 'DR-XY1', brand: 'Biogesic', presentation: '500 mg Tablet', status: 'rejected',
     reason: 'The number is not readable.', submittedAt: DATE.toISOString(),
   }]);
   const { text, params } = w.log.find((e) => e.op === 'mine');
@@ -486,7 +500,7 @@ test('approving copies to the public path, publishes and cleans up', async () =>
   assert.equal(copy.options.cacheControl, YEAR_LONG);
   assert.equal(copy.options.contentType, 'image/jpeg');
 
-  assert.deepEqual(w.log.find((e) => e.op === 'lock').params, [41]);
+  assert.deepEqual(w.log.find((e) => e.op === 'lock').params, [41, null], 'no owner: the administrator decides on any photo');
   // uploaded_by is the administrator who approved it (test-uid), never the sender (user 7).
   assert.deepEqual(w.log.find((e) => e.op === 'publish').params, ['DR-XY1', copy.dest, 'Photo: MedGuard contributor', 'test-uid']);
   const decided = w.log.find((e) => e.op === 'decide');
@@ -556,6 +570,167 @@ test('a rejection that cannot delete the image answers 502 and the photo keeps w
   assert.deepEqual(w.ops(), ['begin', 'lock', 'delete', 'rollback']);
 });
 
+// Withdrawing (owner, 2026-11-14): the sender takes back a photo that is still waiting. The fake
+// account is user 1; WAITING is user 7's. 'unsend' is the world's name for deleting a submission row.
+const withdraw = (app, id = 41, headers = AUTH) => app.inject({ method: 'DELETE', url: `/api/me/photo-submissions/${id}`, headers });
+const MINE = { ...WAITING, user_id: 1 };
+
+test('a sender withdraws a waiting photo: the object goes, then the row', async () => {
+  for (const role of ['pharmacist', 'patient']) {
+    const w = world({ submission: MINE });
+    const res = await withdraw(appFor(w, { role }));
+    assert.equal(res.statusCode, 200, `${role}: access that has ended can still take a photo back`);
+    assert.deepEqual(JSON.parse(res.payload), { success: true });
+    assert.deepEqual(w.ops(), ['begin', 'lock', 'delete', 'unsend', 'commit']);
+    const lock = w.log.find((e) => e.op === 'lock');
+    assert.deepEqual(lock.params, [41, 1], 'by the photo and by the account that sent it');
+    assert.match(lock.text, /user_id/);
+    const deleted = w.log.find((e) => e.op === 'delete');
+    assert.equal(deleted.path, PRIVATE);
+    assert.deepEqual(deleted.options, { ignoreNotFound: true });
+    assert.deepEqual(w.log.find((e) => e.op === 'unsend').params, [41]);
+    assert.equal(w.ops().includes('decide'), false, 'no rejected row is left behind');
+  }
+});
+
+test("someone else's photo, and none at all, answer the same 404 and nothing is touched", async () => {
+  const others = world({ submission: WAITING });
+  const res = await withdraw(appFor(others));
+  assert.equal(res.statusCode, 404);
+  assert.equal(words(res), 'Photo not found');
+  assert.deepEqual(others.ops(), ['begin', 'lock', 'rollback']);
+
+  const none = world({ submission: null });
+  const missing = await withdraw(appFor(none), 99);
+  assert.equal(missing.statusCode, 404);
+  assert.equal(words(missing), words(res), 'nothing is learned about another account\'s photo');
+});
+
+test('a photo that has been reviewed cannot be withdrawn', async () => {
+  const w = world({ submission: { ...MINE, status: 'approved', object_path: null } });
+  const res = await withdraw(appFor(w));
+  assert.equal(res.statusCode, 409);
+  assert.equal(words(res), 'This photo has already been reviewed.');
+  assert.deepEqual(w.ops(), ['begin', 'lock', 'rollback']);
+});
+
+test('a withdrawal that cannot delete the image answers 502 and the photo keeps waiting', async () => {
+  const w = world({ submission: MINE, deleteFails: true });
+  const res = await withdraw(appFor(w));
+  assert.equal(res.statusCode, 502);
+  assert.equal(words(res), 'The photo could not be deleted. Try again.');
+  assert.deepEqual(w.ops(), ['begin', 'lock', 'delete', 'rollback'], 'the row is never deleted');
+});
+
+test('a stranger is refused before the photo number is read', async () => {
+  const w = world({ submission: MINE });
+  assert.equal((await withdraw(appFor(w), 41, {})).statusCode, 401);
+  assert.equal((await withdraw(appFor(w), 'abc', {})).statusCode, 401, 'a bad number is not a 400 to a stranger');
+  assert.equal((await withdraw(appFor(w), 'abc')).statusCode, 400);
+  assert.deepEqual(w.ops(), []);
+});
+
+// Owner, 2026-11-14: a waiting photo stands on the strength of a checked licence, so it does not
+// outlive it. The decision is committed first and its answer is the same as ever.
+const DECIDED = {
+  user_id: 7, email: 'a@hospital.ph', full_name: 'Dr A', licence_no: '123', profession: 'doctor', institution: null,
+  status: 'rejected', created_at: DATE, decided_by: 'test-uid', decided_at: DATE, decision_reason: 'Lapsed',
+};
+const decideAccess = (app, decision) => app.inject({
+  method: 'POST', url: `/api/admin/applications/7/${decision}`, headers: AUTH, payload: decision === 'approve' ? {} : { reason: 'Lapsed' },
+});
+const quietLog = (warnings = []) => ({
+  level: 'info', info() {}, error() {}, debug() {}, fatal() {}, trace() {}, warn: (...args) => warnings.push(args), child() { return this; },
+});
+
+test('a rejection or revoke rejects the sender\'s waiting photos with the reason and deletes their images', async () => {
+  for (const decision of ['reject', 'revoke']) {
+    const w = world({ decided: DECIDED, pendingIds: [41, 42] });
+    const res = await decideAccess(adminFor(w), decision);
+    assert.equal(res.statusCode, 200, decision);
+    assert.equal(JSON.parse(res.payload).data.status, 'rejected', 'the decision answers as before');
+
+    // The decision commits first; then the waiting photos of that account, one transaction each.
+    const ops = w.ops();
+    assert.deepEqual(ops.slice(0, 5), ['begin', 'decision', 'block', 'commit', 'pending'], decision);
+    assert.deepEqual(w.log.find((e) => e.op === 'pending').params, [7]);
+    assert.match(w.log.find((e) => e.op === 'pending').text, /status = 'pending'/);
+    assert.deepEqual(ops.slice(5), ['begin', 'lock', 'delete', 'decide', 'commit', 'begin', 'lock', 'delete', 'decide', 'commit']);
+    assert.deepEqual(w.log.filter((e) => e.op === 'decide').map((e) => e.params),
+      [[41, 'test-uid', ACCESS_ENDED_REASON], [42, 'test-uid', ACCESS_ENDED_REASON]]);
+    assert.equal(ACCESS_ENDED_REASON, 'Professional access ended before this photo was reviewed.');
+    assert.deepEqual(w.log.filter((e) => e.op === 'delete').map((e) => e.options), [{ ignoreNotFound: true }, { ignoreNotFound: true }]);
+  }
+});
+
+test('an approval leaves the sender\'s photos alone', async () => {
+  const w = world({ decided: { ...DECIDED, status: 'approved' }, pendingIds: [41] });
+  assert.equal((await decideAccess(adminFor(w), 'approve')).statusCode, 200);
+  assert.equal(w.ops().some((op) => ['pending', 'lock', 'delete'].includes(op)), false);
+});
+
+test('a photo that cannot be deleted stays waiting, and the revoke answers as before', async () => {
+  const warnings = [];
+  const w = world({ decided: DECIDED, pendingIds: [41, 42], deleteFails: true });
+  const res = await decideAccess(adminFor(w, { logger: quietLog(warnings) }), 'revoke');
+  assert.equal(res.statusCode, 200);
+  assert.equal(JSON.parse(res.payload).data.status, 'rejected');
+  assert.equal(w.ops().includes('decide'), false, 'no photo was recorded as rejected');
+  assert.deepEqual(w.ops().filter((op) => op === 'rollback'), ['rollback', 'rollback'], 'each photo was tried, and each rolled back');
+  assert.equal(warnings.length, 4, 'two from the storage, two saying the photo stays waiting');
+});
+
+test('a bucket that cannot be reached does not fail the revoke', async () => {
+  const w = world({ decided: DECIDED, pendingIds: [41] });
+  const errors = [];
+  const logger = { ...quietLog(), error: (...args) => errors.push(args) };
+  const app = buildApp(w.query, w.pool, 'patient', 'password', {
+    admin: true, logger, photos: { bucketName: 'test-bucket', getBucket: async () => { throw new Error('storage unavailable'); } },
+  });
+  const res = await decideAccess(app, 'revoke');
+  assert.equal(res.statusCode, 200);
+  assert.equal(JSON.parse(res.payload).data.status, 'rejected');
+  assert.equal(errors.length, 1);
+});
+
+test('with no bucket, or no such application, the decision is unchanged and no photo is looked for', async () => {
+  const w = world({ decided: DECIDED, pendingIds: [41] });
+  const res = await decideAccess(adminFor(w, { bucketName: null }), 'revoke');
+  assert.equal(res.statusCode, 200);
+  assert.equal(JSON.parse(res.payload).data.status, 'rejected');
+  assert.equal(w.ops().some((op) => ['pending', 'lock', 'delete'].includes(op)), false);
+
+  const none = world({ pendingIds: [41] });
+  assert.equal((await decideAccess(adminFor(none), 'revoke')).statusCode, 404);
+  assert.equal(none.ops().includes('pending'), false);
+});
+
+test('rejectWaitingOf counts what it rejected, and one failure does not stop the rest', async () => {
+  const w = world({ pendingIds: [41, 42, 43] });
+  const warnings = [];
+  const log = { warn: (...args) => warnings.push(args) };
+  let calls = 0;
+  const bucket = {
+    file: (path) => ({
+      delete: async (options) => {
+        calls += 1;
+        if (calls === 1) throw new Error('storage down');
+        return w.bucket.file(path).delete(options);
+      },
+    }),
+  };
+  const rejected = await rejectWaitingOf({ query: w.query, pool: w.pool }, bucket, { userId: 7, adminUid: 'test-uid', log });
+  assert.equal(rejected, 2);
+  assert.deepEqual(w.log.filter((e) => e.op === 'decide').map((e) => e.params[0]), [42, 43]);
+  assert.equal(warnings.some(([, words]) => /could not be rejected/.test(words)), true);
+
+  // It never throws, even when the list of waiting photos cannot be read.
+  const broken = await rejectWaitingOf({ query: async () => { throw new Error('database down'); }, pool: w.pool }, bucket, {
+    userId: 7, adminUid: 'test-uid', log,
+  });
+  assert.equal(broken, 0);
+});
+
 test('deleting an account deletes its waiting photos', async () => {
   const objects = [PRIVATE, 'photo-submissions/66666666-7777-8888-9999-000000000000.jpg'];
   const w = world({ accountObjects: objects });
@@ -618,5 +793,8 @@ test('with no bucket set, sending and reviewing answer 501', async () => {
   assert.equal((await admin.inject({ url: '/api/admin/photo-submissions/41/image', headers: AUTH })).statusCode, 501);
   assert.equal((await decide(admin, 41, 'approve')).statusCode, 501);
   assert.equal((await decide(admin, 41, 'reject', {})).statusCode, 501);
+  const taken = await withdraw(appFor(w, { bucketName: null }));
+  assert.equal(taken.statusCode, 501);
+  assert.equal(words(taken), NO_BUCKET_WORDS);
   assert.equal(w.ops().some((op) => ['insert', 'lock', 'image'].includes(op)), false);
 });

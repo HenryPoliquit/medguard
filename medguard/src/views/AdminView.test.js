@@ -92,6 +92,17 @@ describe('Admin page', () => {
     expect(w.findAll('.app-row.is-approved')).toHaveLength(0)
   })
 
+  // Owner, 2026-11-14: a waiting photo stands on a checked licence, so a revoke takes them too.
+  it('says in the revoke question that photos still waiting are rejected and deleted', async () => {
+    const w = await open()
+    const approved = w.find('.app-row.is-approved')
+    expect(approved.find('.app-reason').exists()).toBe(false)
+    await approved.find('.revoke').trigger('click')
+    expect(approved.find('.app-reason').text()).toContain('Photos they sent that are still waiting are rejected and deleted.')
+    await w.find('.app-row.is-pending .reject').trigger('click')
+    expect(w.find('.app-row.is-pending .app-reason').text()).not.toContain('photo')
+  })
+
   // Final review, 2026-10-27: someone refused or revoked who applies again must not look new.
   it('shows a waiting application that was decided before, with the earlier reason', async () => {
     const again = row({ user_id: 7, decided_at: at, decided_by: 'uid', decision_reason: 'Licence suspended by PRC' })

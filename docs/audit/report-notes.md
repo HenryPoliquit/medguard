@@ -877,3 +877,16 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   professional approved on the real `/admin` can send, a waiting photo's object answers 403 with no credentials and is
   not in `/api/public/photos`, and once the owner approves it it shows on the Brand page). Whether the artwork on a
   box needs permission stays with the owner's supervisor, as on 2026-11-05.
+- **A sender can take a photo back, and a photo does not outlive the licence (2026-11-14).** The plan left two
+  questions open, and the owner decided both on the day: do what comparable contribution sites do. An optional
+  contribution can be taken back, so a sender can withdraw a photo that is still waiting, from their Account page, and
+  it is deleted at once, image and row. A reviewed photo cannot be withdrawn, because a published one no longer names
+  its sender. And a photo waits on the strength of a checked licence, so it does not outlast it: when the
+  administrator rejects or revokes a professional's access, their waiting photos are rejected, with the reason
+  "Professional access ended before this photo was reviewed.", and their images are deleted. Published photos stay.
+  Both are data minimisation: a dispensed box can show a patient's label, and a photo is kept no longer than the
+  reason for keeping it holds.
+  **Two limits, stated.** A withdrawn photo's row is gone, so it no longer counts toward the sender's daily allowance;
+  the burst limit on sending bounds a send-and-withdraw loop, and keeping the row would need a new status and a schema
+  change. And the command-line script has no storage access, so a revoke made with it leaves the waiting photos for
+  the administrator to reject on `/admin/photos`; the script says so.
