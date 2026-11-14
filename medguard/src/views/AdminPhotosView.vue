@@ -28,10 +28,10 @@
               <button
                 v-if="images[s.submissionId]?.src" type="button" class="waiting-zoom"
                 :aria-expanded="String(images[s.submissionId].large)"
-                :aria-label="images[s.submissionId].large ? 'Show this photo smaller' : 'Show this photo larger'"
+                :aria-label="`Show the photo of ${boxNameOf(s)} ${images[s.submissionId].large ? 'smaller' : 'larger'}`"
                 @click="images[s.submissionId].large = !images[s.submissionId].large"
               >
-                <img class="box-tile" :src="images[s.submissionId].src" :alt="`Photo of ${boxNameOf(s)}, waiting for review`" width="160" height="160">
+                <img class="box-tile" :src="images[s.submissionId].src" :alt="`Photo of ${boxNameOf(s)}, waiting for review`" width="160" height="160" @error="unreadable(images[s.submissionId])">
               </button>
               <p v-else class="box-tile box-empty">{{ images[s.submissionId]?.failed ? 'This photo could not be read.' : 'Loading…' }}</p>
             </div>
@@ -220,6 +220,14 @@ async function loadImage(id) {
   } catch {
     entry.failed = true
   }
+}
+
+// Bytes that downloaded but do not decode are as unread as bytes that never came: no photo to enlarge,
+// and Approve stays off until the image has loaded.
+function unreadable(entry) {
+  entry.src = ''
+  entry.failed = true
+  entry.large = false
 }
 
 async function loadWaiting() {

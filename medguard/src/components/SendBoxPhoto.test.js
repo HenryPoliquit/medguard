@@ -11,9 +11,9 @@ import SendBoxPhoto from './SendBoxPhoto.vue'
 enableAutoUnmount(afterEach)
 
 const REF = 'DR-XY24987'
-const box = () => mount(SendBoxPhoto, { props: { reference: REF, name: 'Biogesic, 500 mg Tablet' } })
-const openForm = async () => {
-  const w = box()
+const box = (options) => mount(SendBoxPhoto, { props: { reference: REF, name: 'Biogesic, 500 mg Tablet' }, ...options })
+const openForm = async (options) => {
+  const w = box(options)
   await w.find('.send-open').trigger('click')
   return w
 }
@@ -26,8 +26,8 @@ const send = async (w) => {
   await w.find('.send').trigger('click')
   await flushPromises()
 }
-const ready = async () => {
-  const w = await openForm()
+const ready = async (options) => {
+  const w = await openForm(options)
   await chooseFile(w)
   await w.find('input[type="checkbox"]').setValue(true)
   return w
@@ -113,6 +113,16 @@ describe('SendBoxPhoto', () => {
     expect(w.find('.send').attributes('disabled')).toBeUndefined()
   })
 
+  // The limiter answers the sixth send in a minute in its own raw words, which no page shows.
+  it("the burst limit reads in MedGuard's words, never the limiter's", async () => {
+    api.post.mockRejectedValue(refused(429, 'Rate limit exceeded, retry in 1 minute', 'rate-limited'))
+    const w = await ready()
+    await send(w)
+    expect(w.find('.error-strip').text()).toBe('You are sending photos too quickly. Wait a minute and try again.')
+    expect(w.text()).not.toContain('Rate limit')
+    expect(w.find('.send-preview').exists()).toBe(true)
+  })
+
   it('a request that never arrived says so in the words every page uses', async () => {
     api.post.mockRejectedValue(refused(undefined, 'Failed to fetch', 'offline'))
     const w = await ready()
@@ -149,6 +159,24 @@ describe('SendBoxPhoto', () => {
     answer({ success: true, data: { submissionId: 9, status: 'pending' } })
     await flushPromises()
     expect(w.find('.send-thanks').exists()).toBe(true)
+  })
+
+  // Pressing the button removes it, and a form that replaces itself loses focus too: without this
+  // a keyboard or screen reader user lands on the page, and the thanks, inserted full, may be unheard.
+  it('opening the form puts focus on the file input', async () => {
+    const w = await openForm({ attachTo: document.body })
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('input[type="file"]').element)
+  })
+
+  it('a sent photo puts focus on the thanks line', async () => {
+    api.post.mockResolvedValue({ success: true, data: { submissionId: 9, status: 'pending' } })
+    const w = await ready({ attachTo: document.body })
+    await send(w)
+    await flushPromises()
+    const thanks = w.find('.send-thanks')
+    expect(thanks.attributes('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(thanks.element)
   })
 
   // A brand has several boxes, and a registration number can hold spaces: an id made from it would break.

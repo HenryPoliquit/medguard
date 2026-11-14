@@ -2,12 +2,12 @@
   <!-- A professional's photo of one registered box, sent for the administrator to review. It waits,
        private, until then. The API decides who may send; the page only offers it to those who can. -->
   <div class="send-photo">
-    <p v-if="sent" class="send-thanks" role="status">Thanks. It will appear here once it has been reviewed.</p>
-    <button v-else-if="!open" type="button" class="btn-secondary btn-small send-open" @click="open = true">Add a photo of this box</button>
+    <p v-if="sent" ref="thanks" class="send-thanks" role="status" tabindex="-1">Thanks. It will appear here once it has been reviewed.</p>
+    <button v-else-if="!open" type="button" class="btn-secondary btn-small send-open" @click="openForm">Add a photo of this box</button>
     <div v-else class="send-form">
       <div>
         <label class="field-label" :for="id">Photo of this box</label>
-        <input :id="id" type="file" accept="image/*" class="send-file" :disabled="sending" :aria-describedby="`${id}-hint`" @change="choose">
+        <input :id="id" ref="fileInput" type="file" accept="image/*" class="send-file" :disabled="sending" :aria-describedby="`${id}-hint`" @change="choose">
       </div>
       <img v-if="preview" class="send-preview" :src="preview" :alt="`Chosen photo of ${name}, not sent yet`" width="160" height="160" @error="refuse">
       <p :id="`${id}-hint`" class="caption send-hint">Check the number on the box is <span class="data-token">{{ reference }}</span>.</p>
@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 import { api } from '@/util/api'
 import { prepareBoxPhoto } from '@/util/photoFile'
 import { failureWords } from '@/util/states'
@@ -30,11 +30,12 @@ import { failureWords } from '@/util/states'
 const props = defineProps({
   // The registration number the photo is of (not `ref`, which Vue keeps for itself).
   reference: { type: String, required: true },
-  // The words after "Box of" in the preview's description.
+  // What the box is called, for the preview's description ("Chosen photo of …, not sent yet").
   name: { type: String, required: true },
 })
 
 const UNREADABLE = 'This image could not be read. Use a JPEG or PNG.'
+const TOO_QUICK = 'You are sending photos too quickly. Wait a minute and try again.'
 
 // A registration number can hold spaces, so a field's id is not made from it.
 const id = useId()
@@ -46,6 +47,15 @@ const sending = ref(false)
 const sent = ref(false)
 const error = ref('')
 const canSend = computed(() => Boolean(file.value) && confirmed.value && !sending.value)
+// The button goes when the form opens, and the form when the photo is sent, so each hands focus on.
+const fileInput = ref(null)
+const thanks = ref(null)
+
+async function openForm() {
+  open.value = true
+  await nextTick()
+  fileInput.value?.focus()
+}
 
 function setFile(next) {
   if (preview.value) URL.revokeObjectURL(preview.value)
@@ -74,9 +84,13 @@ async function send() {
     await api.post('/api/me/photo-submissions', { ref: props.reference, image, confirmed: true })
     setFile(null)
     sent.value = true
+    await nextTick()
+    thanks.value?.focus()
   } catch (e) {
     // A limit or a refused store reads in the API's own words, where the shared ones would blame the data.
-    error.value = e.code === 'unreadable' ? UNREADABLE : e.status === 429 || e.status === 502 ? e.message : failureWords(e)
+    // The exception is the limiter's own burst text, which no page shows, as ReferenceChat does.
+    const burst = e.status === 429 && !e.message.startsWith('You have sent')
+    error.value = e.code === 'unreadable' ? UNREADABLE : burst ? TOO_QUICK : e.status === 429 || e.status === 502 ? e.message : failureWords(e)
   } finally {
     sending.value = false
   }

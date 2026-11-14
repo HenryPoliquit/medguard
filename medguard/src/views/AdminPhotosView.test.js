@@ -548,21 +548,23 @@ describe('Waiting for review', () => {
   })
 
   // At 160px a number or a label on the box cannot be read, and reading them is the review.
+  // The button's name replaces the image's alt text, so it says which box the photo is of.
   it('a waiting photo can be shown larger, and smaller again', async () => {
-    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1', brand: null, productId: null, presentation: null })] })
     const zoom = (ref) => waitingRow(w, ref).find('button.waiting-zoom')
     const larger = (ref) => waitingRow(w, ref).classes().includes('is-large')
     expect(zoom('DR-1').attributes('type')).toBe('button')
     expect(zoom('DR-1').find('img').exists()).toBe(true)
-    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded')]).toEqual(['Show this photo larger', 'false'])
+    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded')]).toEqual(['Show the photo of Biogesic, 500 mg Tablet larger', 'false'])
     await zoom('DR-1').trigger('click')
-    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1')]).toEqual(['Show this photo smaller', 'true', true])
-    // The other photo is its own row's business, so the two can be compared.
-    expect([zoom('SIN1').attributes('aria-label'), zoom('SIN1').attributes('aria-expanded'), larger('SIN1')]).toEqual(['Show this photo larger', 'false', false])
+    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1')]).toEqual(['Show the photo of Biogesic, 500 mg Tablet smaller', 'true', true])
+    // The other photo is its own row's business, so the two can be compared; a box that has left the register is named by its number, as its alt text is.
+    expect([zoom('SIN1').attributes('aria-label'), zoom('SIN1').attributes('aria-expanded'), larger('SIN1')]).toEqual(['Show the photo of SIN1 larger', 'false', false])
+    expect(zoom('SIN1').find('img').attributes('alt')).toBe('Photo of SIN1, waiting for review')
     await zoom('SIN1').trigger('click')
     expect([larger('DR-1'), larger('SIN1')]).toEqual([true, true])
     await zoom('DR-1').trigger('click')
-    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1'), larger('SIN1')]).toEqual(['Show this photo larger', 'false', false, true])
+    expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1'), larger('SIN1')]).toEqual(['Show the photo of Biogesic, 500 mg Tablet larger', 'false', false, true])
     // Looking does not decide anything.
     expect(api.post).not.toHaveBeenCalled()
   })
@@ -613,6 +615,26 @@ describe('Waiting for review', () => {
     expect(row.find('.box-empty').text()).toBe('This photo could not be read.')
     expect(row.find('.approve').attributes('disabled')).toBeDefined()
     expect(row.find('.reject').attributes('disabled')).toBeUndefined()
+  })
+
+  // Bytes that download but do not decode leave an image the browser cannot show: Approve stays off
+  // until the image has loaded, so it is off here too.
+  it('a photo that arrives but cannot be shown is treated as unread: no enlarging, no approving, still rejectable', async () => {
+    const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
+    await waitingRow(w).find('.waiting-zoom').trigger('click')
+    expect(waitingRow(w).classes()).toContain('is-large')
+    await waitingRow(w).find('img').trigger('error')
+    const row = waitingRow(w)
+    expect(row.find('.waiting-zoom').exists()).toBe(false)
+    expect(row.find('img').exists()).toBe(false)
+    expect(row.find('.box-empty').text()).toBe('This photo could not be read.')
+    expect(row.find('.approve').attributes('disabled')).toBeDefined()
+    expect(row.find('.reject').attributes('disabled')).toBeUndefined()
+    expect(row.classes()).not.toContain('is-large')
+    // Only that row: the other photo still shows and can be approved.
+    expect(waitingRow(w, 'SIN1').find('img').exists()).toBe(true)
+    expect(waitingRow(w, 'SIN1').find('.approve').attributes('disabled')).toBeUndefined()
+    expect(api.post).not.toHaveBeenCalled()
   })
 
   it('counts them for the admin panel', async () => {

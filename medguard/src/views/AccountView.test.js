@@ -299,6 +299,24 @@ describe('Photos you have sent', () => {
     expect(w.find('.sent-status').text()).toBe('Approved')
   })
 
+  // A read still in flight at sign-out must not refill the list the sign-out has just emptied: the
+  // page is kept alive, so the next account would see it until its own read landed.
+  it('a read that lands after sign-out leaves the list empty', async () => {
+    stores.auth.user = { uid: 'ana', email: 'ana@example.com' }
+    let land
+    api.get.mockImplementation(() => new Promise((resolve) => { land = resolve }))
+    const w = mount(Host, { global: { stubs: { ...stubs, 'v-icon': true } } })
+    await flushPromises()
+    // As the store's setSession does at sign-out.
+    stores.auth.isAuthenticated = false
+    stores.auth.user = null
+    await nextTick()
+    land({ data: [sentPhoto()] })
+    await flushPromises()
+    expect(w.find('.sent-photo').exists()).toBe(false)
+    expect(w.findAll('.facts > div > dt').map((d) => d.text())).not.toContain('Photos you have sent')
+  })
+
   it("does not show one person's photos to the next, whatever the next read does", async () => {
     const w = await show([sentPhoto()])
     stores.auth.isAuthenticated = false

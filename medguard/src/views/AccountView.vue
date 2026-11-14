@@ -184,8 +184,12 @@ const SENT_STATUS = { pending: 'Waiting for review', approved: 'Approved', rejec
 const sentPhotos = ref([])
 const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 onActivated(async () => {
+  // An answer that lands after sign-out is not for whoever is here now, so it is written only for the
+  // account the read began for.
+  const uid = authStore.user?.uid
   try {
-    sentPhotos.value = (await api.get('/api/me/photo-submissions')).data
+    const { data } = await api.get('/api/me/photo-submissions')
+    if (authStore.user?.uid === uid) sentPhotos.value = data
   } catch {
     sentPhotos.value = []
   }
