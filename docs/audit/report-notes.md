@@ -847,24 +847,28 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   the delete fails the photo keeps waiting and the administrator is told. The sender sees what became of each photo,
   and any reason given, on their Account page.
   **Who may send.** Only an account whose application is approved, whose PRC licence number is on file, and whose
-  approval the administrator recorded on `/admin` (the decision's date, `decided_at`). The professional tier alone is
+  approval is a decision the administrator recorded, which dates it (`decided_at`): on `/admin`, or with
+  `db/approve-pharmacist.js`, whose decisions have been dated since 2026-10-27. The professional tier alone is
   not enough: a work-email domain grants it with no licence check, and the reviews of the commits found that such an
   approval can sit on a row holding a licence number the applicant typed and nobody checked, and that an approval made
   with `db/approve-pharmacist.js` before 2026-10-27 has no date either. Those accounts cannot send until the
-  administrator decides them on `/admin`. The shared demo login is refused by its domain, whatever its row says, and
-  patients cannot send. Each photo is also limited: one waiting per box, none for a box that already has one, and by
-  default 10 a day for an account and 5 a minute.
+  administrator decides them, on `/admin` or with the script. The shared demo login is refused by its domain, whatever
+  its row says, and patients cannot send. Sending is also limited: one photo waiting per box, none for a box that
+  already has one, and by default 10 a day for an account and 5 a minute.
   **What happens to a sender's data.** MedGuard keeps which account sent which photo, the date, the decision and the
   reason. A published photo never names its sender; the administrator sees the sender's name, profession and licence
-  number while it waits. The server strips the photo's EXIF, XMP, IPTC and comments before storing it, because a
-  crafted upload would otherwise keep its GPS position, which a reviewer looking at the picture cannot see. Deleting
-  an account deletes its waiting photos and their rows; a photo already in use stays, credited to no one by name. The
-  Privacy page says so.
-  **Three changes to Phase 1 came with it.** Publishing no longer deletes the photo it replaces, so a failed approval
-  cannot leave a row naming a deleted image; Remove deletes the image first and answers 502 if it cannot, where until
-  now it answered success with the image still public at its address; and the new administrator routes check who is
-  asking before they read the request, so a stranger learns nothing from a 400. They are rulings 1, 4 and 5 of the
-  plan.
+  number while it waits. The server strips the photo's EXIF, XMP, IPTC, comments and any JFIF thumbnail before storing
+  it, in the header and between the scans of a progressive JPEG, and keeps nothing after the end of the image, because
+  a crafted upload would otherwise keep its GPS position, or a phone's appended video, which a reviewer looking at the
+  picture cannot see. The final review of 2026-11-14 found that the first version of the stripping copied everything
+  after the first scan unchanged, so metadata or an appended video after the image's end would have been stored; it
+  was corrected before release. Deleting an account deletes its waiting photos and their rows; a photo already in use
+  stays, credited to no one by name. The Privacy page says so.
+  **Two changes to Phase 1 came with it.** The publishing function no longer deletes the photo it replaces; its caller
+  does, once its own write is durable, so a failed approval cannot leave a row naming a deleted image. And Remove
+  deletes the image first and answers 502 if it cannot, where until now it answered success with the image still
+  public at its address. They are rulings 1 and 4 of the plan. The new administrator routes also check who is asking
+  before they read the request, so a stranger learns nothing from a 400; that is a rule for the new routes, ruling 5.
   **Not released.** Built on `feature/photo-contributions`, branched from `develop`: nothing is pushed, merged or
   deployed, nothing has been run against the real storage bucket, and it has not been seen in a browser. Owed, each on
   the owner's word: seeing it work on the local stack at 320, 768 and 1440 px, which writes to the real bucket and so
