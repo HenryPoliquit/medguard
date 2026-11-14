@@ -1,6 +1,9 @@
+import config from '../config/index.js';
 import {
   listApplications, decide, listDomains, addDomain, editDomain, publishDomain, unpublishDomain, deleteDomain,
 } from '../services/admin.js';
+import { defaultGetBucket } from '../services/photos.js';
+import { rejectWaitingOf } from '../services/photoSubmissions.js';
 import { commonErrors, errorResponse, refused, nullableString, notFound } from './schemas.js';
 
 // The site administrator's routes (docs/audit/2026-10-27-professional-access-spec.md §6–7): the
@@ -76,7 +79,7 @@ const one = { type: 'object', properties: { success: { type: 'boolean' }, data: 
 const conflict = { ...errorResponse, description: 'The state does not allow it, or the domain is already listed' };
 const domainErrors = { 403: forbidden, 404: { ...notFound, description: 'No such domain' }, 409: conflict, ...commonErrors };
 
-async function routes(fastify) {
+async function routes(fastify, { bucketName = config.photos.bucket, getBucket = defaultGetBucket } = {}) {
   fastify.get('/api/admin/applications', {
     schema: {
       tags: ['Admin'],
@@ -113,7 +116,8 @@ async function routes(fastify) {
         description: decision === 'approve'
           ? 'Grants the professional tier on the account\'s next request.'
           : 'Keeps or returns the account to a patient, with an optional reason the applicant sees; '
-            + 'also blocks approval by a work-email domain for that email.',
+            + 'also blocks approval by a work-email domain for that email, and rejects the photos they '
+            + 'sent that are still waiting, deleting their images.',
         security: [{ bearerAuth: [] }],
         params: userParams,
         ...(decision === 'approve' ? {} : { body: reasonBody }),
@@ -134,6 +138,17 @@ async function routes(fastify) {
         adminUid: request.user.uid,
       });
       if (!decided) return reply.code(404).send({ success: false, error: 'Application not found' });
+      // A waiting photo stands on a checked licence, so it does not outlive the access. The decision is
+      // committed already: nothing here, the bucket lookup included, may fail it or change its answer.
+      if (decision !== 'approve' && bucketName) {
+        try {
+          await rejectWaitingOf(fastify.pg, await getBucket(bucketName), {
+            userId: request.params.userId, adminUid: request.user.uid, log: request.log,
+          });
+        } catch (err) {
+          request.log.error({ err, userId: request.params.userId }, 'waiting photos could not be rejected');
+        }
+      }
       return { success: true, data: decided };
     });
   }

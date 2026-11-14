@@ -87,7 +87,7 @@ function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'passw
   app.register(chatRoutes);
   app.register(publicRoutes);
   app.register(meRoutes, photos);
-  app.register(adminRoutes);
+  app.register(adminRoutes, photos);
   app.register(photoRoutes, photos);
   app.register(photoSubmissionRoutes, photos);
   return app;
