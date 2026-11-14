@@ -49,7 +49,7 @@ Before acting:
 - **ASK THE OWNER BEFORE RUNNING ANYTHING THAT REACHES GEMINI.** Since the agent moved to Vertex (2026-09-05) every turn is a billed call on `medguard-501507`, not a free tier. The owner is willing to pay and wants the volume controlled, so ask first and say roughly how many model turns it will cost — `run_grounding_eval.py` is 34 turns plus tool round-trips, and re-running it to compare models doubles that. Starting the API and the MCP server needs no permission: neither calls a model. `pytest -q` calls none either.
 - **The local Postgres is the Windows service `postgresql-x64-17` on 5432 and hosts 18 databases, most for other projects: only ever touch `medguard`.**
 - Harvests that regenerate committed data never run inside `db:rebuild`, and the registers' harvests are the owner's call each time.
-- `docs/MedGuard_Project_Report.docx` is the submission copy, hand-edited in Word, and nothing may overwrite it. Report changes are committed from inside `docs/report/`.
+- `docs/Paul_Henry_Poliquit_BSc_Project_Report.docx` is the signed submission copy, hand-edited in Word, and nothing may overwrite it. Report changes are committed from inside `docs/report/`.
 
 The repository and its licence:
 
