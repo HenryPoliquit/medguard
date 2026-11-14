@@ -40,7 +40,15 @@ export default {
   photos: {
     // The Firebase Storage bucket of the box photos. Unset means no photos: the lists are empty
     // and a write answers 501, as chat does with no agent.
-    bucket: process.env.PHOTOS_BUCKET || null
+    bucket: process.env.PHOTOS_BUCKET || null,
+    // Photos sent for review (docs/audit/2026-11-14-photo-contributions-plan.md). dailyMax is per
+    // account per rolling day, counted in medguard.photo_submissions because the API scales to zero;
+    // rateMax is a burst limit a minute, keyed on the token, in memory. blockedDomains are email
+    // domains that never send, whatever their row says: the shared demo login's. Set empty, none.
+    dailyMax: Number(process.env.PHOTO_DAILY_MAX || 10),
+    rateMax: Number(process.env.PHOTO_RATE_MAX || 5),
+    blockedDomains: (process.env.PHOTO_BLOCKED_DOMAINS ?? 'medguard.demo')
+      .split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
   },
   chat: {
     // Two different limits, because they defend against two different things. dailyMax

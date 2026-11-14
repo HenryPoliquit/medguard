@@ -37,6 +37,9 @@ import {
 } from '../src/services/users.js';
 import { reserveChatTurn } from '../src/services/chat.js';
 import { listApplications, decide, listDomains, publishDomain, unpublishDomain } from '../src/services/admin.js';
+import {
+  submitPhoto, listOwnSubmissions, listWaitingSubmissions, approveSubmission, rejectSubmission, privateObjectsOf, canSendPhotos,
+} from '../src/services/photoSubmissions.js';
 import { spawnSync } from 'node:child_process';
 
 const { Pool } = pg;
@@ -944,6 +947,146 @@ describe('least privilege', () => {
           AND NOT has_table_privilege(current_user, c.oid, 'SELECT')`
     );
     assert.deepStrictEqual(rows.map((r) => r.relname), [], 'add these tables to db/grants.sql');
+    // The senders' photos (2026-11-14): written by the API login, and its BIGSERIAL needs the
+    // sequence too, which no IDENTITY table here does.
+    const { rows: [own] } = await pool.query(
+      `SELECT bool_and(has_table_privilege(current_user, 'medguard.photo_submissions', p)) AS table_ok,
+              has_sequence_privilege(current_user, 'medguard.photo_submissions_submission_id_seq', 'USAGE') AS sequence_ok
+         FROM unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p`
+    );
+    assert.deepStrictEqual(own, { table_ok: true, sequence_ok: true }, 'photo_submissions in db/grants.sql');
+  });
+});
+
+// Box photos sent by licensed professionals (docs/audit/2026-11-14-photo-contributions-plan.md).
+// The account's own rows, so the API login writes them, and they go with the account.
+describe('photo submissions', () => {
+  const quiet = { warn() {} };
+  const stubBucket = () => {
+    const ops = [];
+    return {
+      ops,
+      file: (path) => ({
+        save: async () => ops.push(['save', path]),
+        copy: async (dest) => ops.push(['copy', path, dest]),
+        delete: async () => ops.push(['delete', path]),
+      }),
+    };
+  };
+  const sender = (name) => getOrProvisionUser(db, {
+    uid: `${ITEST_PREFIX}${name}`, email: `${name}@gmail.com`, emailVerified: true, signInProvider: 'password',
+  });
+  const insert = (userId, ref, status = 'pending') => pool.query(
+    `INSERT INTO medguard.photo_submissions (ref, user_id, object_path, status) VALUES ($1, $2, 'photo-submissions/x.jpg', $3)`,
+    [ref, userId, status]);
+
+  test('medguard_app can write photo_submissions, through every statement the routes run', async (t) => {
+    if (!guard(t)) return;
+    // A real box with no photo and none waiting; a registration on two products if the register
+    // has one, so the lists are seen to give one row per photo.
+    const { rows: [box] } = await pool.query(
+      `SELECT r.ref, count(DISTINCT r.product_id)::int AS products FROM medguard.product_registrations r
+        WHERE r.kind IN ('fda-ph', 'hsa')
+          AND NOT EXISTS (SELECT 1 FROM medguard.product_photos ph WHERE ph.ref = r.ref)
+          AND NOT EXISTS (SELECT 1 FROM medguard.photo_submissions s WHERE s.ref = r.ref)
+        GROUP BY r.ref ORDER BY count(DISTINCT r.product_id) DESC, r.ref LIMIT 1`);
+    const user = await sender('photo-sender');
+    const bucket = stubBucket();
+    try {
+      const first = await submitPhoto(db, bucket, { ref: box.ref, userId: user.user_id, image: Buffer.from('jpeg'), dailyMax: 10, log: quiet });
+      assert.strictEqual((await listWaitingSubmissions(db)).filter((r) => r.ref === box.ref).length, 1,
+        `one row for ${box.ref}, on ${box.products} products`);
+      assert.deepStrictEqual((await listOwnSubmissions(db, user.user_id)).map((r) => [r.ref, r.status]), [[box.ref, 'pending']]);
+      assert.deepStrictEqual(await privateObjectsOf(db, user.user_id), [bucket.ops[0][1]]);
+
+      await rejectSubmission(db, bucket, { submissionId: first.submissionId, reason: 'Blurred', adminUid: 'itest-admin', log: quiet });
+      const { rows: [rejected] } = await pool.query(
+        `SELECT status, object_path, decided_by, decided_at IS NOT NULL AS dated, decision_reason
+           FROM medguard.photo_submissions WHERE submission_id = $1`, [first.submissionId]);
+      assert.deepStrictEqual(rejected, { status: 'rejected', object_path: null, decided_by: 'itest-admin', dated: true, decision_reason: 'Blurred' });
+
+      const second = await submitPhoto(db, bucket, { ref: box.ref, userId: user.user_id, image: Buffer.from('jpeg'), dailyMax: 10, log: quiet });
+      const published = await approveSubmission(db, bucket, { submissionId: second.submissionId, adminUid: 'itest-admin', log: quiet });
+      assert.strictEqual(published.credit, 'Photo: MedGuard contributor');
+      const { rows: [photo] } = await pool.query('SELECT uploaded_by FROM medguard.product_photos WHERE ref = $1', [box.ref]);
+      assert.strictEqual(photo.uploaded_by, 'itest-admin', 'the approving administrator, never the sender');
+      assert.deepStrictEqual((await listOwnSubmissions(db, user.user_id)).map((r) => r.status), ['approved', 'rejected']);
+      assert.deepStrictEqual(await privateObjectsOf(db, user.user_id), []);
+
+      // The day's allowance counts every row of the last day, whatever became of it.
+      await assert.rejects(
+        submitPhoto(db, bucket, { ref: box.ref, userId: user.user_id, image: Buffer.from('jpeg'), dailyMax: 2, log: quiet }),
+        { statusCode: 409 }, 'the box has a photo now');
+      await pool.query('DELETE FROM medguard.product_photos WHERE ref = $1', [box.ref]);
+      await assert.rejects(
+        submitPhoto(db, bucket, { ref: box.ref, userId: user.user_id, image: Buffer.from('jpeg'), dailyMax: 2, log: quiet }),
+        { statusCode: 429 });
+    } finally {
+      await pool.query('DELETE FROM medguard.product_photos WHERE ref = $1', [box.ref]);
+      await pool.query('DELETE FROM medguard.photo_submissions WHERE user_id = $1', [user.user_id]);
+    }
+  });
+
+  // Security review, 2026-11-14: an application with a licence that a published domain then approved
+  // holds a number nobody checked, and before 2026-11-06 such an approval carried no domain mark
+  // either. Only the date the administrator's decision stamps is proof, read as the routes read it.
+  test('only a licence the administrator decided on can send, as the routes read the application', async (t) => {
+    if (!guard(t)) return;
+    await admin.query(
+      `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
+       ON CONFLICT (domain) DO UPDATE SET status = 'published'`, [ITEST_DOMAIN]);
+    const onDomain = (name, emailVerified) => ({
+      uid: `${ITEST_PREFIX}${name}`, email: `${name}@${ITEST_DOMAIN}`, emailVerified, signInProvider: 'password',
+    });
+    const markOf = async (userId) => (await pool.query(
+      'SELECT via_domain FROM medguard.pharmacists WHERE user_id = $1', [userId])).rows[0].via_domain;
+
+    // A licence typed, then approved by the domain: no decision.
+    const typed = await getOrProvisionUser(db, onDomain('photo-domain', false));
+    await applyForPharmacist(db, typed.user_id, { fullName: 'Dr Typed', licenceNo: '7770001', profession: 'doctor' });
+    assert.strictEqual((await getOrProvisionUser(db, onDomain('photo-domain', true))).role, 'pharmacist');
+    const unchecked = await getPharmacistApplication(db, typed.user_id);
+    assert.deepStrictEqual([unchecked.status, unchecked.licence_no, unchecked.decided_at], ['approved', '7770001', null]);
+    assert.strictEqual(canSendPhotos(unchecked, `photo-domain@${ITEST_DOMAIN}`, []), false);
+
+    // The administrator's approval.
+    const checked = await sender('photo-checked');
+    await applyForPharmacist(db, checked.user_id, { fullName: 'Dr Checked', licenceNo: '7770002', profession: 'nurse' });
+    await decide(db, { userId: checked.user_id, decision: 'approve', adminUid: 'itest-admin' });
+    const human = await getPharmacistApplication(db, checked.user_id);
+    assert.ok(human.decided_at, 'selected, and stamped by the decision');
+    assert.strictEqual(canSendPhotos(human, 'photo-checked@gmail.com', []), true);
+
+    // Approved by the domain, revoked, then approved by the administrator: the mark stays, and so
+    // does the decision.
+    const back = await getOrProvisionUser(db, onDomain('photo-back', true));
+    await decide(db, { userId: back.user_id, decision: 'revoke', adminUid: 'itest-admin' });
+    await applyForPharmacist(db, back.user_id, { fullName: 'Dr Back', licenceNo: '7770003', profession: 'pharmacist' });
+    await decide(db, { userId: back.user_id, decision: 'approve', adminUid: 'itest-admin' });
+    assert.strictEqual(await markOf(back.user_id), ITEST_DOMAIN);
+    assert.strictEqual(canSendPhotos(await getPharmacistApplication(db, back.user_id), `photo-back@${ITEST_DOMAIN}`, []), true);
+  });
+
+  test('the unique index refuses a second waiting photo for a box', async (t) => {
+    if (!guard(t)) return;
+    const user = await sender('photo-twice');
+    const ref = `${ITEST_PREFIX}box`;
+    try {
+      await insert(user.user_id, ref, 'rejected');
+      await insert(user.user_id, ref);
+      await assert.rejects(insert(user.user_id, ref), /photo_submissions_one_waiting/);
+    } finally {
+      await pool.query('DELETE FROM medguard.photo_submissions WHERE user_id = $1', [user.user_id]);
+    }
+  });
+
+  test('deleting the account removes its rows', async (t) => {
+    if (!guard(t)) return;
+    const user = await sender('photo-gone');
+    await insert(user.user_id, `${ITEST_PREFIX}gone-box`);
+    await deleteAccount(db, user.user_id);
+    const { rows } = await pool.query('SELECT count(*)::int AS n FROM medguard.photo_submissions WHERE user_id = $1', [user.user_id]);
+    assert.strictEqual(rows[0].n, 0);
   });
 });
 

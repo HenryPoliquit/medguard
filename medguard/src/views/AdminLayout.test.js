@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-const { auth, route } = vi.hoisted(() => ({ auth: { isAdmin: true, pendingApplications: 0 }, route: { name: 'admin' } }))
+const { auth, route } = vi.hoisted(() => ({ auth: { isAdmin: true, pendingApplications: 0, pendingPhotos: 0 }, route: { name: 'admin' } }))
 vi.mock('@/stores/store', () => ({ useAuthStore: () => auth }))
 vi.mock('vue-router', () => ({ useRoute: () => route }))
 
@@ -30,6 +30,7 @@ beforeEach(() => {
   at('desktop')
   route.name = 'admin'
   auth.pendingApplications = 0
+  auth.pendingPhotos = 0
 })
 afterEach(() => {
   delete window.matchMedia
@@ -62,6 +63,21 @@ describe('the admin side panel', () => {
     auth.pendingApplications = 0
     w = panel()
     expect(nav(w).find('.nav-count').exists()).toBe(false)
+  })
+
+  it('Box photos shows how many are waiting, as Applications does, and each count stays on its own page', () => {
+    auth.pendingPhotos = 2
+    let w = panel()
+    expect(links(w)[3].find('.nav-count').text()).toBe('2')
+    expect(links(w)[3].text()).toContain('2 waiting')
+    expect(nav(w).findAll('.nav-count')).toHaveLength(1)
+    auth.pendingApplications = 3
+    w = panel()
+    expect(links(w).map((a) => a.find('.nav-count').exists())).toEqual([false, true, false, true])
+    expect(links(w)[1].find('.nav-count').text()).toBe('3')
+    auth.pendingPhotos = 0
+    w = panel()
+    expect(links(w)[3].find('.nav-count').exists()).toBe(false)
   })
 
   // Owner, 2026-11-06, after the final review: a tablet starts open too, since a tap on an icon

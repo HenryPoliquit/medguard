@@ -28,6 +28,12 @@ export const useAuthStore = defineStore('auth', () => {
   const profession = ref(null)
   const isAdmin = ref(false)
   const pendingApplications = ref(0)
+  // Box photos waiting for the administrator: the admin pages set it as they read the list, since
+  // /api/auth/me does not carry it. Shown beside Box photos in the admin panel.
+  const pendingPhotos = ref(0)
+  // May send a box photo for review (an approved professional with a licence number). Only decides
+  // whether the Brand page offers it; the API refuses anyone else.
+  const canSendPhotos = ref(false)
   // The pharmacist tier requires an email/password account; Google sign-in is the
   // general-public route. Read from Firebase rather than the API because the client
   // already has it, and it only decides what the dashboard offers — the API enforces.
@@ -43,6 +49,8 @@ export const useAuthStore = defineStore('auth', () => {
       pharmacistStatus.value = null
       isAdmin.value = false
       pendingApplications.value = 0
+      pendingPhotos.value = 0
+      canSendPhotos.value = false
       decisionReason.value = null
       profession.value = null
     }
@@ -62,6 +70,8 @@ export const useAuthStore = defineStore('auth', () => {
       pharmacistStatus.value = null
       isAdmin.value = false
       pendingApplications.value = 0
+      pendingPhotos.value = 0
+      canSendPhotos.value = false
       decisionReason.value = null
       profession.value = null
       return null
@@ -74,12 +84,15 @@ export const useAuthStore = defineStore('auth', () => {
       profession.value = res.user?.profession ?? null
       isAdmin.value = res.user?.isAdmin === true
       pendingApplications.value = res.user?.pendingApplications ?? 0
+      canSendPhotos.value = res.user?.canSendPhotos === true
       return res.user
     } catch {
       role.value = null
       pharmacistStatus.value = null
       isAdmin.value = false
       pendingApplications.value = 0
+      pendingPhotos.value = 0
+      canSendPhotos.value = false
       decisionReason.value = null
       profession.value = null
       return null
@@ -154,7 +167,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications, decisionReason, profession,
+    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications, pendingPhotos, canSendPhotos, decisionReason, profession,
     init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout, deleteAccount,
   }
 })

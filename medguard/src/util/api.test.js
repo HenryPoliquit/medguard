@@ -67,6 +67,19 @@ describe('api requests', () => {
     }
   })
 
+  // The API answers 400 to a POST that declares JSON and sends nothing, which a decision on a sent
+  // photo would be if it carried no body. Approving sends {}; rejecting sends {} or its reason.
+  it('a decision sends an empty object as JSON, and a post with nothing sends no content type', async () => {
+    await api.post('/api/admin/photo-submissions/7/approve', {})
+    expect(sent[0].headers['Content-Type']).toBe('application/json')
+    expect(sent[0].body).toBe('{}')
+    await api.post('/api/admin/photo-submissions/7/reject', { reason: 'A label shows' })
+    expect(sent[1].body).toBe('{"reason":"A label shows"}')
+    await api.post('/api/admin/photo-submissions/7/approve')
+    expect(sent[2].headers['Content-Type']).toBeUndefined()
+    expect(sent[2].body).toBeUndefined()
+  })
+
   it('a request with a body still declares it as JSON', async () => {
     await api.post('/api/me/medications', { drug: 'Warfarin' })
     expect(sent[0].headers['Content-Type']).toBe('application/json')

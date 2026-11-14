@@ -5,7 +5,7 @@
         title="Terms of use"
         description="What MedGuard is for, and what it is not for."
       />
-      <p class="prose-meta">Last revised 28 October 2026</p>
+      <p class="prose-meta">Last revised 14 November 2026</p>
 
       <nav class="page-contents" aria-label="On this page">
         <ul>
@@ -55,6 +55,7 @@
           <li>Use MedGuard to support professional practice, not to replace it.</li>
           <li>Don’t present a lookup as clinical advice or share a result out of context.</li>
           <li>Respect the licences of DDInter, RxNorm/RxClass, and the open-source dependencies.</li>
+          <li>A professional who sends a photo of a box confirms they took it, that it shows no patient's details, and that MedGuard may show it on this site.</li>
         </ul>
 
         <h2 id="contact">Contact</h2>

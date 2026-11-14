@@ -44,6 +44,7 @@ Each is the database, then the services, in the order given. Latest last.
   - Each fingerprint took about 16 minutes on `db-f1-micro`.
   - A real Google sign-in on live, and Safe Browsing for both hostnames, are still to be checked.
   - **Rollback:** the API before this release reads `pharmacist_domains` with no status. Rolling it back makes every draft and unpublished domain live, and the approvals it writes carry no mark. Before any such rollback, record and delete every row whose `status` is not `published`, or leave the decision to the owner. The CHECKs keep public mail out either way.
+- Google's own Continue with Google button and the non-breaking dependency fixes the same day (main 4684a34, PR #118 from #116 and #117: API `medguard-api-00028-vwm` and MCP `medguard-mcp-00011-n6w`, each a lock-file change only, then the website, `index-FHK9X5nW.js`; no database change, and the agent did not change). Checked on live: the button on Sign in and Create an account, `/health` with `db: up`, the MCP's 10 tools, and warfarin with aspirin through `checkInteraction`.
 
 ## Where it runs
 

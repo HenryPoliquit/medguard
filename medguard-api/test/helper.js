@@ -11,6 +11,7 @@ import publicRoutes from '../src/routes/public.js';
 import meRoutes from '../src/routes/me.js';
 import adminRoutes from '../src/routes/admin.js';
 import photoRoutes from '../src/routes/photos.js';
+import photoSubmissionRoutes from '../src/routes/photoSubmissions.js';
 import { isAdmin } from '../src/config/admin.js';
 
 // Fake auth plugin: same shape as the real Firebase plugin (401 without a Bearer
@@ -71,22 +72,24 @@ function makeFakeAuth(role, signInProvider, admin) {
 // Builds a Fastify app with a mock `pg` decorator so route tests run without a
 // live database. `query` is an async (text, params) => { rows, rowCount }.
 // `role` sets the authenticated account's tier, `signInProvider` how it signed in,
-// `pool` backs the transaction path, and `photos` stubs the bucket ({ bucketName, getBucket }).
-function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'password', { admin = false, photos } = {}) {
-  const app = Fastify();
+// `pool` backs the transaction path, `photos` stubs the bucket ({ bucketName, getBucket }) for every
+// route that reaches it, and `logger` stands in for Fastify's, to see what a route logs.
+function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'password', { admin = false, photos, logger } = {}) {
+  const app = Fastify(logger ? { loggerInstance: logger } : {});
   app.decorate('pg', { query, pool });
   app.register(errorHandler);
   app.register(trimBody);
   app.register(makeFakeAuth(role, signInProvider, admin));
-  app.register(authRoutes);
+  app.register(authRoutes, photos);
   app.register(drugsRoutes);
   app.register(interactionsRoutes);
   app.register(classesRoutes);
   app.register(chatRoutes);
   app.register(publicRoutes);
-  app.register(meRoutes);
+  app.register(meRoutes, photos);
   app.register(adminRoutes);
   app.register(photoRoutes, photos);
+  app.register(photoSubmissionRoutes, photos);
   return app;
 }
 

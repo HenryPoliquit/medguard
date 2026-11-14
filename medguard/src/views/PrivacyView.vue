@@ -5,7 +5,7 @@
         title="How MedGuard handles data"
         description="MedGuard holds a small amount of health data: the medicines a signed-in user records. This page explains what is stored, why, and how to erase it, under the Data Privacy Act of 2012 (Republic Act No. 10173)."
       />
-      <p class="prose-meta">Last revised 28 October 2026</p>
+      <p class="prose-meta">Last revised 14 November 2026</p>
 
       <nav class="page-contents" aria-label="On this page">
         <ul>
@@ -49,6 +49,13 @@
           If you apply for professional access, MedGuard keeps the name, PRC licence number,
           profession and workplace you give, so the administrator can check the licence against
           the PRC's register. It also keeps the decision, and the reason if one was given.
+        </p>
+        <p>
+          If a professional sends a photo of a box, MedGuard keeps it until it has been reviewed,
+          and deletes it if it is not used. It keeps which account sent it, the date and the
+          decision, and the reason if one was given. A photo that is in use shows no name, and
+          stays on the site if that account is deleted. A photo still waiting is deleted with the
+          account.
         </p>
 
         <h2 id="lawful-basis-and-minimisation">Lawful basis and minimisation</h2>
