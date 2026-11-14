@@ -834,3 +834,41 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   professional access needs an email and password, the rule the API has enforced since the two tiers began. The
   privacy notice now says Firebase also keeps the Google account's name and picture, which MedGuard does not use.
   Whether Safe Browsing accepts a working button is checked after the release.
+- **Photos sent by professionals (2026-11-14).** On 2026-11-05 the owner wanted other people to be able to send box
+  photos, "but only pharmacists or anyone with a PRC", with a limit on sending and a review of every photo; Phase 1
+  was the administrator adding them alone. On 2026-11-14 the owner asked how other people contribute photos, and for a
+  plan to be written and run (`docs/audit/2026-11-14-photo-contributions-plan.md`). A professional now sends a photo
+  of a Philippine or Singapore box from its Brand page, ticking that they took it, that it shows no patient's details
+  and that MedGuard may show it. It waits, private, in the same storage bucket under a path the bucket's rules never
+  serve, until the administrator approves or rejects it on Box photos, where it can be shown larger so the number on
+  the box can be read. Approving publishes it as if the administrator had added it, credited "Photo: MedGuard
+  contributor", with the administrator recorded as the uploader, so a published photo names no sender. A rejected
+  photo is deleted before the rejection is recorded, because a photo of a dispensed box can show a patient's label; if
+  the delete fails the photo keeps waiting and the administrator is told. The sender sees what became of each photo,
+  and any reason given, on their Account page.
+  **Who may send.** Only an account whose application is approved, whose PRC licence number is on file, and whose
+  approval the administrator recorded on `/admin` (the decision's date, `decided_at`). The professional tier alone is
+  not enough: a work-email domain grants it with no licence check, and the reviews of the commits found that such an
+  approval can sit on a row holding a licence number the applicant typed and nobody checked, and that an approval made
+  with `db/approve-pharmacist.js` before 2026-10-27 has no date either. Those accounts cannot send until the
+  administrator decides them on `/admin`. The shared demo login is refused by its domain, whatever its row says, and
+  patients cannot send. Each photo is also limited: one waiting per box, none for a box that already has one, and by
+  default 10 a day for an account and 5 a minute.
+  **What happens to a sender's data.** MedGuard keeps which account sent which photo, the date, the decision and the
+  reason, and a sender's name is never shown beside a photo. The server strips the photo's EXIF, XMP, IPTC and
+  comments before storing it, because a crafted upload would otherwise keep its GPS position, which a reviewer looking
+  at the picture cannot see. Deleting an account deletes its waiting photos and their rows; a photo already in use
+  stays, credited to no one by name. The Privacy page says so.
+  **Three changes to Phase 1 came with it.** Publishing no longer deletes the photo it replaces, so a failed approval
+  cannot leave a row naming a deleted image; Remove deletes the image first and answers 502 if it cannot, where until
+  now it answered success with the image still public at its address; and the new administrator routes check who is
+  asking before they read the request, so a stranger learns nothing from a 400. They are rulings 1, 4 and 5 of the
+  plan.
+  **Not released.** Built on `feature/photo-contributions`, branched from `develop`: nothing is pushed, merged or
+  deployed, nothing has been run against the real storage bucket, and it has not been seen in a browser. Owed, each on
+  the owner's word: seeing it work on the local stack at 320, 768 and 1440 px, which writes to the real bucket and so
+  waits until after the demo; the push and the PR into `develop`; the release, with a Cloud SQL backup and `db:schema`
+  first, then the API, then the website; and proof on the live site (the demo account's send answers 403, a real
+  professional approved on the real `/admin` can send, a waiting photo's object answers 403 with no credentials and is
+  not in `/api/public/photos`, and once the owner approves it it shows on the Brand page). Whether the artwork on a
+  box needs permission stays with the owner's supervisor, as on 2026-11-05.
