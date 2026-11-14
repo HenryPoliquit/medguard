@@ -16,8 +16,8 @@ From the owner, 2026-11-05, unchanged: "letting other people send photos as well
 
 Carried over from the 5 November plan:
 
-- **Who may send: an approved application with a PRC licence number on file.** An account holding the professional tier through a work-email domain has no licence number and is refused. The demo login is refused by its domain, whatever its row says.
-- **A sender's name is never shown.** A contributed photo is credited `Photo: MedGuard contributor`.
+- **Who may send: an approved application with a PRC licence number on file.** An account holding the professional tier through a work-email domain is refused, with or without a typed licence number, because nobody checked it: the test is a dated decision (`decided_at`), as Task 1's interface says. The demo login is refused by its domain, whatever its row says.
+- **A published photo never names its sender.** A contributed photo is credited `Photo: MedGuard contributor`. The administrator sees the sender's name, profession and licence number while the photo waits.
 - **A waiting photo is private, and a rejected one is deleted at once**, because a photo of a dispensed box can show a patient's label.
 - Left out: several photos per box, patients sending photos, sending a photo for a box that already has one, US products.
 
