@@ -78,7 +78,8 @@
             Only a doctor, nurse or pharmacist whose application for professional access the
             administrator approved can send one, with “Add a photo of this box” on the Brand page of
             a box that has no photo yet. Each photo is reviewed before it appears, and one that is not
-            used is deleted.
+            used is deleted. You can withdraw a photo you sent from your Account page while it is
+            still waiting, and it is deleted at once.
           </p>
         </PhoneFold>
 

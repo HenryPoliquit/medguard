@@ -80,6 +80,7 @@
               <tr v-if="asking === key(a, 'revoke')" role="row">
                 <td role="cell" colspan="5">
                   <div class="app-reason">
+                    <p class="reason-note">Photos they sent that are still waiting are rejected and deleted.</p>
                     <label class="field-label" :for="`revoke-${a.user_id}`">Reason, shown to them (optional)</label>
                     <input :id="`revoke-${a.user_id}`" v-model="reason" maxlength="200" class="search-input reason-input">
                     <button type="button" class="btn-danger confirm-revoke" :disabled="busy === a.user_id" @click="act(a, 'revoke')">Confirm revoke</button>
@@ -221,7 +222,8 @@ async function act(a, decision) {
 .app-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 .app-actions .prc-link { margin-right: auto; }
 .app-reason { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.app-reason .field-label { flex-basis: 100%; margin: 0; }
+.app-reason .field-label, .app-reason .reason-note { flex-basis: 100%; margin: 0; }
+.reason-note { font-size: var(--step-small); color: var(--ink); }
 .reason-input { flex: 1 1 260px; width: auto; }
 
 /* The decided: a table to scan. */

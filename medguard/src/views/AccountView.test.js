@@ -13,7 +13,7 @@ vi.mock('vue-router', () => ({
   RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
 }))
 vi.mock('@/util/firebase', () => ({ POPUP_CANCELLED: new Set() }))
-vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
+vi.mock('@/util/api', () => ({ api: { get: vi.fn(), del: vi.fn() } }))
 
 import { api } from '@/util/api'
 
@@ -229,12 +229,12 @@ describe('Photos you have sent', () => {
   const shown = ref(true)
   const Host = { setup: () => () => h(KeepAlive, null, [shown.value ? h(AccountView) : null]) }
   const sentPhoto = (over = {}) => ({
-    ref: 'DR-1', brand: 'Biogesic', presentation: '500 mg Tablet', status: 'pending', reason: null,
+    submissionId: 41, ref: 'DR-1', brand: 'Biogesic', presentation: '500 mg Tablet', status: 'pending', reason: null,
     submittedAt: '2026-11-12T08:00:00.000Z', ...over,
   })
   async function show(list) {
     api.get.mockResolvedValue({ data: list })
-    const w = mount(Host, { global: { stubs: { ...stubs, 'v-icon': true } } })
+    const w = mount(Host, { attachTo: document.body, global: { stubs: { ...stubs, 'v-icon': true } } })
     await flushPromises()
     return w
   }
@@ -247,10 +247,10 @@ describe('Photos you have sent', () => {
   it("a person's sent photos show their status and any reason", async () => {
     const w = await show([
       sentPhoto(),
-      sentPhoto({ ref: 'SIN1', presentation: null, status: 'approved' }),
-      sentPhoto({ ref: 'DR-3', status: 'rejected', reason: 'The number was not on the box.' }),
-      sentPhoto({ ref: 'DR-4', status: 'rejected', reason: null }),
-      sentPhoto({ ref: 'DR-5', brand: null, presentation: null, status: 'pending' }),
+      sentPhoto({ submissionId: 42, ref: 'SIN1', presentation: null, status: 'approved' }),
+      sentPhoto({ submissionId: 43, ref: 'DR-3', status: 'rejected', reason: 'The number was not on the box.' }),
+      sentPhoto({ submissionId: 44, ref: 'DR-4', status: 'rejected', reason: null }),
+      sentPhoto({ submissionId: 45, ref: 'DR-5', brand: null, presentation: null, status: 'pending' }),
     ])
     expect(api.get).toHaveBeenCalledWith('/api/me/photo-submissions')
     expect(w.findAll('.facts > div > dt').map((d) => d.text())).toContain('Photos you have sent')
@@ -322,5 +322,107 @@ describe('Photos you have sent', () => {
     stores.auth.isAuthenticated = false
     await nextTick()
     expect(w.find('.sent-photo').exists()).toBe(false)
+  })
+
+  // Owner, 2026-11-14: a sender takes back a photo that is still waiting. It asks first, in place,
+  // as Remove does on Box photos, and one question at a time.
+  describe('withdrawing a waiting photo', () => {
+    const two = [
+      sentPhoto(),
+      sentPhoto({ submissionId: 42, ref: 'SIN1', brand: 'Tempra', status: 'pending' }),
+      sentPhoto({ submissionId: 43, ref: 'DR-3', status: 'approved' }),
+      sentPhoto({ submissionId: 44, ref: 'DR-4', status: 'rejected', reason: 'Blurred' }),
+    ]
+    const confirm = (w) => w.findAll('.withdraw-confirm button').find((b) => b.text() === 'Withdraw photo')
+    const cancel = (w) => w.findAll('.withdraw-confirm button').find((b) => b.text() === 'Cancel')
+    const press = async (w) => {
+      await w.find('.withdraw').trigger('click')
+      await confirm(w).trigger('click')
+      await flushPromises()
+    }
+    beforeEach(() => { api.del.mockReset() })
+
+    it('offers Withdraw only on a waiting photo, and its name says which box', async () => {
+      const w = await show(two)
+      const rows = w.findAll('.sent-photo')
+      expect(rows.map((r) => r.find('.withdraw').exists())).toEqual([true, true, false, false])
+      expect(rows[0].find('.withdraw').text()).toBe('Withdraw the photo of Biogesic, 500 mg Tablet DR-1')
+      expect(rows[1].find('.withdraw').text()).toContain('Tempra')
+      expect(w.find('.withdraw-confirm').exists()).toBe(false)
+      // A 44px target: the shared button height, not the small one a list's row may use.
+      for (const b of w.findAll('.withdraw')) expect(b.classes()).not.toContain('btn-small')
+    })
+
+    it('asks before it deletes anything, and Cancel puts the focus back on the button', async () => {
+      const w = await show(two)
+      const first = w.find('.withdraw')
+      await first.trigger('click')
+      expect(w.find('.withdraw-confirm').text()).toContain('Withdraw this photo? It is deleted at once.')
+      expect(w.findAll('.withdraw-confirm button').map((b) => b.text())).toEqual(['Withdraw photo', 'Cancel'])
+      expect(confirm(w).classes()).toContain('btn-danger')
+      expect(api.del).not.toHaveBeenCalled()
+      await cancel(w).trigger('click')
+      await flushPromises()
+      expect(w.find('.withdraw-confirm').exists()).toBe(false)
+      expect(api.del).not.toHaveBeenCalled()
+      expect(document.activeElement).toBe(first.element)
+    })
+
+    it('asks one question at a time', async () => {
+      const w = await show(two)
+      const [a, b] = w.findAll('.withdraw')
+      await a.trigger('click')
+      await b.trigger('click')
+      expect(w.findAll('.withdraw-confirm')).toHaveLength(1)
+      expect(w.findAll('.sent-photo')[1].find('.withdraw-confirm').exists()).toBe(true)
+    })
+
+    it('deletes on confirming, drops the row, says so, and puts the focus on what it says', async () => {
+      api.del.mockResolvedValue({ success: true })
+      const w = await show(two)
+      await press(w)
+      expect(api.del).toHaveBeenCalledWith('/api/me/photo-submissions/41')
+      expect(w.findAll('.sent-photo')).toHaveLength(3)
+      expect(w.text()).not.toContain('DR-1')
+      expect(w.find('.withdraw-confirm').exists()).toBe(false)
+      const note = w.find('.sent-note')
+      expect(note.text()).toBe('Photo withdrawn.')
+      expect(note.attributes('role')).toBe('status')
+      expect(note.attributes('aria-live')).toBe('polite')
+      expect(document.activeElement).toBe(note.element)
+    })
+
+    it('says so after the last photo too, when the list itself is gone', async () => {
+      api.del.mockResolvedValue({ success: true })
+      const w = await show([sentPhoto()])
+      await press(w)
+      expect(w.find('.sent-photo').exists()).toBe(false)
+      expect(w.find('.sent-note').text()).toBe('Photo withdrawn.')
+      expect(document.activeElement).toBe(w.find('.sent-note').element)
+    })
+
+    it.each([
+      ['the bucket refused', 502, 'failed', 'The photo could not be deleted. Try again.'],
+      ['it was reviewed meanwhile', 409, 'ambiguous', 'This photo has already been reviewed.'],
+      ['it is not found', 404, 'not-found', 'Photo not found'],
+    ])('keeps the row and shows the API words when %s', async (_why, status, kind, message) => {
+      api.del.mockRejectedValue(Object.assign(new Error(message), { status, kind }))
+      const w = await show(two)
+      await press(w)
+      const alert = w.find('.withdraw-confirm .error-strip')
+      expect(alert.text()).toBe(message)
+      expect(alert.attributes('role')).toBe('alert')
+      expect(w.findAll('.sent-photo')).toHaveLength(4)
+      expect(w.find('.sent-note').text()).toBe('')
+      expect(confirm(w).attributes('disabled')).toBeUndefined()
+    })
+
+    it('says plainly when the request could not be made at all, and keeps the row', async () => {
+      api.del.mockRejectedValue(Object.assign(new Error('Failed to fetch'), { kind: 'offline' }))
+      const w = await show(two)
+      await press(w)
+      expect(w.find('.withdraw-confirm .error-strip').text()).toContain("You're offline")
+      expect(w.findAll('.sent-photo')).toHaveLength(4)
+    })
   })
 })
