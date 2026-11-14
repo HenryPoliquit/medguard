@@ -4,6 +4,7 @@ import { photoUrl, defaultGetBucket, stripJpegMetadata } from '../services/photo
 import { getPharmacistApplication } from '../services/users.js';
 import {
   canSendPhotos, submitPhoto, listOwnSubmissions, listWaitingSubmissions, submissionImage, approveSubmission, rejectSubmission,
+  withdrawSubmission,
 } from '../services/photoSubmissions.js';
 import { noBucket, NO_BUCKET_WORDS } from './photos.js';
 import { commonErrors, errorResponse, refused, nullableString, notFound } from './schemas.js';
@@ -103,6 +104,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
           items: {
             type: 'object',
             properties: {
+              submissionId: { type: 'integer' },
               ref,
               brand: { ...nullableString, description: 'null: this registration has left the register' },
               presentation: nullableString,
@@ -117,6 +119,32 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
     },
     preValidation: [fastify.authenticate],
   }, async (request) => ({ success: true, data: await listOwnSubmissions(fastify.pg, request.appUser.user_id) }));
+
+  // Plain authenticate, not the professional's: someone whose access has ended can still take a photo back.
+  fastify.delete('/api/me/photo-submissions/:id', {
+    schema: {
+      tags: ['Account'],
+      summary: 'Withdraw a photo I sent that is still waiting: its image is deleted at once',
+      description: 'Only the sender, and only while the photo is waiting; one already reviewed answers 409.',
+      security: [{ bearerAuth: [] }],
+      params: idParams,
+      response: {
+        200: { type: 'object', properties: { success: { type: 'boolean' } } },
+        404: { ...notFound, description: 'No such photo, or it is not mine' },
+        409: { ...errorResponse, description: 'It has already been reviewed' },
+        501: noBucket,
+        502: { ...errorResponse, description: 'The bucket could not delete the image; the photo is still waiting' },
+        ...commonErrors,
+      },
+    },
+    preValidation: [fastify.authenticate],
+  }, async (request, reply) => {
+    if (!bucketName) return reply.code(501).send({ success: false, error: NO_BUCKET_WORDS });
+    await withdrawSubmission(fastify.pg, await getBucket(bucketName), {
+      submissionId: request.params.id, userId: request.appUser.user_id, log: request.log,
+    });
+    return { success: true };
+  });
 
   fastify.get('/api/admin/photo-submissions', {
     schema: {

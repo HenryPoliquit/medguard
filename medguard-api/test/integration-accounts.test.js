@@ -39,6 +39,7 @@ import { reserveChatTurn } from '../src/services/chat.js';
 import { listApplications, decide, listDomains, publishDomain, unpublishDomain } from '../src/services/admin.js';
 import {
   submitPhoto, listOwnSubmissions, listWaitingSubmissions, approveSubmission, rejectSubmission, privateObjectsOf, canSendPhotos,
+  withdrawSubmission, rejectWaitingOf, ACCESS_ENDED_REASON,
 } from '../src/services/photoSubmissions.js';
 import { spawnSync } from 'node:child_process';
 
@@ -1077,6 +1078,60 @@ describe('photo submissions', () => {
       await assert.rejects(insert(user.user_id, ref), /photo_submissions_one_waiting/);
     } finally {
       await pool.query('DELETE FROM medguard.photo_submissions WHERE user_id = $1', [user.user_id]);
+    }
+  });
+
+  // Owner, 2026-11-14: a sender takes back a waiting photo, and ending a professional's access
+  // rejects theirs. The SQL is the point: the lock names the owner, and the row goes outright.
+  test('a sender withdraws a waiting photo, and ended access rejects the rest', async (t) => {
+    if (!guard(t)) return;
+    const user = await sender('photo-withdraw');
+    const other = await sender('photo-withdraw-other');
+    const bucket = stubBucket();
+    const box = (name) => `${ITEST_PREFIX}${name}`;
+    const rowOf = async (ref) => (await pool.query(
+      'SELECT submission_id, status, object_path, decided_by, decision_reason FROM medguard.photo_submissions WHERE ref = $1', [ref])).rows[0];
+    const idOf = async (ref) => Number((await rowOf(ref)).submission_id);
+    try {
+      await insert(user.user_id, box('w-mine'));
+      await insert(other.user_id, box('w-theirs'));
+      await insert(user.user_id, box('w-reviewed'), 'rejected');
+
+      // Someone else's photo is a 404, whatever its state, and is left as it was.
+      await assert.rejects(
+        withdrawSubmission(db, bucket, { submissionId: await idOf(box('w-theirs')), userId: user.user_id, log: quiet }),
+        { statusCode: 404, message: 'Photo not found' });
+      assert.strictEqual((await rowOf(box('w-theirs'))).status, 'pending');
+      // A reviewed one is a 409 and stays.
+      await assert.rejects(
+        withdrawSubmission(db, bucket, { submissionId: await idOf(box('w-reviewed')), userId: user.user_id, log: quiet }),
+        { statusCode: 409 });
+      assert.ok(await rowOf(box('w-reviewed')));
+      assert.deepStrictEqual(bucket.ops, [], 'nothing was deleted from storage');
+
+      // Their own waiting one goes, object and row, and the box can be sent again.
+      await withdrawSubmission(db, bucket, { submissionId: await idOf(box('w-mine')), userId: user.user_id, log: quiet });
+      assert.deepStrictEqual(bucket.ops, [['delete', 'photo-submissions/x.jpg']]);
+      assert.strictEqual(await rowOf(box('w-mine')), undefined);
+      assert.deepStrictEqual((await listOwnSubmissions(db, user.user_id)).map((r) => r.ref), [box('w-reviewed')]);
+      assert.strictEqual((await listWaitingSubmissions(db)).some((r) => r.ref === box('w-mine')), false);
+      await insert(user.user_id, box('w-mine'));
+
+      // Access ends: the sender's two waiting photos are rejected, another sender's and the
+      // sender's own reviewed one are not.
+      await insert(user.user_id, box('w-second'));
+      assert.strictEqual(await rejectWaitingOf(db, bucket, { userId: user.user_id, adminUid: 'itest-admin', log: quiet }), 2);
+      for (const name of ['w-mine', 'w-second']) {
+        const { submission_id: _id, ...row } = await rowOf(box(name));
+        assert.deepStrictEqual(row, {
+          status: 'rejected', object_path: null, decided_by: 'itest-admin', decision_reason: ACCESS_ENDED_REASON,
+        }, name);
+      }
+      assert.strictEqual((await rowOf(box('w-theirs'))).status, 'pending');
+      assert.strictEqual((await rowOf(box('w-reviewed'))).decision_reason, null, 'a reviewed row is not touched');
+      assert.strictEqual(await rejectWaitingOf(db, bucket, { userId: user.user_id, adminUid: 'itest-admin', log: quiet }), 0);
+    } finally {
+      await pool.query('DELETE FROM medguard.photo_submissions WHERE user_id = ANY($1)', [[user.user_id, other.user_id]]);
     }
   });
 

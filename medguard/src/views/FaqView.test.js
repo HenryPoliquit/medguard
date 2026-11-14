@@ -43,6 +43,7 @@ describe('FAQ', () => {
     expect(text).toContain('Can I send a photo of a box?')
     expect(text).toContain('Only a doctor, nurse or pharmacist whose application for professional access the administrator approved can send one')
     expect(text).toContain('Each photo is reviewed before it appears, and one that is not used is deleted.')
+    expect(text).toContain('You can withdraw a photo you sent from your Account page while it is still waiting, and it is deleted at once.')
   })
 
   it('says why the chat will not name a medicine for a fever, and sends the reader to someone who can', () => {

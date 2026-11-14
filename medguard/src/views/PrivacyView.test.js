@@ -34,6 +34,8 @@ describe('Privacy notice', () => {
     expect(said).toContain('It keeps which account sent it, the date and the decision, and the reason if one was given.')
     expect(said).toContain('A photo that is in use shows no name, and stays on the site if that account is deleted.')
     expect(said).toContain('A photo still waiting is deleted with the account.')
+    expect(said).toContain('A sender can withdraw a photo that is still waiting, on their Account page, and it is deleted at once.')
+    expect(said).toContain("If a professional's access ends, the photos they sent that are still waiting are deleted too.")
   })
 
   it('says a refused email is kept only as a one-way fingerprint, and why', () => {

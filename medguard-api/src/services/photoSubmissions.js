@@ -78,7 +78,7 @@ export async function submitPhoto(pg, bucket, { ref, userId, image, dailyMax, lo
 // The caller's own photos, newest first, with what became of each.
 export async function listOwnSubmissions(pg, userId) {
   const { rows } = await pg.query(
-    `SELECT s.ref, box.brand, box.presentation, s.status, s.decision_reason AS reason, s.submitted_at
+    `SELECT s.submission_id, s.ref, box.brand, box.presentation, s.status, s.decision_reason AS reason, s.submitted_at
        FROM medguard.photo_submissions s
        ${BOX}
       WHERE s.user_id = $1
@@ -86,7 +86,8 @@ export async function listOwnSubmissions(pg, userId) {
     [userId]
   );
   return rows.map((r) => ({
-    ref: r.ref, brand: r.brand, presentation: r.presentation, status: r.status, reason: r.reason, submittedAt: r.submitted_at,
+    submissionId: Number(r.submission_id), ref: r.ref, brand: r.brand, presentation: r.presentation, status: r.status,
+    reason: r.reason, submittedAt: r.submitted_at,
   }));
 }
 
@@ -131,10 +132,13 @@ export async function privateObjectsOf(pg, userId) {
 }
 
 // The row, locked for the decision: a second press, or another tab, waits here and then finds it
-// decided. Throws 404 or 409.
-async function lockWaiting(client, submissionId) {
+// decided. Throws 404 or 409. Given a userId it must be that account's row, and someone else's is
+// the same 404 as none.
+async function lockWaiting(client, submissionId, userId = null) {
   const { rows: [row] } = await client.query(
-    'SELECT ref, object_path, status FROM medguard.photo_submissions WHERE submission_id = $1 FOR UPDATE', [submissionId]);
+    `SELECT ref, object_path, status FROM medguard.photo_submissions
+      WHERE submission_id = $1 AND ($2::int IS NULL OR user_id = $2) FOR UPDATE`,
+    [submissionId, userId]);
   if (!row) throw refusal(404, 'Photo not found');
   if (row.status !== 'pending') throw refusal(409, 'This photo has already been reviewed.');
   return row;
@@ -205,4 +209,59 @@ export async function rejectSubmission(pg, bucket, { submissionId, reason = null
   } finally {
     client.release();
   }
+}
+
+// The sender takes back a photo that is still waiting (owner, 2026-11-14): the image goes first, as
+// a rejection's does, then the row, so nothing of it is kept. Someone else's photo is the same 404
+// as none. A reviewed photo cannot be withdrawn: a published one no longer names its sender.
+// ponytail: a withdrawn photo's row is gone, so it no longer counts toward the day's allowance; the
+// burst limit on sending bounds a send-and-withdraw loop. Keeping the row would need a new status
+// and a schema change.
+export async function withdrawSubmission(pg, bucket, { submissionId, userId, log }) {
+  const client = await (pg.pool ?? pg).connect();
+  try {
+    await client.query('BEGIN');
+    const found = await lockWaiting(client, submissionId, userId);
+    try {
+      await bucket.file(found.object_path).delete({ ignoreNotFound: true });
+    } catch (err) {
+      log.warn({ err, submissionId }, 'a withdrawn photo could not be deleted');
+      throw refusal(502, 'The photo could not be deleted. Try again.');
+    }
+    await client.query('DELETE FROM medguard.photo_submissions WHERE submission_id = $1', [submissionId]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export const ACCESS_ENDED_REASON = 'Professional access ended before this photo was reviewed.';
+
+// A waiting photo stands on the strength of a checked licence, so when the administrator rejects or
+// revokes that access (owner, 2026-11-14) the person's waiting photos are rejected and their images
+// deleted, each as the administrator's own rejection is. The decision is already committed, so this
+// never throws: a photo that cannot be rejected (storage down, or decided meanwhile) is logged and
+// left waiting, and the rest go on. Returns how many were rejected. Published photos stay.
+export async function rejectWaitingOf(pg, bucket, { userId, adminUid, log }) {
+  let rejected = 0;
+  try {
+    const { rows } = await pg.query(
+      `SELECT submission_id FROM medguard.photo_submissions WHERE user_id = $1 AND status = 'pending' ORDER BY submission_id`,
+      [userId]);
+    for (const { submission_id: id } of rows) {
+      const submissionId = Number(id);
+      try {
+        await rejectSubmission(pg, bucket, { submissionId, reason: ACCESS_ENDED_REASON, adminUid, log });
+        rejected += 1;
+      } catch (err) {
+        log.warn({ err, submissionId }, 'a waiting photo could not be rejected when access ended; it stays waiting');
+      }
+    }
+  } catch (err) {
+    log.warn({ err, userId }, 'the waiting photos of an account could not be listed when access ended');
+  }
+  return rejected;
 }

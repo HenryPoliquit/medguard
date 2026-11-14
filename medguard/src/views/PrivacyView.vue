@@ -55,7 +55,9 @@
           and deletes it if it is not used. It keeps which account sent it, the date and the
           decision, and the reason if one was given. A photo that is in use shows no name, and
           stays on the site if that account is deleted. A photo still waiting is deleted with the
-          account.
+          account. A sender can withdraw a photo that is still waiting, on their Account page, and
+          it is deleted at once. If a professional's access ends, the photos they sent that are
+          still waiting are deleted too.
         </p>
 
         <h2 id="lawful-basis-and-minimisation">Lawful basis and minimisation</h2>
