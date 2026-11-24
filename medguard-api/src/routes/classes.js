@@ -17,7 +17,7 @@ const atcParams = {
     properties: {
       country: { type: 'string', enum: ['PH', 'SG', 'US'], description: 'Only drugs with a live product there, alone or in a combination' },
       limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
-      offset: { type: 'integer', minimum: 0, default: 0 },
+      offset: { type: 'integer', maximum: 2147483647, minimum: 0, default: 0 },
     },
   },
 };
@@ -56,7 +56,7 @@ async function routes(fastify) {
       ...atcParams,
       response: { 200: objectResponse(classProfile), 404: notFound, ...commonErrors },
     },
-    preHandler: [fastify.authenticateClient],
+    preValidation: [fastify.authenticateClient],
   }, async (request, reply) => {
     const result = await getClass(fastify.pg, request.params.atc.toUpperCase(), request.query);
     if (!result) return reply.code(404).send({ success: false, error: 'Class not found' });

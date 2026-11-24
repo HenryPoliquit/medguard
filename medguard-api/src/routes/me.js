@@ -85,7 +85,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
@@ -108,7 +108,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         type: 'object',
         properties: {
           drug: { type: 'string', minLength: 1, maxLength: 200 },
-          product_id: { type: 'integer', minimum: 1, description: 'The product picked from search' },
+          product_id: { type: 'integer', maximum: 2147483647, minimum: 1, description: 'The product picked from search' },
           label: { type: 'string', minLength: 1, maxLength: 200 },
         },
       },
@@ -138,7 +138,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
@@ -186,7 +186,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
       security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
-        properties: { drugId: { type: 'integer' } },
+        properties: { drugId: { type: 'integer', maximum: 2147483647 } },
         required: ['drugId'],
       },
       response: {
@@ -196,7 +196,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
@@ -214,7 +214,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
       security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
-        properties: { productId: { type: 'integer' } },
+        properties: { productId: { type: 'integer', maximum: 2147483647 } },
         required: ['productId'],
       },
       response: {
@@ -224,7 +224,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
@@ -252,7 +252,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
@@ -288,7 +288,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request, reply) => {
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
@@ -363,7 +363,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request, reply) => {
     // Refused up front rather than queued: an approved Google account would still be
     // a patient, so accepting the application would waste the reviewer's time and
@@ -394,7 +394,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request) => {
     const userId = request.appUser.user_id;
     const waiting = await privateObjectsOf(fastify.pg, userId);

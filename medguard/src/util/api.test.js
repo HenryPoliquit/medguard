@@ -80,6 +80,46 @@ describe('api requests', () => {
     expect(sent[2].body).toBeUndefined()
   })
 
+  // Only the API's own envelope is an answer: anything else read as {} made a 200 an empty
+  // result and a 404 "not found", a failure shown as a finding.
+  it('a 200 whose body cannot be read, or lacks the envelope, is a failure', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad') } }))
+    await expect(api.get('/api/me/medications')).rejects.toMatchObject({ kind: 'failed', status: 200 })
+    globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }))
+    await expect(api.get('/api/me/medications')).rejects.toMatchObject({ kind: 'failed' })
+  })
+
+  it("a 404 or 409 that is not the API's own answer is a failure, not a miss", async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404, json: async () => ({ message: 'Route not found', statusCode: 404 }) }))
+    await expect(api.get('/api/public/medicines/x')).rejects.toMatchObject({ kind: 'failed', status: 404 })
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 409, json: async () => { throw new SyntaxError('html') } }))
+    await expect(api.get('/api/public/drugs/x')).rejects.toMatchObject({ kind: 'failed' })
+  })
+
+  it('an unreadable refusal keeps the kind its status gives, apart from a miss', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 429, json: async () => { throw new SyntaxError('html') } }))
+    await expect(api.get('/api/public/medicines')).rejects.toMatchObject({ kind: 'rate-limited' })
+  })
+
+  it('every request has a time limit, and running out is a failure', async () => {
+    globalThis.fetch = vi.fn(async (url, init) => {
+      expect(init.signal).toBeInstanceOf(AbortSignal)
+      throw new DOMException('The operation timed out.', 'TimeoutError')
+    })
+    await expect(api.get('/api/public/medicines')).rejects.toMatchObject({ kind: 'failed', message: expect.stringMatching(/did not answer in time/) })
+  })
+
+  it('a browser without AbortSignal.timeout still makes its requests', async () => {
+    const timeout = AbortSignal.timeout
+    delete AbortSignal.timeout
+    try {
+      await api.get('/api/public/medicines')
+      expect(sent[0].signal).toBeUndefined()
+    } finally {
+      AbortSignal.timeout = timeout
+    }
+  })
+
   it('a request with a body still declares it as JSON', async () => {
     await api.post('/api/me/medications', { drug: 'Warfarin' })
     expect(sent[0].headers['Content-Type']).toBe('application/json')

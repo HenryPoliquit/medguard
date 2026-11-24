@@ -13,6 +13,7 @@ import adminRoutes from '../src/routes/admin.js';
 import photoRoutes from '../src/routes/photos.js';
 import photoSubmissionRoutes from '../src/routes/photoSubmissions.js';
 import { isAdmin } from '../src/config/admin.js';
+import config from '../src/config/index.js';
 
 // Fake auth plugin: same shape as the real Firebase plugin (401 without a Bearer
 // token, otherwise attaches request.user) but without contacting Firebase, so
@@ -75,7 +76,7 @@ function makeFakeAuth(role, signInProvider, admin) {
 // `pool` backs the transaction path, `photos` stubs the bucket ({ bucketName, getBucket }) for every
 // route that reaches it, and `logger` stands in for Fastify's, to see what a route logs.
 function buildApp(query, pool = {}, role = 'pharmacist', signInProvider = 'password', { admin = false, photos, logger } = {}) {
-  const app = Fastify(logger ? { loggerInstance: logger } : {});
+  const app = Fastify({ routerOptions: config.server.routerOptions, ...(logger ? { loggerInstance: logger } : {}) });
   app.decorate('pg', { query, pool });
   app.register(errorHandler);
   app.register(trimBody);

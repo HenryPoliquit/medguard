@@ -8,6 +8,7 @@
         v-model:search="search"
         :items="visibleItems"
         :loading="loading"
+        :failed="failed"
         :aria-label="model ? `Medicine ${index + 1}` : 'Add a medicine'"
         :placeholder="placeholder"
         class="slot-input"
@@ -62,7 +63,7 @@ const removeName = computed(() => label.value
   || (model.value && !/^(product|combination):/.test(model.value) ? model.value : 'this medicine'))
 
 // One search instance per slot so open dropdowns never share results.
-const { items, loading, onSearch: searchFor, loadInitial, labelFor, detailFor } = useDrugSearch()
+const { items, loading, failed, onSearch: searchFor, loadInitial, labelFor, detailFor } = useDrugSearch()
 const search = ref(props.query || '')
 // A pasted name that matches several products, until one is picked. Its products stay in the
 // list even when the box empties: Vuetify resets the search text when the field gains focus

@@ -4,6 +4,7 @@
     v-model="model"
     :items="items"
     :loading="loading"
+    :no-data-text="failed ? 'The search did not work. Check your connection and type again.' : undefined"
     no-filter
     :auto-select-first="!loading"
     variant="plain"
@@ -45,6 +46,8 @@ const search = defineModel('search', { default: '' })
 defineProps({
   items: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
+  // The last search failed: an empty list then is not "no match", which reads as not in the data.
+  failed: { type: Boolean, default: false },
   freeText: { type: Boolean, default: false },
 })
 

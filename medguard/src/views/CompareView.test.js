@@ -145,7 +145,7 @@ describe('Compare, when a name is not looked up', () => {
   async function failWith(status) {
     vi.useFakeTimers()
     try {
-      api.get.mockRejectedValue(Object.assign(new Error('no'), { status }))
+      api.get.mockRejectedValue(Object.assign(new Error('no'), { status, kind: { 404: 'not-found', 409: 'ambiguous' }[status] ?? 'failed' }))
       const w = mount(CompareView, { global: { stubs } })
       w.vm.nameA = 'Neozep'
       await vi.advanceTimersByTimeAsync(300)
@@ -188,7 +188,7 @@ describe('Compare, when a name is not looked up', () => {
     vi.useFakeTimers()
     try {
       api.get.mockRejectedValue(Object.assign(new Error('ambiguous'), {
-        status: 409,
+        status: 409, kind: 'ambiguous',
         candidates: [
           { productId: 8377, brand: 'Voltaren', countryCodes: ['SG', 'PH'], ingredients: ['Diclofenac'] },
           { productId: 634544, brand: 'Voltaren', countryCodes: ['US'], ingredients: ['Diclofenac (topical)'] },
@@ -555,7 +555,7 @@ describe('Compare, for a combination name', () => {
     vi.useFakeTimers()
     try {
       api.get.mockImplementation((path) => Promise.resolve(
-        path === '/api/public/drugs/Co-dydramol' ? { data: codydramol } : Promise.reject(Object.assign(new Error('nf'), { status: 404 }))))
+        path === '/api/public/drugs/Co-dydramol' ? { data: codydramol } : Promise.reject(Object.assign(new Error('nf'), { status: 404, kind: 'not-found' }))))
       const w = mount(CompareView, { global: { stubs } })
       w.vm.nameA = { title: 'Co-dydramol', value: 'combination:Co-dydramol' }
       await vi.advanceTimersByTimeAsync(300)
@@ -576,7 +576,7 @@ describe('a name matching several products, with Philippine names', () => {
     setPhNames({ Acetaminophen: 'Paracetamol' })
     try {
       api.get.mockRejectedValue(Object.assign(new Error('ambiguous'), {
-        status: 409,
+        status: 409, kind: 'ambiguous',
         candidates: [{ productId: 1, brand: 'Norgesic', countryCodes: ['US'], ingredients: ['Acetaminophen', 'Orphenadrine'] }],
       }))
       const w = mount(CompareView, { global: { stubs } })

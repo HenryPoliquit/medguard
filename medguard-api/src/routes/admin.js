@@ -34,7 +34,7 @@ const row = {
 const userParams = {
   type: 'object',
   required: ['userId'],
-  properties: { userId: { type: 'integer', minimum: 1 } },
+  properties: { userId: { type: 'integer', maximum: 2147483647, minimum: 1 } },
 };
 
 const reasonBody = {
@@ -73,7 +73,7 @@ const domainBody = {
 const domainParams = {
   type: 'object',
   required: ['id'],
-  properties: { id: { type: 'integer', minimum: 1 } },
+  properties: { id: { type: 'integer', maximum: 2147483647, minimum: 1 } },
 };
 const one = { type: 'object', properties: { success: { type: 'boolean' }, data: domainRow } };
 const conflict = { ...errorResponse, description: 'The state does not allow it, or the domain is already listed' };
@@ -105,7 +105,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateAdmin],
+    preValidation: [fastify.authenticateAdmin],
   }, async () => ({ success: true, data: await listApplications(fastify.pg) }));
 
   for (const decision of ['approve', 'reject', 'revoke']) {
@@ -129,7 +129,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
           ...commonErrors,
         },
       },
-      preHandler: [fastify.authenticateAdmin],
+      preValidation: [fastify.authenticateAdmin],
     }, async (request, reply) => {
       const decided = await decide(fastify.pg, {
         userId: request.params.userId,
@@ -164,11 +164,11 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateAdmin],
+    preValidation: [fastify.authenticateAdmin],
   }, async () => ({ success: true, data: await listDomains(fastify.pg) }));
 
-  // The domain routes authenticate before validation (preValidation, not preHandler), so a stranger is
-  // refused with 403 and never learns from a 400 what the form expects.
+  // Every route authenticates before validation (preValidation, not preHandler), so a stranger is
+  // refused and never learns from a 400 what the form expects (test/auth-order.test.js).
   fastify.post('/api/admin/domains', {
     schema: {
       tags: ['Admin'],

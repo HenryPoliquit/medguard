@@ -41,7 +41,7 @@ async function routes(fastify, { bucketName = config.photos.bucket } = {}) {
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticate],
+    preValidation: [fastify.authenticate],
   }, async (request) => {
     const { uid, email, name } = request.user;
     // `role` is what the SPA routes on: pharmacists get /check and /ask, patients get

@@ -362,6 +362,20 @@ test('an unreachable agent is an error, never an answer', async () => {
   });
 });
 
+// A 200 with no answer in it would show an empty reply where an answer belongs.
+for (const answer of [undefined, '', '   ', 42]) {
+  test(`an agent reply with no answer is an error, never a blank answer (${JSON.stringify(answer)})`, async () => {
+    const app = buildApp(quotaLeft);
+    await withAgent('http://agent.test', async () => ({
+      ok: true, status: 200, json: async () => ({ answer, tool_calls: [], grounded: false }),
+    }), async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'warfarin and aspirin?' } });
+      assert.equal(res.statusCode, 502);
+      assert.equal(JSON.parse(res.payload).success, false);
+    });
+  });
+}
+
 for (const billed of [false, true]) {
 test(`a busy model is a failure, and only an unbilled turn is given back (billed: ${billed})`, async () => {
   const sql = [];

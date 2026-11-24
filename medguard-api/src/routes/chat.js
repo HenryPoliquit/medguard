@@ -38,7 +38,7 @@ const chatRateLimit = {
 // its audience; the metadata server issues one. This matters because the agent is
 // deployed with authentication REQUIRED. It holds MEDGUARD_SERVICE_KEY, so a publicly
 // reachable agent would hand interaction data to anyone who posted to it, bypassing the
-// pharmacist tier entirely — the boundary this route's own preHandler enforces.
+// pharmacist tier entirely — the boundary this route's own auth hook enforces.
 //
 // K_SERVICE is set only on Cloud Run. Locally there is no metadata server and the agent
 // runs on localhost unexposed, so the call goes out unauthenticated, which is correct.
@@ -134,7 +134,7 @@ async function routes(fastify) {
       },
     },
     config: chatRateLimit,
-    preHandler: [fastify.authenticatePharmacist],
+    preValidation: [fastify.authenticatePharmacist],
   }, async (request, reply) => {
     if (!config.agent.url) {
       return reply.code(501).send({
@@ -188,7 +188,8 @@ async function routes(fastify) {
         error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
       });
     }
-    if (!res.ok || !body) {
+    // A reply with no answer in it is a failure too: it would show as a blank answer.
+    if (!res.ok || !body || typeof body.answer !== 'string' || !body.answer.trim()) {
       request.log.error({ status: res.status, body }, 'agent returned an error');
       return reply.code(502).send({
         success: false,

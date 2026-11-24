@@ -16,6 +16,8 @@ export function useDrugSearch({
 } = {}) {
   const items = ref([])
   const loading = ref(false)
+  // The last search failed, so an empty list says nothing about the name (DrugSearchField words it).
+  const failed = ref(false)
 
   // { title, heading, value, subtitle, detail }. A drug's row leads with `heading`: the
   // generic name, or the alias (Paracetamol) the user typed, which is the name they use. A
@@ -70,9 +72,9 @@ export function useDrugSearch({
     loading.value = true
     try {
       const { data } = await api.get(url)
-      if (mine === latest) items.value = toItems(data, q)
+      if (mine === latest) { items.value = toItems(data, q); failed.value = false }
     } catch {
-      if (mine === latest) items.value = []
+      if (mine === latest) { items.value = []; failed.value = true }
     } finally {
       if (mine === latest) loading.value = false
     }
@@ -90,6 +92,7 @@ export function useDrugSearch({
       runSearch.cancel()
       latest++
       items.value = []
+      failed.value = false
       loading.value = false
       return
     }
@@ -104,5 +107,5 @@ export function useDrugSearch({
     await fetchItems(`${endpoint}?limit=${initialLimit}`)
   }
 
-  return { items, loading, onSearch, loadInitial, labelFor, detailFor }
+  return { items, loading, failed, onSearch, loadInitial, labelFor, detailFor }
 }
