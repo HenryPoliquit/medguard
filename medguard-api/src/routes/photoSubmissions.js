@@ -21,7 +21,7 @@ const SENDER_WORDS = 'Sending photos needs an approved account with a PRC licenc
 const ref = { type: 'string', minLength: 1, maxLength: 64, description: 'A Philippine or Singapore registration number' };
 const status = { type: 'string', enum: ['pending', 'approved', 'rejected'] };
 const dataResponse = (data) => ({ type: 'object', properties: { success: { type: 'boolean' }, data } });
-const idParams = { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } };
+const idParams = { type: 'object', required: ['id'], properties: { id: { type: 'integer', maximum: 2147483647, minimum: 1 } } };
 
 // Burst control, keyed as chat's is on a hash of the credential, not the address, so a room on one
 // wifi does not share it. The day's allowance, which survives a restart, is in the database.

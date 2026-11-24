@@ -51,4 +51,32 @@ describe('Reference chat, across the site', () => {
     await nextTick()
     expect(w.findAll('.chat-turn')).toHaveLength(0)
   })
+
+  it('another professional signing in on the same tab starts a new conversation', async () => {
+    apiPost.mockResolvedValue({ data: { answer: 'Critical: A + B.', grounded: true, remaining: 4 } })
+    const w = mountAs(true)
+    auth.current.user = { uid: 'a' }
+    await nextTick()
+    await w.find('.chat-launcher').trigger('click')
+    await flushPromises()
+    await w.find('#enquiry').setValue('Warfarin and aspirin?')
+    await w.find('.chat-send').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.chat-turn')).toHaveLength(1)
+
+    auth.current.user = { uid: 'b' }
+    await nextTick()
+    expect(w.findAll('.chat-turn')).toHaveLength(0)
+  })
+
+  it('says when the account could not be read, and Try again reads it again', async () => {
+    const w = mountAs(false)
+    expect(w.find('.profile-failed').exists()).toBe(false)
+    auth.current.profileFailed = true
+    auth.current.loadProfile = vi.fn()
+    await nextTick()
+    expect(w.find('.profile-failed').text()).toContain('could not read your account')
+    await w.find('.profile-failed button').trigger('click')
+    expect(auth.current.loadProfile).toHaveBeenCalled()
+  })
 })

@@ -68,6 +68,64 @@ describe('auth store', () => {
     expect(auth.isAuthenticated).toBe(false)
   })
 
+  // A shared counter tab: the next person must not see the last one's list, nor the medicines a
+  // professional checked for someone at the counter.
+  it('signing out empties the medicine list and the last check', async () => {
+    const auth = useAuthStore()
+    const meds = useMedicationsStore()
+    const check = useInteractionsStore()
+    auth.user = { uid: 'a' }
+    auth.isAuthenticated = true
+    meds.medications = [{ drug_id: 1 }]
+    meds.interactions = [{ severity: 'critical' }]
+    check.interactions = [{ severity: 'critical' }]
+    check.entries = [{ name: 'Warfarin' }]
+    check.hasResult = true
+    await auth.logout()
+    expect(meds.medications).toEqual([])
+    expect(meds.interactions).toEqual([])
+    expect(check.interactions).toEqual([])
+    expect(check.entries).toEqual([])
+    expect(check.hasResult).toBe(false)
+  })
+
+  it('another account in the same tab starts empty too, and the same account keeps its list', async () => {
+    const auth = useAuthStore()
+    const meds = useMedicationsStore()
+    signInWithEmailAndPassword.mockResolvedValue({ user: { uid: 'a' } })
+    api.get.mockRejectedValue(new Error('no'))
+    await auth.login({ email: 'a@b.c', password: 'pw' })
+    meds.medications = [{ drug_id: 1 }]
+    signInWithEmailAndPassword.mockResolvedValue({ user: { uid: 'a' } })
+    await auth.login({ email: 'a@b.c', password: 'pw' })
+    expect(meds.medications).toHaveLength(1)
+    signInWithEmailAndPassword.mockResolvedValue({ user: { uid: 'b' } })
+    await auth.login({ email: 'b@b.c', password: 'pw' })
+    expect(meds.medications).toEqual([])
+  })
+
+  it('an answer that arrives after sign-out is not shown to whoever is next', async () => {
+    const auth = useAuthStore()
+    const meds = useMedicationsStore()
+    const check = useInteractionsStore()
+    auth.user = { uid: 'a' }
+    auth.isAuthenticated = true
+    let answerList, answerCheck
+    api.get.mockImplementation(() => new Promise((r) => { answerList = r }))
+    api.post.mockImplementation(() => new Promise((r) => { answerCheck = r }))
+    const loading = meds.load()
+    const checking = check.checkInteractions(['Warfarin', 'Aspirin'])
+    await auth.logout()
+    answerList({ data: [{ drug_id: 1 }], unresolved: [] })
+    answerCheck({ data: [{ severity: 'critical' }], unresolved: [] })
+    await loading
+    await checking
+    expect(meds.medications).toEqual([])
+    expect(meds.interactions).toEqual([])
+    expect(check.interactions).toEqual([])
+    expect(check.hasResult).toBe(false)
+  })
+
   it('clears session on logout', async () => {
     const auth = useAuthStore()
     auth.isAuthenticated = true
@@ -288,6 +346,22 @@ describe('auth store — account tier', () => {
     await auth.login({ email: 'a@b.c', password: 'pw' })
     expect(auth.role).toBeNull()
     expect(auth.isPharmacist).toBe(false)
+  })
+
+  it('says when the profile could not be read, and stops saying it once it is', async () => {
+    const auth = useAuthStore()
+    auth.isAuthenticated = true
+    api.get.mockRejectedValueOnce(new Error('down'))
+    await auth.loadProfile()
+    expect(auth.profileFailed).toBe(true)
+    api.get.mockResolvedValueOnce({ success: true, user: { role: 'pharmacist' } })
+    await auth.loadProfile()
+    expect(auth.profileFailed).toBe(false)
+    expect(auth.isPharmacist).toBe(true)
+    api.get.mockRejectedValueOnce(new Error('down'))
+    await auth.loadProfile()
+    await auth.logout()
+    expect(auth.profileFailed).toBe(false)
   })
 
   it('logging out clears the tier as well as the session', async () => {

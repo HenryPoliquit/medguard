@@ -33,4 +33,13 @@ describe('DrugSearchField', () => {
     expect(w.emitted('update:modelValue')?.at(-1)).toEqual(['Abacavir'])
     w.unmount()
   })
+
+  // An empty list after a failed search is not "no match": that would read as not in the data.
+  it('says the search failed, rather than that nothing matched', () => {
+    const vuetify = createVuetify({ components })
+    const failed = mount(DrugSearchField, { props: { items: [], failed: true }, global: { plugins: [vuetify] } })
+    expect(failed.findComponent(components.VAutocomplete).props('noDataText')).toMatch(/search did not work/)
+    const fine = mount(DrugSearchField, { props: { items: [] }, global: { plugins: [vuetify] } })
+    expect(fine.findComponent(components.VAutocomplete).props('noDataText')).not.toMatch(/did not work/)
+  })
 })

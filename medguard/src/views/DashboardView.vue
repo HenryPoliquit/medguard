@@ -17,6 +17,7 @@
             v-model="picked"
             :items="items"
             :loading="searching"
+            :failed="searchFailed"
             placeholder="Brand or generic name"
             aria-label="Add a medicine to your list"
             @search="onSearch"
@@ -118,7 +119,7 @@ const store = useMedicationsStore()
 
 // The public endpoint, not /api/drugs: a patient account is refused there with 403.
 // Identity-only search is exactly what this field needs anyway.
-const { items, loading: searching, onSearch, loadInitial, labelFor } = useDrugSearch({
+const { items, loading: searching, failed: searchFailed, onSearch, loadInitial, labelFor } = useDrugSearch({
   endpoint: '/api/public/drugs',
   limit: 20,
 })

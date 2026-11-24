@@ -1213,6 +1213,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -1791,6 +1792,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0
             },
@@ -3612,6 +3614,7 @@
                     "type": "array",
                     "items": {
                       "type": "integer",
+                      "maximum": 2147483647,
                       "minimum": 1
                     },
                     "maxItems": 25
@@ -4008,6 +4011,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0
             },
@@ -4369,6 +4373,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0
             },
@@ -4767,6 +4772,7 @@
                   },
                   "product_id": {
                     "type": "integer",
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "description": "The product picked from search"
                   },
@@ -5038,7 +5044,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 2147483647
             },
             "in": "path",
             "name": "drugId",
@@ -5194,7 +5201,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 2147483647
             },
             "in": "path",
             "name": "productId",
@@ -6526,6 +6534,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -6797,6 +6806,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -7068,6 +7078,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -7847,6 +7858,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -8126,6 +8138,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -8312,6 +8325,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -8564,6 +8578,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -10119,6 +10134,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -10509,6 +10525,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -10705,6 +10722,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -10988,6 +11006,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",

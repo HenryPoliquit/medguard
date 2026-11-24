@@ -144,3 +144,39 @@ describe('What no form sends', () => {
     await app.close();
   });
 });
+
+// A number past Postgres's integer reaches it as "1e+300", which it cannot read: a 500 until
+// 2026-11-24. Every integer a request carries is bounded, so the schema refuses it first.
+test('an integer too large for the database is refused, not a 500', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }), {}, 'pharmacist', 'password', { admin: true });
+  const asks = [
+    ['DELETE', '/api/me/medications/1e300'],
+    ['DELETE', '/api/me/medications/products/1e300'],
+    ['GET', '/api/interactions/Warfarin?offset=1e300'],
+    ['GET', '/api/classes/C10AA?offset=1e300'],
+    ['GET', '/api/public/products/1e300'],
+    ['POST', '/api/admin/applications/1e300/approve'],
+    ['POST', '/api/admin/domains/1e300/publish'],
+    ['DELETE', '/api/me/photo-submissions/1e300'],
+  ];
+  for (const [method, url] of asks) {
+    const res = await app.inject({ method, url, headers: AUTH, ...(method === 'POST' ? { payload: {} } : {}) });
+    assert.equal(res.statusCode, 400, `${method} ${url}: ${res.statusCode}`);
+  }
+  for (const payload of [{ product_id: 1e300 }, { drugs: ['Warfarin'], products: [1e300] }]) {
+    const url = payload.drugs ? '/api/interactions/check' : '/api/me/medications';
+    const res = await app.inject({ method: 'POST', url, headers: AUTH, payload });
+    assert.equal(res.statusCode, 400, `${url}: ${res.statusCode}`);
+  }
+});
+
+// The router cut a name off at 100 characters with a bare 414, outside the envelope, so a client
+// could not read it. A name the schema allows is looked up; a longer one is the schema's 400.
+test('a long name is looked up, and one past the limit is refused in the envelope', async () => {
+  const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
+  const ok = await app.inject({ method: 'GET', url: `/api/drugs/${'a'.repeat(150)}`, headers: AUTH });
+  assert.equal(ok.statusCode, 404);
+  const long = await app.inject({ method: 'GET', url: `/api/drugs/${'a'.repeat(250)}`, headers: AUTH });
+  assert.equal(long.statusCode, 400);
+  assert.equal(JSON.parse(long.payload).success, false);
+});

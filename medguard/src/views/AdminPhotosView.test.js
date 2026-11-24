@@ -460,6 +460,21 @@ describe('Box photos page', () => {
     expect(w.find('.boxes-count').text()).toBe('1 of 3 with a photo')
   })
 
+  // Unread is not none: "No photo yet" on every box would invite a photo that is already live.
+  it('a box does not say it has no photo when the list could not be read', async () => {
+    answers()
+    const plain = api.get.getMockImplementation()
+    api.get.mockImplementation(async (path) => {
+      if (path === '/api/admin/photos') throw Object.assign(new Error('down'), { kind: 'failed' })
+      return plain(path)
+    })
+    const w = mount(Host, { global })
+    await flushPromises()
+    await pick(w)
+    expect(boxOf(w, ODD_REF).find('.box-empty').text()).toBe('Not known: the photo list could not be read')
+    expect(w.text()).not.toContain('No photo yet')
+  })
+
   it('a brand with no box has no count', async () => {
     const w = await open({ product: { ...biogesic, registrations: [{ ref: '200977', kind: 'rxnorm', presentation: null }] } })
     await pick(w)

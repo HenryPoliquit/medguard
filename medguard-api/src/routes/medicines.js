@@ -144,7 +144,7 @@ async function routes(fastify) {
           letter: { type: 'string', pattern: '^[A-Za-z]$', description: "The name's first letter" },
           group: { type: 'string', pattern: '^([A-Za-z]|none)$', description: "ATC first-level group, or none for no class on file" },
           limit: { type: 'integer', minimum: 1, maximum: 200, default: 100 },
-          offset: { type: 'integer', minimum: 0, default: 0 },
+          offset: { type: 'integer', maximum: 2147483647, minimum: 0, default: 0 },
         },
       },
       response: {

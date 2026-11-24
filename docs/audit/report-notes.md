@@ -890,3 +890,23 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   the burst limit on sending bounds a send-and-withdraw loop, and keeping the row would need a new status and a schema
   change. And the command-line script has no storage access, so a revoke made with it leaves the waiting photos for
   the administrator to reject on `/admin/photos`; the script says so.
+- **A failure never reads as an answer, and sign-out takes the last person's data with it (2026-11-24).** The owner
+  asked for the three error-handling bugs of the 13 November audit to be fixed, and for every one like them. Found and
+  fixed, each with a test that fails without the fix:
+  - Both clients, the MCP server's and the website's, read an unreadable answer as `{}`, so a 200 from anything but
+    the API was an empty result (no interaction) and a 404 from a proxy or a wrong address was "not in the reference
+    data". Now only the API's own `{ success }` envelope is an answer; anything else is a failure.
+  - Signing out left the last medicine list and the last Check in memory for the next person at a shared screen, and
+    an answer arriving after sign-out was still shown. Both stores now empty when the session ends or changes hands,
+    and drop a late answer; Reference chat starts afresh for another account.
+  - The database pool had no `error` listener, so one dropped idle connection could stop the API; its startup failure
+    was logged without the error.
+  - A failed search showed "No data available", a failed profile read silently showed a professional the patient's
+    site, the admin's box tiles said "No photo yet" when the photo list had failed, and an agent reply with no answer
+    showed as a blank one. Each now says it failed, with a retry where one helps.
+  - Every signed-in route checks who is asking before it validates anything, swept by one test over every route;
+    numbers past Postgres's integer and names of 101 to 200 characters answer the API's 400 rather than a 500 or a
+    bare 414; every website request times out at 90 seconds.
+  **Not released.** On `fix/error-handling`, a PR into `develop`. Left as they were: Account's list of sent photos
+  stays silent when it cannot be read (a tested decision), and the 13 November audit's `decide()` race, the domain
+  sign-in overwriting a typed institution, and the route-variant pairs are not error handling and stay open.
