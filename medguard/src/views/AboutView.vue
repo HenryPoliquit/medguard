@@ -56,6 +56,10 @@
           Services; NLM is not responsible for the product and does not endorse or recommend
           this or any other product.
         </p>
+        <p class="prose-note">
+          ATC codes are the Anatomical Therapeutic Chemical classification of the WHO
+          Collaborating Centre for Drug Statistics Methodology, as RxClass supplies them.
+        </p>
         <p>
           Brand names differ from country to country. RxNorm is a United States vocabulary, so
           its brands are American, which does not help someone holding a box bought in
@@ -105,7 +109,7 @@
         </p>
         <p class="prose-note">
           Data provided by the U.S. Food and Drug Administration, from the openFDA drug label API,
-          retrieved October 2026. openFDA data is in the public domain. The FDA has not reviewed or
+          retrieved November 2026. openFDA data is in the public domain. The FDA has not reviewed or
           endorsed MedGuard.
         </p>
 

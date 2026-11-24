@@ -5,9 +5,10 @@ figures, and the record that holds them. Plain facts only; the chapters are writ
 
 ## To do when writing (December)
 
-- **Retake the screenshots in `docs/report/`.** They predate the UI redesign (live 2026-11-02) and the
-  softer controls and form errors (live 2026-11-03), so they show a site that no longer looks like that.
-  Owner, 2026-11-03: note this so it is not lost.
+- **Take screenshots of the interface for the report.** Owner, 2026-11-03: note this so it is not lost.
+  Corrected 2026-11-24: `docs/report/figures/` holds four diagrams and no screenshot, so there is nothing
+  to retake; the 15 November audit (`docs/report/AUDIT-2026-11-15.md` §4) asks for screenshots as new
+  figures, taken from the site as it is since the redesign (2026-11-02) and the softer controls (2026-11-03).
 - **Check any chapter that quotes the pages' wording.** Since 2026-11-03 they no longer say "None is
   generated advice" (see the entry at the end), so a quotation of that sentence would be out of date.
 
@@ -869,7 +870,9 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   deletes the image first and answers 502 if it cannot, where until now it answered success with the image still
   public at its address. They are rulings 1 and 4 of the plan. The new administrator routes also check who is asking
   before they read the request, so a stranger learns nothing from a 400; that is a rule for the new routes, ruling 5.
-  **Not released.** Built on `feature/photo-contributions`, branched from `develop`: nothing is pushed, merged or
+  **Released 2026-11-14** (main 8f06227, PR #122; Releases in `deployments.md`). What follows was written before
+  the release and is kept as written; what is still unproven on live is the owner's to do. Before it: built on
+  `feature/photo-contributions`, branched from `develop`: nothing was pushed, merged or
   deployed, nothing has been run against the real storage bucket, and it has not been seen in a browser. Owed, each on
   the owner's word: seeing it work on the local stack at 320, 768 and 1440 px, which writes to the real bucket and so
   waits until after the demo; the push and the PR into `develop`; the release, with a Cloud SQL backup and `db:schema`
