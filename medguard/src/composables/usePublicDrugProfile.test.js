@@ -218,7 +218,7 @@ describe('loading a profile', () => {
   it('says a typed name matching several products does, rather than that it was not found', async () => {
     vi.useFakeTimers()
     try {
-      api.get.mockRejectedValue(Object.assign(new Error('ambiguous'), { status: 409 }))
+      api.get.mockRejectedValue(Object.assign(new Error('ambiguous'), { status: 409, kind: 'ambiguous' }))
       const field = usePublicDrugProfile()
       field.value.value = 'Excedrin'
       await nextTick()
@@ -236,11 +236,17 @@ describe('loading a profile', () => {
     const settle = async (field, name) => { field.value.value = name; await nextTick(); await vi.advanceTimersByTimeAsync(300) }
     try {
       const field = usePublicDrugProfile()
-      for (const status of [404, 409]) {
-        api.get.mockRejectedValueOnce(Object.assign(new Error('no'), { status }))
+      for (const [status, kind] of [[404, 'not-found'], [409, 'ambiguous']]) {
+        api.get.mockRejectedValueOnce(Object.assign(new Error('no'), { status, kind }))
         await settle(field, `name-${status}`)
         expect(field.failure.value).toBeNull()
       }
+      // A 404 that was not the API's own (a proxy, an outage) is a failure, not "couldn't find".
+      const misrouted = Object.assign(new Error('Request failed (404)'), { status: 404, kind: 'failed' })
+      api.get.mockRejectedValueOnce(misrouted)
+      await settle(field, 'name-misrouted')
+      expect(field.failure.value).toBe(misrouted)
+      expect(field.error.value).toBe('')
       const boom = Object.assign(new Error('boom'), { status: 500 })
       api.get.mockRejectedValueOnce(boom)
       await settle(field, 'name-500')

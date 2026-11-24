@@ -109,6 +109,17 @@ describe('api requests', () => {
     await expect(api.get('/api/public/medicines')).rejects.toMatchObject({ kind: 'failed', message: expect.stringMatching(/did not answer in time/) })
   })
 
+  it('a browser without AbortSignal.timeout still makes its requests', async () => {
+    const timeout = AbortSignal.timeout
+    delete AbortSignal.timeout
+    try {
+      await api.get('/api/public/medicines')
+      expect(sent[0].signal).toBeUndefined()
+    } finally {
+      AbortSignal.timeout = timeout
+    }
+  })
+
   it('a request with a body still declares it as JSON', async () => {
     await api.post('/api/me/medications', { drug: 'Warfarin' })
     expect(sent[0].headers['Content-Type']).toBe('application/json')

@@ -187,10 +187,11 @@ export function usePublicDrugProfile() {
       if (mine === seq) {
         profile.value = null
         choices.value = e.candidates ?? []
-        failure.value = e.status === 404 || e.status === 409 ? null : e
-        error.value = e.status === 409
+        // By kind, not status: a 404 that is not the API's own is a failure (util/api.js).
+        failure.value = e.kind === 'not-found' || e.kind === 'ambiguous' ? null : e
+        error.value = e.kind === 'ambiguous'
           ? 'That name matches several products. Pick the one you mean.'
-          : e.status === 404
+          : e.kind === 'not-found'
           ? 'We couldn’t find that medicine. Check the spelling, or pick one from the list.'
           : ''
       }

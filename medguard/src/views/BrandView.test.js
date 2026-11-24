@@ -458,7 +458,7 @@ describe('BrandView', () => {
   })
 
   it('says it could not find a product the API does not have, or an id that is not one', async () => {
-    const missing = Object.assign(new Error('Not found'), { status: 404 })
+    const missing = Object.assign(new Error('Not found'), { status: 404, kind: 'not-found' })
     let w = await show(missing, '999999')
     expect(w.text()).toContain('We could not find that product.')
     expect(headTag('robots')).toBe('noindex')

@@ -48,7 +48,9 @@ async function request(path, { method = 'GET', body } = {}) {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      // Safari 14 and 15, which this build still serves, have no AbortSignal.timeout: no limit there,
+      // rather than every request failing.
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
     })
   } catch (err) {
     // No answer at all: the device is offline, the API could not be reached, or it took too long.

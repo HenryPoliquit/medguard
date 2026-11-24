@@ -243,7 +243,7 @@ describe('Medicine page', () => {
     await show(hydrocortisone, 'hydrocortisone', '#topical')
     document.title = 'Medicine · MedGuard' // the router's, for the new address
     describePage() // and so is this
-    api.get.mockRejectedValue(Object.assign(new Error('Medicine not found'), { status: 404 }))
+    api.get.mockRejectedValue(Object.assign(new Error('Medicine not found'), { status: 404, kind: 'not-found' }))
     route.hash = '' // first, as the real router's change reaches the page
     route.params.key = 'no-such-medicine'
     await flushPromises()
@@ -425,8 +425,18 @@ describe('Medicine page', () => {
     expect(w.findAll('.brand-row')).toHaveLength(1)
   })
 
+  // A 404 that was not the API's own (a proxy, an outage) is a failure: the page is not hidden.
+  it('an outage answering 404 is a failure, not a medicine that does not exist', async () => {
+    api.get.mockRejectedValue(Object.assign(new Error('Request failed (404)'), { status: 404, kind: 'failed' }))
+    route.params.key = 'acetaminophen'
+    const w = mount(MedicineView, { global: { stubs } })
+    await flushPromises()
+    expect(w.text()).not.toContain('We could not find that medicine.')
+    expect(w.findComponent({ name: 'FailedState' }).exists()).toBe(true)
+  })
+
   it('says so when the medicine is not found', async () => {
-    api.get.mockRejectedValue(Object.assign(new Error('Medicine not found'), { status: 404 }))
+    api.get.mockRejectedValue(Object.assign(new Error('Medicine not found'), { status: 404, kind: 'not-found' }))
     route.params.key = 'no-such-medicine'
     const w = mount(MedicineView, { global: { stubs } })
     await flushPromises()
