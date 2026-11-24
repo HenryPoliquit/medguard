@@ -950,4 +950,6 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
     could never be added, but the list said only "Type to search…". It now says the name is not in the reference data
     and cannot be checked, once the search for exactly what was typed has answered. The demo run sheet's stop, which
     promised an amber strip that never appeared, was rewritten to show this.
-  **Not released**, with the rest of 24 November.
+  **Released on 2026-11-24** with the rest of that day (main f34e0c8; `docs/audit/deployments.md`). The grounding
+  evaluation ran first (`grounding-results-3.6-flash-2026-11-24.json`): 28 of 34 grounded and the other six the fixed
+  refusal, as on 4 November; Q17 now lists both Neozep products' findings without asking which one is meant.
