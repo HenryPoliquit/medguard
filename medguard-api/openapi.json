@@ -6242,7 +6242,9 @@
                     "type": "object",
                     "required": [
                       "status",
-                      "licenceNo"
+                      "licenceNo",
+                      "fullName",
+                      "profession"
                     ],
                     "properties": {
                       "status": {
@@ -6254,6 +6256,16 @@
                         ]
                       },
                       "licenceNo": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      },
+                      "fullName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true
+                      },
+                      "profession": {
                         "type": "string",
                         "maxLength": 20,
                         "nullable": true
@@ -6554,7 +6566,9 @@
                     "type": "object",
                     "required": [
                       "status",
-                      "licenceNo"
+                      "licenceNo",
+                      "fullName",
+                      "profession"
                     ],
                     "properties": {
                       "status": {
@@ -6566,6 +6580,16 @@
                         ]
                       },
                       "licenceNo": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      },
+                      "fullName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true
+                      },
+                      "profession": {
                         "type": "string",
                         "maxLength": 20,
                         "nullable": true
@@ -6866,7 +6890,9 @@
                     "type": "object",
                     "required": [
                       "status",
-                      "licenceNo"
+                      "licenceNo",
+                      "fullName",
+                      "profession"
                     ],
                     "properties": {
                       "status": {
@@ -6878,6 +6904,16 @@
                         ]
                       },
                       "licenceNo": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      },
+                      "fullName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true
+                      },
+                      "profession": {
                         "type": "string",
                         "maxLength": 20,
                         "nullable": true

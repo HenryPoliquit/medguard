@@ -637,7 +637,7 @@ const DECIDED = {
   status: 'rejected', created_at: DATE, decided_by: 'test-uid', decided_at: DATE, decision_reason: 'Lapsed',
 };
 const decideAccess = (app, decision) => app.inject({
-  method: 'POST', url: `/api/admin/applications/7/${decision}`, headers: AUTH, payload: { ...(decision === 'approve' ? {} : { reason: 'Lapsed' }), seen: { status: 'approved', licenceNo: null } },
+  method: 'POST', url: `/api/admin/applications/7/${decision}`, headers: AUTH, payload: { ...(decision === 'approve' ? {} : { reason: 'Lapsed' }), seen: { status: 'approved', licenceNo: null, fullName: null, profession: null } },
 });
 const quietLog = (warnings = []) => ({
   level: 'info', info() {}, error() {}, debug() {}, fatal() {}, trace() {}, warn: (...args) => warnings.push(args), child() { return this; },

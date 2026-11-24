@@ -800,7 +800,7 @@ test('a decision answers with the row, strips what the page does not need, and c
   // A decision is a transaction: the fake pool hands out a client that answers like `query`.
   const pool = (q) => ({ connect: async () => ({ query: q, release() {} }) });
   const app = buildApp(query, pool(query), 'patient', 'password', { admin: true });
-  const seen = { status: 'pending', licenceNo: '123' };
+  const seen = { status: 'pending', licenceNo: '123', fullName: 'Dr A', profession: 'doctor' };
   const res = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'No', seen } });
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
@@ -829,11 +829,11 @@ test('a decision on an application that changed after the page was read is refus
   const app = buildApp(query, { connect: async () => ({ query, release() {} }) }, 'patient', 'password', { admin: true });
   const res = await app.inject({
     method: 'POST', url: '/api/admin/applications/5/approve', headers: AUTH,
-    payload: { seen: { status: 'pending', licenceNo: '0123456' } },
+    payload: { seen: { status: 'pending', licenceNo: '0123456', fullName: 'Ana Reyes', profession: 'nurse' } },
   });
   assert.equal(res.statusCode, 409);
   assert.match(JSON.parse(res.payload).error, /changed after the page was read/);
-  assert.deepEqual(sent[0].slice(4), [true, 'pending', '0123456']);
+  assert.deepEqual(sent[0].slice(4), [true, 'pending', '0123456', 'Ana Reyes', 'nurse']);
 });
 
 // The success path of every admin write, through the route: status, and the write it made.
@@ -869,7 +869,7 @@ test('approve and revoke succeed through their routes', async () => {
   for (const decision of ['approve', 'revoke']) {
     const res = await app.inject({
       method: 'POST', url: `/api/admin/applications/5/${decision}`, headers: AUTH,
-      payload: { seen: { status: decision === 'approve' ? 'pending' : 'approved', licenceNo: null } },
+      payload: { seen: { status: decision === 'approve' ? 'pending' : 'approved', licenceNo: null, fullName: null, profession: null } },
     });
     assert.equal(res.statusCode, 200, `${decision}: ${res.payload}`);
     assert.equal(JSON.parse(res.payload).data.status, decision === 'approve' ? 'approved' : 'rejected');

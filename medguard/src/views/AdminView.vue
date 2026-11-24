@@ -186,7 +186,7 @@ async function act(a, decision) {
   error.value = ''
   try {
     // What the page showed, so the decision lands only on that (409 if the applicant has re-applied since).
-    const seen = { status: a.status, licenceNo: a.licence_no ?? null }
+    const seen = { status: a.status, licenceNo: a.licence_no ?? null, fullName: a.full_name ?? null, profession: a.profession ?? null }
     const body = decision === 'approve' ? { seen } : { reason: reason.value.trim() || undefined, seen }
     const { data: row } = await api.post(`/api/admin/applications/${a.user_id}/${decision}`, body)
     for (const list of ['pending', 'approved', 'rejected']) data[list] = data[list].filter((r) => r.user_id !== a.user_id)

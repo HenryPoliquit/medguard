@@ -917,8 +917,8 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
 - **A code audit against best practice, and its fixes (2026-11-24).** The owner asked for a full audit and then for
   every finding fixed. Each fix has a test, and the database ones were run against the real local database:
   - **The professional tier.** An administrator's decision now lands only on the application the page showed: an
-    applicant who re-applied with another licence number after the page was read is refused with 409 and the list is
-    read again, where before Approve granted the tier on a number nobody checked. A work-email sign-in no longer
+    applicant who re-applied with another licence number, name or profession after the page was read is refused with
+    409 and the list is read again, where before Approve granted the tier on details nobody checked. A work-email sign-in no longer
     replaces the workplace an applicant typed with the domain's name. The public mail providers a domain can never be
     gained 15 names (outlook.ph, hotmail.co.uk, pm.me and others), in the code and in the table's CHECK.
   - **Security headers.** The website refuses to be framed by any site but its own two hostnames (Firebase sign-in

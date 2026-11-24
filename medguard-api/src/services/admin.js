@@ -43,7 +43,8 @@ const STATUS = { approve: 'approved', reject: 'rejected', revoke: 'rejected' };
 // (security review, 2026-10-27). `pg` is fastify.pg ({ query, pool }) or a node-postgres Pool,
 // as the fallback script passes.
 //
-// `seen` is the application as the page showed it ({ status, licenceNo }), and the page always sends
+// `seen` is the application as the page showed it ({ status, licenceNo, fullName, profession }: what
+// the PRC register is checked against), and the page always sends
 // it: an applicant who re-applies with another licence after the page was read is refused with 409,
 // never approved unchecked. The fallback script passes none, since it reads the row itself.
 export async function decide(pg, { userId, decision, reason = null, adminUid, seen = null }) {
@@ -57,10 +58,11 @@ export async function decide(pg, { userId, decision, reason = null, adminUid, se
           SET status = $2, decision_reason = $3, decided_by = $4, decided_at = NOW()
          FROM medguard.app_users u
         WHERE ph.user_id = $1 AND u.user_id = ph.user_id
-          AND (NOT $5::boolean OR (ph.status = $6 AND ph.licence_no IS NOT DISTINCT FROM $7))
+          AND (NOT $5::boolean OR (ph.status = $6 AND ph.licence_no IS NOT DISTINCT FROM $7
+               AND ph.full_name IS NOT DISTINCT FROM $8 AND ph.profession IS NOT DISTINCT FROM $9))
     RETURNING ${ROW}`,
       [userId, status, status === 'approved' ? null : (reason?.trim() || null), adminUid,
-        seen != null, seen?.status ?? null, seen?.licenceNo ?? null]
+        seen != null, seen?.status ?? null, seen?.licenceNo ?? null, seen?.fullName ?? null, seen?.profession ?? null]
     );
     const row = rows[0] ?? null;
     if (!row && seen) {

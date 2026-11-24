@@ -1330,13 +1330,18 @@ describe('the administrator', () => {
     const user = await applicant('adm-changed');
     await applyForPharmacist(db, user.user_id, { fullName: 'Dr adm-changed', licenceNo: '9998887', profession: 'doctor' });
     await assert.rejects(
-      () => decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '1112223' } }),
+      () => decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '1112223', fullName: 'Dr adm-changed', profession: 'doctor' } }),
       (err) => err.statusCode === 409,
     );
     assert.strictEqual(await roleOf('adm-changed'), 'patient');
-    const row = await decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '9998887' } });
+    // The register is checked by name and licence together: another name on the same licence is a change too.
+    await assert.rejects(
+      () => decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '9998887', fullName: 'Dr Someone Else', profession: 'doctor' } }),
+      (err) => err.statusCode === 409,
+    );
+    const row = await decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '9998887', fullName: 'Dr adm-changed', profession: 'doctor' } });
     assert.strictEqual(row.status, 'approved');
-    assert.strictEqual(await decide(db, { userId: 999999999, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: null } }), null);
+    assert.strictEqual(await decide(db, { userId: 999999999, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: null, fullName: null, profession: null } }), null);
   });
 
   test('a rejection keeps the applicant a patient, and they are told why', async (t) => {

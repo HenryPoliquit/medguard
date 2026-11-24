@@ -45,10 +45,12 @@ const reasonBody = {
 // The application as the page showed it: a decision lands only on what the administrator read.
 const seen = {
   type: 'object',
-  required: ['status', 'licenceNo'],
+  required: ['status', 'licenceNo', 'fullName', 'profession'],
   properties: {
     status: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
     licenceNo: { type: ['string', 'null'], maxLength: 20 },
+    fullName: { type: ['string', 'null'], maxLength: 120 },
+    profession: { type: ['string', 'null'], maxLength: 20 },
   },
 };
 const decisionBody = (withReason) => ({

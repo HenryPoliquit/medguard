@@ -62,7 +62,7 @@ describe('Admin page', () => {
     const w = await open()
     await w.findAll('.app-row.is-pending')[0].find('.approve').trigger('click')
     await flushPromises()
-    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/approve', { seen: { status: 'pending', licenceNo: '0123456' } })
+    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/approve', { seen: { status: 'pending', licenceNo: '0123456', fullName: 'Ana Reyes', profession: 'nurse' } })
     expect(w.findAll('.app-row.is-pending')).toHaveLength(1)
     expect(w.findAll('.app-row.is-approved').map((r) => r.text()).join(' ')).toContain('Ana Reyes')
     expect(w.find('.count').text()).toBe('1')
@@ -90,7 +90,7 @@ describe('Admin page', () => {
     await first.find('.confirm-reject').trigger('click')
     await flushPromises()
     expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/reject', {
-      reason: 'Not on the PRC register', seen: { status: 'pending', licenceNo: '0123456' },
+      reason: 'Not on the PRC register', seen: { status: 'pending', licenceNo: '0123456', fullName: 'Ana Reyes', profession: 'nurse' },
     })
     expect(w.findAll('.app-row.is-pending')).toHaveLength(1)
   })
@@ -103,7 +103,7 @@ describe('Admin page', () => {
     await approved.find('.confirm-revoke').trigger('click')
     await flushPromises()
     expect(api.post).toHaveBeenCalledWith('/api/admin/applications/3/revoke', {
-      reason: undefined, seen: { status: 'approved', licenceNo: '0123456' },
+      reason: undefined, seen: { status: 'approved', licenceNo: '0123456', fullName: 'Cy Lim', profession: 'pharmacist' },
     })
     expect(w.findAll('.app-row.is-approved')).toHaveLength(0)
   })
@@ -139,7 +139,7 @@ describe('Admin page', () => {
     const w = await open({ ...DATA, rejected: [row({ user_id: 9, full_name: 'Di Tan', status: 'rejected', decision_reason: 'Typo' })] })
     await w.find('.app-row.is-rejected .approve').trigger('click')
     await flushPromises()
-    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/9/approve', { seen: { status: 'rejected', licenceNo: '0123456' } })
+    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/9/approve', { seen: { status: 'rejected', licenceNo: '0123456', fullName: 'Di Tan', profession: 'nurse' } })
     expect(w.findAll('.app-row.is-rejected')).toHaveLength(0)
     expect(w.findAll('.app-row.is-approved').map((r) => r.text()).join(' ')).toContain('Di Tan')
   })
