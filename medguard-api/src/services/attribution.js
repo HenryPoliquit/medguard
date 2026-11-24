@@ -35,8 +35,10 @@ export function attributePairs(rows, entries) {
     const a = holders.get(row.drug_1) ?? [];
     const b = holders.get(row.drug_2) ?? [];
     const between = new Set();
+    // Two route variants one typed name reached ("Timolol") are one medicine: never a pair.
+    const oneMedicine = (x, y) => x.asked != null && x.asked === y.asked;
     for (const x of a) {
-      for (const y of b) if (x !== y) between.add([x.name, y.name].sort(byCodePoint).join('\u0000'));
+      for (const y of b) if (x !== y && !oneMedicine(x, y)) between.add([x.name, y.name].sort(byCodePoint).join('\u0000'));
     }
     return {
       ...row,
