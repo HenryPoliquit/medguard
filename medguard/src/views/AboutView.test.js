@@ -15,6 +15,7 @@ describe('About', () => {
       'Health Sciences Authority',
       'Philippine National Drug Formulary',
       'Food and Drug Administration',
+      'WHO Collaborating Centre for Drug Statistics Methodology',
     ]) {
       expect(text).toContain(source)
     }

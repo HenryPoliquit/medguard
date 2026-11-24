@@ -33,8 +33,35 @@ is have moved to [`archive/`](./archive/).
 - **[`2026-11-05-medicine-photos-plan.md`](./2026-11-05-medicine-photos-plan.md) — box photos.**
   A photo of a registered box on its Brand page, the administrator's page to manage them, then
   professionals sending photos for review. Its own spec, in two phases released separately.
+  Phase 2 was built to the [photo contributions plan](./2026-11-14-photo-contributions-plan.md).
+- **[`2026-10-26-data-presentation-spec.md`](./2026-10-26-data-presentation-spec.md) — data
+  presentation.** Compare with forms and strengths, Check saying what was entered, and the public
+  Medicines section. Built to three plans: [Check](./2026-10-26-check-plan.md),
+  [Compare](./2026-10-26-compare-plan.md) and [Medicines](./2026-10-26-medicines-plan.md).
+- **[`2026-10-27-professional-access-spec.md`](./2026-10-27-professional-access-spec.md) —
+  professional access.** Doctors, nurses and pharmacists, and the administrator's page that
+  decides applications. Built to its [plan](./2026-10-27-professional-access-plan.md).
+- **[`2026-10-27-combination-names-spec.md`](./2026-10-27-combination-names-spec.md) —
+  combination names** such as Co-amoxiclav. Built to its
+  [plan](./2026-10-27-combination-names-plan.md).
+- **[`2026-10-29-brand-page-and-history-spec.md`](./2026-10-29-brand-page-and-history-spec.md) —
+  the brand page, formulary history and US label facts.** Built to three plans: the
+  [brand page](./2026-10-29-brand-page-plan.md), the
+  [November 2022 formulary](./2026-10-29-pndf-2022-plan.md) and
+  [US labels](./2026-10-29-us-labels-plan.md).
+- **[`2026-10-31-page-reorganisation-spec.md`](./2026-10-31-page-reorganisation-spec.md) — each
+  page does one job.** The [page audit](./2026-10-31-page-audit.md) is why; built to its
+  [plan](./2026-10-31-page-reorganisation-plan.md).
+- **[`2026-11-01-deferred-items-plan.md`](./2026-11-01-deferred-items-plan.md) — the deferred
+  review items fixed before the demo.**
+- **[`2026-11-06-admin-area-spec.md`](./2026-11-06-admin-area-spec.md) — the admin area**, a side
+  panel and an Overview. Built to its [plan](./2026-11-06-admin-area-plan.md).
+- **[`2026-11-06-email-domains-spec.md`](./2026-11-06-email-domains-spec.md) — work-email domains
+  managed from the website.** Built to its [plan](./2026-11-06-email-domains-plan.md).
 - **[`report-notes.md`](./report-notes.md) — running notes for the December report**, one
   entry per change as it lands.
+- **[`2026-11-24-consistency-sweep.md`](./2026-11-24-consistency-sweep.md) — statements that no
+  longer matched the system**, what each now says, and what is not live yet.
 
 - **[`2026-10-22-ph-fda-brands-spec.md`](./2026-10-22-ph-fda-brands-spec.md) — Philippine brands
   from the FDA register, designed and built.** Project 2 of 2: every current Philippine drug

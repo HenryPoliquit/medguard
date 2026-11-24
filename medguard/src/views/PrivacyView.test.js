@@ -38,6 +38,15 @@ describe('Privacy notice', () => {
     expect(said).toContain("If a professional's access ends, the photos they sent that are still waiting are deleted too.")
   })
 
+  // app_users keeps created_at and last_seen_at, and the review queue shows who sent a photo.
+  it('says what else is kept: account dates, who sent a waiting photo, and backups', () => {
+    const said = text()
+    expect(said).toContain('when it was created and last used')
+    expect(said).toContain("While it waits, the administrator sees the sender's name, profession and licence number beside it.")
+    expect(said).toContain('The one copy that outlives a deletion is a backup of the database')
+    expect(said).not.toContain('no hidden copies')
+  })
+
   it('says a refused email is kept only as a one-way fingerprint, and why', () => {
     expect(text()).toContain('a one-way fingerprint of the email address (never the address itself)')
   })
