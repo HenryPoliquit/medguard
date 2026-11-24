@@ -42,7 +42,11 @@ const STATUS = { approve: 'approved', reject: 'rejected', revoke: 'rejected' };
 // The decision and its block are one transaction: a revoke never commits without its block
 // (security review, 2026-10-27). `pg` is fastify.pg ({ query, pool }) or a node-postgres Pool,
 // as the fallback script passes.
-export async function decide(pg, { userId, decision, reason = null, adminUid }) {
+//
+// `seen` is the application as the page showed it ({ status, licenceNo }), and the page always sends
+// it: an applicant who re-applies with another licence after the page was read is refused with 409,
+// never approved unchecked. The fallback script passes none, since it reads the row itself.
+export async function decide(pg, { userId, decision, reason = null, adminUid, seen = null }) {
   const status = STATUS[decision];
   if (!status) throw new Error(`Unknown decision: ${decision}`);
   const client = await (pg.pool ?? pg).connect();
@@ -53,10 +57,16 @@ export async function decide(pg, { userId, decision, reason = null, adminUid }) 
           SET status = $2, decision_reason = $3, decided_by = $4, decided_at = NOW()
          FROM medguard.app_users u
         WHERE ph.user_id = $1 AND u.user_id = ph.user_id
+          AND (NOT $5::boolean OR (ph.status = $6 AND ph.licence_no IS NOT DISTINCT FROM $7))
     RETURNING ${ROW}`,
-      [userId, status, status === 'approved' ? null : (reason?.trim() || null), adminUid]
+      [userId, status, status === 'approved' ? null : (reason?.trim() || null), adminUid,
+        seen != null, seen?.status ?? null, seen?.licenceNo ?? null]
     );
     const row = rows[0] ?? null;
+    if (!row && seen) {
+      const { rows: [still] } = await client.query('SELECT 1 FROM medguard.pharmacists WHERE user_id = $1', [userId]);
+      if (still) throw refusal(409, 'This application changed after the page was read. Read it again before deciding.');
+    }
     if (row && status === 'approved') await unblockDomainApproval(client, row.email);
     else if (row) await blockDomainApproval(client, row.email, adminUid);
     await client.query('COMMIT');

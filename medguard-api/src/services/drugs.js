@@ -1,5 +1,6 @@
 import { resolveEntries, lookupNames } from './resolve.js';
 import { ROUTE_ATC } from './classes.js';
+import { likeText } from './nameMatch.js';
 
 // Drug lookups. Single source of truth for drug data; REST routes, MCP tools,
 // and the chat endpoint all call these — they never write their own SQL.
@@ -45,7 +46,7 @@ async function searchDrugs(pg, q, limit = 50) {
   }
   const term = q.trim();
   const low = term.toLowerCase();
-  const like = `%${term}%`;
+  const like = `%${likeText(term)}%`;
   const drugRes = await pg.query(
     `SELECT drug_id, drug_name, generic_name,
             CASE WHEN drug_name ILIKE $1 OR generic_name ILIKE $1 THEN NULL
@@ -65,7 +66,7 @@ async function searchDrugs(pg, q, limit = 50) {
                (drug_name ILIKE $2) DESC,
                drug_name
       LIMIT $3`,
-    [like, `${term}%`, limit, low]
+    [like, `${likeText(term)}%`, limit, low]
   );
   const drugRows = drugRes.rows.map(({ exact, ...r }) => ({ kind: 'drug', ...r }));
   if (drugRows.length >= limit) return drugRows;
@@ -79,7 +80,7 @@ async function searchDrugs(pg, q, limit = 50) {
       WHERE regexp_replace(lower(c.name), '[[:space:]–—-]', '', 'g') LIKE $1
       ORDER BY (regexp_replace(lower(c.name), '[[:space:]–—-]', '', 'g') = $2) DESC, c.name
       LIMIT $3`,
-    [`%${squeezed}%`, squeezed, limit - drugRows.length]
+    [`%${likeText(squeezed)}%`, squeezed, limit - drugRows.length]
   ) : { rows: [] };
   const countries = await countriesOfKeys(pg, comboRes.rows.map((r) => r.ingredient_key));
   const comboRows = comboRes.rows.map((r) => ({
@@ -105,7 +106,7 @@ async function searchDrugs(pg, q, limit = 50) {
               GROUP BY lower(p.brand), p.ingredient_key) g
       ORDER BY (g.lowered = $3) DESC, (g.lowered LIKE $2) DESC, g.brand, g.product_id
       LIMIT $4`,
-    [like, `${low}%`, low, room]
+    [like, `${likeText(low)}%`, low, room]
   );
   return [...drugRows, ...comboRows, ...productRes.rows.map((r) => ({ kind: 'product', ...r }))];
 }

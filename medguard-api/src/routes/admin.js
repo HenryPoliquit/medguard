@@ -42,6 +42,21 @@ const reasonBody = {
   properties: { reason: { type: 'string', maxLength: 200, description: 'Shown to the applicant' } },
 };
 
+// The application as the page showed it: a decision lands only on what the administrator read.
+const seen = {
+  type: 'object',
+  required: ['status', 'licenceNo'],
+  properties: {
+    status: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
+    licenceNo: { type: ['string', 'null'], maxLength: 20 },
+  },
+};
+const decisionBody = (withReason) => ({
+  type: 'object',
+  required: ['seen'],
+  properties: { ...(withReason ? reasonBody.properties : {}), seen },
+});
+
 // A work-email domain as the page sees it. The two counts come only with the list.
 const domainRow = {
   type: 'object',
@@ -120,12 +135,13 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
             + 'sent that are still waiting, deleting their images.',
         security: [{ bearerAuth: [] }],
         params: userParams,
-        ...(decision === 'approve' ? {} : { body: reasonBody }),
+        body: decisionBody(decision !== 'approve'),
         response: {
           200: { type: 'object', properties: { success: { type: 'boolean' }, data: row } },
           400: refused,
           403: forbidden,
           404: notFound,
+          409: { ...errorResponse, description: 'The application changed after the page was read' },
           ...commonErrors,
         },
       },
@@ -134,8 +150,9 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
       const decided = await decide(fastify.pg, {
         userId: request.params.userId,
         decision,
-        reason: request.body?.reason ?? null,
+        reason: request.body.reason ?? null,
         adminUid: request.user.uid,
+        seen: request.body.seen,
       });
       if (!decided) return reply.code(404).send({ success: false, error: 'Application not found' });
       // A waiting photo stands on a checked licence, so it does not outlive the access. The decision is

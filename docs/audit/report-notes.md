@@ -910,6 +910,27 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   - Every signed-in route checks who is asking before it validates anything, swept by one test over every route;
     numbers past Postgres's integer and names of 101 to 200 characters answer the API's 400 rather than a 500 or a
     bare 414; every website request times out at 90 seconds.
-  **Not released.** On `fix/error-handling`, a PR into `develop`. Left as they were: Account's list of sent photos
+  **Not released.** Merged into `develop` (PR #128). Left as they were: Account's list of sent photos
   stays silent when it cannot be read (a tested decision), and the 13 November audit's `decide()` race, the domain
-  sign-in overwriting a typed institution, and the route-variant pairs are not error handling and stay open.
+  sign-in overwriting a typed institution, and the route-variant pairs are not error handling; the next entry fixes
+  the first two.
+- **A code audit against best practice, and its fixes (2026-11-24).** The owner asked for a full audit and then for
+  every finding fixed. Each fix has a test, and the database ones were run against the real local database:
+  - **The professional tier.** An administrator's decision now lands only on the application the page showed: an
+    applicant who re-applied with another licence number after the page was read is refused with 409 and the list is
+    read again, where before Approve granted the tier on a number nobody checked. A work-email sign-in no longer
+    replaces the workplace an applicant typed with the domain's name. The public mail providers a domain can never be
+    gained 15 names (outlook.ph, hotmail.co.uk, pm.me and others), in the code and in the table's CHECK.
+  - **Security headers.** The website refuses to be framed by any site but its own two hostnames (Firebase sign-in
+    frames one in the other), so another page cannot steer a signed-in person's clicks, and sends `nosniff` and a
+    referrer policy. A full Content-Security-Policy is still to do.
+  - **Running it.** The API finishes requests in flight when Cloud Run stops it, rather than dropping them (and a chat
+    turn already paid for); refused requests are logged as info, so a real failure is no longer buried among them;
+    a signed-in request writes the account row only when something changed or hourly, not every time.
+  - **Smaller.** Typed `%` and `_` are searched as themselves, not as wildcards; a Compare link whose medicine cannot
+    be read for an outage says it failed instead of leaving the field empty; the admin writes have route-level tests
+    of their success; in-range dependency updates, which took the API's advisories from 7 to 6 (the 6 left are inside
+    Firestore, which firebase-admin pins and the API never loads).
+  - **Left, stated.** Two medicines added at the same moment can take a list to 26 of 25: harmless, since the check
+    refuses over 60 ingredients itself, and marked in the code as a shortcut.
+  **Not released.** The CHECK change needs `db:schema` on Cloud SQL with the next API release.

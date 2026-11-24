@@ -62,11 +62,23 @@ describe('Admin page', () => {
     const w = await open()
     await w.findAll('.app-row.is-pending')[0].find('.approve').trigger('click')
     await flushPromises()
-    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/approve', {})
+    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/approve', { seen: { status: 'pending', licenceNo: '0123456' } })
     expect(w.findAll('.app-row.is-pending')).toHaveLength(1)
     expect(w.findAll('.app-row.is-approved').map((r) => r.text()).join(' ')).toContain('Ana Reyes')
     expect(w.find('.count').text()).toBe('1')
     expect(auth.pendingApplications).toBe(1)
+  })
+
+  // Audit, 2026-11-24: a refused decision left the list as it was read; it is read again.
+  it('reads the list again when a decision is refused because the application changed', async () => {
+    api.post.mockRejectedValue(Object.assign(new Error('This application changed after the page was read.'), { status: 409, kind: 'ambiguous' }))
+    const w = await open()
+    const changed = { ...DATA, pending: [row({ licence_no: '9999999' }), DATA.pending[1]] }
+    api.get.mockResolvedValue({ data: JSON.parse(JSON.stringify(changed)) })
+    await w.findAll('.app-row.is-pending')[0].find('.approve').trigger('click')
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(w.findAll('.app-row.is-pending')[0].text()).toContain('9999999')
   })
 
   it('rejects with the reason typed, which the applicant will see', async () => {
@@ -77,7 +89,9 @@ describe('Admin page', () => {
     await first.find('.reason-input').setValue('Not on the PRC register')
     await first.find('.confirm-reject').trigger('click')
     await flushPromises()
-    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/reject', { reason: 'Not on the PRC register' })
+    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/1/reject', {
+      reason: 'Not on the PRC register', seen: { status: 'pending', licenceNo: '0123456' },
+    })
     expect(w.findAll('.app-row.is-pending')).toHaveLength(1)
   })
 
@@ -88,7 +102,9 @@ describe('Admin page', () => {
     await approved.find('.revoke').trigger('click')
     await approved.find('.confirm-revoke').trigger('click')
     await flushPromises()
-    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/3/revoke', { reason: undefined })
+    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/3/revoke', {
+      reason: undefined, seen: { status: 'approved', licenceNo: '0123456' },
+    })
     expect(w.findAll('.app-row.is-approved')).toHaveLength(0)
   })
 
@@ -123,7 +139,7 @@ describe('Admin page', () => {
     const w = await open({ ...DATA, rejected: [row({ user_id: 9, full_name: 'Di Tan', status: 'rejected', decision_reason: 'Typo' })] })
     await w.find('.app-row.is-rejected .approve').trigger('click')
     await flushPromises()
-    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/9/approve', {})
+    expect(api.post).toHaveBeenCalledWith('/api/admin/applications/9/approve', { seen: { status: 'rejected', licenceNo: '0123456' } })
     expect(w.findAll('.app-row.is-rejected')).toHaveLength(0)
     expect(w.findAll('.app-row.is-approved').map((r) => r.text()).join(' ')).toContain('Di Tan')
   })

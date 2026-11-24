@@ -489,9 +489,30 @@ describe('Compare, picks from the address', () => {
     expect(columns(w)).toHaveLength(2)
   })
 
+  const refusing = (kind) => async (query) => {
+    route.query = query
+    api.get.mockRejectedValue(Object.assign(new Error('no'), { status: kind === 'not-found' ? 404 : 503, kind }))
+    const w = mount(CompareView, { global: { stubs } })
+    await flushPromises()
+    return w
+  }
+
   it('leaves the pick empty, and says nothing wrong, when the product is not found', async () => {
-    const w = await open({ a: 'product:999999' }, {})
+    const w = await refusing('not-found')({ a: 'product:999999' })
     expect(w.vm.nameA).toBeNull()
+    expect(w.find('.error-strip').exists()).toBe(false)
+  })
+
+  // Audit, 2026-11-24: an outage left the pick empty with no word, as if the medicine did not exist.
+  it('says a product that could not be read for an outage failed, and asks again on Try again', async () => {
+    const w = await refusing('failed')({ a: 'product:28928' })
+    expect(w.vm.nameA).toBeNull()
+    expect(w.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
+    api.get.mockReset()
+    api.get.mockResolvedValue({ data: product })
+    w.findComponent({ name: 'FailedState' }).vm.$emit('retry')
+    await flushPromises()
+    expect(w.vm.nameA).toEqual({ title: 'Biogesic', value: 'product:28928' })
     expect(w.find('.error-strip').exists()).toBe(false)
   })
 

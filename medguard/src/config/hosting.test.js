@@ -17,3 +17,16 @@ describe('What a browser may keep', () => {
     ])
   })
 })
+
+// Audit, 2026-11-24: any site could frame MedGuard and steer a signed-in person's clicks (Delete,
+// Approve). Only MedGuard's own two hostnames may frame it: sign-in frames firebaseapp.com in web.app.
+describe('Who may frame a page', () => {
+  it('every page refuses any frame but MedGuard itself, and sends nosniff and a referrer policy', () => {
+    const all = Object.fromEntries(hosting.headers.find((r) => r.source === '**').headers.map((h) => [h.key, h.value]))
+    expect(all['Content-Security-Policy']).toBe(
+      "frame-ancestors 'self' https://medguard-501507.web.app https://medguard-501507.firebaseapp.com",
+    )
+    expect(all['X-Content-Type-Options']).toBe('nosniff')
+    expect(all['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
+  })
+})
