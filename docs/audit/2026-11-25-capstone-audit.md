@@ -69,6 +69,12 @@ staging bucket `gs://medguard-501507-agent-staging`, then drop "a second copy on
 from the root `CLAUDE.md`. Deleting is irreversible, so it is the owner's call. *(Verified:
 listed through the Vertex AI REST API on 2026-11-25.)*
 
+**4.3 An option to narrow, not a recommendation: severities on My list.** My list shows a
+severity to a member of the public, the weakest point in the safety argument (report 1.4) and
+the one surface a regulator would look at first. It could show "Ask your pharmacist about these
+two" with the count instead. The report argues the current design deliberately (4.12), so this
+is the owner's call; it is named here so it is weighed rather than inherited.
+
 **4.2 Stop investing in the photo feature.** Box photographs (admin and professional
 submissions) are built, tested and live, and no real photograph has gone through them. They
 serve none of the three aims. Keep them, but nothing more should go into them before
@@ -80,8 +86,13 @@ submission. *(Verified: memory `medicine-photos-plan.md`.)*
 `CLAUDE.md` lists "whether DDInter's website terms allow republishing the `site-*.csv` harvest
 is unchecked" as a blocker to going public. DDInter's terms page says "The DDInter data is made
 available under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
-license", for the service as a whole, not only the download page. The harvest then carries the
-same obligations as the bulk files. Update the blocker list; the other two blockers (the demo
+license", for the service as a whole, not only the download page. The same section continues: "Except as
+otherwise provided in any additional terms for a service, you may print or download content
+from the services for your own personal, non-commercial, informational or scholarly use." Read
+together, the data sentence plausibly covers what the CSVs hold (pairs, levels, mechanisms), so
+the harvest carries the same obligations as the bulk files. Page *content*, such as the
+description and management texts of 7.1 and 7.2, may fall under the narrower second sentence;
+that is for the owner to weigh, with both sentences in front of them. Update the blocker list; the other two blockers (the demo
 login, the Firebase key's referrer restriction) stand. *(Verified: terms page, 2026-11-25.)*
 
 ## 6. Scope: should MedGuard grow?
@@ -146,8 +157,8 @@ copied text, no copyright question and almost no UI work.
 compendium's citation style ('"Product Information. Ziagen (abacavir)." Glaxo Wellcome (2001)'),
 so the wording may originate with a third party rather than DDInter. DDInter licenses it as CC
 BY-NC-SA. A non-commercial academic deployment showing it verbatim, attributed and linked is
-defensible; anything public or lasting should first ask DDInter's authors. *(Origin
-unverified.)* A full verbatim harvest of Major and Moderate pairs is about 240,000 pages, 67
+defensible; anything public or lasting should first ask DDInter's authors, and section 5.1 quotes the terms
+sentence that may limit page content to personal or scholarly use. *(Origin unverified.)* A full verbatim harvest of Major and Moderate pairs is about 240,000 pages, 67
 hours at one request a second, or 14 hours for Major alone.
 
 **7.2 S2, drug-disease and drug-food, much cheaper than estimated.** Both come from per-drug
@@ -217,12 +228,18 @@ synergistic effect 60,663, metabolism 26,435, other 18,737, antagonistic effect 
 website pairs were imported with their flags. The comment itself says re-adding the column "is
 the whole change". *(Verified on the local database, which matches Cloud SQL.)*
 
-What it would give a pharmacist: "warfarin and fluconazole: critical, metabolism" says why, and
-points to the action (an enzyme interaction suggests monitoring or a dose review; a synergistic
-effect suggests additive toxicity). It is DDInter's published classification, shown as such.
-The bulk-file pairs have no flags, but the same per-drug feed returns them for every pair, so
-**the one re-harvest in rank 2 fills mechanism for all 295,164 pairs and collects each pair's
-page ID at the same time.**
+**No harvest is needed for most of it.** The committed `db/data/ddinter/site-pairs.csv` holds
+flags for 252,454 pairs, including 130,162 of the 160,235 pairs imported from the bulk files,
+whose flags were dropped at import because the file row won. Carrying them across gives a
+mechanism for 252,454 of 295,164 pairs (86%) and for 50,718 of the 50,994 critical pairs (99.5%).
+*(Verified 2026-11-25 by joining the CSV to the local database on DDInter IDs.)*
+
+What to show, and what not to: DDInter's own label ("Mechanism (DDInter): metabolism"), shown
+as DDInter's classification, **and nothing MedGuard derives from it**. Saying what a category
+implies for practice would be MedGuard interpreting a finding, which the project forbids at
+every layer. If an explanation is wanted, DDInter's `/explanation/` page defines each category
+(section 5.3 Metabolism, 5.5 Synergy, 5.6 Antagonism, and so on); its definitions can be quoted
+verbatim and attributed.
 
 **10.2 Check, read as a first-time pharmacist would** (from the code, since Check needs a
 professional sign-in). It starts plainly ("Add two or more medicines and MedGuard checks every
@@ -249,7 +266,8 @@ of section 11 are done and written up, the expected score is about 89: Evaluatio
 | Rank | Do | Why | Cost | Who decides |
 |---:|---|---|---|---|
 | 1 | Run the five usability sessions | The one unmet objective; caps Evaluation | 5 x 40 min + write-up | Owner |
-| 2 | Re-harvest DDInter's per-drug feed keeping `interaction_id` and mechanism for every pair; show the mechanism on each finding and link it to DDInter's own page | Answers "why" from published data and points to "what to do", with no copied text | Harvest about a day unattended; code 1 day | Owner approves the harvest |
+| 2a | Carry the committed mechanism flags onto the file-sourced pairs and show DDInter's label on each finding | Answers "why" from data already in the repository; 99.5% of criticals | About a day (import join, projection, UI, tests) | Loop can build |
+| 2b | Re-harvest the per-drug feed only to keep each pair's `interaction_id`, and link every finding to DDInter's own page (description and management) | Points to "what to do" with no copied text | Harvest about a day unattended; code half a day | Owner approves the harvest |
 | 3 | Quote DDInter's own disclaimer on the no-known-interaction state | The source's words for MedGuard's central caution | 1 hour | Loop can build |
 | 4 | Delete the orphaned Agent Engine copy and its staging bucket | Stale code, unchecked billing | 10 minutes | Owner (irreversible) |
 | 5 | CDS Hooks service per HL7's PDDI guide | EHR integration as a working standard; strong capstone signal | 2 to 3 days | Owner (scope) |
@@ -259,8 +277,8 @@ of section 11 are done and written up, the expected score is about 89: Evaluatio
 | 9 | Verbatim management text | Best answer to "what do I do" | 2 to 4 days | Owner, after asking DDInter |
 | 10 | Update the stale `interactions.js` comment and the open-source blocker list (5.1) | Both are wrong today | Minutes | Loop can build |
 
-**Suggested order against December:** 1 (book the sessions now, since they depend on other
-people), then 2, 3, 7 and 10 together as one release, then 5 or 6 if time remains; 4 and 8
+**Suggested order against December:** 1 (book the sessions now, since they depend on other people), then 2a, 3, 7 and 10 together as
+one release, then 2b, then 5 or 6 if time remains; 4 and 8
 whenever the owner is at the console.
 
 ## Loop state
@@ -271,5 +289,16 @@ whenever the owner is at the console.
   found, CDS Hooks and HL7's PDDI guide located, Lighthouse run, recommendations ranked.
 - **Iteration 3 (2026-11-25): done.** Section 10 (mechanism data hidden, pharmacist's view,
   sandbox live, score re-checked) and section 11 (final ranking).
-- Iteration 4: optional. Stop if nothing in section 11 needs more evidence.
+- After the advisor's review: rank 2 split into 2a (no harvest: the committed CSV already holds
+  mechanisms for 86% of pairs) and 2b (harvest for page links); 10.1 no longer suggests what a
+  mechanism implies; 5.1 quotes both terms sentences; 4.3 names My list as an option.
+
+## Loop outcome
+
+**Ended after iteration 3 (2026-11-25).** The stop rule was met for the *audit* (findings
+verified, options costed, recommendations ranked). The *project* still scores 82/100; section
+10.4 estimates about 89 once ranks 1 to 3 are done. Owner decisions needed: book the usability
+sessions (1), approve the 2b harvest, delete the Agent Engine copy (4), choose S3 or S6 (5, 6),
+and the production load test (8). Items the loop can build without the owner: 2a, 3, 7, 10.
+Branch `docs/capstone-audit` is local only (not pushed, no PR).
 - Stop rule: findings verified, recommendations ranked, scope options costed; or 5 iterations.
