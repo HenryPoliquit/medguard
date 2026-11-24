@@ -1,0 +1,126 @@
+# Capstone audit of MedGuard: what to improve, remove, update, and whether to grow
+
+Started 2026-11-25 at the owner's request: "do a full audit that critics the project itself ...
+think outside the current project. Do we need to expand the scope". Run as a self-paced loop,
+2 to 5 iterations. **A new session resumes from the "Loop state" section at the end.**
+
+This audit is about the system and the capstone, not the report (the report loop ended at
+88/100 on 2026-11-24; see `docs/report/LOOP-STATE.md`). It changes no code. Each finding says
+how it was verified; anything not yet verified is marked *(unverified)*.
+
+## 1. What MedGuard is on 2026-11-25
+
+- Four packages: website (Vue, ~9,800 lines), API (Fastify, ~6,100 lines plus ~6,600 lines of
+  data pipeline), MCP server (~1,300), agent (Python, ~480). About 22,000 lines of tests; 1,808
+  tests pass (2026-11-24). 540 commits.
+- Data: DDInter 2.0, 2,276 drugs and 295,164 interactions (bulk files plus website harvest);
+  products from RxNorm (US), HSA (Singapore), the Philippine FDA register; the Philippine
+  National Drug Formulary; openFDA boxed warnings.
+- Surfaces: Check (professionals), Reference chat (professionals, Gemini on Vertex), My list
+  (members of the public, own medicines), public Medicines, brand, Formulary and Compare pages,
+  an admin area (applications, work-email domains, box photographs).
+- Live on Cloud Run + Cloud SQL (`db-f1-micro`) + Firebase Hosting, US$25/month budget alert.
+- Measured: correctness (tests), latency on a desktop, coverage against SmPC pairs and the
+  Phansalkar list (336/384 critical), grounding over six runs. **Not measured: usability with
+  any user, the deployed stack's performance, a real phone.**
+
+## 2. Scoring rubric for the project as a capstone (100)
+
+| Criterion | Weight | Now | Why not higher |
+|---|---:|---:|---|
+| Problem and value to the user | 15 | 12 | A severity with no "what to do" is half a decision (5.1); no user has confirmed the value |
+| Architecture and technical depth | 20 | 18 | Strong and unusual; the agent's static key (4.10) is the one known compromise |
+| Data quality and coverage | 15 | 13 | Measured honestly; single interaction source; no management text, no drug-disease |
+| Safety and honesty | 15 | 14 | Four negatives kept distinct; My list shows severities to laypeople |
+| Evaluation evidence | 15 | 8 | No usability evidence; the deployed stack never load-tested |
+| UX and accessibility | 10 | 8 | Built to rules and tests, never watched in use; real-phone test owed |
+| Engineering practice | 10 | 9 | Tests, CI, audits, release records; one orphaned cloud resource (4.1) |
+| **Total** | **100** | **82** | |
+
+## 3. Improve
+
+**3.1 Run the usability sessions (Objective 6). Highest value of anything here.** It is the
+only objective unmet and the template's explicit expectation of a user-facing project. Five
+think-aloud sessions of about 40 minutes each, materials ready (report Appendix C, Task 4
+updated 24 November). Without it the Evaluation criterion cannot pass about 10/15 whatever else
+is done. *(Verified: report Table 8; owner said 24 Nov they will run them.)*
+
+**3.2 Load-test the deployed stack once.** Every latency figure is from a desktop i7. The live
+API runs one Cloud Run instance on the smallest Cloud SQL tier, which allows about 25
+connections. A ten-minute run at 1, 10 and 25 connections against the live API with the
+service key would replace an assumption with a number. It touches production, so it is the
+owner's call. *(Verified: deployments.md line 76-77; report 5.2 says it was not measured.)*
+
+**3.3 Say DDInter's own caution in DDInter's words.** DDInter's terms page says: "the absence
+of an interaction does not necessarily mean no interactions exist". That is MedGuard's central
+caution, from the source itself, and attributable. Check's no-known-interaction state could
+quote it. An hour's work. *(Verified: https://ddinter2.scbdd.com/terms/, read 2026-11-25.)*
+
+**3.4 The owed live checks:** one real Google sign-in, one live chat question, the Amiodipine
+wording on Check, a real-phone test. *(Verified: memory `open-items.md`.)*
+
+## 4. Remove
+
+**4.1 The unused Vertex AI Agent Engine copy.** `reasoningEngines/6450324546766503936` in
+`asia-southeast1`, created 5 September to prove the packaged path, never wired to the API, and
+running agent code from before every change since (Philippine brands, refusals, follow-ups, the
+all-data tools). Its billing was never checked (tracker item still open). Delete it and its
+staging bucket `gs://medguard-501507-agent-staging`, then drop "a second copy on Agent Engine"
+from the root `CLAUDE.md`. Deleting is irreversible, so it is the owner's call. *(Verified:
+listed through the Vertex AI REST API on 2026-11-25.)*
+
+**4.2 Stop investing in the photo feature.** Box photographs (admin and professional
+submissions) are built, tested and live, and no real photograph has gone through them. They
+serve none of the three aims. Keep them, but nothing more should go into them before
+submission. *(Verified: memory `medicine-photos-plan.md`.)*
+
+## 5. Update
+
+**5.1 The open-source blocker on the website harvest can probably be closed.** The root
+`CLAUDE.md` lists "whether DDInter's website terms allow republishing the `site-*.csv` harvest
+is unchecked" as a blocker to going public. DDInter's terms page says "The DDInter data is made
+available under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+license", for the service as a whole, not only the download page. The harvest then carries the
+same obligations as the bulk files. Update the blocker list; the other two blockers (the demo
+login, the Firebase key's referrer restriction) stand. *(Verified: terms page, 2026-11-25.)*
+
+## 6. Scope: should MedGuard grow?
+
+Each option is judged on value to a pharmacist, value to the capstone, cost, and whether it
+keeps the rule that nothing generates a clinical value. Costs are first estimates, to be firmed
+up in later iterations.
+
+| # | Option | Value | Cost | Keeps the rule? | First view |
+|---|---|---|---|---|---|
+| S1 | **Management and description text per pair**, verbatim from DDInter's pair pages | High: answers "what do I do", the biggest gap a pharmacist would name | Harvest of up to 295k pages, schema, UI; 2 to 4 days | Yes, if shown verbatim and attributed | Strong candidate; verify coverage and copyright first |
+| S2 | **Drug-disease (8,359) and drug-food (857) interactions** from DDInter 2.0 | Medium-high: counselling ("ibuprofen with kidney disease") | Website harvest only (no bulk file), new input on Check; 3 to 5 days | Yes | Good, but second to S1 |
+| S3 | **CDS Hooks service**: MedGuard answering an EHR's "medication-prescribe" hook with cards | High for the capstone: turns "future work: EHR integration" into a working standard interface | One endpoint over `checkInteractions`, tested in the public sandbox; 1 to 2 days | Yes | Strong candidate; cheap and differentiating |
+| S4 | DDInter's 6,033 curated therapeutic duplications in place of MedGuard's ATC rule | Medium: MedGuard's duplication check is a rule MedGuard wrote, the one place it computes a finding | Harvest + swap; 1 to 2 days | Improves it | Worth verifying |
+| S5 | UK brands from dm+d (assessed in the UK) | Medium | TRUD registration by the owner, loader, 2 to 3 days | Yes | Already researched (2026-08-30); after S1/S3 |
+| S6 | Filipino-language public pages | Medium social value | Translation of UI strings; medical terms need a qualified reviewer | Yes | Only with a reviewer |
+| S7 | Offline counter mode (PWA) | Low-medium | High: licence, auth and data on device | Risky | No |
+| S8 | A second interaction source | High long-term | Licence-blocked (no free curated source) | Only attributed, never merged | Future work, as the report says |
+
+**The time question.** The report is due in December and the usability sessions are not
+optional. Anything chosen from section 6 must fit around them, and every feature added also
+costs report words that are already at 9,999 of 10,000. The likely shape is: usability first,
+then at most one or two of S1, S3, S4.
+
+## 7. Open questions for the next iteration
+
+1. S1: what share of pairs carry a management text, and how often is it "-"? Sample pairs
+   across Major, Moderate, Minor and Unknown. Whose text is it (the references cite US product
+   information); does DDInter's CC licence cover it?
+2. S2 and S4: which website endpoints serve drug-disease, drug-food and duplication records,
+   and how many requests a harvest needs.
+3. S3: the current CDS Hooks specification version, the hook and card shapes, and whether the
+   public sandbox can call a service with authentication.
+4. A Lighthouse accessibility and performance pass on the live public pages (no sign-in needed).
+5. Firm up every cost in section 6 into a ranked plan against the December date.
+
+## Loop state
+
+- **Iteration 1 (2026-11-25): done, score 82/100.** Sections 1 to 7 written; findings 3.3, 4.1
+  and 5.1 verified live today.
+- Iteration 2: TODO. Work through section 7.
+- Stop rule: findings verified, recommendations ranked, scope options costed; or 5 iterations.
