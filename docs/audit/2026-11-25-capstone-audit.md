@@ -206,11 +206,70 @@ need almost none (one sentence each). Ranks 5 and 6 need a paragraph each, paid 
 3. A short critique of the project from a pharmacist's point of view: the first-run experience
    on Check, with nothing explained, as a newcomer meets it.
 
+## 10. Iteration 3: the pharmacist's view, and data MedGuard holds but hides
+
+**10.1 Mechanism data is stored and never shown.** 122,292 of the 295,164 stored interactions
+(41%; 24,050 of the 24,080 critical pairs from the website) carry DDInter's mechanism flags:
+synergistic effect 60,663, metabolism 26,435, other 18,737, antagonistic effect 9,072, absorption
+3,538, excretion 1,339. The API never returns them, because the comment in
+`medguard-api/src/services/interactions.js` (lines 23 to 26) says the column "is NULL for all
+138,628 rows". That was true of the bulk files and stopped being true on 24 October, when the
+website pairs were imported with their flags. The comment itself says re-adding the column "is
+the whole change". *(Verified on the local database, which matches Cloud SQL.)*
+
+What it would give a pharmacist: "warfarin and fluconazole: critical, metabolism" says why, and
+points to the action (an enzyme interaction suggests monitoring or a dose review; a synergistic
+effect suggests additive toxicity). It is DDInter's published classification, shown as such.
+The bulk-file pairs have no flags, but the same per-drug feed returns them for every pair, so
+**the one re-harvest in rank 2 fills mechanism for all 295,164 pairs and collects each pair's
+page ID at the same time.**
+
+**10.2 Check, read as a first-time pharmacist would** (from the code, since Check needs a
+professional sign-in). It starts plainly ("Add two or more medicines and MedGuard checks every
+pair"), takes names or a pasted prescription with what was read marked, keeps the four
+negatives apart, and ranks criticals first. What a pharmacist would still ask, in order:
+
+1. *Why is it critical, and what do I do?* Nothing on screen answers. Mechanism (10.1) answers
+   the first half from data already held; the link or text of 7.1 answers the second.
+2. *Does my patient's kidney disease matter?* Not answerable (S2).
+3. *Is this the same as what my usual reference says?* MedGuard names one source and says so;
+   nothing to change.
+
+**10.3 The CDS Hooks sandbox is live** (`sandbox.cds-hooks.org` answers 200, checked
+2026-11-25), and the 2.0 specification defines the JWT the client signs (`kid`, `jku`, `iss`),
+so the S3 estimate of 2 to 3 days stands.
+
+**10.4 Score, re-checked.** The project still scores **82/100**: nothing in the system changed
+during this audit, and the evidence confirmed rather than moved each criterion. If ranks 1 to 3
+of section 11 are done and written up, the expected score is about 89: Evaluation 8 to 13, Value
+12 to 14. Rank 5 (CDS Hooks) would add about a point of technical depth.
+
+## 11. Ranked recommendations (final unless iteration 4 changes them)
+
+| Rank | Do | Why | Cost | Who decides |
+|---:|---|---|---|---|
+| 1 | Run the five usability sessions | The one unmet objective; caps Evaluation | 5 x 40 min + write-up | Owner |
+| 2 | Re-harvest DDInter's per-drug feed keeping `interaction_id` and mechanism for every pair; show the mechanism on each finding and link it to DDInter's own page | Answers "why" from published data and points to "what to do", with no copied text | Harvest about a day unattended; code 1 day | Owner approves the harvest |
+| 3 | Quote DDInter's own disclaimer on the no-known-interaction state | The source's words for MedGuard's central caution | 1 hour | Loop can build |
+| 4 | Delete the orphaned Agent Engine copy and its staging bucket | Stale code, unchecked billing | 10 minutes | Owner (irreversible) |
+| 5 | CDS Hooks service per HL7's PDDI guide | EHR integration as a working standard; strong capstone signal | 2 to 3 days | Owner (scope) |
+| 6 | Drug-disease checks on Check | Counselling value; data a few hours away | 2 to 3 days | Owner (scope; text origin) |
+| 7 | Fix the 0.20 layout shift on medicine pages | Measured | Half a day | Loop can build |
+| 8 | Load-test the deployed API once | Replaces a desktop figure | 1 hour | Owner (production) |
+| 9 | Verbatim management text | Best answer to "what do I do" | 2 to 4 days | Owner, after asking DDInter |
+| 10 | Update the stale `interactions.js` comment and the open-source blocker list (5.1) | Both are wrong today | Minutes | Loop can build |
+
+**Suggested order against December:** 1 (book the sessions now, since they depend on other
+people), then 2, 3, 7 and 10 together as one release, then 5 or 6 if time remains; 4 and 8
+whenever the owner is at the console.
+
 ## Loop state
 
 - **Iteration 1 (2026-11-25): done, score 82/100.** Sections 1 to 7 written; findings 3.3, 4.1
   and 5.1 verified live today.
 - **Iteration 2 (2026-11-25): done.** Sections 7 to 9: S1 measured on 80 pages, S2 endpoints
   found, CDS Hooks and HL7's PDDI guide located, Lighthouse run, recommendations ranked.
-- Iteration 3: TODO. Work through section 9.
+- **Iteration 3 (2026-11-25): done.** Section 10 (mechanism data hidden, pharmacist's view,
+  sandbox live, score re-checked) and section 11 (final ranking).
+- Iteration 4: optional. Stop if nothing in section 11 needs more evidence.
 - Stop rule: findings verified, recommendations ranked, scope options costed; or 5 iterations.
