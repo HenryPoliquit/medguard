@@ -1,86 +1,86 @@
 # medguard-api
 
-The MedGuard backend: a **Fastify 5 + node-postgres** REST API over a **PostgreSQL**
-database, secured with **Firebase Authentication**. (The MCP server moved out to
-`medguard-mcp/`; there is none here.) This is the API the
-`medguard/` frontend talks to (via `VITE_API_BASE_URL`, default `http://localhost:3000`).
-Deploy target is **Cloud Run** (`Dockerfile`).
+The MedGuard backend: a **Fastify 5 + node-postgres** REST API over a **PostgreSQL** database,
+with sign-in verified through **Firebase Authentication**. The website (`../medguard`), the MCP
+server (`../medguard-mcp`) and the agent behind it all read MedGuard's data through this API; none
+of them has a database handle. Deployed on Cloud Run (`Dockerfile`).
 
-> Supabase is fully retired.
->
-> **Two kinds of data live here.** The reference tables (`drugs`, `interactions`,
-> `drug_classes`) are derived from DDInter and RxNorm and are never written at runtime. The
-> account tables (`app_users`, `patients`, `pharmacists`, `pharmacist_domains`,
-> `patient_medications`) hold personal data: a signed-in user's own medicine list, which is
-> health data. No name, address, date of birth, national ID, dose, frequency or prescriber —
-> the schema has no columns for them. `DELETE /api/me` erases an account and everything
-> cascades with it.
+> **Two kinds of data live here.** The reference tables (drugs, interactions, classes, products,
+> formulary) are built from published sources by `db/` and are never written at runtime; the
+> API's own database login cannot write them (`db/grants.sql`). The account tables hold a
+> signed-in user's own medicine list, which is health data, and nothing about anyone else.
+> `DELETE /api/me` erases an account and everything cascades with it.
 
 ## What it is
 
-A small API over the `medguard` Postgres schema (`drugs`, `interactions`, `drug_classes`,
-plus the account tables above).
-Severity is a **fixed lookup** derived once at import time from `src/util/severity.js`
-(Major → critical; Moderate/Minor/Unknown → caution; absence of a pair → compatible) — never
-generated. REST routes, the MCP tools, and the (deferred) chat endpoint all call the same
-service layer (`src/services/{drugs,interactions,classes}.js`), the single source of truth.
+Severity is a **fixed lookup**, derived once at import time by `severityFromLevel()` in
+`src/util/severity.js` from DDInter's published level, never generated. The services in
+`src/services/` hold all the SQL and are the one source of truth; the routes in `src/routes/` are
+the only callers.
 
-Endpoints:
-- `GET /api/drugs`, `GET/POST /api/interactions/*`, `GET /api/classes/*` — authenticated.
-- `GET /api/public/drugs[/:name]`, `GET /api/public/products/:id`, `GET /api/public/held-back` and
-  `GET /api/public/medicines[/:key]` — the only **unauthenticated** routes; drug identity only
-  (name/generic/brand/class, forms and brands by country), never interactions, with a stricter rate limit.
-- `POST /api/chat` — **deferred**, returns `501` (grounded AI enquiry; LLM provider TBD).
-- `POST /mcp` — MCP tool interface over the same services.
-- `GET /health` — checks DB connectivity.
+Routes, in outline (the full, generated spec is served at `/openapi.json`; the browsable UI at
+`/docs` appears outside production only):
+
+- `GET /api/drugs`, `GET|POST /api/interactions/*`, `GET /api/classes/*`: the reference lookups, for
+  a professional account or the service key.
+- `GET /api/public/*`: the only unauthenticated data routes (drugs, products, medicines, the
+  formulary, held-back products, photos). **Identity only, never interactions**, with a stricter
+  rate limit.
+- `/api/auth/me`, `/api/me/*`: the signed-in account, its medicine list and its photos.
+- `/api/admin/*`: the administrator's pages (applications, email domains, box photos).
+- `POST /api/chat`: proxies to the agent at `MEDGUARD_AGENT_URL`; `501` when that is unset.
+- `GET /health`: checks the database.
 
 ## Run it
 
-```sh
-# 1. Database (Postgres, `psql` on PATH)
-createdb medguard
-npm run db:setup              # schema -> DDInter import (see db/README.md)
-npm run db:enrich             # optional: RxNorm brand/generic + ATC class tags (resumable)
+You need Node 24+, PostgreSQL and `psql` on your PATH.
 
-# 2. API
-cp .env.example .env          # set DB_* and FIREBASE_* (see below)
+```sh
 npm install
-npm run dev                   # http://localhost:3000
-npm test                      # node:test — unit + MCP + DB integration (auto-skips w/o DB)
+cp .env.example .env                # DB_*, FIREBASE_PROJECT_ID, MEDGUARD_SERVICE_KEY (see the file)
+
+# The API's own least-privileged login, once per database server
+psql -U postgres -c "CREATE ROLE medguard_app LOGIN PASSWORD '...'"
+createdb -U postgres medguard
+
+npm run db:rebuild                  # the whole database from the committed inputs, in order
+npm start                           # http://localhost:3000
+npm test                            # node:test; the DB integration tests skip without DB_NAME
 ```
 
-## Auth (dev)
+`db:rebuild` reads only files committed under `db/data/` and needs the network only for RxNav
+lookups its cache does not hold. The harvests that regenerate those files are separate scripts and
+never run inside it; `db/CLAUDE.md` describes each one and each source's rules.
 
-Routes verify Firebase ID tokens via the Admin SDK. For local development, run the Firebase
-**Auth emulator** (needs Java) and point the API at it:
+## Auth
 
-```sh
-firebase emulators:start --only auth --project medguard-dev
-# .env: FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099  FIREBASE_PROJECT_ID=medguard-dev
-```
-
-The emulator has no seeded users — create one via the Emulator UI (http://127.0.0.1:4000) or
-its signup REST endpoint. In production, provide `GOOGLE_APPLICATION_CREDENTIALS` instead; the
-emulator host must never be set in production (it accepts forged tokens).
+- **Firebase ID tokens.** The API verifies them against `FIREBASE_PROJECT_ID` with Google's public
+  certificates, so no credential file is needed. There is no Auth emulator: development and
+  production verify against a real project. To run your own copy with sign-in, create your own
+  Firebase project with email/password enabled.
+- **The service key.** `MEDGUARD_SERVICE_KEY` lets a non-browser client (the MCP server, the agent)
+  call the reference lookups with `Authorization: Bearer <key>`. It is not honoured on the account,
+  chat or admin routes. To use MedGuard only through MCP on your own machine, this is all you need;
+  see [`../medguard-mcp/README.md`](../medguard-mcp/README.md).
 
 ## Layout
 
 ```
 src/
-├── app.js            Fastify instance: plugins + routes
-├── config/index.js   env-driven config
-├── db/index.js       pg Pool (fastify.pg)
-├── plugins/auth.js   Firebase token verification + authenticate preHandler
-├── services/         drugs · interactions · classes (the ONE source of SQL)
-├── routes/           auth · drugs · interactions · classes · public · chat · mcp
-├── mcp/server.js     MCP tools over the services
-└── util/severity.js  severity derivation (single source of truth)
-db/                    schema.sql · import-ddinter.js · enrich-rxnorm.js
-test/                  node:test (pg mocked; integration skips without a DB)
+├── app.js           Fastify instance: plugins + routes
+├── config/          env-driven config
+├── db/index.js      the pg Pool (fastify.pg)
+├── plugins/         auth, the error envelope, body trimming
+├── services/        all the SQL (the one source of truth)
+├── routes/          REST routes, one file per area
+└── util/severity.js severity derivation
+db/                  schema.sql, grants.sql, the importers and harvests, data/
+test/                node:test
 ```
 
-## Notes
+## Data and licence
 
-- The local Postgres password lives in `.env` (gitignored); rotate any leaked/shared credential
-  before deploying.
-- Keep logic in the service layer, not the routes — REST, MCP, and chat must stay consistent.
+The code is Apache-2.0 ([`../LICENSE`](../LICENSE)). The data under `db/data/` keeps each source's
+own terms, listed in [`db/data/README.md`](./db/data/README.md); DDInter's interaction data is
+CC BY-NC-SA 4.0, so any database built from it may not be used commercially. See
+[`../NOTICE`](../NOTICE).

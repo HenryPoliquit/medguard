@@ -96,22 +96,43 @@ from `MEDGUARD_TOKEN`:
 MEDGUARD_API_URL=http://localhost:3000 MEDGUARD_TOKEN=... npm run start:stdio
 ```
 
-Claude Desktop:
+Claude Desktop (this package is not published to npm, so point at your clone; never `npx` a
+package of this name, which anyone could publish):
 
 ```json
 {
   "mcpServers": {
     "medguard": {
-      "command": "npx",
-      "args": ["-y", "medguard-mcp"],
+      "command": "node",
+      "args": ["/path/to/medguard/medguard-mcp/bin/stdio.js"],
       "env": {
-        "MEDGUARD_API_URL": "https://medguard-api.example.run.app",
+        "MEDGUARD_API_URL": "http://localhost:3000",
         "MEDGUARD_TOKEN": "..."
       }
     }
   }
 }
 ```
+
+## Run your own copy
+
+The MCP server needs a MedGuard API to read from, and the API needs its database. Everything runs
+on your own machine, and no model, Firebase project or cloud account is involved:
+
+1. **The API and its database.** Follow [`../medguard-api/README.md`](../medguard-api/README.md):
+   create the `medguard_app` login and the database, then `npm run db:rebuild`, which builds the
+   whole database from the committed data.
+2. **A service key.** Generate one, `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`,
+   and set it as `MEDGUARD_SERVICE_KEY` in `medguard-api/.env`, then `npm start` there.
+3. **This server.** `npm install` here, then give your MCP client the stdio command above with
+   `MEDGUARD_API_URL=http://localhost:3000` and `MEDGUARD_TOKEN` set to the same key.
+
+The key is a shared secret between two processes on your machine. It opens the reference lookups
+only: never the account, chat or admin routes.
+
+**The data is not open source.** DDInter's interaction data is CC BY-NC-SA 4.0, so a copy you run
+may not be used commercially, and anything that shows its results must credit DDInter. See
+[`../NOTICE`](../NOTICE) and `medguard-api/db/data/README.md`.
 
 Google ADK — note the toolset must be built synchronously for Agent Engine deployment, and ADK cannot
 refresh these headers, which is why the credential is long-lived:
@@ -154,3 +175,7 @@ the only required configuration.
 Known limitation: with pass-through auth, the MedGuard API sees every request coming from this
 service's IP, so its per-IP rate limit treats one MCP deployment as a single client no matter how
 many agents sit behind it.
+
+## Licence
+
+The code is Apache-2.0 ([`../LICENSE`](../LICENSE)); the data it relays is not (see above).
