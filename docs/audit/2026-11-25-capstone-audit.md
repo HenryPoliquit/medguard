@@ -106,7 +106,7 @@ optional. Anything chosen from section 6 must fit around them, and every feature
 costs report words that are already at 9,999 of 10,000. The likely shape is: usability first,
 then at most one or two of S1, S3, S4.
 
-## 7. Open questions for the next iteration
+## 7a. Open questions from iteration 1 (answered in section 7)
 
 1. S1: what share of pairs carry a management text, and how often is it "-"? Sample pairs
    across Major, Moderate, Minor and Unknown. Whose text is it (the references cite US product
@@ -118,9 +118,99 @@ then at most one or two of S1, S3, S4.
 4. A Lighthouse accessibility and performance pass on the live public pages (no sign-in needed).
 5. Firm up every cost in section 6 into a ranked plan against the December date.
 
+## 7. Iteration 2: what the scope options really cost (verified 2026-11-25)
+
+**7.1 S1, management text, measured.** 80 pair pages chosen at random
+(`/server/interact/<n>/`, one request a second, MedGuard's harvest user agent):
+
+| DDInter level | Pairs sampled | With a description | With management text |
+|---|---:|---:|---:|
+| Major | 15 | 15 | 15 |
+| Moderate | 52 | 52 | 52 |
+| Minor | 2 | 2 | 0 |
+| Unknown | 11 | 0 (the page says "None") | 0 |
+
+Every graded pair in the sample carries both texts (median 572 and 433 characters). Examples:
+vardenafil with isosorbide mononitrate, "considered contraindicated ... at least 12 hours after the last
+dose of avanafil and 48 hours after the last dose of tadalafil"; vemurafenib with azithromycin,
+"ECG and serum electrolytes ... should be monitored". This is the "what do I do" a pharmacist
+needs, and Unknown pairs having none fits the existing Not graded label.
+
+**The cheap route found on the way.** The per-drug feed MedGuard already harvests
+(`/server/interact-with/<id>/`) returns an `interaction_id` for every pair, and the October
+harvest discarded it. Re-running the harvest with that one field kept (about a day unattended,
+as on 23 October) lets Check link each finding to DDInter's own page for it. That costs no
+copied text, no copyright question and almost no UI work.
+
+**The question the verbatim route raises.** The texts' references follow a commercial
+compendium's citation style ('"Product Information. Ziagen (abacavir)." Glaxo Wellcome (2001)'),
+so the wording may originate with a third party rather than DDInter. DDInter licenses it as CC
+BY-NC-SA. A non-commercial academic deployment showing it verbatim, attributed and linked is
+defensible; anything public or lasting should first ask DDInter's authors. *(Origin
+unverified.)* A full verbatim harvest of Major and Moderate pairs is about 240,000 pages, 67
+hours at one request a second, or 14 hours for Major alone.
+
+**7.2 S2, drug-disease and drug-food, much cheaper than estimated.** Both come from per-drug
+feeds like the one already harvested: `/server/interact-with-dis/<id>/` (disease name, level,
+text, references) and `/server/interact-with-food/<id>/` (food, level, interaction and
+management text, references). About 4,550 requests, a few hours. Abacavir, for example, returns
+"Liver Diseases" (level 3) and "Cardiovascular Diseases" (level 2), and alcohol. The work is
+the schema and the UI: Check would take a patient's conditions as input, never stored, and
+diseases are DDInter's broad categories (472). Revised cost: 2 to 3 days. Same copyright
+question as 7.1.
+
+**7.3 S4, curated duplications: not found.** No duplication endpoint appears on a drug page;
+DDInter 2.0's 6,033 duplication records may sit elsewhere (`/server/other_interaction/`).
+*(Unverified; low priority.)*
+
+**7.4 S3, CDS Hooks: a standard exists for exactly this.** CDS Hooks 2.0 is HL7's published
+release: a discovery endpoint at `{base}/cds-services` and one endpoint per service, fired by
+an EHR at `order-select` or `order-sign` with the draft medication orders, answered with cards.
+HL7 also publishes a **Potential Drug-Drug Interaction (PDDI) CDS implementation guide** built
+on it (build.fhir.org/ig/HL7/PDDI-CDS). A MedGuard service would read the RxNorm codes of the
+draft orders (MedGuard already holds RxNorm identifiers), run `checkInteractions`, and return a
+card per finding with DDInter's level and source, keeping every negative distinct. The cost
+driver is authentication: CDS Hooks expects the EHR to sign a JWT the service verifies, a
+second mechanism beside Firebase. Revised cost: 2 to 3 days including a test against a public
+sandbox. *(Sandbox availability unverified.)*
+
+**7.5 The live site, measured with Lighthouse (mobile).** Home and the warfarin medicine page:
+accessibility 100, best practices 100, SEO 100. Warfarin page on an emulated phone (Fast 4G,
+4x CPU): largest contentful paint 1.87 s (under the 2.5 s "good" line); **cumulative layout
+shift 0.20**, in the "needs improvement" band (0.1 to 0.25), caused by content arriving after
+the first paint. Fix: reserve the space the loaded sections take. Half a day.
+
+## 8. Ranked recommendations (iteration 2)
+
+| Rank | Do | Why | Cost | Who decides |
+|---:|---|---|---|---|
+| 1 | Run the five usability sessions | The one unmet objective; caps Evaluation | 5 x 40 min + write-up | Owner (recruiting) |
+| 2 | Link each finding to DDInter's own pair page (re-harvest with `interaction_id`) | Gives "what to do" with no copied text; small, safe | 1 day unattended + half a day | Loop can build; owner approves the harvest |
+| 3 | Quote DDInter's own disclaimer on the no-known-interaction state | The source's words for MedGuard's central caution | 1 hour | Loop can build |
+| 4 | Delete the orphaned Agent Engine copy | Stale code, unknown billing | 10 minutes | Owner (irreversible) |
+| 5 | CDS Hooks service per HL7's PDDI guide | Turns "EHR integration" from future work into a working standard interface; strong capstone signal | 2 to 3 days | Owner (scope) |
+| 6 | Drug-disease checks on Check | Counselling value; cheap data | 2 to 3 days | Owner (scope; copyright question) |
+| 7 | Fix layout shift on medicine pages | Measured 0.20 | Half a day | Loop can build |
+| 8 | Load-test the deployed API once | Replaces a desktop figure with a live one | 1 hour | Owner (production) |
+| 9 | Verbatim management text | Best answer to "what do I do" | 2 to 4 days | Owner, after asking DDInter |
+| - | Offline mode, a second interaction source, Filipino pages | Too costly or too risky before December | - | Future work |
+
+**What not to add.** Each new feature costs report words at 9,999 of 10,000. Ranks 2, 3 and 7
+need almost none (one sentence each). Ranks 5 and 6 need a paragraph each, paid for by cutting.
+
+## 9. Open questions for the next iteration
+
+1. Does the public CDS Hooks sandbox still exist, and can it call an authenticated service?
+2. Re-check the 82/100 score against the iteration 2 evidence, and decide whether any finding
+   in sections 3 to 5 changes.
+3. A short critique of the project from a pharmacist's point of view: the first-run experience
+   on Check, with nothing explained, as a newcomer meets it.
+
 ## Loop state
 
 - **Iteration 1 (2026-11-25): done, score 82/100.** Sections 1 to 7 written; findings 3.3, 4.1
   and 5.1 verified live today.
-- Iteration 2: TODO. Work through section 7.
+- **Iteration 2 (2026-11-25): done.** Sections 7 to 9: S1 measured on 80 pages, S2 endpoints
+  found, CDS Hooks and HL7's PDDI guide located, Lighthouse run, recommendations ranked.
+- Iteration 3: TODO. Work through section 9.
 - Stop rule: findings verified, recommendations ranked, scope options costed; or 5 iterations.
