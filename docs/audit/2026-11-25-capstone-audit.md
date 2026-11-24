@@ -69,13 +69,13 @@ staging bucket `gs://medguard-501507-agent-staging`, then drop "a second copy on
 from the root `CLAUDE.md`. Deleting is irreversible, so it is the owner's call. *(Verified:
 listed through the Vertex AI REST API on 2026-11-25.)*
 
-**4.3 An option to narrow, not a recommendation: severities on My list.** My list shows a
+**4.2 An option to narrow, not a recommendation: severities on My list.** My list shows a
 severity to a member of the public, the weakest point in the safety argument (report 1.4) and
 the one surface a regulator would look at first. It could show "Ask your pharmacist about these
 two" with the count instead. The report argues the current design deliberately (4.12), so this
 is the owner's call; it is named here so it is weighed rather than inherited.
 
-**4.2 Stop investing in the photo feature.** Box photographs (admin and professional
+**4.3 Stop investing in the photo feature.** Box photographs (admin and professional
 submissions) are built, tested and live, and no real photograph has gone through them. They
 serve none of the three aims. Keep them, but nothing more should go into them before
 submission. *(Verified: memory `medicine-photos-plan.md`.)*
