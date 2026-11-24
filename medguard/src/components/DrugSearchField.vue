@@ -4,7 +4,7 @@
     v-model="model"
     :items="items"
     :loading="loading"
-    :no-data-text="failed ? 'The search did not work. Check your connection and type again.' : undefined"
+    :no-data-text="noDataText"
     no-filter
     :auto-select-first="!loading"
     variant="plain"
@@ -31,6 +31,7 @@
 
 <script setup>
 import { mdiChevronDown, mdiMagnify } from '@mdi/js'
+import { computed } from 'vue'
 import { VAutocomplete, VCombobox } from 'vuetify/components'
 
 // One editorial drug-name field. Both tool views need the same typeahead look and
@@ -43,12 +44,22 @@ const model = defineModel({ default: null })
 // matches several products, so the list offers them; otherwise it is the field's own.
 const search = defineModel('search', { default: '' })
 
-defineProps({
+const props = defineProps({
   items: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   // The last search failed: an empty list then is not "no match", which reads as not in the data.
   failed: { type: Boolean, default: false },
   freeText: { type: Boolean, default: false },
+})
+
+// What an empty list means. The search loads from the keystroke until the answer for what is
+// typed arrives (useDrugSearch), so typed, not loading and not failed is that answer: no match.
+// A misspelling (Amiodipine) is then said to be outside the data, never left as "Type to search…".
+const noDataText = computed(() => {
+  if (props.failed) return 'The search did not work. Check your connection and type again.'
+  const typed = search.value?.trim()
+  if (typed && !props.loading) return `“${typed}” is not in the reference data, so it cannot be checked. Check the spelling.`
+  return undefined
 })
 
 const emit = defineEmits(['search', 'focus'])

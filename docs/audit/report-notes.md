@@ -934,3 +934,20 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   - **Left, stated.** Two medicines added at the same moment can take a list to 26 of 25: harmless, since the check
     refuses over 60 ingredients itself, and marked in the code as a shortcut.
   **Not released.** The CHECK change needs `db:schema` on Cloud SQL with the next API release.
+- **The last three open items: a content security policy, route variants, and a misspelling (2026-11-24).**
+  - **A Content-Security-Policy.** The built website now says where it may load code, styles, fonts and images from
+    and whom it may talk to: its own files, Google sign-in, Google Fonts, the photo bucket and its own API. There is no
+    inline script, and nothing else can load or be sent anywhere. It is a `<meta>` tag only the production build adds,
+    not a Hosting header, because a header would also reach Firebase's own sign-in pages, which the policy does not
+    describe. Checked in Chrome against a build pointed at a local API: a medicine page, a refused sign-in and the
+    Google popup, with no violation reported.
+  - **A medicine is never paired with its own route variant.** DDInter lists a medicine once per route, so typing
+    "Timolol" reached Timolol and Timolol (ophthalmic), and Check reported "Timolol + Timolol (ophthalmic)" as a pair;
+    123 names do this, steroids and phenylephrine among them. Drugs one typed name reaches are now one medicine: never
+    paired with each other in a check, and never listed as one of that medicine's interactions. Typed apart, as two
+    names, they are still paired, since then the user combined them.
+  - **A misspelling is said to be outside the data.** Check's list takes only names MedGuard holds, so "Amiodipine"
+    could never be added, but the list said only "Type to search…". It now says the name is not in the reference data
+    and cannot be checked, once the search for exactly what was typed has answered. The demo run sheet's stop, which
+    promised an amber strip that never appeared, was rewritten to show this.
+  **Not released**, with the rest of 24 November.

@@ -78,11 +78,13 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
       ORDER BY d1.drug_name, d2.drug_name`,
     [ids]
   );
+  // A pair nothing entered brought together (two route variants of one typed name) is dropped.
+  const entered = (rows) => attributePairs(rows, entries).filter((r) => r.between.length || r.inside.length);
   return {
     ...found,
-    interactions: attributePairs(res.rows, entries),
+    interactions: entered(res.rows),
     duplications,
-    unpublished: attributePairs(await unpublishedPairs(pg, ids, res.rows), entries),
+    unpublished: entered(await unpublishedPairs(pg, ids, res.rows)),
   };
 }
 
@@ -151,6 +153,10 @@ async function unpublishedPairs(pg, ids, rows) {
 //
 // A combination is not one drug, so it gets no list: the answer names its ingredients
 // (`combination`) for the caller to ask about each, or to check them together.
+// The asked name's own route variants ("Timolol" and "Timolol (ophthalmic)") are one medicine, so
+// a row between two of them is not one of its interactions.
+const ONE_MEDICINE = ' AND NOT (i.drug_id_1 = ANY($1) AND i.drug_id_2 = ANY($1))';
+
 async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) {
   const none = {
     interactions: [], total: 0, counts: { critical: 0, caution: 0 }, unresolved: [], ambiguous: [], combination: null,
@@ -175,7 +181,7 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
   const tally = await pg.query(
     `SELECT i.severity, count(*)::int AS n
        FROM medguard.interactions i
-      WHERE (i.drug_id_1 = ANY($1) OR i.drug_id_2 = ANY($1))${filter}
+      WHERE (i.drug_id_1 = ANY($1) OR i.drug_id_2 = ANY($1))${ONE_MEDICINE}${filter}
       GROUP BY i.severity`,
     params
   );
@@ -194,7 +200,7 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
        FROM medguard.interactions i
        JOIN medguard.drugs d1 ON i.drug_id_1 = d1.drug_id
        JOIN medguard.drugs d2 ON i.drug_id_2 = d2.drug_id
-      WHERE (i.drug_id_1 = ANY($1) OR i.drug_id_2 = ANY($1))${filter}
+      WHERE (i.drug_id_1 = ANY($1) OR i.drug_id_2 = ANY($1))${ONE_MEDICINE}${filter}
       ORDER BY (i.severity = 'critical') DESC, 1
       LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length}`,
     pageParams

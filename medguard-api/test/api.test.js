@@ -46,7 +46,9 @@ function interactionsMock(rows, resolvable, { tally = null } = {}) {
       const asked = params[0];
       const hits = asked
         .filter((n) => resolvable.includes(n))
-        .map((n, i) => ({ name: n, drug_id: i + 1, drug_name: n }));
+        // Named as the interaction rows name them, as the real table does: a pair is attributed
+        // to the entries holding its drugs, by name, and one nothing entered is dropped.
+        .map((n, i) => ({ name: n, drug_id: i + 1, drug_name: n[0].toUpperCase() + n.slice(1) }));
       return { rows: hits, rowCount: hits.length };
     }
     if (text.includes('JOIN medguard.products p')) return { rows: [], rowCount: 0 };

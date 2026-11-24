@@ -261,6 +261,26 @@ test('an exact generic or alias match comes first', async (t) => {
   assert.equal(generic.drug_name, 'Ibuprofen', 'not a drug that merely contains the word');
 });
 
+// Audit, 2026-11-24: one typed name reaching several route variants paired them with each other.
+test('a medicine is never paired with its own route variant, in a check or in its list', async (t) => {
+  if (!guard(t)) return;
+  const pairs = (r) => r.interactions.map((i) => [i.drug_1, i.drug_2].join(' + '));
+  const typedOnce = await interactions.checkInteractions(pg, ['Timolol', 'Warfarin']);
+  assert.ok(typedOnce.entries.length >= 3, 'Timolol reaches its route variants');
+  assert.ok(!pairs(typedOnce).some((p) => /^Timolol.* \+ Timolol/.test(p)), pairs(typedOnce).join('; '));
+  assert.ok(pairs(typedOnce).some((p) => /Warfarin/.test(p)), 'the real pair is kept');
+  const alone = await interactions.checkInteractions(pg, ['Timolol']);
+  assert.deepEqual(alone.interactions, []);
+  const typedBoth = await interactions.checkInteractions(pg, ['Timolol', 'Timolol (ophthalmic)']);
+  assert.ok(pairs(typedBoth).some((p) => /^Timolol.* \+ Timolol/.test(p)), 'both typed: the user combined them');
+  const list = await interactions.listForDrug(pg, 'Timolol', { limit: 200, offset: 0 });
+  const all = [];
+  for (let offset = 0; offset < list.total; offset += 200) {
+    all.push(...(await interactions.listForDrug(pg, 'Timolol', { limit: 200, offset })).interactions);
+  }
+  assert.ok(!all.some((r) => /^Timolol/.test(r.drug)), 'Timolol is not one of its own interactions');
+});
+
 // Audit, 2026-11-24: `%` and `_` were LIKE wildcards, so typing "_" listed medicines as matches.
 test('a search reads % and _ as the characters typed, not as wildcards', async (t) => {
   if (!guard(t)) return;
