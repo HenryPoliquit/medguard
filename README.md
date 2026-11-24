@@ -11,9 +11,10 @@ brand names are the same medicine.
 model-generated clinical advice.** That invariant is enforced at every layer and surfaced in
 the UI.
 
-MedGuard has two tiers. **Pharmacists** — a verified email on a registered institutional
-domain — get the interaction checker and the enquiry agent. **Everyone else** gets a personal
-dashboard: the medicines they take, and what the reference data says about taking them
+MedGuard has two tiers. **Professionals** (pharmacists, doctors and nurses whose PRC licence
+the administrator has approved, or who sign in with a verified email on a published work
+domain) get the interaction checker and Reference chat. **Everyone else** gets a personal
+medicine list: the medicines they take, and what the reference data says about taking them
 together.
 
 That second tier means MedGuard stores a small amount of health data — a signed-in user's own
@@ -25,12 +26,14 @@ interactions, drug classes) hold no personal data at all and are never written a
 
 | Route | Who | What |
 |-------|-----|------|
-| `/check` | pharmacists (auth) | Add 2–10 medicines, or paste a prescription and let it fill the list. Every pair is cross-checked and ranked by severity; criticals always shown, cautions folded. Drugs sharing an ATC class are flagged separately as a classification, never as a severity. |
+| `/check` | professionals (auth) | Add 2–10 medicines, or paste a prescription and let it fill the list. Every pair is cross-checked and ranked by severity; criticals always shown, cautions folded. Drugs sharing an ATC class are flagged separately as a classification, never as a severity. |
 | `/compare` | general public | Enter one or two brand names to see the active ingredient, drug class, and the forms and strengths each comes in, with which strengths the two share. **Identity only — never interactions.** |
 | `/dashboard` | any signed-in user | A personal medicine list, cross-checked against itself. Same fixed severity lookup as `/check`, narrower scope: a patient account can only check the medicines it has saved, never an arbitrary set. |
-| `/signup` | public | Create an account. A verified address on a registered institutional domain grants the pharmacist tier; everything else is a personal account. |
-| `/ask` | pharmacists (auth) | Natural-language enquiry, answered only from the reference lookups. Backed by a Google ADK agent — see [Agent layer](#agent-layer). |
-| `/`, `/about`, `/contact`, `/privacy`, `/terms` | public | Content pages. |
+| `/medicines`, `/medicines/:key`, `/brands/:id`, `/formulary` | general public | Every medicine, brand and registered box on record, by country, and the Philippine National Drug Formulary. **Identity only — never interactions.** |
+| `/signup` | public | Create an account. It starts as a personal account; professional access is applied for on Account. |
+| Reference chat | professionals (auth) | A panel on every page: natural-language enquiry, answered only from the reference lookups. Backed by a Google ADK agent — see [MCP and the agent layer](#mcp-and-the-agent-layer). |
+| `/admin` | the administrator | Professional applications, work-email domains, box photos. |
+| `/`, `/about`, `/faq`, `/contact`, `/privacy`, `/terms` | public | Content pages. |
 
 ## Stack
 
@@ -40,16 +43,18 @@ interactions, drug classes) hold no personal data at all and are never written a
   service layer. Deploy target **Cloud Run** (`Dockerfile`).
 - **MCP server** (`medguard-mcp/`) — a **standalone deployable**: exposes MedGuard's lookups as MCP
   tools, reading the REST API. No database handle, no credentials of its own.
-- **Agent** (`medguard-agent/`) — **Google ADK** (Python), reaching data only through the MCP
-  server. One `LlmAgent`, one MCP toolset, no local tools.
-- **Database** — local **PostgreSQL** (db `medguard`, schema `medguard`).
-- **Auth** — **Firebase Auth**; the API's Admin SDK verifies ID tokens (dev uses the Auth
-  emulator).
-- **Data** — the **DDInter 2.0** dataset (1,939 drugs / 160,235 interactions, from all eight
-  ATC category files DDInter publishes), optionally enriched with brand/generic names and ATC
-  drug-class tags from RxNorm/RxClass (generic name 98.6%, ATC class 90.4%, brands 73.9%, measured 2026-10-11), plus
-  53 seeded INN/BAN aliases so non-US names like `Paracetamol` resolve. The bulk data is
-  CC BY-NC-SA 4.0: attribution required, non-commercial only.
+- **Agent** (`medguard-agent/`) — **Google ADK** (Python) on Gemini, reaching drug data only
+  through the MCP server. One `LlmAgent`, one MCP toolset, and two skill loaders that read its
+  own instruction files, never drug data.
+- **Database** — **PostgreSQL** (db `medguard`, schema `medguard`); Cloud SQL when deployed.
+- **Auth** — **Firebase Auth** (email/password and Google); the API's Admin SDK verifies ID
+  tokens. There is no Auth emulator: development and production use a real project.
+- **Data** — **DDInter 2.0** (2,276 drugs / 295,164 interactions, from all eight ATC category
+  files it publishes and its website for the pairs the files lack), names and ATC classes from
+  RxNorm/RxClass, and registered products from three countries: the US (RxNorm, with openFDA
+  labels), Singapore (HSA) and the Philippines (the FDA register), plus the Philippine National
+  Drug Formulary. Each source's terms are in
+  [`medguard-api/db/data/README.md`](./medguard-api/db/data/README.md).
 
 Node **24+** required (Node 20 reached end of life on 30 April 2026).
 
@@ -68,41 +73,37 @@ The API's OpenAPI spec is served at `/openapi.json` in every environment; the br
 
 ## Quick start
 
-Requires PostgreSQL and `psql` on your PATH, plus the DDInter CSVs under
-`medguard-api/db/data/ddinter/` (already in the repo).
+Requires Node 24+, PostgreSQL and `psql` on your PATH. The data the database is built from is
+committed under `medguard-api/db/data/`.
 
 **1. Database + API**
 
 ```sh
 cd medguard-api
-cp .env.example .env          # set DB_* (and FIREBASE_* / emulator for auth)
-createdb medguard             # or: psql -U postgres -c "CREATE DATABASE medguard;"
+cp .env.example .env          # set DB_*, FIREBASE_PROJECT_ID, MEDGUARD_SERVICE_KEY
+psql -U postgres -c "CREATE ROLE medguard_app LOGIN PASSWORD '...'"   # the API's own login
+createdb -U postgres medguard
 npm install
-npm run db:setup              # schema -> DDInter import (order matters)
-npm run db:enrich             # optional: RxNorm brand/generic + ATC tags (resumable)
-node db/seed-aliases.js       # INN/BAN aliases, so "Paracetamol" resolves
+npm run db:rebuild            # the whole database from the committed inputs, in order
 npm start                     # http://localhost:3000
 ```
+
+**Using only the MCP server?** Stop here and follow
+[`medguard-mcp/README.md`](./medguard-mcp/README.md#run-your-own-copy): the service key is all
+it needs, with no Firebase project and no website.
 
 **2. Frontend**
 
 ```sh
 cd medguard
-cp .env.example .env          # set VITE_API_BASE_URL + VITE_FIREBASE_* (+ emulator URL)
+cp .env.example .env          # set VITE_API_BASE_URL + VITE_FIREBASE_* (your Firebase project)
 npm install && npm run dev    # http://localhost:5173
 ```
 
-**3. Local auth (dev)** — the SPA signs in via Firebase. For fully local dev, run the Auth
-emulator (needs Java) and point both apps at it:
-
-```sh
-firebase emulators:start --only auth --project medguard-dev
-# API reads FIREBASE_AUTH_EMULATOR_HOST; frontend reads VITE_AUTH_EMULATOR_URL
-```
-
-Create a user in the emulator UI, sign in, then open `/check` and add two medicines — `Warfarin`
-and `Acetylsalicylic acid` return a critical interaction. `/compare` needs no sign-in; try
-`Panadol`.
+**3. Sign in.** Create an account on `/signup`, apply for professional access on Account, then
+approve it from `medguard-api` with `node db/approve-pharmacist.js <email>`. Open `/check` and add
+two medicines: `Warfarin` and `Acetylsalicylic acid` return a critical interaction. `/compare`
+needs no sign-in; try `Panadol`.
 
 ## MCP and the agent layer
 
@@ -182,6 +183,18 @@ no database or secrets needed.
 - `npm audit` currently reports advisories in transitive dependencies of both packages; see
   [`docs/audit/archive/infra-docs.md`](./docs/audit/archive/infra-docs.md) before deploying.
 - See [`docs/audit/`](./docs/audit) for the full review and open items.
+
+## Licence
+
+The **code** is licensed under the [Apache License 2.0](./LICENSE).
+
+The **data is not**. Everything under `medguard-api/db/data/`, and any database built from it,
+keeps the terms of its source, listed in
+[`medguard-api/db/data/README.md`](./medguard-api/db/data/README.md). DDInter's interaction data is
+**CC BY-NC-SA 4.0**: credit DDInter, **no commercial use**, and share anything derived from it
+under the same licence. The Apache licence on the code grants no right to use the data
+commercially. RxNorm requires NLM's disclaimer, which the website's About page carries with the
+other attributions. See [`NOTICE`](./NOTICE).
 
 ## Disclaimer
 
