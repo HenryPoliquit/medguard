@@ -1,0 +1,18 @@
+MedGuard
+Copyright 2026 Paul Henry Poliquit
+
+The source code in this repository is licensed under the Apache License, Version 2.0
+(see LICENSE).
+
+The data is not. The reference data under medguard-api/db/data/, and any database built
+from it, keeps the terms of each source, listed in medguard-api/db/data/README.md. In
+particular, the DDInter 2.0 interaction data is licensed under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution is required, commercial
+use is not permitted, and a redistributed derivative must carry the same licence. The
+Apache License does not grant any right to use that data commercially.
+
+This product includes data from DDInter 2.0 (https://ddinter2.scbdd.com/), the U.S.
+National Library of Medicine's RxNorm via RxNav, openFDA, Singapore's Health Sciences
+Authority via data.gov.sg, and the Philippine Food and Drug Administration and Department
+of Health. The attributions and the NLM disclaimer each source requires are on the
+website's About page.

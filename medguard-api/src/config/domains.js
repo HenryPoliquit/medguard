@@ -7,7 +7,9 @@
 export const PUBLIC_MAIL_DOMAINS = [
   'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.com.ph', 'ymail.com', 'outlook.com', 'hotmail.com',
   'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me', 'protonmail.com',
-  'gmx.com', 'mail.com', 'zoho.com', 'yandex.com',
+  'gmx.com', 'mail.com', 'zoho.com', 'yandex.com', 'yahoo.co.uk', 'hotmail.co.uk', 'live.co.uk', 'outlook.ph',
+  'rocketmail.com', 'pm.me', 'protonmail.ch', 'gmx.net', 'fastmail.com', 'tutanota.com', 'tuta.io', 'mail.ru', 'qq.com',
+  '163.com',
 ];
 
 // Lower-case labels of letters, digits and hyphens, no hyphen at either end, at least two of them.

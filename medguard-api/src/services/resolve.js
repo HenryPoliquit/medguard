@@ -168,7 +168,12 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
   const entries = [];
   const seen = new Set();
   const push = (entry) => {
-    if (seen.has(entry.key)) return;
+    if (seen.has(entry.key)) {
+      // Reached by a second name too: no longer one name's route variant alone (attributePairs).
+      const kept = entries.find((e) => e.key === entry.key);
+      if (kept.asked !== entry.asked) kept.asked = null;
+      return;
+    }
     seen.add(entry.key);
     entries.push(entry);
   };
@@ -185,9 +190,12 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
   for (const name of wanted) {
     if (drugHits.has(name)) {
       for (const d of drugHits.get(name)) {
+        // `asked`: the one name that reached it. DDInter lists a medicine once per route ("Timolol",
+        // "Timolol (ophthalmic)"), so one typed name can reach several drugs: one medicine, never
+        // paired with itself.
         push({
           key: `drug:${d.drug_id}`, name: d.drug_name, kind: 'drug', productId: null,
-          ingredients: [{ drugId: d.drug_id, drugName: d.drug_name }],
+          ingredients: [{ drugId: d.drug_id, drugName: d.drug_name }], asked: name,
         });
       }
     } else if (comboHits.has(name)) {

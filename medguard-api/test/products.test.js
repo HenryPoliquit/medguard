@@ -166,6 +166,21 @@ test('a pair names the products that bring it together, and the product that hol
   assert.deepStrictEqual([pc.between, pc.inside], [[], ['Neozep']]);
 });
 
+// Audit, 2026-11-24: "Timolol" reaches Timolol and Timolol (ophthalmic), and Check paired the two.
+test('route variants one typed name reached are one medicine, never paired; typed apart, they are', () => {
+  const variant = (name, asked) => ({ ...entry(name, name), asked });
+  const one = [variant('Timolol', 'timolol'), variant('Timolol (ophthalmic)', 'timolol'), entry('Warfarin', 'Warfarin')];
+  const [self, real] = attributePairs([
+    { drug_1: 'Timolol', drug_2: 'Timolol (ophthalmic)' },
+    { drug_1: 'Timolol (ophthalmic)', drug_2: 'Warfarin' },
+  ], one);
+  assert.deepStrictEqual([self.between, self.inside], [[], []]);
+  assert.deepStrictEqual(real.between, [['Timolol (ophthalmic)', 'Warfarin']]);
+  const apart = [variant('Timolol', 'timolol'), variant('Timolol (ophthalmic)', null)];
+  assert.deepStrictEqual(attributePairs([{ drug_1: 'Timolol', drug_2: 'Timolol (ophthalmic)' }], apart)[0].between,
+    [['Timolol', 'Timolol (ophthalmic)']]);
+});
+
 test('one ingredient through two products is a same-ingredient finding', () => {
   assert.deepStrictEqual(sameIngredient(workedExample), [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }]);
 });

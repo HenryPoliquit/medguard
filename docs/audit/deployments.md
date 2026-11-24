@@ -45,6 +45,21 @@ Each is the database, then the services, in the order given. Latest last.
   - A real Google sign-in on live, and Safe Browsing for both hostnames, are still to be checked.
   - **Rollback:** the API before this release reads `pharmacist_domains` with no status. Rolling it back makes every draft and unpublished domain live, and the approvals it writes carry no mark. Before any such rollback, record and delete every row whose `status` is not `published`, or leave the decision to the owner. The CHECKs keep public mail out either way.
 - Google's own Continue with Google button and the non-breaking dependency fixes the same day (main 4684a34, PR #118 from #116 and #117: API `medguard-api-00028-vwm` and MCP `medguard-mcp-00011-n6w`, each a lock-file change only, then the website, `index-FHK9X5nW.js`; no database change, and the agent did not change). Checked on live: the button on Sign in and Create an account, `/health` with `db: up`, the MCP's 10 tools, and warfarin with aspirin through `checkInteraction`.
+- Photo contributions on 2026-11-14 (main 8f06227, PR #122 from #121; plan `docs/audit/2026-11-14-photo-contributions-plan.md`). The steps, in order:
+  - Backup `medguard-2026-11-14-pre-photo-contributions.sql.gz`, read back to hold 26 tables, the account tables among them.
+  - `db:schema` on Cloud SQL, before the API because `DELETE /api/me` reads the new table. The fingerprints before and after were equal (reference rows and account counts unchanged), `photo_submissions` was created empty, and the API's login can read and write it, cannot truncate it, and still cannot write reference data. The fingerprints took 3 and 8 minutes.
+  - API `medguard-api-00029-448`, with no env change (`PHOTOS_BUCKET` was already set).
+  - The website, `index-B_aeQjww.js`, hosting only. The MCP and agent did not change.
+  - Checked on live: `/health` with `db: up`; `/api/public/photos` answers 200; the six new routes answer 401 with no token; for the demo account `/api/auth/me` says `canSendPhotos: false`, `POST /api/me/photo-submissions` answers 403 and the administrator's list 403; warfarin with aspirin is still critical; a Brand page read with no account shows no send button; Privacy shows the new wording.
+  - Not yet proven on live: no photo has been sent, approved or rejected, and no signed-in page was seen in a browser. What is owed is at the end of the plan, the bucket's soft-delete setting among it.
+  - **Rollback:** API `medguard-api-00028-vwm`, website the previous Hosting version (`index-FHK9X5nW.js`). The table can stay. An API rolled back deletes an account without deleting its waiting photos, so reject or approve every waiting photo first.
+- Withdrawing a waiting photo, and waiting photos when access ends, the same day (main 253796c, PR #125 from #124). No schema change, so no Cloud SQL step and no new backup. The steps, in order:
+  - The photo bucket's soft delete, on at 7 days by default, was turned off at the owner's word (`gcloud storage buckets update gs://medguard-501507.firebasestorage.app --clear-soft-delete`, read back as 0), so a rejected, withdrawn or removed image is gone at once, as Privacy says, and one removed by mistake cannot be recovered. Anything deleted before that is held until its own 7 days end.
+  - API `medguard-api-00030-8dx`, with no env change.
+  - The website, `index-3BvT6EW9.js`, hosting only. The MCP and agent did not change.
+  - Checked on live: `/health` with `db: up`; `DELETE /api/me/photo-submissions/:id` answers 401 with no token, and for the demo account 404 for a photo that is not there and 400 for id 0; the demo account's revoke answers 403; its own list is empty and warfarin with aspirin is still critical; the Privacy, FAQ, Account and Admin bundles on live carry the new wording.
+  - Not yet proven on live: no photo has been withdrawn, and no revoke has rejected a waiting one, since nobody on live can send yet. No signed-in page was seen in a browser.
+  - **Rollback:** API `medguard-api-00029-448`, website `index-B_aeQjww.js`. Soft delete can be turned back on with `--soft-delete-duration=7d`.
 
 ## Where it runs
 

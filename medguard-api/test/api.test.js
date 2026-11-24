@@ -46,7 +46,9 @@ function interactionsMock(rows, resolvable, { tally = null } = {}) {
       const asked = params[0];
       const hits = asked
         .filter((n) => resolvable.includes(n))
-        .map((n, i) => ({ name: n, drug_id: i + 1, drug_name: n }));
+        // Named as the interaction rows name them, as the real table does: a pair is attributed
+        // to the entries holding its drugs, by name, and one nothing entered is dropped.
+        .map((n, i) => ({ name: n, drug_id: i + 1, drug_name: n[0].toUpperCase() + n.slice(1) }));
       return { rows: hits, rowCount: hits.length };
     }
     if (text.includes('JOIN medguard.products p')) return { rows: [], rowCount: 0 };
@@ -361,6 +363,20 @@ test('an unreachable agent is an error, never an answer', async () => {
     assert.match(body.error, /No lookup was performed/);
   });
 });
+
+// A 200 with no answer in it would show an empty reply where an answer belongs.
+for (const answer of [undefined, '', '   ', 42]) {
+  test(`an agent reply with no answer is an error, never a blank answer (${JSON.stringify(answer)})`, async () => {
+    const app = buildApp(quotaLeft);
+    await withAgent('http://agent.test', async () => ({
+      ok: true, status: 200, json: async () => ({ answer, tool_calls: [], grounded: false }),
+    }), async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/chat', headers: AUTH, payload: { message: 'warfarin and aspirin?' } });
+      assert.equal(res.statusCode, 502);
+      assert.equal(JSON.parse(res.payload).success, false);
+    });
+  });
+}
 
 for (const billed of [false, true]) {
 test(`a busy model is a failure, and only an unbilled turn is given back (billed: ${billed})`, async () => {
@@ -786,18 +802,80 @@ test('a decision answers with the row, strips what the page does not need, and c
   // A decision is a transaction: the fake pool hands out a client that answers like `query`.
   const pool = (q) => ({ connect: async () => ({ query: q, release() {} }) });
   const app = buildApp(query, pool(query), 'patient', 'password', { admin: true });
-  const res = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'No' } });
+  const seen = { status: 'pending', licenceNo: '123', fullName: 'Dr A', profession: 'doctor' };
+  const res = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'No', seen } });
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
   assert.equal(body.data.status, 'rejected');
   assert.equal('firebase_uid' in body.data, false);
-  const long = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'x'.repeat(201) } });
+  const long = await app.inject({ method: 'POST', url: '/api/admin/applications/5/reject', headers: AUTH, payload: { reason: 'x'.repeat(201), seen } });
   assert.equal(long.statusCode, 400);
+  const blind = await app.inject({ method: 'POST', url: '/api/admin/applications/5/approve', headers: AUTH, payload: {} });
+  assert.equal(blind.statusCode, 400, 'a decision names the application it saw');
   const none = async () => ({ rows: [], rowCount: 0 });
   const missing = buildApp(none, pool(none), 'patient', 'password', { admin: true });
-  const gone = await missing.inject({ method: 'POST', url: '/api/admin/applications/99/approve', headers: AUTH, payload: {} });
+  const gone = await missing.inject({ method: 'POST', url: '/api/admin/applications/99/approve', headers: AUTH, payload: { seen } });
   assert.equal(gone.statusCode, 404);
   assert.deepEqual(JSON.parse(gone.payload), { success: false, error: 'Application not found' });
+});
+
+// Audit, 2026-11-24: an applicant who re-applied with another licence after the page was read was
+// approved on a number nobody checked. The decision now lands only on the application the page showed.
+test('a decision on an application that changed after the page was read is refused with 409', async () => {
+  const sent = [];
+  const query = async (text, params) => {
+    if (/UPDATE medguard\.pharmacists/.test(text)) { sent.push(params); return { rows: [], rowCount: 0 }; }
+    if (/SELECT 1 FROM medguard\.pharmacists/.test(text)) return { rows: [{ '?column?': 1 }], rowCount: 1 };
+    return { rows: [], rowCount: 0 };
+  };
+  const app = buildApp(query, { connect: async () => ({ query, release() {} }) }, 'patient', 'password', { admin: true });
+  const res = await app.inject({
+    method: 'POST', url: '/api/admin/applications/5/approve', headers: AUTH,
+    payload: { seen: { status: 'pending', licenceNo: '0123456', fullName: 'Ana Reyes', profession: 'nurse' } },
+  });
+  assert.equal(res.statusCode, 409);
+  assert.match(JSON.parse(res.payload).error, /changed after the page was read/);
+  assert.deepEqual(sent[0].slice(4), [true, 'pending', '0123456', 'Ana Reyes', 'nurse']);
+});
+
+// The success path of every admin write, through the route: status, and the write it made.
+test('each domain write succeeds through its route, and makes its write', async () => {
+  const seenSql = [];
+  const query = async (text) => {
+    seenSql.push(text.replace(/\s+/g, ' ').trim());
+    if (/FOR UPDATE/.test(text)) return { rows: [{ domain: 'pgh.gov.ph', status: 'published' }], rowCount: 1 };
+    if (/^\s*(UPDATE|INSERT INTO) medguard\.pharmacist_domains/.test(text)) return { rows: [domainRow({ status: 'published' })], rowCount: 1 };
+    if (/^\s*DELETE FROM medguard\.pharmacist_domains/.test(text)) return { rows: [{ domain_id: 7 }], rowCount: 1 };
+    return { rows: [], rowCount: 0 };
+  };
+  const app = buildApp(query, { connect: async () => ({ query, release() {} }) }, 'patient', 'password', { admin: true });
+  for (const [method, url, payload, sql] of [
+    ['PUT', '/api/admin/domains/7', { domain: 'pgh.gov.ph', institution: 'PGH' }, /^UPDATE medguard\.pharmacist_domains SET domain/],
+    ['POST', '/api/admin/domains/7/publish', {}, /SET status = 'published'/],
+    ['POST', '/api/admin/domains/7/unpublish', {}, /SET status = 'unpublished'/],
+    ['DELETE', '/api/admin/domains/7', undefined, /^DELETE FROM medguard\.pharmacist_domains/],
+  ]) {
+    seenSql.length = 0;
+    const res = await app.inject({ method, url, headers: AUTH, payload });
+    assert.equal(res.statusCode, 200, `${method} ${url}: ${res.payload}`);
+    assert.equal(JSON.parse(res.payload).success, true);
+    assert.ok(seenSql.some((s) => sql.test(s)), `${method} ${url} made its write`);
+  }
+});
+
+test('approve and revoke succeed through their routes', async () => {
+  const query = async (text, params) => (/UPDATE medguard\.pharmacists/.test(text)
+    ? { rows: [{ user_id: 5, email: 'a@b.ph', status: params[1] }], rowCount: 1 }
+    : { rows: [], rowCount: 0 });
+  const app = buildApp(query, { connect: async () => ({ query, release() {} }) }, 'patient', 'password', { admin: true });
+  for (const decision of ['approve', 'revoke']) {
+    const res = await app.inject({
+      method: 'POST', url: `/api/admin/applications/5/${decision}`, headers: AUTH,
+      payload: { seen: { status: decision === 'approve' ? 'pending' : 'approved', licenceNo: null, fullName: null, profession: null } },
+    });
+    assert.equal(res.statusCode, 200, `${decision}: ${res.payload}`);
+    assert.equal(JSON.parse(res.payload).data.status, decision === 'approve' ? 'approved' : 'rejected');
+  }
 });
 
 // Email domains from the website (docs/audit/2026-11-06-email-domains-spec.md). The database is the wall;

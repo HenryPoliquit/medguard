@@ -108,6 +108,22 @@ describe('account provisioning', () => {
     assert.strictEqual(rows[0].n, 1);
   });
 
+  // Audit, 2026-11-24: every request rewrote the account row. Now only a change, or an hour, writes it.
+  test('a request that changes nothing does not rewrite the account, and an email change does', async (t) => {
+    if (!guard(t)) return;
+    const uid = `${ITEST_PREFIX}quiet`;
+    const claims = { uid, email: 'quiet@gmail.com', emailVerified: true, signInProvider: 'password' };
+    const first = await getOrProvisionUser(db, claims);
+    const seenAt = async () => (await pool.query(
+      'SELECT xmin::text AS v, email FROM medguard.app_users WHERE firebase_uid = $1', [uid])).rows[0];
+    const before = await seenAt();
+    const again = await getOrProvisionUser(db, claims);
+    assert.deepStrictEqual([again.user_id, again.role, again.email], [first.user_id, 'patient', 'quiet@gmail.com']);
+    assert.strictEqual((await seenAt()).v, before.v, 'the row was not rewritten');
+    await getOrProvisionUser(db, { ...claims, email: 'quiet2@gmail.com' });
+    assert.strictEqual((await seenAt()).email, 'quiet2@gmail.com');
+  });
+
   test('an allowlisted domain grants the pharmacist tier', async (t) => {
     if (!guard(t)) return;
     await admin.query(
@@ -1232,6 +1248,21 @@ describe('applications and decisions', () => {
     assert.strictEqual(onIt.role, 'pharmacist');
   });
 
+  // Audit, 2026-11-24: the domain's name replaced the workplace the applicant typed.
+  test('a domain approval keeps the workplace the applicant typed', async (t) => {
+    if (!guard(t)) return;
+    await allowDomain();
+    const asPatient = await getOrProvisionUser(db, {
+      uid: `${ITEST_PREFIX}typed-work`, email: 'typed-work@gmail.com', emailVerified: true, signInProvider: 'password',
+    });
+    await applyForPharmacist(db, asPatient.user_id, {
+      fullName: 'Tia Typed', licenceNo: '7654321', institution: "St Luke's, Taguig", profession: 'nurse',
+    });
+    await getOrProvisionUser(db, onDomain('typed-work'));
+    const { rows: [row] } = await db.query('SELECT institution, status FROM medguard.pharmacists WHERE user_id = $1', [asPatient.user_id]);
+    assert.deepStrictEqual([row.status, row.institution], ['approved', "St Luke's, Taguig"]);
+  });
+
   test('an application records its profession, and a rejected applicant may apply again', async (t) => {
     if (!guard(t)) return;
     const user = await getOrProvisionUser(db, {
@@ -1291,6 +1322,26 @@ describe('the administrator', () => {
     assert.deepStrictEqual([row.status, row.decided_by, row.profession], ['approved', ADMIN, 'doctor']);
     assert.ok(row.decided_at);
     assert.strictEqual(await roleOf('adm-approve'), 'pharmacist');
+  });
+
+  // Audit, 2026-11-24: a decision lands only on the application the page showed.
+  test('a decision on an application re-sent with another licence is refused, and nothing changes', async (t) => {
+    if (!guard(t)) return;
+    const user = await applicant('adm-changed');
+    await applyForPharmacist(db, user.user_id, { fullName: 'Dr adm-changed', licenceNo: '9998887', profession: 'doctor' });
+    await assert.rejects(
+      () => decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '1112223', fullName: 'Dr adm-changed', profession: 'doctor' } }),
+      (err) => err.statusCode === 409,
+    );
+    assert.strictEqual(await roleOf('adm-changed'), 'patient');
+    // The register is checked by name and licence together: another name on the same licence is a change too.
+    await assert.rejects(
+      () => decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '9998887', fullName: 'Dr Someone Else', profession: 'doctor' } }),
+      (err) => err.statusCode === 409,
+    );
+    const row = await decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '9998887', fullName: 'Dr adm-changed', profession: 'doctor' } });
+    assert.strictEqual(row.status, 'approved');
+    assert.strictEqual(await decide(db, { userId: 999999999, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: null, fullName: null, profession: null } }), null);
   });
 
   test('a rejection keeps the applicant a patient, and they are told why', async (t) => {

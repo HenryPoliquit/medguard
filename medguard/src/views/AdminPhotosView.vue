@@ -63,6 +63,7 @@
         v-model="picked"
         :items="items"
         :loading="searching"
+        :failed="searchFailed"
         placeholder="Brand name"
         aria-label="Find a brand"
         @search="onSearch"
@@ -87,7 +88,9 @@
                 <p class="caption box-note">Not saved yet</p>
               </template>
               <BoxPhoto v-else-if="photoFor(b.ref)" :url="photoFor(b.ref).url" :credit="photoFor(b.ref).credit" :name="nameOf(b)" />
-              <p v-else class="box-tile box-empty">No photo yet</p>
+              <p v-else-if="listRead && !listFailure" class="box-tile box-empty">No photo yet</p>
+              <!-- Unread is not none: the list failed, or has not answered yet. -->
+              <p v-else class="box-tile box-empty">{{ listFailure ? 'Not known: the photo list could not be read' : 'Loading…' }}</p>
             </div>
 
             <div class="box-form">
@@ -183,7 +186,7 @@ const DEFAULT_CREDIT = 'Photo: MedGuard'
 const UNREADABLE = 'This image could not be read. Use a JPEG or PNG.'
 const MIN_CREDIT = 3
 
-const { items, loading: searching, onSearch, loadInitial } = useDrugSearch({ endpoint: '/api/public/drugs' })
+const { items, loading: searching, failed: searchFailed, onSearch, loadInitial } = useDrugSearch({ endpoint: '/api/public/drugs' })
 
 const auth = useAuthStore()
 const photos = ref([])

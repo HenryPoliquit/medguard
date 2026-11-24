@@ -232,6 +232,15 @@ test('listInteractionsBySeverity leads with totals and the severity split', asyn
   await client.close();
 });
 
+// DDInter's Unknown is a pair listed without a grade; the website says Not graded, so the tool does too.
+test('listInteractionsBySeverity says an Unknown level is not graded', async () => {
+  const rows = [{ drug: 'Omeprazole', class_atc: 'A02BC', class_name: 'Proton pump inhibitors', severity: 'caution', level: 'Unknown' }];
+  const client = await connect(stubClient({ listRows: rows, known: KNOWN }));
+  const res = await client.callTool({ name: 'listInteractionsBySeverity', arguments: { drug: 'Warfarin' } });
+  assert.match(res.content[0].text, /Omeprazole \(caution\/not graded, A02BC\)/);
+  await client.close();
+});
+
 test('listInteractionsBySeverity filters by severity', async () => {
   const client = await connect(stubClient({ listRows: LIST_ROWS, known: KNOWN }));
   const res = await client.callTool({
@@ -462,8 +471,8 @@ test('checkInteractions names the products that bring each pair together', async
   const client = await connect(stubClient({ rows: [VIA_ROW, ALSO_INSIDE_ROW], known: ['biogesic', 'neozep', 'medicol'] }));
   const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Biogesic', 'Neozep', 'Medicol'] } });
   const text = res.content[0].text;
-  assert.match(text, /Acetaminophen \+ Ibuprofen \(DDInter level: Unknown\) — via Biogesic \+ Medicol, Medicol \+ Neozep/);
-  assert.match(text, /Acetaminophen \+ Chlorpheniramine \(DDInter level: Unknown\) — via Biogesic \+ Neozep \(also inside Neozep\)/);
+  assert.match(text, /Acetaminophen \+ Ibuprofen \(DDInter level: Unknown, not graded\) — via Biogesic \+ Medicol, Medicol \+ Neozep/);
+  assert.match(text, /Acetaminophen \+ Chlorpheniramine \(DDInter level: Unknown, not graded\) — via Biogesic \+ Neozep \(also inside Neozep\)/);
   await client.close();
 });
 
@@ -483,7 +492,7 @@ test('pairs found only inside one product are reported apart, never among the fi
   const client = await connect(stubClient({ rows: [INSIDE_ROW], known: ['neozep', 'medicol'] }));
   const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Neozep', 'Medicol'] } });
   const text = res.content[0].text;
-  assert.match(text, /ONLY INSIDE ONE COMBINATION \(the maker combined these; not something to change at the counter\): Phenylephrine \+ Chlorpheniramine in Neozep \(DDInter level: Unknown\)\./);
+  assert.match(text, /ONLY INSIDE ONE COMBINATION \(the maker combined these; not something to change at the counter\): Phenylephrine \+ Chlorpheniramine in Neozep \(DDInter level: Unknown, not graded\)\./);
   assert.doesNotMatch(text, /CAUTION:/, 'a pair the maker combined is not listed as a finding between products');
   assert.doesNotMatch(text, /compatible/i);
   await client.close();

@@ -22,7 +22,7 @@ const checkSchema = {
       },
       products: {
         type: 'array',
-        items: { type: 'integer', minimum: 1 },
+        items: { type: 'integer', maximum: 2147483647, minimum: 1 },
         maxItems: MAX_ENTRIES,
       },
     },
@@ -48,7 +48,7 @@ const drugParams = {
     properties: {
       severity: { type: 'string' },
       limit: { type: 'integer', minimum: 1, maximum: 200, default: 20 },
-      offset: { type: 'integer', minimum: 0, default: 0 },
+      offset: { type: 'integer', maximum: 2147483647, minimum: 0, default: 0 },
     },
   },
 };
@@ -75,7 +75,7 @@ async function routes(fastify) {
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateClient],
+    preValidation: [fastify.authenticateClient],
   }, async (request, reply) => {
     const drugs = request.body.drugs;
     const products = request.body.products ?? [];
@@ -138,7 +138,7 @@ async function routes(fastify) {
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateClient],
+    preValidation: [fastify.authenticateClient],
   }, async (request, reply) => {
     const { severity, limit, offset } = request.query;
     if (severity && !severityValues.includes(severity)) {

@@ -34,13 +34,30 @@ const row = {
 const userParams = {
   type: 'object',
   required: ['userId'],
-  properties: { userId: { type: 'integer', minimum: 1 } },
+  properties: { userId: { type: 'integer', maximum: 2147483647, minimum: 1 } },
 };
 
 const reasonBody = {
   type: 'object',
   properties: { reason: { type: 'string', maxLength: 200, description: 'Shown to the applicant' } },
 };
+
+// The application as the page showed it: a decision lands only on what the administrator read.
+const seen = {
+  type: 'object',
+  required: ['status', 'licenceNo', 'fullName', 'profession'],
+  properties: {
+    status: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
+    licenceNo: { type: ['string', 'null'], maxLength: 20 },
+    fullName: { type: ['string', 'null'], maxLength: 120 },
+    profession: { type: ['string', 'null'], maxLength: 20 },
+  },
+};
+const decisionBody = (withReason) => ({
+  type: 'object',
+  required: ['seen'],
+  properties: { ...(withReason ? reasonBody.properties : {}), seen },
+});
 
 // A work-email domain as the page sees it. The two counts come only with the list.
 const domainRow = {
@@ -73,7 +90,7 @@ const domainBody = {
 const domainParams = {
   type: 'object',
   required: ['id'],
-  properties: { id: { type: 'integer', minimum: 1 } },
+  properties: { id: { type: 'integer', maximum: 2147483647, minimum: 1 } },
 };
 const one = { type: 'object', properties: { success: { type: 'boolean' }, data: domainRow } };
 const conflict = { ...errorResponse, description: 'The state does not allow it, or the domain is already listed' };
@@ -105,7 +122,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateAdmin],
+    preValidation: [fastify.authenticateAdmin],
   }, async () => ({ success: true, data: await listApplications(fastify.pg) }));
 
   for (const decision of ['approve', 'reject', 'revoke']) {
@@ -120,22 +137,24 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
             + 'sent that are still waiting, deleting their images.',
         security: [{ bearerAuth: [] }],
         params: userParams,
-        ...(decision === 'approve' ? {} : { body: reasonBody }),
+        body: decisionBody(decision !== 'approve'),
         response: {
           200: { type: 'object', properties: { success: { type: 'boolean' }, data: row } },
           400: refused,
           403: forbidden,
           404: notFound,
+          409: { ...errorResponse, description: 'The application changed after the page was read' },
           ...commonErrors,
         },
       },
-      preHandler: [fastify.authenticateAdmin],
+      preValidation: [fastify.authenticateAdmin],
     }, async (request, reply) => {
       const decided = await decide(fastify.pg, {
         userId: request.params.userId,
         decision,
-        reason: request.body?.reason ?? null,
+        reason: request.body.reason ?? null,
         adminUid: request.user.uid,
+        seen: request.body.seen,
       });
       if (!decided) return reply.code(404).send({ success: false, error: 'Application not found' });
       // A waiting photo stands on a checked licence, so it does not outlive the access. The decision is
@@ -164,11 +183,11 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateAdmin],
+    preValidation: [fastify.authenticateAdmin],
   }, async () => ({ success: true, data: await listDomains(fastify.pg) }));
 
-  // The domain routes authenticate before validation (preValidation, not preHandler), so a stranger is
-  // refused with 403 and never learns from a 400 what the form expects.
+  // Every route authenticates before validation (preValidation, not preHandler), so a stranger is
+  // refused and never learns from a 400 what the form expects (test/auth-order.test.js).
   fastify.post('/api/admin/domains', {
     schema: {
       tags: ['Admin'],

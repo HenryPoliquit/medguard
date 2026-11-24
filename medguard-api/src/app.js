@@ -23,7 +23,7 @@ import photoSubmissionRoutes from './routes/photoSubmissions.js';
 import healthRoutes from './routes/health.js';
 
 // trustProxy: see config.server; the rate limits below key on request.ip.
-const fastify = Fastify({ logger: true, trustProxy: config.server.trustProxy });
+const fastify = Fastify({ logger: true, trustProxy: config.server.trustProxy, routerOptions: config.server.routerOptions });
 
 // CORS. In production, honor the explicit allowlist (config throws if unset).
 // In development, also accept any localhost/127.0.0.1 origin so the Vite dev

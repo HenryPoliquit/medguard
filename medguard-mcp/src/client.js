@@ -56,7 +56,14 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
       throw new Error(`Could not reach the MedGuard API at ${base}: ${err.message}`);
     }
 
-    const json = await res.json().catch(() => ({}));
+    // Only the API's own envelope is an answer. Anything else (an empty body, a proxy's HTML
+    // page, Fastify's reply for a route that does not exist) read as {} would make a 200 an
+    // empty result and a 404 "not in the reference data": a failure turned into a finding.
+    const json = await res.json().catch(() => null);
+    const envelope = json !== null && typeof json === 'object' && typeof json.success === 'boolean';
+    if (!envelope || res.ok !== json.success) {
+      throw new Error(`The MedGuard API's answer could not be read (${res.status})`);
+    }
     if (res.status === 404) throw new NotFoundError(json.error || 'Not found', json.held_back ?? []);
     if (res.status === 409 && Array.isArray(json.candidates)) {
       throw new AmbiguousError(json.error || 'ambiguous', json.candidates);

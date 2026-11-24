@@ -33,4 +33,25 @@ describe('DrugSearchField', () => {
     expect(w.emitted('update:modelValue')?.at(-1)).toEqual(['Abacavir'])
     w.unmount()
   })
+
+  // An empty list after a failed search is not "no match": that would read as not in the data.
+  it('says the search failed, rather than that nothing matched', () => {
+    const vuetify = createVuetify({ components })
+    const failed = mount(DrugSearchField, { props: { items: [], failed: true }, global: { plugins: [vuetify] } })
+    expect(failed.findComponent(components.VAutocomplete).props('noDataText')).toMatch(/search did not work/)
+    const fine = mount(DrugSearchField, { props: { items: [] }, global: { plugins: [vuetify] } })
+    expect(fine.findComponent(components.VAutocomplete).props('noDataText')).not.toMatch(/did not work/)
+  })
+
+  // Audit, 2026-11-24: a misspelling (Amiodipine) left the list saying "Type to search…", so nothing
+  // said the name is outside the data. It says so once the answer for what is typed is in, never sooner.
+  it('says a typed name with no match is not in the reference data, only once its search has answered', () => {
+    const vuetify = createVuetify({ components })
+    const field = (props) => mount(DrugSearchField, { props: { items: [], ...props }, global: { plugins: [vuetify] } })
+      .findComponent(components.VAutocomplete).props('noDataText')
+    expect(field({ search: 'Amiodipine' })).toBe('“Amiodipine” is not in the reference data, so it cannot be checked. Check the spelling.')
+    expect(field({ search: 'Amiodipine', loading: true })).not.toMatch(/not in the reference data/)
+    expect(field({ search: 'Amiodipine', failed: true })).toMatch(/search did not work/)
+    expect(field({ search: '  ' })).not.toMatch(/not in the reference data/)
+  })
 })

@@ -41,7 +41,7 @@ async function authPlugin(fastify) {
     }
   }
 
-  // preHandler that rejects requests without a valid Firebase ID token, attaches the
+  // Route hook (preValidation, so a stranger is refused before any input is validated) that rejects requests without a valid Firebase ID token, attaches the
   // decoded token as request.user, and the MedGuard account as request.appUser.
   //
   // The account row is provisioned here rather than at signup because there is no
@@ -77,7 +77,7 @@ async function authPlugin(fastify) {
     }, config.admin.uids);
   });
 
-  // preHandler for the admin routes: only the site administrator. Anyone else, including an
+  // Hook for the admin routes: only the site administrator. Anyone else, including an
   // approved professional, gets 403. No route can make an account the admin.
   fastify.decorate('authenticateAdmin', async function (request, reply) {
     const done = await fastify.authenticate.call(this, request, reply);
@@ -87,7 +87,7 @@ async function authPlugin(fastify) {
     }
   });
 
-  // preHandler for the routes only a pharmacist may reach: the interaction data and
+  // Hook for the routes only a pharmacist may reach: the interaction data and
   // the enquiry agent. A patient account authenticates fine and is refused here with
   // 403, which is the honest answer — the credential is valid, the tier is not.
   //
@@ -104,7 +104,7 @@ async function authPlugin(fastify) {
     }
   });
 
-  // preHandler for the reference-DATA routes (drugs, interactions, classes).
+  // Hook for the reference-DATA routes (drugs, interactions, classes).
   // Accepts EITHER a Firebase ID token (a signed-in pharmacist in the SPA) OR a
   // long-lived service key — the credential a non-Firebase client presents.
   //

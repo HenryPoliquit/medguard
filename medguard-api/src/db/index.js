@@ -8,13 +8,17 @@ import { poolConfig } from '../config/db.js';
 
 async function dbConnector(fastify, options) {
   const pool = new Pool(poolConfig());
+  // An idle client that fails (Cloud SQL restarting, a dropped connection) is emitted here, and an
+  // 'error' with no listener would throw and stop the API. Logged instead: the pool drops that
+  // client, and the next query gets a fresh one.
+  pool.on('error', (err) => fastify.log.error({ err }, 'Idle database client failed'));
 
   // Test the connection
   try {
     await pool.query('SELECT NOW()');
     fastify.log.info('Database connection established');
   } catch (err) {
-    fastify.log.error('Database connection failed', err);
+    fastify.log.error({ err }, 'Database connection failed');
   }
 
   // Make the pool available through the fastify instance

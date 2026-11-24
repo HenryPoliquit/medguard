@@ -5,9 +5,10 @@ figures, and the record that holds them. Plain facts only; the chapters are writ
 
 ## To do when writing (December)
 
-- **Retake the screenshots in `docs/report/`.** They predate the UI redesign (live 2026-11-02) and the
-  softer controls and form errors (live 2026-11-03), so they show a site that no longer looks like that.
-  Owner, 2026-11-03: note this so it is not lost.
+- **Take screenshots of the interface for the report.** Owner, 2026-11-03: note this so it is not lost.
+  Corrected 2026-11-24: `docs/report/figures/` holds four diagrams and no screenshot, so there is nothing
+  to retake; the 15 November audit (`docs/report/AUDIT-2026-11-15.md` §4) asks for screenshots as new
+  figures, taken from the site as it is since the redesign (2026-11-02) and the softer controls (2026-11-03).
 - **Check any chapter that quotes the pages' wording.** Since 2026-11-03 they no longer say "None is
   generated advice" (see the entry at the end), so a quotation of that sentence would be out of date.
 
@@ -869,7 +870,9 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   deletes the image first and answers 502 if it cannot, where until now it answered success with the image still
   public at its address. They are rulings 1 and 4 of the plan. The new administrator routes also check who is asking
   before they read the request, so a stranger learns nothing from a 400; that is a rule for the new routes, ruling 5.
-  **Not released.** Built on `feature/photo-contributions`, branched from `develop`: nothing is pushed, merged or
+  **Released 2026-11-14** (main 8f06227, PR #122; Releases in `deployments.md`). What follows was written before
+  the release and is kept as written; what is still unproven on live is the owner's to do. Before it: built on
+  `feature/photo-contributions`, branched from `develop`: nothing was pushed, merged or
   deployed, nothing has been run against the real storage bucket, and it has not been seen in a browser. Owed, each on
   the owner's word: seeing it work on the local stack at 320, 768 and 1440 px, which writes to the real bucket and so
   waits until after the demo; the push and the PR into `develop`; the release, with a Cloud SQL backup and `db:schema`
@@ -890,3 +893,61 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   the burst limit on sending bounds a send-and-withdraw loop, and keeping the row would need a new status and a schema
   change. And the command-line script has no storage access, so a revoke made with it leaves the waiting photos for
   the administrator to reject on `/admin/photos`; the script says so.
+- **A failure never reads as an answer, and sign-out takes the last person's data with it (2026-11-24).** The owner
+  asked for the three error-handling bugs of the 13 November audit to be fixed, and for every one like them. Found and
+  fixed, each with a test that fails without the fix:
+  - Both clients, the MCP server's and the website's, read an unreadable answer as `{}`, so a 200 from anything but
+    the API was an empty result (no interaction) and a 404 from a proxy or a wrong address was "not in the reference
+    data". Now only the API's own `{ success }` envelope is an answer; anything else is a failure.
+  - Signing out left the last medicine list and the last Check in memory for the next person at a shared screen, and
+    an answer arriving after sign-out was still shown. Both stores now empty when the session ends or changes hands,
+    and drop a late answer; Reference chat starts afresh for another account.
+  - The database pool had no `error` listener, so one dropped idle connection could stop the API; its startup failure
+    was logged without the error.
+  - A failed search showed "No data available", a failed profile read silently showed a professional the patient's
+    site, the admin's box tiles said "No photo yet" when the photo list had failed, and an agent reply with no answer
+    showed as a blank one. Each now says it failed, with a retry where one helps.
+  - Every signed-in route checks who is asking before it validates anything, swept by one test over every route;
+    numbers past Postgres's integer and names of 101 to 200 characters answer the API's 400 rather than a 500 or a
+    bare 414; every website request times out at 90 seconds.
+  **Not released.** Merged into `develop` (PR #128). Left as they were: Account's list of sent photos
+  stays silent when it cannot be read (a tested decision), and the 13 November audit's `decide()` race, the domain
+  sign-in overwriting a typed institution, and the route-variant pairs are not error handling; the next entry fixes
+  the first two.
+- **A code audit against best practice, and its fixes (2026-11-24).** The owner asked for a full audit and then for
+  every finding fixed. Each fix has a test, and the database ones were run against the real local database:
+  - **The professional tier.** An administrator's decision now lands only on the application the page showed: an
+    applicant who re-applied with another licence number, name or profession after the page was read is refused with
+    409 and the list is read again, where before Approve granted the tier on details nobody checked. A work-email sign-in no longer
+    replaces the workplace an applicant typed with the domain's name. The public mail providers a domain can never be
+    gained 15 names (outlook.ph, hotmail.co.uk, pm.me and others), in the code and in the table's CHECK.
+  - **Security headers.** The website refuses to be framed by any site but its own two hostnames (Firebase sign-in
+    frames one in the other), so another page cannot steer a signed-in person's clicks, and sends `nosniff` and a
+    referrer policy. A full Content-Security-Policy is still to do.
+  - **Running it.** The API finishes requests in flight when Cloud Run stops it, rather than dropping them (and a chat
+    turn already paid for); refused requests are logged as info, so a real failure is no longer buried among them;
+    a signed-in request writes the account row only when something changed or hourly, not every time.
+  - **Smaller.** Typed `%` and `_` are searched as themselves, not as wildcards; a Compare link whose medicine cannot
+    be read for an outage says it failed instead of leaving the field empty; the admin writes have route-level tests
+    of their success; in-range dependency updates, which took the API's advisories from 7 to 6 (the 6 left are inside
+    Firestore, which firebase-admin pins and the API never loads).
+  - **Left, stated.** Two medicines added at the same moment can take a list to 26 of 25: harmless, since the check
+    refuses over 60 ingredients itself, and marked in the code as a shortcut.
+  **Not released.** The CHECK change needs `db:schema` on Cloud SQL with the next API release.
+- **The last three open items: a content security policy, route variants, and a misspelling (2026-11-24).**
+  - **A Content-Security-Policy.** The built website now says where it may load code, styles, fonts and images from
+    and whom it may talk to: its own files, Google sign-in, Google Fonts, the photo bucket and its own API. There is no
+    inline script, and nothing else can load or be sent anywhere. It is a `<meta>` tag only the production build adds,
+    not a Hosting header, because a header would also reach Firebase's own sign-in pages, which the policy does not
+    describe. Checked in Chrome against a build pointed at a local API: a medicine page, a refused sign-in and the
+    Google popup, with no violation reported.
+  - **A medicine is never paired with its own route variant.** DDInter lists a medicine once per route, so typing
+    "Timolol" reached Timolol and Timolol (ophthalmic), and Check reported "Timolol + Timolol (ophthalmic)" as a pair;
+    123 names do this, steroids and phenylephrine among them. Drugs one typed name reaches are now one medicine: never
+    paired with each other in a check, and never listed as one of that medicine's interactions. Typed apart, as two
+    names, they are still paired, since then the user combined them.
+  - **A misspelling is said to be outside the data.** Check's list takes only names MedGuard holds, so "Amiodipine"
+    could never be added, but the list said only "Type to search…". It now says the name is not in the reference data
+    and cannot be checked, once the search for exactly what was typed has answered. The demo run sheet's stop, which
+    promised an amber strip that never appeared, was rewritten to show this.
+  **Not released**, with the rest of 24 November.

@@ -2,6 +2,7 @@
 // ingredient is not a DDInter drug (db/held-back.js writes them; spec §6.3). Served apart
 // from products, through their own endpoint and beside an unresolved name, and never as a
 // checkable entry: a held-back name stays a non-lookup, never an all-clear.
+import { likeText } from './nameMatch.js';
 
 // One row, as the API serves it: what DDInter does hold, and what it does not, with why.
 // An RxNorm key names its precise form ("lactate (precise form 28393)"); a reader sees the
@@ -25,7 +26,7 @@ async function searchHeldBack(pg, q, limit = 20) {
       WHERE h.brand ILIKE $1
       ORDER BY (lower(h.brand) = $2) DESC, (lower(h.brand) LIKE $3) DESC, h.brand, h.country_code, h.held_back_id
       LIMIT $4`,
-    [`%${term}%`, term.toLowerCase(), `${term.toLowerCase()}%`, limit]
+    [`%${likeText(term)}%`, term.toLowerCase(), `${likeText(term.toLowerCase())}%`, limit]
   );
   return rows;
 }

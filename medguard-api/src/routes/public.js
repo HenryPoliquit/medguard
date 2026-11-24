@@ -290,7 +290,7 @@ async function routes(fastify) {
       params: {
         type: 'object',
         required: ['id'],
-        properties: { id: { type: 'integer', minimum: 1 } },
+        properties: { id: { type: 'integer', maximum: 2147483647, minimum: 1 } },
       },
       response: { 200: objectResponse(publicProfile), 404: notFound, ...publicErrors },
     },

@@ -260,3 +260,17 @@ describe('search behaviour', () => {
     }
   })
 })
+
+// A search that failed must not read as a name with no match: that is "not in the data".
+describe('a failed search', () => {
+  it('says it failed, and a later answer clears that', async () => {
+    api.get.mockRejectedValueOnce(new Error('down'))
+    const search = useDrugSearch()
+    await search.loadInitial()
+    expect(search.items.value).toEqual([])
+    expect(search.failed.value).toBe(true)
+    api.get.mockResolvedValueOnce({ data: [] })
+    await search.loadInitial()
+    expect(search.failed.value).toBe(false)
+  })
+})

@@ -28,4 +28,8 @@ function drugNameMatches(alias, param) {
   )`;
 }
 
-export { drugNameMatches };
+// Typed text inside a LIKE pattern, read as itself: `%` and `_` are wildcards there, so a search for
+// "_" matched every name. Backslash is LIKE's default escape.
+const likeText = (text) => String(text).replace(/[\\%_]/g, '\\$&');
+
+export { drugNameMatches, likeText };

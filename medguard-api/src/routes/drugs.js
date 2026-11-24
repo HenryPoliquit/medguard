@@ -84,7 +84,7 @@ async function routes(fastify) {
       ...searchSchema({ maxLimit: 3000, defaultLimit: 50, qMaxLength: 200 }),
       response: { 200: listResponse(drugSearchRow), ...commonErrors },
     },
-    preHandler: [fastify.authenticateClient],
+    preValidation: [fastify.authenticateClient],
   }, async (request) => {
     const { q, limit } = request.query;
     const rows = await searchDrugs(fastify.pg, q, limit);
@@ -103,7 +103,7 @@ async function routes(fastify) {
       ...nameParams,
       response: { 200: objectResponse(drugProfile), 404: heldBackNotFound, 409: ambiguousResponse, ...commonErrors },
     },
-    preHandler: [fastify.authenticateClient],
+    preValidation: [fastify.authenticateClient],
   }, async (request, reply) => {
     const drug = await getDrug(fastify.pg, request.params.name);
     if (!drug) {
@@ -167,7 +167,7 @@ async function routes(fastify) {
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateClient],
+    preValidation: [fastify.authenticateClient],
   }, async (request) => {
     const rows = await parsePrescription(fastify.pg, request.body.text);
     return { success: true, data: rows, count: rows.length };

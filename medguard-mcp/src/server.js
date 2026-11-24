@@ -100,11 +100,15 @@ function sameIngredientText(list) {
   }. Report this as two products containing one ingredient.`;
 }
 
+// DDInter's level as it wrote it. Its Unknown is a pair it lists without a grade, so it says
+// "not graded", as the website does: "Unknown" alone could read as "unknown whether they interact".
+const levelText = (level) => (level === 'Unknown' ? 'Unknown, not graded' : level);
+
 // The DDInter level is DDInter's own record, relayed; MedGuard's labels are not applied,
 // because these pairs are not something the pharmacist combined.
 function insideOnlyText(rows) {
   return 'ONLY INSIDE ONE COMBINATION (the maker combined these; not something to change at the counter): '
-    + `${rows.map((r) => `${r.drug_1} + ${r.drug_2} in ${joinAnd(r.inside)} (DDInter level: ${r.level})`).join('; ')}.`;
+    + `${rows.map((r) => `${r.drug_1} + ${r.drug_2} in ${joinAnd(r.inside)} (DDInter level: ${levelText(r.level)})`).join('; ')}.`;
 }
 
 // A product's tag: the countries that registered it, then its id. One brand string can be a
@@ -161,7 +165,7 @@ function regimenAnswer(res, asked) {
   const inside = rows.filter(insideOnly);
   const critical = interactions.filter((r) => r.severity === 'critical');
   const caution = interactions.filter((r) => r.severity !== 'critical');
-  const pair = (r) => `${r.drug_1} + ${r.drug_2} (DDInter level: ${r.level})${via(r)}`;
+  const pair = (r) => `${r.drug_1} + ${r.drug_2} (DDInter level: ${levelText(r.level)})${via(r)}`;
 
   // Criticals first and named explicitly — a model summarising a long list should
   // not have to infer which findings matter most.
@@ -550,7 +554,7 @@ function buildMcpServer(client) {
       }
       // No mechanism: DDInter's export carries none, so the API stopped projecting a
       // column that was NULL on all 138,628 rows.
-      const text = `${row.drug_1} + ${row.drug_2}: ${row.severity.toUpperCase()} (DDInter level: ${row.level}).`;
+      const text = `${row.drug_1} + ${row.drug_2}: ${row.severity.toUpperCase()} (DDInter level: ${levelText(row.level)}).`;
       return { content: [{ type: 'text', text }], structuredContent: row };
     }
   );
@@ -793,7 +797,7 @@ function buildMcpServer(client) {
         + `${from + rows.length < total ? ` — use offset ${from + rows.length} for more` : ''}.`;
 
       const list = rows
-        .map((r) => `${r.drug} (${r.severity}/${r.level}${r.class_atc ? `, ${r.class_atc}` : ''})`)
+        .map((r) => `${r.drug} (${r.severity}/${r.level === 'Unknown' ? 'not graded' : r.level}${r.class_atc ? `, ${r.class_atc}` : ''})`)
         .join('; ');
 
       return {

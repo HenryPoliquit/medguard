@@ -13,6 +13,10 @@ export default {
   isProd,
   server: {
     port: process.env.PORT || 3000,
+    // The router's own cap (100) answered a longer name with a bare 414, outside the { success }
+    // envelope, where the schemas allow 200 characters. 600 holds 200 percent-encoded, so the
+    // schema decides, with a 400 that says so.
+    routerOptions: { maxParamLength: 600 },
     host: process.env.HOST || '0.0.0.0',
     // On Cloud Run every request arrives from Google's front end, so without this
     // request.ip is the proxy's address and the rate limits bucket everyone together.

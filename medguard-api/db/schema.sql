@@ -567,7 +567,21 @@ ALTER TABLE medguard.pharmacist_domains
     'gmx.com',
     'mail.com',
     'zoho.com',
-    'yandex.com'));
+    'yandex.com',
+    'yahoo.co.uk',
+    'hotmail.co.uk',
+    'live.co.uk',
+    'outlook.ph',
+    'rocketmail.com',
+    'pm.me',
+    'protonmail.ch',
+    'gmx.net',
+    'fastmail.com',
+    'tutanota.com',
+    'tuta.io',
+    'mail.ru',
+    'qq.com',
+    '163.com'));
 
 -- Seeded so a fresh clone has a working pharmacist account out of the box (the demo login
 -- is pharmacist@medguard.demo), and only into an empty table, so a domain the administrator

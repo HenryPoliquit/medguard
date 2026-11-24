@@ -27,6 +27,9 @@ export const useAuthStore = defineStore('auth', () => {
   // doctor, nurse or pharmacist, once approved; null for access by work-email domain.
   const profession = ref(null)
   const isAdmin = ref(false)
+  // The profile could not be read, so the account is shown as the lesser tier for now. Said on
+  // every page (App.vue), or a professional would find their tools gone with no reason given.
+  const profileFailed = ref(false)
   const pendingApplications = ref(0)
   // Box photos waiting for the administrator: the admin pages set it as they read the list, since
   // /api/auth/me does not carry it. Shown beside Box photos in the admin panel.
@@ -42,6 +45,13 @@ export const useAuthStore = defineStore('auth', () => {
   )
 
   function setSession(u) {
+    // A session that ends or changes hands takes its medicine list and its last check with it:
+    // on a shared counter tab the next person would read them (logout, account deletion, an
+    // expiry or a sign-out in another tab all arrive here).
+    if ((user.value?.uid ?? null) !== (u?.uid ?? null)) {
+      useMedicationsStore().clear()
+      useInteractionsStore().clear()
+    }
     user.value = u
     isAuthenticated.value = !!u
     if (!u) {
@@ -53,6 +63,7 @@ export const useAuthStore = defineStore('auth', () => {
       canSendPhotos.value = false
       decisionReason.value = null
       profession.value = null
+      profileFailed.value = false
     }
   }
 
@@ -74,6 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
       canSendPhotos.value = false
       decisionReason.value = null
       profession.value = null
+      profileFailed.value = false
       return null
     }
     try {
@@ -85,6 +97,7 @@ export const useAuthStore = defineStore('auth', () => {
       isAdmin.value = res.user?.isAdmin === true
       pendingApplications.value = res.user?.pendingApplications ?? 0
       canSendPhotos.value = res.user?.canSendPhotos === true
+      profileFailed.value = false
       return res.user
     } catch {
       role.value = null
@@ -95,6 +108,7 @@ export const useAuthStore = defineStore('auth', () => {
       canSendPhotos.value = false
       decisionReason.value = null
       profession.value = null
+      profileFailed.value = true
       return null
     }
   }
@@ -167,7 +181,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, pendingApplications, pendingPhotos, canSendPhotos, decisionReason, profession,
+    user, isAuthenticated, role, pharmacistStatus, isPharmacist, isPasswordAccount, isAdmin, profileFailed, pendingApplications, pendingPhotos, canSendPhotos, decisionReason, profession,
     init, loadProfile, applyForPharmacist, login, loginWithGoogle, logout, deleteAccount,
   }
 })
@@ -207,17 +221,22 @@ export const useInteractionsStore = defineStore('interactions', () => {
   // picked from the list), each already tagged with a fixed-lookup severity by the
   // backend. Pairs with no interaction aren't returned (the UI treats their absence as
   // compatible).
+  // Raised by clear(), so an answer asked for before it (before a sign-out) is dropped.
+  let generation = 0
+
   async function checkInteractions(values) {
     if (!values || !values.length) {
       clear()
       return []
     }
+    const mine = generation
     loading.value = true
     error.value = null
     failure.value = null
     try {
       const { drugs, products } = splitSelection(values)
       const res = await api.post('/api/interactions/check', products.length ? { drugs, products } : { drugs })
+      if (mine !== generation) return []
       interactions.value = res.data
       unresolved.value = res.unresolved || []
       duplications.value = res.duplications || []
@@ -228,17 +247,20 @@ export const useInteractionsStore = defineStore('interactions', () => {
       hasResult.value = true
       return res.data
     } catch (e) {
+      if (mine !== generation) return []
       error.value = e.message
       failure.value = e
       throw e
     } finally {
-      loading.value = false
+      if (mine === generation) loading.value = false
     }
   }
 
   // Reset the last check — the store owns its state, so views ask for a clear
   // rather than mutating `interactions` directly.
   function clear() {
+    generation++
+    loading.value = false
     interactions.value = []
     unresolved.value = []
     duplications.value = []
@@ -282,27 +304,34 @@ export const useMedicationsStore = defineStore('medications', () => {
   const loading = ref(false)
   const error = ref(null)
 
+  // Raised by clear(), so an answer asked for before it (before a sign-out) is dropped.
+  let generation = 0
+
   async function load() {
+    const mine = generation
     loading.value = true
     error.value = null
     try {
       const res = await api.get('/api/me/medications')
+      if (mine !== generation) return []
       const next = res.data || []
       // Findings first, then the list: the other order shows the new list beside the old
       // list's findings for the length of one request.
-      await check()
+      if (!(await check(mine))) return []
       medications.value = next
       return medications.value
     } catch (e) {
+      if (mine !== generation) return []
       error.value = e.message
       throw e
     } finally {
-      loading.value = false
+      if (mine === generation) loading.value = false
     }
   }
 
-  async function check() {
+  async function check(mine) {
     const res = await api.get('/api/me/medications/check')
+    if (mine !== generation) return false
     interactions.value = res.data || []
     unresolved.value = res.unresolved || []
     duplications.value = res.duplications || []
@@ -310,6 +339,7 @@ export const useMedicationsStore = defineStore('medications', () => {
     sameIngredient.value = res.sameIngredient || []
     ambiguous.value = res.ambiguous || []
     entries.value = res.entries || []
+    return true
   }
 
   // Returns the error message rather than throwing, because "that medicine is not in
@@ -350,6 +380,8 @@ export const useMedicationsStore = defineStore('medications', () => {
   }
 
   function clear() {
+    generation++
+    loading.value = false
     medications.value = []
     interactions.value = []
     unresolved.value = []

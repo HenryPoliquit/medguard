@@ -59,7 +59,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateAdmin],
+    preValidation: [fastify.authenticateAdmin],
   }, async () => ({ success: true, data: bucketName ? await listPhotosForAdmin(fastify.pg, bucketName) : [] }));
 
   fastify.post('/api/admin/photos', {
@@ -125,7 +125,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    preHandler: [fastify.authenticateAdmin],
+    preValidation: [fastify.authenticateAdmin],
   }, async (request, reply) => {
     if (!bucketName) return reply.code(501).send({ success: false, error: NO_BUCKET_WORDS });
     const removed = await removePhoto(fastify.pg, await getBucket(bucketName), { ref: request.query.ref, log: request.log });

@@ -215,7 +215,7 @@ async function load(id) {
     nameTab()
   } catch (e) {
     if (mine !== seq) return
-    if (e.status === 404) { notFound.value = true; hideFromSearch() }
+    if (e.kind === 'not-found') { notFound.value = true; hideFromSearch() }
     else failure.value = e
   } finally {
     if (mine === seq) loading.value = false

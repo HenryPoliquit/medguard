@@ -5,7 +5,7 @@
         title="How MedGuard handles data"
         description="MedGuard holds a small amount of health data: the medicines a signed-in user records. This page explains what is stored, why, and how to erase it, under the Data Privacy Act of 2012 (Republic Act No. 10173)."
       />
-      <p class="prose-meta">Last revised 14 November 2026</p>
+      <p class="prose-meta">Last revised 24 November 2026</p>
 
       <nav class="page-contents" aria-label="On this page">
         <ul>
@@ -23,7 +23,8 @@
         <h2 id="what-is-stored">What is stored</h2>
         <p>
           Your <strong>account</strong>: the email address you signed in with, managed by
-          Firebase Authentication, and whether the account has professional access. If you sign in
+          Firebase Authentication, whether the account has professional access, and when it was
+          created and last used. If you sign in
           with Google, Firebase Authentication also keeps the name and picture on your Google account,
           which MedGuard does not use. If you add
           any, <strong>the medicines you record</strong> on My list. Each one is stored as a
@@ -53,7 +54,8 @@
         <p>
           If a professional sends a photo of a box, MedGuard keeps it until it has been reviewed,
           and deletes it if it is not used. It keeps which account sent it, the date and the
-          decision, and the reason if one was given. A photo that is in use shows no name, and
+          decision, and the reason if one was given. While it waits, the administrator sees the
+          sender's name, profession and licence number beside it. A photo that is in use shows no name, and
           stays on the site if that account is deleted. A photo still waiting is deleted with the
           account. A sender can withdraw a photo that is still waiting, on their Account page, and
           it is deleted at once. If a professional's access ends, the photos they sent that are
@@ -85,8 +87,10 @@
         <p>
           <strong>Delete my account and data</strong> on your Account page erases your account,
           every medicine on your list and the sign-in itself, straight away and for good.
-          Removing one medicine deletes it outright. MedGuard keeps no hidden copies and no
-          history of what your list used to contain.
+          Removing one medicine deletes it outright, and MedGuard keeps no history of what your
+          list used to contain. The one copy that outlives a deletion is a backup of the database,
+          taken before maintenance and kept in a private store only the administrator can open, to
+          restore the service if it fails.
         </p>
         <p>
           Deleting your account also erases any application for professional access, with one

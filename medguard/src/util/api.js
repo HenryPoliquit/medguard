@@ -30,6 +30,14 @@ function kindOf(status) {
   return 'invalid'
 }
 
+// A request that never answers would leave its page loading for good. One limit for every
+// call: longer than the API's own 60 s wait on the chat agent, and than a photo upload on a
+// slow phone.
+const TIMEOUT_MS = 90000
+
+// Only the API's own { success } envelope is an answer.
+const isEnvelope = (json, ok) => json !== null && typeof json === 'object' && json.success === ok
+
 async function request(path, { method = 'GET', body } = {}) {
   // Only a request that carries a body may say it is JSON: Fastify answers 400 to a
   // declared JSON body that is empty, which is what every DELETE used to send.
@@ -40,16 +48,32 @@ async function request(path, { method = 'GET', body } = {}) {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
+      // Safari 14 and 15, which this build still serves, have no AbortSignal.timeout: no limit there,
+      // rather than every request failing.
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
     })
   } catch (err) {
-    // No answer at all: the device is offline, or the API could not be reached.
-    throw Object.assign(new Error(err.message), { status: undefined, kind: navigator.onLine === false ? 'offline' : 'failed' })
+    // No answer at all: the device is offline, the API could not be reached, or it took too long.
+    const message = err.name === 'TimeoutError' ? 'MedGuard did not answer in time.' : err.message
+    throw Object.assign(new Error(message), { status: undefined, kind: navigator.onLine === false ? 'offline' : 'failed' })
   }
-  const json = await res.json().catch(() => ({}))
+  const json = await res.json().catch(() => null)
+  // A 200 that is not the envelope (an empty body, a proxy's page) would read as an empty result.
+  if (res.ok && !isEnvelope(json, true)) {
+    throw Object.assign(new Error(`MedGuard's answer could not be read (${res.status})`), { status: res.status, kind: 'failed' })
+  }
   // The status travels with the error: a 409 (a name matching several products) is an
-  // answer the caller words differently from a 404.
+  // answer the caller words differently from a 404. Neither is one unless the API sent it:
+  // a 404 from anything else (a wrong address, a proxy) would read as "not found".
   if (!res.ok) {
-    throw Object.assign(new Error(json.error || `Request failed (${res.status})`), { status: res.status, kind: kindOf(res.status), candidates: json.candidates, fields: json.fields })
+    const own = isEnvelope(json, false)
+    const kind = kindOf(res.status)
+    throw Object.assign(new Error((own && json.error) || `Request failed (${res.status})`), {
+      status: res.status,
+      kind: !own && (kind === 'not-found' || kind === 'ambiguous') ? 'failed' : kind,
+      candidates: own ? json.candidates : undefined,
+      fields: own ? json.fields : undefined,
+    })
   }
   return json
 }

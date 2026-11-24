@@ -157,7 +157,7 @@
 <script setup>
 import { useIsPhone } from '@/composables/useMedia'
 import { phName } from '@/util/phNames'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { PUBLIC_DISCLAIMER, STRENGTHS_BY_POSITION, countryLabel } from '@/config/site'
 import { medicineLink } from '@/util/medicineLink'
@@ -189,10 +189,13 @@ const warning = computed(() => (errorA.value ? { text: errorA.value, choices: ch
 // A name that matches several products: the one chosen is looked up by its id.
 const pick = (c) => { warning.value.field.value = { title: c.brand, value: productToken(c.productId) } }
 
-const failure = computed(() => failureA.value ?? failureB.value)
+// A link's product that could not be read for an outage, as against one that is not found.
+const preselectFailure = ref(null)
+const failure = computed(() => failureA.value ?? failureB.value ?? preselectFailure.value)
 function retryFailed() {
   if (failureA.value) retryA()
   if (failureB.value) retryB()
+  if (preselectFailure.value) preselectBoth(route.query.a, route.query.b)
 }
 
 // The medicine pages link here with what to start from: /compare?a=product:28928&b=Warfarin.
@@ -208,14 +211,19 @@ async function preselect(token, field) {
   try {
     const { data } = await api.get(`/api/public/products/${id}`)
     if (field.value === before) field.value = { title: data.brand ?? token, value: token }
-  } catch { /* not found: leave the pick empty */ }
+  } catch (e) {
+    // Not found leaves the pick empty; anything else is a failure, said as one, never a missing medicine.
+    if (e.kind !== 'not-found') preselectFailure.value = e
+  }
+}
+function preselectBoth(a, b) {
+  preselectFailure.value = null
+  preselect(a, nameA)
+  preselect(b, nameB)
 }
 // Watched, not read once: the page is kept alive between visits, so a second Compare link from
 // a medicine page reuses it with a new address (review, 2026-10-27).
-watch(() => [route.query.a, route.query.b], ([a, b]) => {
-  preselect(a, nameA)
-  preselect(b, nameB)
-}, { immediate: true })
+watch(() => [route.query.a, route.query.b], ([a, b]) => preselectBoth(a, b), { immediate: true })
 
 // Hide the medicine chosen in the other field so the same one can't be picked twice.
 const optionsA = computed(() => itemsA.value.filter((i) => i.value !== nameOf(nameB.value)))

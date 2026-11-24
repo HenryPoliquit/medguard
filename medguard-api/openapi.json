@@ -46,16 +46,12 @@
                           "type": "string"
                         },
                         "email": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "name": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "role": {
                           "type": "string",
@@ -65,24 +61,18 @@
                           ]
                         },
                         "pharmacistStatus": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "decisionReason": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Why an application was not approved, when the administrator gave a reason"
+                          "type": "string",
+                          "description": "Why an application was not approved, when the administrator gave a reason",
+                          "nullable": true
                         },
                         "profession": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "doctor, nurse or pharmacist, once an application is approved; null for access by work-email domain"
+                          "type": "string",
+                          "description": "doctor, nurse or pharmacist, once an application is approved; null for access by work-email domain",
+                          "nullable": true
                         },
                         "isAdmin": {
                           "type": "boolean",
@@ -226,16 +216,12 @@
                             "type": "string"
                           },
                           "generic_name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "matched_alias": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "product_id": {
                             "type": "integer"
@@ -265,28 +251,21 @@
                                   "type": "string"
                                 },
                                 "dosage_form": {
-                                  "type": [
-                                    "null",
-                                    "string"
-                                  ],
-                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                  "type": "string",
+                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised",
+                                  "nullable": true
                                 },
                                 "route": {
-                                  "type": [
-                                    "null",
-                                    "string"
-                                  ],
-                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                  "type": "string",
+                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated",
+                                  "nullable": true
                                 },
                                 "country": {
                                   "type": "string",
                                   "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
                                 },
                                 "strengths": {
-                                  "type": [
-                                    "null",
-                                    "array"
-                                  ],
+                                  "type": "array",
                                   "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
                                   "items": {
                                     "type": "object",
@@ -300,7 +279,8 @@
                                         "description": "Normalised spacing and case only, never a converted number or unit"
                                       }
                                     }
-                                  }
+                                  },
+                                  "nullable": true
                                 }
                               }
                             }
@@ -684,29 +664,21 @@
                                 "description": "DDInter's name for it: the key of its medicine page"
                               },
                               "genericName": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "phName": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                                "type": "string",
+                                "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name",
+                                "nullable": true
                               },
                               "className": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "classAtc": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -715,18 +687,14 @@
                           "type": "string"
                         },
                         "genericName": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Active ingredient"
+                          "type": "string",
+                          "description": "Active ingredient",
+                          "nullable": true
                         },
                         "phName": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                          "type": "string",
+                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name",
+                          "nullable": true
                         },
                         "brandNames": {
                           "type": "array",
@@ -736,16 +704,12 @@
                           "description": "Every brand, all countries pooled. Says nothing about WHERE — see markets."
                         },
                         "className": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "classAtc": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "classes": {
                           "type": "array",
@@ -757,10 +721,8 @@
                                 "type": "string"
                               },
                               "name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -842,28 +804,21 @@
                                 "type": "string"
                               },
                               "dosage_form": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                "type": "string",
+                                "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised",
+                                "nullable": true
                               },
                               "route": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                "type": "string",
+                                "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated",
+                                "nullable": true
                               },
                               "country": {
                                 "type": "string",
                                 "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
                               },
                               "strengths": {
-                                "type": [
-                                  "null",
-                                  "array"
-                                ],
+                                "type": "array",
                                 "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
                                 "items": {
                                   "type": "object",
@@ -877,7 +832,8 @@
                                       "description": "Normalised spacing and case only, never a converted number or unit"
                                     }
                                   }
-                                }
+                                },
+                                "nullable": true
                               }
                             }
                           }
@@ -900,79 +856,54 @@
                                 ]
                               },
                               "presentation": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "Which box it is: the register's strength and form, as written"
+                                "type": "string",
+                                "description": "Which box it is: the register's strength and form, as written",
+                                "nullable": true
                               },
                               "holder": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "manufacturer": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "manufacturerCountry": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "importer": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "distributor": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "trader": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "packaging": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "issued": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "YYYY-MM-DD"
+                                "type": "string",
+                                "description": "YYYY-MM-DD",
+                                "nullable": true
                               },
                               "expires": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "YYYY-MM-DD"
+                                "type": "string",
+                                "description": "YYYY-MM-DD",
+                                "nullable": true
                               },
                               "application": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "leaflets": {
-                                "type": [
-                                  "null",
-                                  "array"
-                                ],
+                                "type": "array",
                                 "description": "The package inserts (PI_) and patient leaflets (PIL_) the Philippine FDA publishes for it: links only",
                                 "items": {
                                   "type": "object",
@@ -984,7 +915,8 @@
                                       "type": "string"
                                     }
                                   }
-                                }
+                                },
+                                "nullable": true
                               }
                             }
                           }
@@ -994,17 +926,12 @@
                           "description": "A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug"
                         },
                         "registerDate": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration"
+                          "type": "string",
+                          "description": "The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration",
+                          "nullable": true
                         },
                         "usLabel": {
-                          "type": [
-                            "null",
-                            "object"
-                          ],
+                          "type": "object",
                           "description": "A US product looked up as itself: the latest of its own US prescribing labels (openFDA), its text as published; null for any other product, and never another country's box",
                           "properties": {
                             "setId": {
@@ -1016,18 +943,15 @@
                               "description": "YYYY-MM-DD"
                             },
                             "boxedWarning": {
-                              "type": [
-                                "null",
-                                "string"
-                              ]
+                              "type": "string",
+                              "nullable": true
                             },
                             "storage": {
-                              "type": [
-                                "null",
-                                "string"
-                              ]
+                              "type": "string",
+                              "nullable": true
                             }
-                          }
+                          },
+                          "nullable": true
                         },
                         "sameBrand": {
                           "type": "array",
@@ -1213,6 +1137,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -1262,29 +1187,21 @@
                                 "description": "DDInter's name for it: the key of its medicine page"
                               },
                               "genericName": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "phName": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                                "type": "string",
+                                "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name",
+                                "nullable": true
                               },
                               "className": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "classAtc": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -1293,18 +1210,14 @@
                           "type": "string"
                         },
                         "genericName": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Active ingredient"
+                          "type": "string",
+                          "description": "Active ingredient",
+                          "nullable": true
                         },
                         "phName": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                          "type": "string",
+                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name",
+                          "nullable": true
                         },
                         "brandNames": {
                           "type": "array",
@@ -1314,16 +1227,12 @@
                           "description": "Every brand, all countries pooled. Says nothing about WHERE — see markets."
                         },
                         "className": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "classAtc": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "classes": {
                           "type": "array",
@@ -1335,10 +1244,8 @@
                                 "type": "string"
                               },
                               "name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -1420,28 +1327,21 @@
                                 "type": "string"
                               },
                               "dosage_form": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                "type": "string",
+                                "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised",
+                                "nullable": true
                               },
                               "route": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                "type": "string",
+                                "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated",
+                                "nullable": true
                               },
                               "country": {
                                 "type": "string",
                                 "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
                               },
                               "strengths": {
-                                "type": [
-                                  "null",
-                                  "array"
-                                ],
+                                "type": "array",
                                 "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
                                 "items": {
                                   "type": "object",
@@ -1455,7 +1355,8 @@
                                       "description": "Normalised spacing and case only, never a converted number or unit"
                                     }
                                   }
-                                }
+                                },
+                                "nullable": true
                               }
                             }
                           }
@@ -1478,79 +1379,54 @@
                                 ]
                               },
                               "presentation": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "Which box it is: the register's strength and form, as written"
+                                "type": "string",
+                                "description": "Which box it is: the register's strength and form, as written",
+                                "nullable": true
                               },
                               "holder": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "manufacturer": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "manufacturerCountry": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "importer": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "distributor": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "trader": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "packaging": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "issued": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "YYYY-MM-DD"
+                                "type": "string",
+                                "description": "YYYY-MM-DD",
+                                "nullable": true
                               },
                               "expires": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "YYYY-MM-DD"
+                                "type": "string",
+                                "description": "YYYY-MM-DD",
+                                "nullable": true
                               },
                               "application": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "leaflets": {
-                                "type": [
-                                  "null",
-                                  "array"
-                                ],
+                                "type": "array",
                                 "description": "The package inserts (PI_) and patient leaflets (PIL_) the Philippine FDA publishes for it: links only",
                                 "items": {
                                   "type": "object",
@@ -1562,7 +1438,8 @@
                                       "type": "string"
                                     }
                                   }
-                                }
+                                },
+                                "nullable": true
                               }
                             }
                           }
@@ -1572,17 +1449,12 @@
                           "description": "A product looked up as itself: the product it is (a brand typed by name: the one it resolved to); absent for a drug"
                         },
                         "registerDate": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration"
+                          "type": "string",
+                          "description": "The date the Philippine register was read (YYYY-MM-DD); null when no Philippine registration",
+                          "nullable": true
                         },
                         "usLabel": {
-                          "type": [
-                            "null",
-                            "object"
-                          ],
+                          "type": "object",
                           "description": "A US product looked up as itself: the latest of its own US prescribing labels (openFDA), its text as published; null for any other product, and never another country's box",
                           "properties": {
                             "setId": {
@@ -1594,18 +1466,15 @@
                               "description": "YYYY-MM-DD"
                             },
                             "boxedWarning": {
-                              "type": [
-                                "null",
-                                "string"
-                              ]
+                              "type": "string",
+                              "nullable": true
                             },
                             "storage": {
-                              "type": [
-                                "null",
-                                "string"
-                              ]
+                              "type": "string",
+                              "nullable": true
                             }
-                          }
+                          },
+                          "nullable": true
                         },
                         "sameBrand": {
                           "type": "array",
@@ -1791,6 +1660,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0
             },
@@ -1824,11 +1694,9 @@
                             "description": "The base medicine: a DDInter route entry is a section of its base, not a row"
                           },
                           "phName": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                            "type": "string",
+                            "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name",
+                            "nullable": true
                           },
                           "aliases": {
                             "type": "array",
@@ -1838,16 +1706,12 @@
                             "description": "Other names (INN, BAN, the Philippine formulary)"
                           },
                           "className": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "classAtc": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "formulary": {
                             "type": "boolean",
@@ -2021,11 +1885,9 @@
                           "type": "string"
                         },
                         "phName": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name"
+                          "type": "string",
+                          "description": "The name to title it by where the Philippine formulary calls it otherwise (Paracetamol); null: its DDInter name",
+                          "nullable": true
                         },
                         "aliases": {
                           "type": "array",
@@ -2040,10 +1902,8 @@
                             "type": "object",
                             "properties": {
                               "atc_code": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "class_name": {
                                 "type": "string"
@@ -2074,10 +1934,7 @@
                               }
                             },
                             "added": {
-                              "type": [
-                                "null",
-                                "object"
-                              ],
+                              "type": "object",
                               "description": "The DOH Department Circular that added it, with the date printed on it; null when none is recorded",
                               "properties": {
                                 "circular": {
@@ -2089,15 +1946,13 @@
                                 "url": {
                                   "type": "string"
                                 }
-                              }
+                              },
+                              "nullable": true
                             }
                           }
                         },
                         "usBoxedWarning": {
-                          "type": [
-                            "null",
-                            "object"
-                          ],
+                          "type": "object",
                           "description": "The boxed warning of the latest US prescribing label (openFDA) among the medicine's single-ingredient US products, as published; null when none has one. A combination's label never counts",
                           "properties": {
                             "setId": {
@@ -2111,14 +1966,13 @@
                             "text": {
                               "type": "string"
                             }
-                          }
+                          },
+                          "nullable": true
                         },
                         "requested": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "The section the key named, when it was a DDInter route entry (\"Hydrocortisone (topical)\" -> topical)"
+                          "type": "string",
+                          "description": "The section the key named, when it was a DDInter route entry (\"Hydrocortisone (topical)\" -> topical)",
+                          "nullable": true
                         },
                         "sections": {
                           "type": "array",
@@ -2127,10 +1981,8 @@
                             "type": "object",
                             "properties": {
                               "section": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "drugName": {
                                 "type": "string",
@@ -2187,28 +2039,21 @@
                                                   "type": "string"
                                                 },
                                                 "dosage_form": {
-                                                  "type": [
-                                                    "null",
-                                                    "string"
-                                                  ],
-                                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                                  "type": "string",
+                                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised",
+                                                  "nullable": true
                                                 },
                                                 "route": {
-                                                  "type": [
-                                                    "null",
-                                                    "string"
-                                                  ],
-                                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                                  "type": "string",
+                                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated",
+                                                  "nullable": true
                                                 },
                                                 "country": {
                                                   "type": "string",
                                                   "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
                                                 },
                                                 "strengths": {
-                                                  "type": [
-                                                    "null",
-                                                    "array"
-                                                  ],
+                                                  "type": "array",
                                                   "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
                                                   "items": {
                                                     "type": "object",
@@ -2222,7 +2067,8 @@
                                                         "description": "Normalised spacing and case only, never a converted number or unit"
                                                       }
                                                     }
-                                                  }
+                                                  },
+                                                  "nullable": true
                                                 }
                                               }
                                             }
@@ -2437,11 +2283,9 @@
                                 "type": "string"
                               },
                               "url": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "A public copy of the document; null when none is known"
+                                "type": "string",
+                                "description": "A public copy of the document; null when none is known",
+                                "nullable": true
                               }
                             }
                           }
@@ -2472,11 +2316,9 @@
                                       "description": "As the edition writes it, misspellings corrected"
                                     },
                                     "drugName": {
-                                      "type": [
-                                        "null",
-                                        "string"
-                                      ],
-                                      "description": "DDInter's name for the drug it matched (the medicine page's key); null when none"
+                                      "type": "string",
+                                      "description": "DDInter's name for the drug it matched (the medicine page's key); null when none",
+                                      "nullable": true
                                     }
                                   }
                                 }
@@ -2495,17 +2337,12 @@
                                 "description": "As the edition writes it, misspellings corrected"
                               },
                               "drugName": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "DDInter's name for the drug it matched (the medicine page's key); null when none"
+                                "type": "string",
+                                "description": "DDInter's name for the drug it matched (the medicine page's key); null when none",
+                                "nullable": true
                               },
                               "parts": {
-                                "type": [
-                                  "null",
-                                  "array"
-                                ],
+                                "type": "array",
                                 "items": {
                                   "type": "object",
                                   "properties": {
@@ -2514,22 +2351,19 @@
                                       "description": "As the edition writes it, misspellings corrected"
                                     },
                                     "drugName": {
-                                      "type": [
-                                        "null",
-                                        "string"
-                                      ],
-                                      "description": "DDInter's name for the drug it matched (the medicine page's key); null when none"
+                                      "type": "string",
+                                      "description": "DDInter's name for the drug it matched (the medicine page's key); null when none",
+                                      "nullable": true
                                     }
                                   }
                                 },
-                                "description": "A combination's parts, each with its own drug"
+                                "description": "A combination's parts, each with its own drug",
+                                "nullable": true
                               },
                               "added": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "The date of the circular that added it (YYYY-MM-DD), if recorded"
+                                "type": "string",
+                                "description": "The date of the circular that added it (YYYY-MM-DD), if recorded",
+                                "nullable": true
                               }
                             }
                           }
@@ -2730,17 +2564,13 @@
                             "type": "string"
                           },
                           "generic_name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "matched_alias": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "The alternative name (INN/BAN) the query hit, e.g. Paracetamol for Acetaminophen. Not a brand."
+                            "type": "string",
+                            "description": "The alternative name (INN/BAN) the query hit, e.g. Paracetamol for Acetaminophen. Not a brand.",
+                            "nullable": true
                           },
                           "product_id": {
                             "type": "integer",
@@ -2774,28 +2604,21 @@
                                   "type": "string"
                                 },
                                 "dosage_form": {
-                                  "type": [
-                                    "null",
-                                    "string"
-                                  ],
-                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                  "type": "string",
+                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised",
+                                  "nullable": true
                                 },
                                 "route": {
-                                  "type": [
-                                    "null",
-                                    "string"
-                                  ],
-                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                  "type": "string",
+                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated",
+                                  "nullable": true
                                 },
                                 "country": {
                                   "type": "string",
                                   "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
                                 },
                                 "strengths": {
-                                  "type": [
-                                    "null",
-                                    "array"
-                                  ],
+                                  "type": "array",
                                   "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
                                   "items": {
                                     "type": "object",
@@ -2809,7 +2632,8 @@
                                         "description": "Normalised spacing and case only, never a converted number or unit"
                                       }
                                     }
-                                  }
+                                  },
+                                  "nullable": true
                                 }
                               }
                             }
@@ -2958,22 +2782,16 @@
                                 "type": "string"
                               },
                               "generic_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "class_atc": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "class_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -2985,27 +2803,21 @@
                           "type": "string"
                         },
                         "ddinter_id": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "DDInter concept id, e.g. DDInter1951"
+                          "type": "string",
+                          "description": "DDInter concept id, e.g. DDInter1951",
+                          "nullable": true
                         },
                         "generic_name": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "brand_names": {
-                          "type": [
-                            "null",
-                            "array"
-                          ],
+                          "type": "array",
                           "items": {
                             "type": "string"
                           },
-                          "description": "Brands of the single-ingredient products this drug is, every country pooled: the first 20 in alphabetical order. brand_count says how many there are."
+                          "description": "Brands of the single-ingredient products this drug is, every country pooled: the first 20 in alphabetical order. brand_count says how many there are.",
+                          "nullable": true
                         },
                         "brand_count": {
                           "type": "integer",
@@ -3047,16 +2859,12 @@
                           }
                         },
                         "class_atc": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "class_name": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "classes": {
                           "type": "array",
@@ -3064,10 +2872,8 @@
                             "type": "object",
                             "properties": {
                               "atc_code": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "class_name": {
                                 "type": "string"
@@ -3359,28 +3165,21 @@
                                   "type": "string"
                                 },
                                 "dosage_form": {
-                                  "type": [
-                                    "null",
-                                    "string"
-                                  ],
-                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                  "type": "string",
+                                  "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised",
+                                  "nullable": true
                                 },
                                 "route": {
-                                  "type": [
-                                    "null",
-                                    "string"
-                                  ],
-                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                  "type": "string",
+                                  "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated",
+                                  "nullable": true
                                 },
                                 "country": {
                                   "type": "string",
                                   "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
                                 },
                                 "strengths": {
-                                  "type": [
-                                    "null",
-                                    "array"
-                                  ],
+                                  "type": "array",
                                   "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
                                   "items": {
                                     "type": "object",
@@ -3394,7 +3193,8 @@
                                         "description": "Normalised spacing and case only, never a converted number or unit"
                                       }
                                     }
-                                  }
+                                  },
+                                  "nullable": true
                                 }
                               }
                             }
@@ -3432,28 +3232,21 @@
                                         "type": "string"
                                       },
                                       "dosage_form": {
-                                        "type": [
-                                          "null",
-                                          "string"
-                                        ],
-                                        "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised"
+                                        "type": "string",
+                                        "description": "tablet, capsule, syrup, solution, cream, …; null when unrecognised",
+                                        "nullable": true
                                       },
                                       "route": {
-                                        "type": [
-                                          "null",
-                                          "string"
-                                        ],
-                                        "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated"
+                                        "type": "string",
+                                        "description": "oral, topical, ophthalmic, otic, nasal, inhalation, parenteral, rectal, vaginal or transdermal; null when not stated",
+                                        "nullable": true
                                       },
                                       "country": {
                                         "type": "string",
                                         "description": "ISO 3166-1 alpha-2 of the register that lists it: the same label in two countries is two presentations"
                                       },
                                       "strengths": {
-                                        "type": [
-                                          "null",
-                                          "array"
-                                        ],
+                                        "type": "array",
                                         "description": "One strength per active ingredient, in the register's order; null when the register's strengths could not be paired with the ingredients (never guessed)",
                                         "items": {
                                           "type": "object",
@@ -3467,7 +3260,8 @@
                                               "description": "Normalised spacing and case only, never a converted number or unit"
                                             }
                                           }
-                                        }
+                                        },
+                                        "nullable": true
                                       }
                                     }
                                   }
@@ -3612,6 +3406,7 @@
                     "type": "array",
                     "items": {
                       "type": "integer",
+                      "maximum": 2147483647,
                       "minimum": 1
                     },
                     "maxItems": 25
@@ -3649,28 +3444,20 @@
                             "type": "string"
                           },
                           "class_atc_1": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_name_1": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_atc_2": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_name_2": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "severity": {
                             "type": "string",
@@ -3898,10 +3685,8 @@
                             ]
                           },
                           "productId": {
-                            "type": [
-                              "null",
-                              "integer"
-                            ]
+                            "type": "integer",
+                            "nullable": true
                           },
                           "ingredients": {
                             "type": "array",
@@ -4008,6 +3793,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0
             },
@@ -4052,16 +3838,12 @@
                             "description": "The other drug in the pair"
                           },
                           "class_atc": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "severity": {
                             "type": "string",
@@ -4103,10 +3885,7 @@
                       "type": "integer"
                     },
                     "combination": {
-                      "type": [
-                        "null",
-                        "object"
-                      ],
+                      "type": "object",
                       "description": "Set when the name is a combination product: no list is given for it, because it is not one drug. Ask about each ingredient, or check them together.",
                       "properties": {
                         "name": {
@@ -4118,7 +3897,8 @@
                             "type": "string"
                           }
                         }
-                      }
+                      },
+                      "nullable": true
                     }
                   }
                 }
@@ -4369,6 +4149,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0
             },
@@ -4425,22 +4206,16 @@
                                 "type": "string"
                               },
                               "generic_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "atc_code": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "class_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -4578,35 +4353,25 @@
                             ]
                           },
                           "name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "A combination name: the approved name, e.g. Co-amoxiclav"
+                            "type": "string",
+                            "description": "A combination name: the approved name, e.g. Co-amoxiclav",
+                            "nullable": true
                           },
                           "drug_id": {
-                            "type": [
-                              "null",
-                              "integer"
-                            ]
+                            "type": "integer",
+                            "nullable": true
                           },
                           "drug_name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "product_id": {
-                            "type": [
-                              "null",
-                              "integer"
-                            ]
+                            "type": "integer",
+                            "nullable": true
                           },
                           "brand": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "ingredients": {
                             "type": "array",
@@ -4615,34 +4380,24 @@
                             }
                           },
                           "label": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "generic_name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_atc": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_name": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "note": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "added_at": {
                             "type": "string"
@@ -4767,6 +4522,7 @@
                   },
                   "product_id": {
                     "type": "integer",
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "description": "The product picked from search"
                   },
@@ -5038,7 +4794,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 2147483647
             },
             "in": "path",
             "name": "drugId",
@@ -5194,7 +4951,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 2147483647
             },
             "in": "path",
             "name": "productId",
@@ -5534,28 +5292,20 @@
                             "type": "string"
                           },
                           "class_atc_1": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_name_1": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_atc_2": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "class_name_2": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "severity": {
                             "type": "string",
@@ -5782,10 +5532,8 @@
                             ]
                           },
                           "productId": {
-                            "type": [
-                              "null",
-                              "integer"
-                            ]
+                            "type": "integer",
+                            "nullable": true
                           },
                           "ingredients": {
                             "type": "array",
@@ -6212,29 +5960,21 @@
                                 "type": "string"
                               },
                               "full_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "licence_no": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "profession": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved"
+                                "type": "string",
+                                "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved",
+                                "nullable": true
                               },
                               "institution": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "status": {
                                 "type": "string",
@@ -6249,23 +5989,17 @@
                                 "format": "date-time"
                               },
                               "decided_by": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "decided_at": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "format": "date-time"
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
                               },
                               "decision_reason": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -6282,29 +6016,21 @@
                                 "type": "string"
                               },
                               "full_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "licence_no": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "profession": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved"
+                                "type": "string",
+                                "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved",
+                                "nullable": true
                               },
                               "institution": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "status": {
                                 "type": "string",
@@ -6319,23 +6045,17 @@
                                 "format": "date-time"
                               },
                               "decided_by": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "decided_at": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "format": "date-time"
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
                               },
                               "decision_reason": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -6352,29 +6072,21 @@
                                 "type": "string"
                               },
                               "full_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "licence_no": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "profession": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved"
+                                "type": "string",
+                                "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved",
+                                "nullable": true
                               },
                               "institution": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "status": {
                                 "type": "string",
@@ -6389,23 +6101,17 @@
                                 "format": "date-time"
                               },
                               "decided_by": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               },
                               "decided_at": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ],
-                                "format": "date-time"
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
                               },
                               "decision_reason": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -6522,10 +6228,60 @@
           "Admin"
         ],
         "description": "Grants the professional tier on the account's next request.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "seen"
+                ],
+                "properties": {
+                  "seen": {
+                    "type": "object",
+                    "required": [
+                      "status",
+                      "licenceNo",
+                      "fullName",
+                      "profession"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "approved",
+                          "rejected"
+                        ]
+                      },
+                      "licenceNo": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      },
+                      "fullName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true
+                      },
+                      "profession": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -6559,29 +6315,21 @@
                           "type": "string"
                         },
                         "full_name": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "licence_no": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "profession": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved"
+                          "type": "string",
+                          "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved",
+                          "nullable": true
                         },
                         "institution": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "status": {
                           "type": "string",
@@ -6596,23 +6344,17 @@
                           "format": "date-time"
                         },
                         "decided_by": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "decided_at": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "format": "date-time"
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
                         },
                         "decision_reason": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         }
                       }
                     }
@@ -6733,6 +6475,35 @@
                     }
                   },
                   "description": "Not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The application changed after the page was read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The application changed after the page was read"
                 }
               }
             }
@@ -6782,11 +6553,48 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "seen"
+                ],
                 "properties": {
                   "reason": {
                     "type": "string",
                     "maxLength": 200,
                     "description": "Shown to the applicant"
+                  },
+                  "seen": {
+                    "type": "object",
+                    "required": [
+                      "status",
+                      "licenceNo",
+                      "fullName",
+                      "profession"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "approved",
+                          "rejected"
+                        ]
+                      },
+                      "licenceNo": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      },
+                      "fullName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true
+                      },
+                      "profession": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      }
+                    }
                   }
                 }
               }
@@ -6797,6 +6605,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -6830,29 +6639,21 @@
                           "type": "string"
                         },
                         "full_name": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "licence_no": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "profession": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved"
+                          "type": "string",
+                          "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved",
+                          "nullable": true
                         },
                         "institution": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "status": {
                           "type": "string",
@@ -6867,23 +6668,17 @@
                           "format": "date-time"
                         },
                         "decided_by": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "decided_at": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "format": "date-time"
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
                         },
                         "decision_reason": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         }
                       }
                     }
@@ -7004,6 +6799,35 @@
                     }
                   },
                   "description": "Not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The application changed after the page was read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The application changed after the page was read"
                 }
               }
             }
@@ -7053,11 +6877,48 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "seen"
+                ],
                 "properties": {
                   "reason": {
                     "type": "string",
                     "maxLength": 200,
                     "description": "Shown to the applicant"
+                  },
+                  "seen": {
+                    "type": "object",
+                    "required": [
+                      "status",
+                      "licenceNo",
+                      "fullName",
+                      "profession"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "approved",
+                          "rejected"
+                        ]
+                      },
+                      "licenceNo": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      },
+                      "fullName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true
+                      },
+                      "profession": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "nullable": true
+                      }
+                    }
                   }
                 }
               }
@@ -7068,6 +6929,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -7101,29 +6963,21 @@
                           "type": "string"
                         },
                         "full_name": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "licence_no": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "profession": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved"
+                          "type": "string",
+                          "description": "doctor, nurse or pharmacist; null for a row a work-email domain approved",
+                          "nullable": true
                         },
                         "institution": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "status": {
                           "type": "string",
@@ -7138,23 +6992,17 @@
                           "format": "date-time"
                         },
                         "decided_by": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "decided_at": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "format": "date-time"
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
                         },
                         "decision_reason": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         }
                       }
                     }
@@ -7275,6 +7123,35 @@
                     }
                   },
                   "description": "Not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The application changed after the page was read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "A refused form field, by name, with why"
+                    }
+                  },
+                  "description": "The application changed after the page was read"
                 }
               }
             }
@@ -7345,17 +7222,13 @@
                             "type": "string"
                           },
                           "institution": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "note": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "Seen only by the administrator"
+                            "type": "string",
+                            "description": "Seen only by the administrator",
+                            "nullable": true
                           },
                           "status": {
                             "type": "string",
@@ -7366,18 +7239,14 @@
                             ]
                           },
                           "changed_by": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "Who last published or unpublished it"
+                            "type": "string",
+                            "description": "Who last published or unpublished it",
+                            "nullable": true
                           },
                           "changed_at": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "format": "date-time"
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
                           },
                           "created_at": {
                             "type": "string",
@@ -7519,18 +7388,14 @@
                     "description": "Normalised: trimmed, lower-cased, a leading @ dropped"
                   },
                   "institution": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 160
+                    "type": "string",
+                    "maxLength": 160,
+                    "nullable": true
                   },
                   "note": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 200
+                    "type": "string",
+                    "maxLength": 200,
+                    "nullable": true
                   }
                 }
               }
@@ -7563,17 +7428,13 @@
                           "type": "string"
                         },
                         "institution": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "note": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Seen only by the administrator"
+                          "type": "string",
+                          "description": "Seen only by the administrator",
+                          "nullable": true
                         },
                         "status": {
                           "type": "string",
@@ -7584,18 +7445,14 @@
                           ]
                         },
                         "changed_by": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Who last published or unpublished it"
+                          "type": "string",
+                          "description": "Who last published or unpublished it",
+                          "nullable": true
                         },
                         "changed_at": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "format": "date-time"
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
                         },
                         "created_at": {
                           "type": "string",
@@ -7825,18 +7682,14 @@
                     "description": "Normalised: trimmed, lower-cased, a leading @ dropped"
                   },
                   "institution": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 160
+                    "type": "string",
+                    "maxLength": 160,
+                    "nullable": true
                   },
                   "note": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 200
+                    "type": "string",
+                    "maxLength": 200,
+                    "nullable": true
                   }
                 }
               }
@@ -7847,6 +7700,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -7880,17 +7734,13 @@
                           "type": "string"
                         },
                         "institution": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "note": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Seen only by the administrator"
+                          "type": "string",
+                          "description": "Seen only by the administrator",
+                          "nullable": true
                         },
                         "status": {
                           "type": "string",
@@ -7901,18 +7751,14 @@
                           ]
                         },
                         "changed_by": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Who last published or unpublished it"
+                          "type": "string",
+                          "description": "Who last published or unpublished it",
+                          "nullable": true
                         },
                         "changed_at": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "format": "date-time"
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
                         },
                         "created_at": {
                           "type": "string",
@@ -8126,6 +7972,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -8312,6 +8159,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -8345,17 +8193,13 @@
                           "type": "string"
                         },
                         "institution": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "note": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Seen only by the administrator"
+                          "type": "string",
+                          "description": "Seen only by the administrator",
+                          "nullable": true
                         },
                         "status": {
                           "type": "string",
@@ -8366,18 +8210,14 @@
                           ]
                         },
                         "changed_by": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Who last published or unpublished it"
+                          "type": "string",
+                          "description": "Who last published or unpublished it",
+                          "nullable": true
                         },
                         "changed_at": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "format": "date-time"
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
                         },
                         "created_at": {
                           "type": "string",
@@ -8564,6 +8404,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -8597,17 +8438,13 @@
                           "type": "string"
                         },
                         "institution": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
+                          "type": "string",
+                          "nullable": true
                         },
                         "note": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Seen only by the administrator"
+                          "type": "string",
+                          "description": "Seen only by the administrator",
+                          "nullable": true
                         },
                         "status": {
                           "type": "string",
@@ -8618,18 +8455,14 @@
                           ]
                         },
                         "changed_by": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "description": "Who last published or unpublished it"
+                          "type": "string",
+                          "description": "Who last published or unpublished it",
+                          "nullable": true
                         },
                         "changed_at": {
-                          "type": [
-                            "null",
-                            "string"
-                          ],
-                          "format": "date-time"
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
                         },
                         "created_at": {
                           "type": "string",
@@ -8955,23 +8788,17 @@
                             "format": "date-time"
                           },
                           "brand": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "null: this registration has left the register"
+                            "type": "string",
+                            "description": "null: this registration has left the register",
+                            "nullable": true
                           },
                           "productId": {
-                            "type": [
-                              "null",
-                              "integer"
-                            ]
+                            "type": "integer",
+                            "nullable": true
                           },
                           "presentation": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           }
                         }
                       }
@@ -10008,17 +9835,13 @@
                             "description": "A Philippine or Singapore registration number"
                           },
                           "brand": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "null: this registration has left the register"
+                            "type": "string",
+                            "description": "null: this registration has left the register",
+                            "nullable": true
                           },
                           "presentation": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "status": {
                             "type": "string",
@@ -10029,11 +9852,9 @@
                             ]
                           },
                           "reason": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "Why it was not used, when the administrator gave a reason"
+                            "type": "string",
+                            "description": "Why it was not used, when the administrator gave a reason",
+                            "nullable": true
                           },
                           "submittedAt": {
                             "type": "string",
@@ -10119,6 +9940,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -10361,45 +10183,33 @@
                             "description": "A Philippine or Singapore registration number"
                           },
                           "brand": {
-                            "type": [
-                              "null",
-                              "string"
-                            ],
-                            "description": "null: this registration has left the register"
+                            "type": "string",
+                            "description": "null: this registration has left the register",
+                            "nullable": true
                           },
                           "productId": {
-                            "type": [
-                              "null",
-                              "integer"
-                            ]
+                            "type": "integer",
+                            "nullable": true
                           },
                           "presentation": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "submittedAt": {
                             "type": "string",
                             "format": "date-time"
                           },
                           "fullName": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "profession": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           },
                           "licenceNo": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
+                            "type": "string",
+                            "nullable": true
                           }
                         }
                       }
@@ -10509,6 +10319,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -10705,6 +10516,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
@@ -10988,6 +10800,7 @@
           {
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1
             },
             "in": "path",
