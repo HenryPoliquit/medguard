@@ -261,6 +261,19 @@ test('an exact generic or alias match comes first', async (t) => {
   assert.equal(generic.drug_name, 'Ibuprofen', 'not a drug that merely contains the word');
 });
 
+// Audit, 2026-11-24: `%` and `_` were LIKE wildcards, so typing "_" listed medicines as matches.
+test('a search reads % and _ as the characters typed, not as wildcards', async (t) => {
+  if (!guard(t)) return;
+  // One Philippine brand really is written with an underscore ("Efe_are 550"): that one may match.
+  for (const q of ['_', '%', '\\']) {
+    const names = (await drugs.searchDrugs(pg, q, 5)).map((r) => r.brand ?? r.name ?? r.drug_name);
+    assert.ok(names.every((n) => n.includes(q)), `${q}: ${names.join(', ')}`);
+  }
+  assert.deepEqual(await drugs.searchDrugs(pg, 'Ibu_rofen', 5), []);
+  const { searchHeldBack } = await import('../src/services/heldBack.js');
+  assert.ok((await searchHeldBack(pg, '%', 50)).every((r) => r.brand.includes('%')));
+});
+
 // ---------- therapeutic duplication ----------
 
 test('two drugs of the same class are reported as a duplication', async (t) => {

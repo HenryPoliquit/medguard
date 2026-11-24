@@ -31,14 +31,17 @@ const fieldOf = ({ instancePath, params }) => instancePath.split('/')[1] || para
 // try/catch that used to be copy-pasted into every route handler.
 export default fp(async function errorHandler(fastify) {
   fastify.setErrorHandler((err, request, reply) => {
-    request.log.error(err);
     if (BAD_INPUT.has(err.code)) {
+      request.log.info({ err }, 'request refused');
       return reply.code(400).send({ success: false, error: 'That request holds a character or a number MedGuard cannot read.' });
     }
     const field = err.validation && fieldOf(err.validation[0]);
     const words = FIELD_WORDS[field];
+    const status = words ? 400 : err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
+    // A refusal is the request's fault and is logged as info, so a real failure is not buried among them.
+    if (status >= 500) request.log.error({ err }, 'request failed');
+    else request.log.info({ err }, 'request refused');
     if (words) return reply.code(400).send({ success: false, error: words, fields: { [field]: words } });
-    const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
     // A service's refusal can name its field too (src/services/admin.js, the domains).
     const fields = status < 500 && err.fields ? { fields: err.fields } : {};
     reply.code(status).send({

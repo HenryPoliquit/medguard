@@ -101,7 +101,7 @@ describe('The other boxes a reader writes in', () => {
 
   test('a reason of 201 characters says so', async () => {
     const app = buildApp(notAsked, {}, 'pharmacist', 'password', { admin: true });
-    await refuses(await post(app, '/api/admin/applications/5/reject', { reason: 'a'.repeat(201) }), 'reason');
+    await refuses(await post(app, '/api/admin/applications/5/reject', { reason: 'a'.repeat(201), seen: { status: 'pending', licenceNo: null, fullName: null, profession: null } }), 'reason');
     await app.close();
   });
 

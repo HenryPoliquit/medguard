@@ -637,7 +637,7 @@ const DECIDED = {
   status: 'rejected', created_at: DATE, decided_by: 'test-uid', decided_at: DATE, decision_reason: 'Lapsed',
 };
 const decideAccess = (app, decision) => app.inject({
-  method: 'POST', url: `/api/admin/applications/7/${decision}`, headers: AUTH, payload: decision === 'approve' ? {} : { reason: 'Lapsed' },
+  method: 'POST', url: `/api/admin/applications/7/${decision}`, headers: AUTH, payload: { ...(decision === 'approve' ? {} : { reason: 'Lapsed' }), seen: { status: 'approved', licenceNo: null, fullName: null, profession: null } },
 });
 const quietLog = (warnings = []) => ({
   level: 'info', info() {}, error() {}, debug() {}, fatal() {}, trace() {}, warn: (...args) => warnings.push(args), child() { return this; },
@@ -700,7 +700,7 @@ test('with no bucket, or no such application, the decision is unchanged and no p
   assert.equal(JSON.parse(res.payload).data.status, 'rejected');
   assert.equal(w.ops().some((op) => ['pending', 'lock', 'delete'].includes(op)), false);
 
-  const none = world({ pendingIds: [41] });
+  const none = world({ application: null, pendingIds: [41] });
   assert.equal((await decideAccess(adminFor(none), 'revoke')).statusCode, 404);
   assert.equal(none.ops().includes('pending'), false);
 });

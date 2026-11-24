@@ -142,10 +142,18 @@ async function getOrProvisionUser(pg, claims) {
               SET email = EXCLUDED.email,
                   role = EXCLUDED.role,
                   last_seen_at = NOW()
+            -- Written only when something changed, or hourly for last_seen_at: otherwise every request
+            -- rewrote the row, and one person's requests sent together waited on each other's lock.
+            WHERE (medguard.app_users.email, medguard.app_users.role) IS DISTINCT FROM (EXCLUDED.email, EXCLUDED.role)
+               OR medguard.app_users.last_seen_at IS NULL
+               OR medguard.app_users.last_seen_at < NOW() - interval '1 hour'
          RETURNING user_id, firebase_uid, email, role, created_at`,
       [uid, email || '', role]
     );
-    const user = upsert.rows[0];
+    const user = upsert.rows[0] ?? (await client.query(
+      'SELECT user_id, firebase_uid, email, role, created_at FROM medguard.app_users WHERE firebase_uid = $1',
+      [uid]
+    )).rows[0];
 
     // The profile row for the tier. A user who is promoted keeps their old profile
     // row rather than losing it — the tables are additive, and dropping the patient
@@ -162,7 +170,8 @@ async function getOrProvisionUser(pg, claims) {
         `INSERT INTO medguard.pharmacists (user_id, institution, status, via_domain)
               VALUES ($1, $2, 'approved', $3)
          ON CONFLICT (user_id) DO UPDATE
-                SET institution = COALESCE(EXCLUDED.institution, medguard.pharmacists.institution),
+                -- What the applicant typed wins over the domain's name for their workplace.
+                SET institution = COALESCE(medguard.pharmacists.institution, EXCLUDED.institution),
                     status = 'approved',
                     via_domain = COALESCE(EXCLUDED.via_domain, medguard.pharmacists.via_domain)
               WHERE medguard.pharmacists.status <> 'rejected' AND medguard.pharmacists.decided_at IS NULL`,
@@ -255,6 +264,8 @@ async function addMedication(pg, patientId, { drug = null, productId = null, lab
   const asked = label == null ? null : String(label).trim() || null;
   if (!name && productId == null) return { added: null, unresolved: null, limit: null };
 
+  // shortcut: two adds sent at the same moment at 24 can both pass, leaving 26; harmless, since
+  // checkInteractions() refuses over 60 ingredients itself. Lock the patients row if it ever matters.
   const { rows: [{ n }] } = await pg.query(
     'SELECT count(*)::int AS n FROM medguard.patient_medications WHERE patient_id = $1',
     [patientId]

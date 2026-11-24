@@ -185,7 +185,9 @@ async function act(a, decision) {
   busy.value = a.user_id
   error.value = ''
   try {
-    const body = decision === 'approve' ? {} : { reason: reason.value.trim() || undefined }
+    // What the page showed, so the decision lands only on that (409 if the applicant has re-applied since).
+    const seen = { status: a.status, licenceNo: a.licence_no ?? null, fullName: a.full_name ?? null, profession: a.profession ?? null }
+    const body = decision === 'approve' ? { seen } : { reason: reason.value.trim() || undefined, seen }
     const { data: row } = await api.post(`/api/admin/applications/${a.user_id}/${decision}`, body)
     for (const list of ['pending', 'approved', 'rejected']) data[list] = data[list].filter((r) => r.user_id !== a.user_id)
     data[row.status].unshift(row)
@@ -193,6 +195,8 @@ async function act(a, decision) {
     asking.value = null
   } catch (e) {
     error.value = failureWords(e)
+    // A refusal means the list is out of date (gone, or changed since it was read): read it again.
+    if (e.status === 404 || e.status === 409) await load()
   } finally {
     busy.value = null
   }
