@@ -552,8 +552,7 @@ function buildMcpServer(client) {
           content: [{ type: 'text', text: `No known interaction between ${drugA} and ${drugB} (compatible).` }],
         };
       }
-      // No mechanism: DDInter's export carries none, so the API stopped projecting a
-      // column that was NULL on all 138,628 rows.
+      // No mechanism: the client drops it before any tool sees a row.
       const text = `${row.drug_1} + ${row.drug_2}: ${row.severity.toUpperCase()} (DDInter level: ${levelText(row.level)}).`;
       return { content: [{ type: 'text', text }], structuredContent: row };
     }

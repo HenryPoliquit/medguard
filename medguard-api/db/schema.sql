@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS medguard.interactions (
   drug_id_2      INTEGER NOT NULL,
   level          VARCHAR(20) NOT NULL,   -- DDInter: Major | Moderate | Minor | Unknown
   severity       VARCHAR(20) NOT NULL,   -- derived: critical | caution | compatible
-  mechanism      TEXT,                   -- NULL from the files; the website's flags, ';'-joined
+  mechanism      TEXT,                   -- the website's flags, ';'-joined, also on file rows the site lists
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT interactions_pkey PRIMARY KEY (interaction_id),
   CONSTRAINT interactions_severity_chk CHECK (severity IN ('critical', 'caution', 'compatible')),

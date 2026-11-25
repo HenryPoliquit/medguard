@@ -36,4 +36,7 @@ const authStore = useAuthStore()
 
 <style scoped>
 .profile-failed { margin: 0; border-radius: 0; }
+/* The footer starts below the fold, so a page that arrives after the shell does not push it
+   out of view (layout shift 0.20 on the medicine pages, measured on live 2026-11-25). */
+.v-main { min-height: 100vh; }
 </style>

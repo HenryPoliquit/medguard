@@ -18,12 +18,11 @@ const INTERACTION_COLS = `
   d2.class_atc AS class_atc_2,
   d2.class_name AS class_name_2,
   i.severity,
-  i.level
+  i.level,
+  i.mechanism
 `;
-// `mechanism` is deliberately not projected: it is NULL for all 138,628 rows because
-// DDInter's bulk export carries no per-pair mechanism. Selecting it cost ~8% of every
-// interaction payload to say nothing. The column remains in the schema, so if
-// mechanism data is ever sourced, re-adding it here is the whole change.
+// `mechanism`: DDInter's mechanism flags, ';'-joined, from its website (NULL where it gives
+// none). Shown as DDInter's label only; nothing reads a meaning into it.
 
 // A check's ceiling on DISTINCT ingredients, beside the 25-entry cap on what is entered:
 // a combination brings several drugs, and every one joins the pairwise query.

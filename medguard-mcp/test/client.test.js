@@ -35,6 +35,12 @@ test("the API's own 404 and 409 are still answers", async () => {
     (err) => err instanceof AmbiguousError && err.candidates.length === 1);
 });
 
+test("a check's rows reach the model without DDInter's mechanism", async () => {
+  const res = await answering(200, { success: true, data: [{ drug_1: 'Warfarin', drug_2: 'Aspirin', level: 'Major', mechanism: 'synergistic_effect' }] })
+    .checkInteractions(['Warfarin', 'Aspirin']);
+  assert.deepStrictEqual(res.data, [{ drug_1: 'Warfarin', drug_2: 'Aspirin', level: 'Major' }]);
+});
+
 test('a well-formed answer is returned whole', async () => {
   const res = await answering(200, { success: true, data: [], unresolved: ['Xyzzy'] }).checkInteractions(['Xyzzy']);
   assert.deepStrictEqual(res.unresolved, ['Xyzzy']);

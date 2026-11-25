@@ -199,6 +199,7 @@ const interactionPairRow = {
     class_name_2: nullableString,
     severity: { type: 'string', enum: ['critical', 'caution'], description: 'Fixed lookup from the DDInter level — never model-generated' },
     level: { type: 'string', description: 'Raw DDInter level: Major | Moderate | Minor | Unknown' },
+    mechanism: { ...nullableString, description: "DDInter's mechanism flags, ';'-joined (metabolism;synergistic_effect); null where DDInter gives none" },
     ...pairSources,
   },
 };
