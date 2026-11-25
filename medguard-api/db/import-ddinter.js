@@ -129,6 +129,15 @@ SELECT LEAST(a.drug_id, b.drug_id), GREATEST(a.drug_id, b.drug_id), p.level,
  ORDER BY 1, 2
 ON CONFLICT DO NOTHING;
 
+-- A pair in both keeps the file's row, and the files carry no mechanism: take the site's.
+UPDATE medguard.interactions i
+   SET mechanism = p.mechanism
+  FROM site_pairs p
+  JOIN medguard.drugs a ON a.ddinter_id = p.ddinter_id_a
+  JOIN medguard.drugs b ON b.ddinter_id = p.ddinter_id_b
+ WHERE i.drug_id_1 = LEAST(a.drug_id, b.drug_id) AND i.drug_id_2 = GREATEST(a.drug_id, b.drug_id)
+   AND i.mechanism IS NULL AND p.mechanism <> '';
+
 -- Pairs the site lists at two levels from its two sides, kept at the worse (the files'
 -- tie-break, levelRankSql): dropped, they read as "no known interaction". Only where the
 -- files hold no row, like every site pair.

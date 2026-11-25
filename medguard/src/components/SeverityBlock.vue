@@ -22,6 +22,8 @@
     <div class="sev-row-body">
       <!-- Plain-language line (drug-reference style): what this severity means. -->
       <p class="sev-note">{{ badge.note }}</p>
+      <!-- DDInter's own classification, in its own words; nothing when it gives none. -->
+      <p v-if="mechanism" class="sev-mechanism">Mechanism (DDInter): {{ mechanism }}</p>
       <!-- Each medicine, linked to its page, and its drug class at reading size, the ATC code
            as a quiet reference (owner, 2026-10-26: the old tags were too small). The links live
            here, not on the row's own line: that line is the control that opens the row, and a
@@ -58,6 +60,13 @@ const props = defineProps({
 })
 
 const badge = computed(() => badgeFor(props.interaction))
+// DDInter's flags read as its own pages label them; a flag it adds later shows as sent.
+const MECHANISM_WORDS = {
+  absorption: 'Absorption', distribution: 'Distribution', metabolism: 'Metabolism', excretion: 'Excretion',
+  synergistic_effect: 'Synergy', antagonistic_effect: 'Antagonism', others: 'Others',
+}
+const mechanism = computed(() => (props.interaction.mechanism || '').split(';').filter(Boolean)
+  .map((m) => MECHANISM_WORDS[m] || m).join(', '))
 // The name it was picked by, else the Philippine name; DDInter's pair stays beneath when either differs.
 const nameOf = (n) => props.labels[n] || phName(n)
 const name1 = computed(() => nameOf(props.interaction.drug_1))
@@ -133,6 +142,7 @@ const via = computed(() => {
 
 .sev-row-body { padding: 0 var(--space-4) var(--space-3); }
 .sev-note { font-size: var(--step-small); line-height: 1.5; color: var(--ink-muted); margin: 0 0 var(--space-2); }
+.sev-mechanism { font-size: var(--step-small); line-height: 1.5; color: var(--ink); margin: 0 0 var(--space-2); }
 .class-list {
   display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4);
   margin: 0; font-size: var(--step-small); line-height: 1.45;

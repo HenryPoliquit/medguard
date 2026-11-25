@@ -127,7 +127,7 @@ test('checkInteractions keeps the two-sided shape the SPA renders', async (t) =>
   for (const k of ['drug_1', 'drug_2', 'class_atc_1', 'class_name_1', 'class_atc_2', 'class_name_2', 'severity', 'level']) {
     assert.ok(k in rows[0], `the SPA renders ${k}`);
   }
-  assert.equal('mechanism' in rows[0], false, 'NULL on every row; no longer projected');
+  assert.ok('mechanism' in rows[0], "DDInter's mechanism flags travel with each pair");
 });
 
 // A pair is just checkInteractions with two names — there is no separate pairwise

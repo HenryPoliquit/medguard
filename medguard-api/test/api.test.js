@@ -65,14 +65,13 @@ function interactionsMock(rows, resolvable, { tally = null } = {}) {
 }
 
 // Shaped as the service actually projects it: both sides with their ATC class (the
-// SPA renders all of it), and no `mechanism` — that column is NULL for every row in
-// the dataset and is no longer selected.
+// SPA renders all of it), and DDInter's `mechanism` flags.
 const CHECK_ROWS = [
   {
     drug_1: 'Warfarin', drug_2: 'Acetylsalicylic acid',
     class_atc_1: 'B01AA', class_name_1: 'Vitamin K antagonists',
     class_atc_2: 'A01AD', class_name_2: 'Other agents for local oral treatment',
-    severity: 'critical', level: 'Major',
+    severity: 'critical', level: 'Major', mechanism: 'synergistic_effect',
   },
   {
     drug_1: 'Warfarin', drug_2: 'Simvastatin',
@@ -99,6 +98,8 @@ test('interactions/check returns the stored-severity rows', async () => {
   assert.equal(body.count, 2);
   assert.equal(body.data[0].severity, 'critical');
   assert.equal(body.data[1].severity, 'caution');
+  // The response schema drops an undeclared field, so this proves it is declared.
+  assert.equal(body.data[0].mechanism, 'synergistic_effect');
   // Everything resolved, so an empty `unresolved` is what makes the absence of a
   // pair readable as "compatible".
   assert.deepEqual(body.unresolved, []);

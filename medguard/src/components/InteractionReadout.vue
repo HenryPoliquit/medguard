@@ -199,6 +199,8 @@ import {
 //
 // What differs between the two is WORDING, not rules. So the wording is data and the
 // rules are code.
+// The source's own caution, quoted from its terms page (ddinter2.scbdd.com/terms/, read 2026-11-25).
+const DDINTER_CAUTION = 'As DDInter puts it, "the absence of an interaction does not necessarily mean no interactions exist."'
 const TONE = {
   pharmacist: {
     unresolved: (n) =>
@@ -206,8 +208,8 @@ const TONE = {
       + 'checked, which is not the same as being safe. Check the spelling, or pick from the list.',
     clearedTitle: 'No interactions found.',
     clearedBody: (n) =>
-      `No recorded interaction among these ${n} medicines in the reference data.`,
-    clearedAlone: (k) => `No recorded interaction between its ${k} ingredients in the reference data.`,
+      `No recorded interaction among these ${n} medicines in the reference data. ${DDINTER_CAUTION}`,
+    clearedAlone: (k) => `No recorded interaction between its ${k} ingredients in the reference data. ${DDINTER_CAUTION}`,
     duplication:
       'These medicines share a drug class. That is not an interaction, and it is not graded. '
       + 'Many such pairs are normal in practice. It is shown so you can see the overlap.',

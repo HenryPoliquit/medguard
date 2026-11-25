@@ -277,7 +277,7 @@ describe('one combination on its own', () => {
 
   it('says what was checked when nothing came back, in each tone', () => {
     const pharm = readout({ entries: alaxan, subjectCount: 1, tone: 'pharmacist' })
-    expect(pharm.find('.cleared-sub').text()).toBe('No recorded interaction between its 2 ingredients in the reference data.')
+    expect(pharm.find('.cleared-sub').text()).toBe('No recorded interaction between its 2 ingredients in the reference data. As DDInter puts it, "the absence of an interaction does not necessarily mean no interactions exist."')
     const pat = readout({ entries: alaxan, subjectCount: 1, tone: 'patient' })
     expect(pat.find('.cleared-sub').text()).toContain('No interaction is recorded between the ingredients of this medicine.')
   })
