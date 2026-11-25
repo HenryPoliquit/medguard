@@ -3471,6 +3471,11 @@
                             "type": "string",
                             "description": "Raw DDInter level: Major | Moderate | Minor | Unknown"
                           },
+                          "mechanism": {
+                            "type": "string",
+                            "description": "DDInter's mechanism flags, ';'-joined (metabolism;synergistic_effect); null where DDInter gives none",
+                            "nullable": true
+                          },
                           "between": {
                             "type": "array",
                             "description": "Pairs of entered medicines that bring these two drugs together",
@@ -5318,6 +5323,11 @@
                           "level": {
                             "type": "string",
                             "description": "Raw DDInter level: Major | Moderate | Minor | Unknown"
+                          },
+                          "mechanism": {
+                            "type": "string",
+                            "description": "DDInter's mechanism flags, ';'-joined (metabolism;synergistic_effect); null where DDInter gives none",
+                            "nullable": true
                           },
                           "between": {
                             "type": "array",

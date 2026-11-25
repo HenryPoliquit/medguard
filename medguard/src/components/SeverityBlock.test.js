@@ -54,6 +54,13 @@ describe('compact interaction row', () => {
     expect(w.find('.sev-pair-ref').text()).toBe('Acetylsalicylic acid + Warfarin')
   })
 
+  it("names DDInter's mechanism in DDInter's words, and nothing when it gives none", () => {
+    expect(row({ mechanism: 'metabolism;synergistic_effect' }).find('.sev-mechanism').text())
+      .toBe('Mechanism (DDInter): Metabolism, Synergy')
+    expect(row().find('.sev-mechanism').exists()).toBe(false)
+    expect(row({ mechanism: null }).find('.sev-mechanism').exists()).toBe(false)
+  })
+
   it('links both medicines even when neither has a class on file', () => {
     const w = row()
     expect(w.findAll('.class-list dd').map((d) => d.text())).toEqual(['No class on file', 'No class on file'])

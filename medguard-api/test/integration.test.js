@@ -127,7 +127,16 @@ test('checkInteractions keeps the two-sided shape the SPA renders', async (t) =>
   for (const k of ['drug_1', 'drug_2', 'class_atc_1', 'class_name_1', 'class_atc_2', 'class_name_2', 'severity', 'level']) {
     assert.ok(k in rows[0], `the SPA renders ${k}`);
   }
-  assert.equal('mechanism' in rows[0], false, 'NULL on every row; no longer projected');
+  assert.ok('mechanism' in rows[0], "DDInter's mechanism flags travel with each pair");
+});
+
+// The files carry no mechanism; import-ddinter.js copies the website's onto a pair both list.
+test("a pair from DDInter's files carries the website's mechanism", async (t) => {
+  if (!guard(t)) return;
+  const { rows } = await pg.query(`SELECT i.source, i.mechanism FROM medguard.interactions i
+    JOIN medguard.drugs a ON a.drug_id = i.drug_id_1 JOIN medguard.drugs b ON b.drug_id = i.drug_id_2
+    WHERE a.drug_name IN ($1, $2) AND b.drug_name IN ($1, $2)`, ['Warfarin', 'Acetylsalicylic acid']);
+  assert.deepStrictEqual(rows, [{ source: 'file', mechanism: 'synergistic_effect' }]);
 });
 
 // A pair is just checkInteractions with two names — there is no separate pairwise

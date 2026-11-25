@@ -95,9 +95,14 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
     // drugs that were never looked up, and dropping it turns a typo into an all-clear.
     // `products` are product ids from searchDrugs: the unambiguous way to name a brand
     // that matches several products.
-    checkInteractions: (drugs, products = []) => request('/api/interactions/check', {
-      method: 'POST', body: products.length ? { drugs, products } : { drugs },
-    }),
+    // DDInter's `mechanism` is dropped here: the website shows it as DDInter's label, and a
+    // model handed it would be invited to explain what it means, which nothing here may do.
+    checkInteractions: async (drugs, products = []) => {
+      const res = await request('/api/interactions/check', {
+        method: 'POST', body: products.length ? { drugs, products } : { drugs },
+      });
+      return { ...res, data: res.data.map(({ mechanism, ...row }) => row) };
+    },
 
     // GET /api/interactions/:drug — one PAGE of what a drug interacts with, plus
     // `total` and `counts` for the whole set. Paging happens server-side precisely so
