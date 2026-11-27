@@ -42,7 +42,7 @@ Words and colour:
 
 - `--sev-*` colours appear only on findings, and the pink accent never does.
 - Never "discontinued" or "removed" for the formulary, and never "registered" for the US.
-- **`medguard.app` is another product's domain, never MedGuard's.** The contact address is `site.contactEmail` (`config/site.js`, the owner's address since 2026-10-26; Privacy and Terms send data requests to it), the sitemap and `robots.txt` name `medguard-501507.web.app`, and `src/config/site.test.js` fails if either names `medguard.app` or a profile link is a bare home page.
+- **`medguard.app` is another product's domain, never MedGuard's.** The contact address is `site.contactEmail` (`config/site.js`, the owner's address since 2026-10-26; Privacy and Terms send data requests to it), the sitemap and `robots.txt` name `medguard-516004.web.app`, and `src/config/site.test.js` fails if either names `medguard.app` or a profile link is a bare home page.
 
 Before acting:
 
