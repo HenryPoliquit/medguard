@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 
 vi.mock('@/stores/store', () => ({ useAuthStore: () => ({ isPharmacist: false }) }))
 vi.mock('@/util/firebase', () => ({ POPUP_CANCELLED: new Set() }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), useRoute: () => ({ query: {} }), RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }))
 
 import LoginView from './LoginView.vue'
 
@@ -17,9 +17,9 @@ const stubs = {
 }
 
 describe('Sign in', () => {
-  it('is one narrow column under the shared title', () => {
+  it('sits beside the panel, under the shared title', () => {
     const w = mount(LoginView, { global: { stubs } })
-    expect(w.classes()).toContain('page-narrow')
+    expect(w.findComponent({ name: 'AuthLayout' }).exists()).toBe(true)
     expect(w.find('h1').text()).toBe('Welcome back')
     expect(w.find('.btn-primary').text()).toBe('Sign in')
   })
@@ -55,6 +55,26 @@ describe('Sign in, for everyone', () => {
   // Patients and doctors, nurses and pharmacists all sign in here (professional-access spec §9).
   it('greets no one as a pharmacist', () => {
     const w = mount(LoginView, { global: { stubs } })
-    expect(w.text()).not.toMatch(/pharmacist/i)
+    // The panel beside the form says who gets what; the greeting itself names no one.
+    expect(w.find('.page-header').text()).not.toMatch(/pharmacist/i)
+  })
+})
+
+describe('Sign in, for someone who has forgotten', () => {
+  // web.dev and Baymard: the reset is beside the password, where it is wanted.
+  it('offers a reset beside the password label, carrying the address typed', async () => {
+    const w = mount(LoginView, { global: { stubs: { ...stubs, 'v-text-field': { name: 'FieldStub', props: ['modelValue'], emits: ['update:modelValue'], template: '<input />' } } } })
+    const link = () => w.findAll('a').find((a) => a.text() === 'Forgot password?')
+    expect(link().element.closest('.field-label-row')).not.toBeNull()
+    expect(link().attributes('href')).toBe('/forgot-password')
+    w.findComponent({ name: 'FieldStub' }).vm.$emit('update:modelValue', 'ana+1@example.com')
+    await w.vm.$nextTick()
+    expect(link().attributes('href')).toBe('/forgot-password?email=ana%2B1%40example.com')
+  })
+
+  // Password managers pair the address with the password only when it is named a username.
+  it('names the address a username for password managers', () => {
+    const w = mount(LoginView, { global: { stubs: { ...stubs, 'v-text-field': { template: '<input />' } } } })
+    expect(w.find('#login-email').attributes('autocomplete')).toBe('username')
   })
 })

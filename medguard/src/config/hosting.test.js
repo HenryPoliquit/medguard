@@ -24,7 +24,7 @@ describe('Who may frame a page', () => {
   it('every page refuses any frame but MedGuard itself, and sends nosniff and a referrer policy', () => {
     const all = Object.fromEntries(hosting.headers.find((r) => r.source === '**').headers.map((h) => [h.key, h.value]))
     expect(all['Content-Security-Policy']).toBe(
-      "frame-ancestors 'self' https://medguard-501507.web.app https://medguard-501507.firebaseapp.com",
+      "frame-ancestors 'self' https://medguard-516004.web.app https://medguard-516004.firebaseapp.com",
     )
     expect(all['X-Content-Type-Options']).toBe('nosniff')
     expect(all['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
