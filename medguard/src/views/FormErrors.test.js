@@ -18,7 +18,7 @@ vi.mock('@/stores/store', () => ({
 }))
 vi.mock('@/util/api', () => ({ api: { post: apiPost } }))
 vi.mock('@/util/firebase', () => ({ auth: {}, POPUP_CANCELLED: new Set() }))
-vi.mock('firebase/auth', () => ({ createUserWithEmailAndPassword: createUser, sendEmailVerification: vi.fn(), signOut: vi.fn() }))
+vi.mock('firebase/auth', () => ({ createUserWithEmailAndPassword: createUser, sendEmailVerification: vi.fn(), signInWithEmailAndPassword: vi.fn(), signOut: vi.fn() }))
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
   RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
@@ -185,7 +185,7 @@ describe('Create an account, when something is wrong', () => {
     await w.find('#signup-email').setValue('ana@example.com')
     await w.find('#signup-password').setValue('123')
     await press(w)
-    expect(said(w)).toEqual(['A password has at least 6 characters.'])
+    expect(said(w)).toEqual(['Use at least 8 characters.'])
     expect(createUser).not.toHaveBeenCalled()
   })
 })
