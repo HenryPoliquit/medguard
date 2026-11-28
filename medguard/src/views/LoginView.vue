@@ -127,14 +127,14 @@ const login = async () => {
   errorMessage.value = ''
   const isValid = await form.value?.validate()
   if (!isValid?.valid) {
-    focusFirstError()
+    void focusFirstError()
     return
   }
 
   loading.value = true
   try {
     await authStore.login({ email: email.value, password: password.value })
-    router.push(landing())
+    void router.push(landing())
   } catch (error) {
     errorMessage.value = LOGIN_ERRORS[error.code] || 'Sign-in did not work. Try again.'
   } finally {

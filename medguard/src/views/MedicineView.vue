@@ -284,7 +284,7 @@ async function load(key) {
   if (id) document.getElementById(id)?.scrollIntoView?.()
 }
 
-watch(() => route.params.key, (key) => { if (key) load(key) }, { immediate: true })
+watch(() => route.params.key, (key) => { if (key) void load(key) }, { immediate: true })
 
 function pick(c) {
   country.value = c

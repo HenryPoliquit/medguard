@@ -25,7 +25,7 @@ export function loadEnv(file = path.join(here, '..', '..', '.env')) {
     // ENOENT is the ordinary deployed case. Anything else is a malformed file, which is
     // worth surfacing rather than starting with half a configuration.
     if (err.code !== 'ENOENT') {
-      throw new Error(`Could not read ${file}: ${err.message}`);
+      throw new Error(`Could not read ${file}: ${err.message}`, { cause: err });
     }
   }
 }

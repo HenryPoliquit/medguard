@@ -184,7 +184,7 @@ const nameTab = () => {
 onActivated(() => {
   nameTab()
   // Kept alive: a page come back to reads the list again, so a photo just changed shows.
-  if (product.value) loadPhotos()
+  if (product.value) void loadPhotos()
 })
 
 // Which boxes have a photo. An extra, so it is never waited for and a failure says nothing.
@@ -207,7 +207,7 @@ async function load(id) {
   failure.value = null
   if (!/^[1-9]\d*$/.test(id)) { notFound.value = true; hideFromSearch(); return }
   loading.value = true
-  loadPhotos()
+  void loadPhotos()
   try {
     const { data } = await api.get(`/api/public/products/${id}`)
     if (mine !== seq) return
@@ -222,7 +222,7 @@ async function load(id) {
   }
 }
 
-watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
+watch(() => route.params.id, (id) => { if (id) void load(id) }, { immediate: true })
 
 // A one-ingredient product's profile is its drug's; a combination's lists its ingredients.
 const ingredients = computed(() => (product.value.kind === 'drug'

@@ -53,7 +53,7 @@ function createClient({ baseUrl, token, fetchImpl = fetch } = {}) {
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (err) {
-      throw new Error(`Could not reach the MedGuard API at ${base}: ${err.message}`);
+      throw new Error(`Could not reach the MedGuard API at ${base}: ${err.message}`, { cause: err });
     }
 
     // Only the API's own envelope is an answer. Anything else (an empty body, a proxy's HTML

@@ -6,7 +6,7 @@ const { Pool } = pg;
 import fastifyPlugin from 'fastify-plugin';
 import { poolConfig } from '../config/db.js';
 
-async function dbConnector(fastify, options) {
+async function dbConnector(fastify) {
   const pool = new Pool(poolConfig());
   // An idle client that fails (Cloud SQL restarting, a dropped connection) is emitted here, and an
   // 'error' with no listener would throw and stop the API. Logged instead: the pool drops that
