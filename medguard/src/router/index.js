@@ -28,6 +28,12 @@ const router = createRouter({
       component: LoginView,
       meta: { requiresGuest: true, title: `Sign in · ${site.name}` },
     },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('../views/ForgotPasswordView.vue'),
+      meta: { requiresGuest: true, section: '/login', back: { to: '/login', label: 'Sign in' }, title: `Reset your password · ${site.name}` },
+    },
     // Patient dashboard: any signed-in account. Lazy — a pharmacist never opens it.
     {
       path: '/dashboard',
