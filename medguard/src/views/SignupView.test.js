@@ -32,7 +32,7 @@ const create = async (w) => {
   await flushPromises()
 }
 
-beforeEach(() => { [createUser, verify, signIn, signOut].forEach((f) => f.mockReset()); createUser.mockResolvedValue({ user: {} }) })
+beforeEach(() => { [createUser, verify, signIn, signOut].forEach((f) => f.mockReset()); createUser.mockResolvedValue({ user: {} }); signOut.mockResolvedValue() })
 
 describe('Create an account', () => {
   it('shows and hides the password with the eye in its field, not a word beside its label', () => {
