@@ -168,7 +168,7 @@ const signup = async () => {
   errorMessage.value = ''
   const isValid = await form.value?.validate()
   if (!isValid?.valid) {
-    focusFirstError()
+    void focusFirstError()
     return
   }
 

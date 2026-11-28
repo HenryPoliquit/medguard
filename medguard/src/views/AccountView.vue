@@ -263,7 +263,7 @@ watch(() => authStore.isAuthenticated, (on) => {
 
 const signOut = async () => {
   await authStore.logout()
-  router.push('/')
+  void router.push('/')
 }
 
 const confirmDelete = ref(false)
@@ -297,7 +297,7 @@ const applySaid = computed(() => ({
 async function submitApplication() {
   applyTried.value = true
   if (Object.values(applyMissing.value).some(Boolean)) {
-    focusFirstError()
+    void focusFirstError()
     return
   }
   applying.value = true
@@ -314,7 +314,7 @@ async function submitApplication() {
   } catch (e) {
     applyRefused.value = e.fields ?? {}
     applyError.value = e.fields ? '' : failureWords(e)
-    focusFirstError()
+    void focusFirstError()
   } finally {
     applying.value = false
   }
@@ -338,7 +338,7 @@ async function deleteAccount() {
     // The page is kept alive, so an open dialog would follow the reader home.
     confirmDelete.value = false
     meds.clear()
-    router.push('/')
+    void router.push('/')
   } catch (e) {
     if (POPUP_CANCELLED.has(e.code)) return
     deleteError.value = e.dataDeleted

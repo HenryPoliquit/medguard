@@ -126,7 +126,7 @@ function searchTerms(drugs) {
 function skipReason(row, harvested) {
   if ([row.reg, row.generic, row.brand].some((v) => /for export (use )?only/i.test(v ?? ''))) return 'export only';
   if (/^VRP?-/i.test(row.reg ?? '')
-      || [row.generic, row.app, row.brand].some((v) => /[(\[]\s*vet\.?\s*[)\]]/i.test(v ?? ''))) {
+      || [row.generic, row.app, row.brand].some((v) => /[([]\s*vet\.?\s*[)\]]/i.test(v ?? ''))) {
     return 'veterinary';
   }
   if (!row.expires) return 'no expiry date';
@@ -142,7 +142,7 @@ const PLACEHOLDERS = new Set(['', 'none', 'unbranded']);
  * placeholders, never brands.
  */
 function brandOf(row) {
-  const brand = clean(clean(row.brand).replace(/[(\[][^)\]]*flavou?r[^)\]]*[)\]]/gi, ' '));
+  const brand = clean(clean(row.brand).replace(/[([][^)\]]*flavou?r[^)\]]*[)\]]/gi, ' '));
   if (PLACEHOLDERS.has(brand.toLowerCase())) return null;
   return titleCaseBrand(brand);
 }

@@ -2,7 +2,7 @@ import { searchDrugs, getDrug, parsePrescription } from '../services/drugs.js';
 import { heldBackFor } from '../services/heldBack.js';
 import {
   nameParams, searchSchema, nullableString, ambiguousCandidate, ambiguousResponse,
-  commonErrors, refused, notFound, heldBackNotFound, drugSearchRow, listResponse, objectResponse, presentations,
+  commonErrors, refused, heldBackNotFound, drugSearchRow, listResponse, objectResponse, presentations,
 } from './schemas.js';
 
 // Full profile from GET /api/drugs/:name — everything the drugs table holds for one

@@ -168,16 +168,16 @@ async function fetchRows(pageNo = 1) {
   }
 }
 
-const setCountry = (c) => { country.value = c; fetchRows() }
-const setLetter = (l) => { letter.value = l; fetchRows() }
-const setGroup = (g) => { group.value = g; fetchRows() }
-fetchRows()
+const setCountry = (c) => { country.value = c; void fetchRows() }
+const setLetter = (l) => { letter.value = l; void fetchRows() }
+const setGroup = (g) => { group.value = g; void fetchRows() }
+void fetchRows()
 
 function setBrowseBy(b) {
   if (b === browseBy.value) return
   browseBy.value = b
   group.value = ''
-  fetchRows()
+  void fetchRows()
 }
 
 const heading = computed(() => (browseBy.value === 'letter' ? letter.value : ATC_GROUPS[group.value] ?? 'All body systems'))

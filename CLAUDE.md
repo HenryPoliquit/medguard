@@ -63,8 +63,9 @@ The repository and its licence:
 - `cd medguard-api`: `npm test`, `npm start`. A rebuild is `npm run db:rebuild`, which `medguard-api/db/CLAUDE.md` explains.
 - `cd medguard-mcp`: `npm test`, `npm start`.
 - `cd medguard-agent`: `pytest -q`, which calls no model.
+- **Lint before every commit**: `npm run lint` in `medguard`, `medguard-api` and `medguard-mcp`, and `ruff check .` in `medguard-agent`; CI fails on any finding. A promise nobody awaits gets `void` only when it cannot reject or shows its own failure; otherwise catch it (`docs/audit/2026-11-28-lint-and-error-handling-spec.md`).
 
-CI: `.github/workflows/test.yml` runs all four suites + lint + build on push/PR, and holds each `CLAUDE.md` to its size. Needs no DB, no secrets and no model key — the DB integration tests auto-skip when `DB_NAME` is unset, the MCP tests stub their upstream, and the agent tests assert structure.
+CI: `.github/workflows/test.yml` runs all four suites, each package's lint, and the build on push/PR, and holds each `CLAUDE.md` to its size. Needs no DB, no secrets and no model key — the DB integration tests auto-skip when `DB_NAME` is unset, the MCP tests stub their upstream, and the agent tests assert structure.
 
 ## Stack
 

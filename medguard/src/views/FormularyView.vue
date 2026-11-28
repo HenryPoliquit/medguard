@@ -144,10 +144,10 @@ async function load(edition) {
     if (mine === seq) loading.value = false
   }
 }
-load()
+void load()
 
 // The shown edition is asked for again only while another is loading, which cancels that one.
-const pick = (source) => { if (source !== data.value.edition || loading.value) load(source) }
+const pick = (source) => { if (source !== data.value.edition || loading.value) void load(source) }
 const askedLabel = computed(() => data.value.editions.find((e) => e.source === asked.value)?.label)
 const edition = computed(() => data.value.editions.find((e) => e.source === data.value.edition))
 const oldest = computed(() => data.value.editions.at(-1))

@@ -59,9 +59,11 @@ function createHttpServer({ baseUrl, log = console } = {}) {
     const server = buildMcpServer(createClient({ baseUrl, token }));
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
+    // A close that fails must not become an unhandled rejection, which would stop the server.
+    const closed = (what) => (err) => log.error(`MCP ${what} did not close:`, err);
     res.on('close', () => {
-      transport.close();
-      server.close();
+      transport.close().catch(closed('transport'));
+      server.close().catch(closed('server'));
     });
 
     try {

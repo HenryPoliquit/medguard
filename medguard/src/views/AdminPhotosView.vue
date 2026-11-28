@@ -250,8 +250,8 @@ async function loadWaiting() {
 // The admin area keeps this page alive, so it reads both lists each time it is shown, the first
 // time included: a photo sent since, or decided in another tab, shows on the way back.
 onActivated(() => {
-  loadList()
-  loadWaiting()
+  void loadList()
+  void loadWaiting()
 })
 
 const picked = ref(null)

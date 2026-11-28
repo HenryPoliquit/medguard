@@ -23,7 +23,7 @@ export function loadEnv(file = path.join(here, '..', '.env')) {
     process.loadEnvFile(file);
   } catch (err) {
     if (err.code !== 'ENOENT') {
-      throw new Error(`Could not read ${file}: ${err.message}`);
+      throw new Error(`Could not read ${file}: ${err.message}`, { cause: err });
     }
   }
 }

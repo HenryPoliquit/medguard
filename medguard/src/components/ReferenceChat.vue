@@ -176,7 +176,7 @@ async function send(again) {
   }
   Object.assign(turn, { pending: true, answer: '', unverified: false, failure: null, failureWords: '' })
   loading.value = true
-  showLatest()
+  void showLatest()
   try {
     const history = earlierTurns(turn)
     const res = await api.post('/api/chat', history.length ? { message: turn.question, history } : { message: turn.question })
@@ -212,7 +212,7 @@ async function send(again) {
   } finally {
     turn.pending = false
     loading.value = false
-    showLatest()
+    void showLatest()
   }
 }
 

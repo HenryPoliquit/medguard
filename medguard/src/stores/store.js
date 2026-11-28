@@ -118,10 +118,12 @@ export const useAuthStore = defineStore('auth', () => {
   // session before the app mounts rather than bouncing a pharmacist to the dashboard.
   function init() {
     return new Promise((resolve) => {
-      onAuthStateChanged(auth, async (u) => {
+      // Firebase ignores a promise its callback returns, so the app mounts whatever the profile does.
+      onAuthStateChanged(auth, (u) => {
         setSession(u)
-        if (u) await loadProfile()
-        resolve()
+        Promise.resolve(u && loadProfile())
+          .catch((err) => console.error('The account could not be read', err))
+          .finally(resolve)
       })
     })
   }
@@ -175,7 +177,8 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await deleteUser(u) // also signs out
     } catch (e) {
-      throw Object.assign(e, { dataDeleted: true })
+      e.dataDeleted = true
+      throw e
     }
     setSession(null)
   }

@@ -22,7 +22,8 @@ api.get('/api/public/philippine-names').then((res) => setPhNames(res.data)).catc
 // Installing the router runs the first navigation, so it waits too: installed any
 // earlier, a signed-in user who reloaded /dashboard was redirected as if signed out.
 const authStore = useAuthStore()
-authStore.init().finally(() => {
+// init() never rejects: a profile that cannot be read is a strip on the page (App.vue).
+void authStore.init().finally(() => {
   app.use(router)
   app.mount('#app')
 })

@@ -193,8 +193,8 @@ const pick = (c) => { warning.value.field.value = { title: c.brand, value: produ
 const preselectFailure = ref(null)
 const failure = computed(() => failureA.value ?? failureB.value ?? preselectFailure.value)
 function retryFailed() {
-  if (failureA.value) retryA()
-  if (failureB.value) retryB()
+  if (failureA.value) void retryA()
+  if (failureB.value) void retryB()
   if (preselectFailure.value) preselectBoth(route.query.a, route.query.b)
 }
 
@@ -218,8 +218,8 @@ async function preselect(token, field) {
 }
 function preselectBoth(a, b) {
   preselectFailure.value = null
-  preselect(a, nameA)
-  preselect(b, nameB)
+  void preselect(a, nameA)
+  void preselect(b, nameB)
 }
 // Watched, not read once: the page is kept alive between visits, so a second Compare link from
 // a medicine page reuses it with a new address (review, 2026-10-27).
