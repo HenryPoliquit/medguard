@@ -104,7 +104,7 @@ const messageError = computed(() => (tried.value && !message.value.trim() ? 'Wri
 function send() {
   tried.value = true
   if (subjectError.value || messageError.value) {
-    focusFirstError()
+    void focusFirstError()
     return
   }
   const signoff = name.value ? `\n\nFrom, ${name.value}` : ''

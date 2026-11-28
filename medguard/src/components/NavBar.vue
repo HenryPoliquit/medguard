@@ -87,7 +87,7 @@ const waiting = computed(() => (authStore.isAdmin ? authStore.pendingApplication
 
 const handleLogout = async () => {
   await authStore.logout()
-  router.push('/')
+  void router.push('/')
 }
 </script>
 

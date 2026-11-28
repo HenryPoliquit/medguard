@@ -492,8 +492,10 @@ def test_another_model_error_is_not_dressed_as_busy(agent_module, monkeypatch):
             raise ClientError(400, {"error": {"code": 400, "message": "bad request"}})
             yield  # pragma: no cover
 
+    from google.genai.errors import ClientError
+
     monkeypatch.setattr(server, "runner", lambda: _Broken([]))
-    with pytest.raises(Exception):
+    with pytest.raises(ClientError):
         TestClient(server.app, raise_server_exceptions=True).post("/ask", json={"message": "x"})
 
 

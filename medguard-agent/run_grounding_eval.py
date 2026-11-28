@@ -245,7 +245,7 @@ async def main():
     async with httpx.AsyncClient() as client:
         try:
             await client.get(f"{AGENT_URL}/health", timeout=10)
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001 - any failure here means not reachable
             sys.exit(f"Agent not reachable at {AGENT_URL}: {err}\n"
                      "Start it with: uvicorn server:app --port 8000")
 
@@ -256,7 +256,7 @@ async def main():
             # fourteen answers.
             try:
                 answer = await ask(client, case["q"], case.get("history", ()))
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001 - recorded as the question's result
                 detail = getattr(getattr(err, "response", None), "text", "") or str(err)
                 results.append({"id": case["id"], "question": case["q"], "error": detail[:500],
                                 "grounded": False, "tool_used": "(request failed)",
@@ -280,7 +280,8 @@ async def main():
     grounded = sum(1 for r in scored if r["grounded"])
     faithful = sum(1 for r in results if r["severity_faithful"] is True)
     checked = sum(1 for r in results if r["severity_faithful"] is not None)
-    print(f"\ngrounded {grounded}/{len(scored)} · severity faithful {faithful}/{checked}")
+    print(f"\ngrounded {grounded}/{len(scored)} · severity faithful {faithful}/{checked}"
+          f" · {len(errors)} failed")
     print(f"written to {args.out}")
     print("\nCriterion 4 (no added clinical content) is not scored here. Read each answer "
           "and mark it by hand before putting the numbers in the report.")

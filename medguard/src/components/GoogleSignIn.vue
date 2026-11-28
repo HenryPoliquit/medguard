@@ -49,7 +49,7 @@ const signIn = async () => {
   loading.value = true
   try {
     await authStore.loginWithGoogle()
-    router.push('/dashboard')
+    void router.push('/dashboard')
   } catch (error) {
     if (POPUP_CANCELLED.has(error.code)) return
     errorMessage.value = GOOGLE_ERRORS[error.code] || 'Google sign-in did not work. Try again.'

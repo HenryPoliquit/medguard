@@ -102,9 +102,9 @@ async function loadSent() {
 // The admin area keeps its pages alive, so this runs each time the Overview is shown, the first
 // time included: a decision on Applications or Box photos, or a photo saved, shows on the way back.
 onActivated(() => {
-  loadApps()
-  loadSent()
-  loadPhotos()
+  void loadApps()
+  void loadSent()
+  void loadPhotos()
 })
 </script>
 

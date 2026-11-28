@@ -56,7 +56,7 @@ function readProgress(file) {
     try {
       lines.push(JSON.parse(l));
     } catch (err) {
-      if (i < raw.length - 1) throw new Error(`${file}: line ${i + 1} is corrupt; delete the file to start over`);
+      if (i < raw.length - 1) throw new Error(`${file}: line ${i + 1} is corrupt; delete the file to start over`, { cause: err });
     }
   });
   if (lines.length < raw.length || (text && !text.endsWith('\n'))) {
@@ -78,7 +78,6 @@ async function harvest({ terms, search, progressFile, wait = sleep, log = consol
   const todo = terms.filter((t) => !done.has(t));
   const started = Date.now();
   let pending = null; // the wait the previous answer asks for, before the next request
-  let answered = 0;
 
   // One term's answer, retried: a 429 waits as Retry-After asks, anything else 30 s times
   // the attempt. Every request but the run's first waits for what the last answer asked.
