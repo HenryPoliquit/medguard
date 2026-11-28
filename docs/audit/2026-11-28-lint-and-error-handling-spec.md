@@ -63,9 +63,10 @@ no file is typed and nothing is type-checked: lint takes about 15 seconds instea
 ## What was fixed (built 2026-11-28)
 
 - Website: every one of the 33 floating promises was a `router.push`, a `nextTick` focus or scroll
-  helper, or a page's load that catches and shows its own failure, so each is marked `void`. The real
-  one was `init()` in `store.js`: its async `onAuthStateChanged` callback would never have resolved
-  if the profile load had thrown, and the app would not have mounted; it now always resolves.
+  helper, or a page's load that catches and shows its own failure, so each is marked `void`.
+  `init()` in `store.js` handed Firebase an async callback whose `resolve()` came after the profile
+  load: harmless today, since `loadProfile` catches everything, but a later change that let it throw
+  would have left the app unmounted. It now always resolves.
   `deleteAccount` re-throws Firebase's error itself, marked, instead of `Object.assign`'s copy.
 - API: `server.js` awaits `start()` and its shutdown handler no longer returns a promise; two errors
   rethrown from a `catch` keep their `cause`; three unused names and a dead counter deleted
@@ -75,6 +76,9 @@ no file is typed and nothing is type-checked: lint takes about 15 seconds instea
   `cause`.
 - Agent: the grounding eval counted its failed questions and never printed the count; it does now.
   The broken-model test expects `ClientError`, not any exception.
+- Tests: the MCP close fix has one (`test/http.test.js`, a transport whose `close` rejects; it fails
+  on the old code). `init()` cannot be made to fail from outside, and the eval's count is a print
+  line in a billed script, so neither has one.
 
 ## How a finding is fixed
 
@@ -109,6 +113,10 @@ command, and that it runs before a commit. `medguard/CLAUDE.md` (41 characters f
 only if a fix changes what runs.
 
 ## Not in this
+
+Typed lint sees only what TypeScript can infer from plain JS: a promise returned through an untyped
+value, such as a callback over an API response (`waiting.value.forEach((s) => loadImage(...))`), is
+not flagged. A clean lint is not a promise audit.
 
 Type-checking (`checkJs`), formatting rules, a pre-commit hook, and any change to how a failure reads
 on screen beyond what a finding needs.

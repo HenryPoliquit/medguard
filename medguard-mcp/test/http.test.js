@@ -222,3 +222,27 @@ test('stateless mode hands out no session id', async () => {
   assert.equal(payload.result.serverInfo.name, 'medguard');
   assert.ok(payload.result.instructions.includes('not generated clinical advice'));
 });
+
+// A close that fails after a request is logged; as an unhandled rejection it would stop the server.
+test('a transport that fails to close is logged, and the server keeps answering', async (t) => {
+  const { StreamableHTTPServerTransport } = await import('@modelcontextprotocol/sdk/server/streamableHttp.js');
+  t.mock.method(StreamableHTTPServerTransport.prototype, 'close', () => Promise.reject(new Error('stuck')));
+  const errors = [];
+  const server = createHttpServer({ baseUrl: 'http://127.0.0.1:1', log: { error: (...a) => errors.push(a) } });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const url = `http://127.0.0.1:${server.address().port}/mcp`;
+  const initialize = () => fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({
+      jsonrpc: '2.0', id: 1, method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'raw', version: '1' } },
+    }),
+  }).then(async (res) => { await res.text(); return res.status; });
+
+  assert.equal(await initialize(), 200);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.ok(errors.some(([words, err]) => words === 'MCP transport did not close:' && err.message === 'stuck'));
+  assert.equal(await initialize(), 200);
+});
