@@ -112,7 +112,7 @@ test("the administrator's list says which box each photo is, and keeps one whose
   assert.equal(gone.brand, null);
   assert.equal(gone.productId, null);
   const { text } = w.log.find((e) => e.op === 'list');
-  assert.match(text, /LEFT JOIN medguard\.product_registrations/);
+  assert.match(text, /LEFT JOIN LATERAL[\s\S]*LIMIT 1\) box ON true/);
   assert.match(text, /ORDER BY [^\n]*uploaded_at DESC/);
 });
 
