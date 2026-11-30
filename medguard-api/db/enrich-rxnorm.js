@@ -1,15 +1,7 @@
 #!/usr/bin/env node
-// Best-effort enrichment of imported drugs with generic names and ATC drug-class tags,
-// from the still-live RxNorm / RxClass public APIs (no key). Each drug's brand names go
-// into the cache only, as the brands db/rxnorm-products.js asks RxNorm about; brands are
-// stored as products, never on the drug.
-//
-// This is OPTIONAL and NON-BLOCKING: the interaction data is fully usable
-// without it. Drugs that RxNorm can't resolve keep NULL enrichment columns.
-// Results are cached to db/data/rxnorm-cache.json so re-runs resume cheaply.
-//
-// Usage:  node db/enrich-rxnorm.js [--limit N]
-// Requires: DB_* in .env, network access. Node 18+ (global fetch).
+// Optional enrichment (generic names, ATC classes) from RxNorm/RxClass, cached in
+// db/data/rxnorm-cache.json.
+// node db/enrich-rxnorm.js [--limit N]
 
 import path from 'node:path';
 import fs from 'node:fs';
@@ -19,13 +11,13 @@ import { adminPoolConfig } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import { SET_DISPLAY_CLASS } from './class-columns.js';
 
-const { Pool } = pg; // pg is CommonJS — no named ESM exports
+const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(__dirname, '..', '.env'));
 
 const CACHE_FILE = path.join(__dirname, 'data', 'rxnorm-cache.json');
 const RXNAV = 'https://rxnav.nlm.nih.gov/REST';
-const DELAY_MS = 60; // ~16 req/s, within RxNav's limits
+const DELAY_MS = 60;
 
 const limitArg = process.argv.indexOf('--limit');
 const LIMIT = limitArg > -1 ? parseInt(process.argv[limitArg + 1], 10) : Infinity;
@@ -40,14 +32,12 @@ function loadCache() {
   }
 }
 function saveCache(cache) {
-  // Write-then-rename so a crash mid-write can't truncate the live cache.
   const tmp = `${CACHE_FILE}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(cache), 'utf8');
   fs.renameSync(tmp, CACHE_FILE);
 }
 
-// Returns parsed JSON on HTTP 2xx, or undefined on a transient failure
-// (network error / non-2xx) so callers can avoid caching a failure as a miss.
+// undefined on a transient failure, so it is not cached as a miss.
 async function getJson(url) {
   try {
     const res = await fetch(url);
@@ -60,13 +50,9 @@ async function getJson(url) {
 
 const UNRESOLVED = { rxcui: null, generic: null, brands: [], atc_code: null, atc_name: null };
 
-// What a DDInter drug name can stand for: an ingredient (IN), a precise ingredient DDInter
-// lists in its own right (PIN: hydrocortisone butyrate, isosorbide mononitrate,
-// trastuzumab deruxtecan), or a fixed combination (MIN: pancrelipase). In that order of
-// preference, so "Heparin" is heparin and not its "heparin, porcine" form.
+// In order of preference, so "Heparin" is heparin, not "heparin, porcine".
 const IDENTITY_TTYS = ['IN', 'PIN', 'MIN'];
 
-// A route or formulation variant DDInter lists separately: "Acyclovir (topical)".
 const QUALIFIED = /^(.*\S)\s*\([^()]*\)\s*$/;
 
 const brandsOf = async (rxcui) => {
@@ -80,29 +66,16 @@ const conceptsRelated = async (rxcui, tty) => {
   return (res?.relatedGroup?.conceptGroup || []).flatMap((g) => g.conceptProperties || []);
 };
 
-// Resolve one drug name -> enrichment object, or null on a transient fetch failure
-// (signals "don't cache, retry next run"). A name with no exact match returns an
-// all-null object, which IS cached.
-//
-// EXACT matches only, and the name, brands and classes all come from the concept that was
-// matched. RxNorm's exact match already includes its synonyms, which is how Salbutamol
-// finds albuterol and Rifampicin finds rifampin. This used to search with the normalized
-// match and take the first result, which is often a NEIGHBOUR of the drug: "Hydrocortisone"
-// came back as the combination "hydrocortisone / lactate", "Omeprazole" as esomeprazole,
-// "Chlorpheniramine" as chlorine. The first ingredient related to that neighbour was then
-// stored as the generic, with its brands and classes, so Nexium resolved to Omeprazole
-// and Compare told the public that hydrocortisone is lactate. Unknown beats wrong: a name
-// with no exact match stays unenriched, and the run reports it.
-//
-// `ddinterNames` is every DDInter drug name, lower-cased: see the parent-brand rule below.
+// EXACT matches only: the first normalized match was often a neighbour ("Omeprazole" came back as
+// esomeprazole).
+// Unknown beats wrong.
 async function resolveDrug(name, ddinterNames) {
   const idData = await getJson(`${RXNAV}/rxcui.json?name=${encodeURIComponent(name)}&search=0`);
-  if (idData === undefined) return null; // fetch failed — do not cache
+  if (idData === undefined) return null;
   const ids = idData?.idGroup?.rxnormId || [];
 
   if (!ids.length) {
-    // A route variant is the same molecule as its parent, so it takes the parent's
-    // identity and shares its generic; test/integration.test.js allows exactly that.
+    // A route variant shares its parent's identity.
     const base = name.match(QUALIFIED)?.[1];
     if (!base) return { ...UNRESOLVED };
     const info = await resolveDrug(base, ddinterNames);
@@ -118,19 +91,14 @@ async function resolveDrug(name, ddinterNames) {
     const rank = IDENTITY_TTYS.indexOf(p?.tty);
     if (rank > -1 && (!identity || rank < identity.rank)) identity = { rxcui, tty: p.tty, name: p.name, rank };
   }
-  // A brand or a clinical drug is not what a DDInter drug name stands for.
   if (!identity) return { ...UNRESOLVED, rejected: ids[0] };
 
   await sleep(DELAY_MS);
   let brands = await brandsOf(identity.rxcui);
   if (brands === undefined) return null;
 
-  // A precise ingredient often carries its own brands (Locoid for hydrocortisone
-  // butyrate). Where it has none, its parent's are borrowed: valproic acid is sold as
-  // valproate, and clavulanic acid must keep Augmentin or that box silently resolves to
-  // amoxicillin alone. Never when another DDInter drug is named after the parent or one of
-  // its precise forms, because the parent's boxes are that drug's: trastuzumab
-  // deruxtecan must not acquire Herceptin, nor iodide I-131 the iodine antiseptics.
+  // A precise ingredient with no brands borrows its parent's, unless another DDInter drug is named
+  // after the parent.
   if (identity.tty === 'PIN' && !brands.length) {
     await sleep(DELAY_MS);
     const parents = await conceptsRelated(identity.rxcui, 'IN');
@@ -153,9 +121,7 @@ async function resolveDrug(name, ddinterNames) {
   await sleep(DELAY_MS);
   let atcAll = await resolveAtc(identity.rxcui);
   if (atcAll === null) return null;
-  // A precise ingredient with no class of its own takes its parent's: clorazepic acid is
-  // classed as clorazepate (N05BA). Classes decide the "not checkable" flag, and a drug with
-  // none is silently treated as published, so an empty list is not a safe default here.
+  // A drug with no class is treated as published, so an empty list is not a safe default.
   if (identity.tty === 'PIN' && !atcAll.length) {
     await sleep(DELAY_MS);
     const parents = await conceptsRelated(identity.rxcui, 'IN');
@@ -172,23 +138,15 @@ async function resolveDrug(name, ddinterNames) {
     tty: identity.tty,
     generic: identity.name,
     brands: [...new Set(brands)],
-    // ALL of them, for anything that reasons over classes. A drug commonly carries
-    // several: ibuprofen is M01AE (propionic acid derivatives), M02AA (topical), G02CC,
-    // R02AX and C01EB (ductus arteriosus). Storing only one made therapeutic-duplication
-    // detection miss two NSAIDs together, which is the textbook case it exists to catch.
-    // atc_code keeps the cache's shape; the class shown is SET_DISPLAY_CLASS's choice.
+    // ALL classes: storing one made duplication detection miss two NSAIDs.
     atc_code: atcAll[0]?.code || null,
     atc_name: atcAll[0]?.name || null,
     atc_all: atcAll,
   };
 }
 
-// Every ATC class RxClass assigns to this concept itself, or null on a transient failure.
-// Entries whose minConcept is a combination product are dropped while the drug has a class
-// of its own: simvastatin appears under DPP-4 inhibitors only because "simvastatin /
-// sitagliptin" exists, and it is not a DPP-4 inhibitor. A drug that exists ONLY in
-// combinations keeps theirs, since that is its therapeutic class: dalfopristin is J01FG,
-// norgestimate G03AA, paritaprevir J05AP.
+// Combination-only classes are dropped while the drug has its own (simvastatin is no DPP-4
+// inhibitor).
 async function resolveAtc(rxcui) {
   const cls = await getJson(`${RXNAV}/rxclass/class/byRxcui.json?rxcui=${rxcui}&relaSource=ATC`);
   if (cls === undefined) return null;
@@ -210,22 +168,12 @@ async function main() {
   const pool = new Pool(adminPoolConfig());
 
   const cache = loadCache();
-  // --classes re-runs over drugs that already resolved, to backfill the full ATC list
-  // for cache entries written before atc_all existed. It reuses the cached rxcui, so it
-  // costs one request per drug instead of three.
   const classesOnly = process.argv.includes('--classes');
-  // --brands re-resolves enriched drugs whose cache entry holds no brand names, ignoring
-  // that entry. Needed once, after the ingredient re-anchoring fix: those entries were
-  // cached from a PIN concept that has no brand relations, so the cached empty list is
-  // wrong rather than merely absent. The brands live only in the cache now, where
-  // db/rxnorm-products.js takes the brands it asks RxNorm about.
   const rebrand = process.argv.includes('--brands');
   const query = classesOnly
     ? 'SELECT drug_id, drug_name FROM medguard.drugs WHERE class_atc IS NOT NULL ORDER BY drug_id'
     : rebrand
       ? 'SELECT drug_id, drug_name FROM medguard.drugs WHERE generic_name IS NOT NULL ORDER BY drug_id'
-      // No generic means not enriched, even where db:pndf has since given the drug a class;
-      // otherwise it would drop out of the unmatched report below.
       : 'SELECT drug_id, drug_name FROM medguard.drugs WHERE generic_name IS NULL ORDER BY drug_id';
   const { rows: selected } = await pool.query(query);
   const rows = rebrand ? selected.filter((r) => !cache[r.drug_name]?.brands?.length) : selected;
@@ -239,8 +187,6 @@ async function main() {
   for (const { drug_id, drug_name } of rows) {
     if (done >= LIMIT) break;
     let info = rebrand ? null : cache[drug_name];
-    // A cache entry written before atc_all existed is incomplete, not absent. Top it up
-    // from the rxcui it already holds rather than resolving the drug from scratch.
     if (info?.rxcui && !Array.isArray(info.atc_all)) {
       const atcAll = await resolveAtc(info.ingredient_rxcui || info.rxcui);
       if (atcAll?.length) {
@@ -253,7 +199,7 @@ async function main() {
     if (!info) {
       info = await resolveDrug(drug_name, ddinterNames);
       if (info) {
-        cache[drug_name] = info; // only cache a real result, never a transient failure
+        cache[drug_name] = info;
         if ((done + 1) % 25 === 0) saveCache(cache);
       }
       await sleep(DELAY_MS);
@@ -266,8 +212,6 @@ async function main() {
         'UPDATE medguard.drugs SET generic_name = $2 WHERE drug_id = $1',
         [drug_id, info.generic]
       );
-      // All of them, not just the display one. Anything that reasons over drug class
-      // (therapeutic duplication, the not-checkable flag) reads this table.
       for (const cls of info.atc_all?.length ? info.atc_all : [{ code: info.atc_code, name: info.atc_name }]) {
         if (!cls.code) continue;
         await pool.query(
@@ -285,14 +229,11 @@ async function main() {
   }
 
   saveCache(cache);
-  // Over every drug, not just this run's, so a rule change reaches a database already
-  // enriched.
+  // Over every drug, so a rule change reaches an already enriched database.
   const shown = await pool.query(SET_DISPLAY_CLASS);
   await pool.end();
   console.log(`Enrichment pass complete: ${done} processed, ${hits} resolved.`);
   console.log(`Display class changed on ${shown.rowCount} drug(s).`);
-  // Reported, never dropped silently: each of these keeps NULL enrichment, so it resolves
-  // only by its DDInter name and carries no class.
   if (misses.length) console.log(`No exact RxNorm match for ${misses.length}: ${misses.join(', ')}`);
 }
 

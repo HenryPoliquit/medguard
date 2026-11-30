@@ -1,4 +1,3 @@
-// Reading and pairing a register's strengths. No database.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -37,9 +36,7 @@ test('phStrengths pairs in order and shares a denominator', () => {
 test('phStrengths refuses a count that does not match', () => {
   assert.equal(phStrengths('150 mg/2 mg/150 mg/25 mg/25 mg Tablet', 4), null);
   assert.equal(phStrengths('Tablet', 1), null);
-  // "250 mg/5 mL" is one strength with a denominator, not two ingredients' amounts.
   assert.equal(phStrengths('250 mg/5 mL Syrup', 2), null);
-  // An amount with no unit is not paired with anything.
   assert.equal(phStrengths('10/20 mg Tablet', 2), null);
 });
 
@@ -75,7 +72,6 @@ test('rxnormStrengths lets a salt word follow the ingredient name', () => {
     rxnormStrengths('pseudoephedrine hydrochloride 6 MG/ML / triprolidine hydrochloride 0.25 MG/ML Oral Solution [A-Phedrin]',
       ['pseudoephedrine', 'triprolidine']),
     ['6 mg/mL', '0.25 mg/mL']);
-  // A name that does not start with the ingredient (a quantity or a word before it) is not paired.
   assert.equal(rxnormStrengths('5 ML lymphocyte immune globulin 50 MG/ML Injection', ['lymphocyte immune globulin']), null);
   assert.equal(rxnormStrengths('Sensor aripiprazole 10 MG Oral Tablet', ['aripiprazole']), null);
 });
@@ -87,7 +83,6 @@ test('rxnormStrengths never pairs a component that two ingredients claim', () =>
 });
 
 test('a zero amount is never a strength, so its pairing is null', () => {
-  // Register typos: Tribact's clotrimazole "0 mg", Bildorz T's dorzolamide "0 mg/mL".
   assert.equal(strengthPart('0 mg Tablet'), null);
   assert.equal(strengthPart('0.0 mg/mL Solution'), null);
   assert.equal(strengthPart('0% w/w Cream'), null);
@@ -95,7 +90,6 @@ test('a zero amount is never a strength, so its pairing is null', () => {
   assert.equal(phStrengths('0 mg/5 mg per mL (2.0%/0.5% w/v) Sterile Ophthalmic Solution', 2), null);
   assert.equal(sgStrengths('0 mg&&500 mg', 2), null);
   assert.equal(rxnormStrengths('acetaminophen 0 MG Oral Tablet', ['acetaminophen']), null);
-  // A fraction below one is an amount.
   assert.equal(strengthPart('0.5 mg Tablet'), '0.5 mg');
   assert.deepStrictEqual(phStrengths('0.05 mg/10 mg Tablet', 2), ['0.05 mg', '10 mg']);
   assert.equal(strengthPart('10 mg Tablet'), '10 mg');

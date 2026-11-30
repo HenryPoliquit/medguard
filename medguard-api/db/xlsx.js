@@ -10,8 +10,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
-// Sizes are read from the central directory, not the local headers: a local header may
-// leave them to a data descriptor written after the data.
+// Sizes from the central directory: a local header may defer them to a data descriptor.
 function unzip(buf) {
   const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (end < 0) throw new Error('not a zip file');
@@ -34,7 +33,6 @@ function unzip(buf) {
 
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 
-// XML escapes first, then the _xHHHH_ escapes a spreadsheet uses for control characters.
 const NAMED = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 const decode = (s) => s
   .replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, hex, dec, name) => (
@@ -43,8 +41,7 @@ const decode = (s) => s
         : NAMED[name] ?? m))
   .replace(/_x([0-9a-f]{4})_/gi, (m, hex) => String.fromCharCode(parseInt(hex, 16)));
 
-// "AB12" -> 27. Every row and cell in the file carries its reference, and the gaps
-// between them are empty cells, so position comes from the reference, never the order.
+// Gaps are empty cells, so position comes from the reference, never the order.
 const column = (ref) => [...ref.match(/^[A-Z]+/)[0]]
   .reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 
@@ -54,7 +51,6 @@ function cellValue(ref, attrs, inner) {
     return decode([...inner.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join(''));
   }
   if (type !== 'n') throw new Error(`cell ${ref} has type "${type}", which this reader does not handle`);
-  // A formula whose result was never stored writes <v />: empty, and not zero.
   const v = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
   return v === undefined || v === '' ? null : Number(v);
 }
@@ -72,13 +68,9 @@ function rowsOf(xml) {
   return Array.from(rows, (r) => r ?? []);
 }
 
-// Returns { rows(sheetName) }: every row of that sheet as an array of cell values, with
-// null for an empty cell and an empty array for an empty row, so row i is spreadsheet
-// row i + 1.
 export function readWorkbook(file) {
   const files = unzip(fs.readFileSync(file));
-  // Line endings normalised as any XML parser must (XML 1.0, 2.11): DOH's cells hold
-  // CRLF, and a name that carries a stray \r matches nothing.
+  // DOH's cells hold CRLF, and a stray \r matches nothing.
   const text = (part) => files.get(part)?.toString('utf8').replace(/\r\n?/g, '\n') ?? '';
   const target = new Map([...text('xl/_rels/workbook.xml.rels').matchAll(/<Relationship\b[^>]*>/g)]
     .map(([tag]) => [attr(tag, 'Id'), attr(tag, 'Target')]));

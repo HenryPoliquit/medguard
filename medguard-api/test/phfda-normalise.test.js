@@ -1,5 +1,4 @@
-// The Philippine FDA register's reading rules, tested against rows shaped as the
-// Verification Portal's feed sends them. No database, no network.
+// Rows shaped as the Verification Portal's feed sends them. No database, no network.
 import test from 'node:test';
 import assert from 'node:assert';
 import {
@@ -22,7 +21,6 @@ import {
 } from '../db/phfda-normalise.js';
 import { normaliseIngredient } from '../db/hsa-normalise.js';
 
-// A kept row: current, domestic, human. Tests override what they are about.
 const row = (over = {}) => ({
   reg: 'DR-1', brand: 'Biogesic', generic: 'Paracetamol', form: '500 mg Tablet',
   classification: 'Over-the-Counter (OTC) Drug', issued: '2024-01-01', expires: '2030-01-01',
@@ -30,7 +28,6 @@ const row = (over = {}) => ({
 });
 const HARVESTED = '2026-10-22';
 
-// ---------- shapes ----------
 
 test('dates read as the register writes them', () => {
   assert.equal(isoDate('06 August 2027'), '2027-08-06');
@@ -94,7 +91,6 @@ test('search terms are every name once, variants folded into their drug', () => 
   ]), ['acetaminophen', 'acyclovir', 'paracetamol']);
 });
 
-// ---------- kept or skipped ----------
 
 test('only a current, domestic, human registration is kept', () => {
   const cases = [
@@ -117,7 +113,6 @@ test('expiry is judged against the harvest date, never the clock', () => {
   assert.strictEqual(skipReason(row({ expires: '2020-01-02' }), '2020-01-01'), null);
 });
 
-// ---------- brands ----------
 
 test('a bracketed flavour leaves the brand, and other brackets stay', () => {
   const cases = [
@@ -137,7 +132,6 @@ test('a placeholder is not a brand', () => {
   }
 });
 
-// ---------- ingredients ----------
 
 test('a combination splits on "+" or "/", however it is spaced', () => {
   const cases = [
@@ -194,7 +188,6 @@ test('a stale correction is reported', () => {
     ['dextromethophan']);
 });
 
-// ---------- classes ----------
 
 test('every spelling of the three classes reads as one code', () => {
   const cases = [
@@ -209,7 +202,6 @@ test('every spelling of the three classes reads as one code', () => {
   assert.strictEqual(supplyStatus(''), null);
 });
 
-// ---------- rows to candidates ----------
 
 test('a product candidate is every kept row with a brand, combinations included', () => {
   const { candidates, counts } = productCandidates([
@@ -221,7 +213,6 @@ test('a product candidate is every kept row with a brand, combinations included'
   ], HARVESTED);
   assert.deepStrictEqual(candidates.map(({ registrations, ...c }) => c), [
     { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: ['500 mg'] }] },
-    // One strength for three ingredients: not paired.
     { brand: 'Neozep', ingredients: ['phenylephrine', 'chlorphenamine', 'paracetamol'], presentations: [{ label: '500 mg Tablet', dosageForm: 'tablet', route: 'oral', strengths: null }] },
   ]);
   assert.strictEqual(counts.rows, 5);
@@ -247,7 +238,6 @@ test('a candidate carries its registration as the register wrote it, absent fiel
     importer: 'A. Menarini Philippines, Inc.', distributor: null, trader: null,
     packaging: 'HDPE Bottle (with Polypropylene Cap) x 100’s', leaflets, asOf: HARVESTED,
   }]);
-  // A row from before the re-harvest has none of the new fields.
   const [old] = productCandidates([row()], HARVESTED).candidates;
   assert.deepStrictEqual(old.registrations, [{
     ref: 'DR-1', kind: 'fda-ph', presentation: '500 mg Tablet', issued: '2024-01-01', expires: '2030-01-01', application: 'Renewal',
@@ -267,36 +257,25 @@ test('a Philippine combination carries its strengths in register order', () => {
 test('a Philippine part that a correction expands or a repeat merges leaves strengths null', () => {
   const strengths = (generic, form) => productCandidates([row({ brand: 'Xyz', generic, form })], HARVESTED)
     .candidates[0].presentations[0].strengths;
-  // "Co-amoxiclav" is one register part and two ingredients: the strengths cannot be aligned.
   assert.strictEqual(strengths('Co-amoxiclav', '875 mg/125 mg Tablet'), null);
-  // Two parts that name one ingredient merge into one key.
   assert.strictEqual(strengths('Paracetamol + Paracetamol', '500 mg/500 mg Tablet'), null);
-  // The same shapes, aligned, are paired.
   assert.deepStrictEqual(strengths('Amoxicillin + Clavulanic Acid', '875 mg/125 mg Tablet'), ['875 mg', '125 mg']);
 });
 
 test('a registration whose strength order contradicts its ingredients is left unpaired', () => {
-  // Saphdecon is "Phenylpropanolamine + Paracetamol" at "500mg/25 mg": the register lists the
-  // strengths in the reverse of its ingredient order, and pairing by position would give
-  // paracetamol 25 mg and phenylpropanolamine 500 mg.
   const saphdecon = { brand: 'Saphdecon', generic: 'Phenylpropanolamine + Paracetamol', form: '500mg/25 mg Tablet' };
   const strengths = (over) => productCandidates([row({ ...saphdecon, ...over })], HARVESTED)
     .candidates[0].presentations[0].strengths;
   assert.strictEqual(strengths({ reg: 'DRP-13874' }), null);
-  // The same text under any other registration is paired as written.
   assert.deepStrictEqual(strengths({ reg: 'DRP-1' }), ['500 mg', '25 mg']);
 });
 
 test('a Philippine combination keeps its pairing only when another source confirms it or all strengths are equal', () => {
   const pr = (label, strengths) => ({ label, strengths: strengths && strengths.map(([drugId, strength]) => ({ drugId, strength })) });
   const products = [
-    // Saphrefen-Plus: "Ibuprofen + Paracetamol" at "325 mg/200 mg", by position ibuprofen 325 mg.
     { brand: 'Saphrefen-Plus', drugIds: [14, 867], presentations: [pr('325 mg/200 mg Capsule', [[867, '325 mg'], [14, '200 mg']])] },
-    // Decolgen, confirmed by Singapore in another order and another spelling of one amount.
     { brand: 'Decolgen', drugIds: [14, 354, 1410], presentations: [pr('10 mg/2 mg/500 mg Tablet', [[1410, '10 mg'], [354, '2 mg'], [14, '500 mg']])] },
-    // All equal: position cannot matter.
     { brand: 'Clopel-A', drugIds: [20, 404], presentations: [pr('75 mg/75 mg Capsule', [[404, '75 mg'], [20, '75.0 mg']])] },
-    // A single is never touched, confirmed or not.
     { brand: 'Biogesic', drugIds: [14], presentations: [pr('500 mg Tablet', [[14, '500 mg']])] },
   ];
   const confirmed = new Set([pairingKey([{ drugId: 14, strength: '500.0 mg' }, { drugId: 354, strength: '2 mg' }, { drugId: 1410, strength: '10 mg' }])]);
@@ -307,7 +286,6 @@ test('a Philippine combination keeps its pairing only when another source confir
   assert.deepStrictEqual(strengthsOf('Clopel-A'), products[2].presentations[0].strengths);
   assert.deepStrictEqual(strengthsOf('Biogesic'), products[3].presentations[0].strengths);
   assert.deepStrictEqual(counts, { confirmed: 1, equal: 1, unconfirmed: 1 });
-  // The same ingredients and amounts on the other drugs are not a confirmation.
   const swapped = new Set([pairingKey([{ drugId: 867, strength: '200 mg' }, { drugId: 14, strength: '325 mg' }])]);
   assert.strictEqual(confirmPairings([products[0]], swapped).products[0].presentations[0].strengths, null);
   const right = new Set([pairingKey([{ drugId: 867, strength: '325 mg' }, { drugId: 14, strength: '200 mg' }])]);
@@ -339,8 +317,6 @@ test('every correction is a final name, and differs from its key', () => {
 });
 
 test('a substance named in "(as …)" is never reduced to the element it is counted as', () => {
-  // "Iodine (as Iohexol)" states a contrast agent's iodine content: the medicine is iohexol,
-  // and storing it as Iodine turned Iohexol + Metformin, graded Major, into an all-clear.
   const ids = { iohexol: [7], iodine: [3], 'sodium valproate': [5], 'valproic acid': [5] };
   const drugsNamed = (n) => new Set(ids[n] ?? []);
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iodine (as Iohexol)' }), { drugsNamed }), ['iodine iohexol']);
@@ -349,7 +325,6 @@ test('a substance named in "(as …)" is never reduced to the element it is coun
 });
 
 test('a compound named in "(as …)" after its own element is that compound', () => {
-  // "Iron (as Iron Sucrose)": the register counts the iron, and the medicine is iron sucrose.
   const ids = { 'iron sucrose': [1], iron: [2], iohexol: [7], iodine: [3] };
   const drugsNamed = (n) => new Set(ids[n] ?? []);
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Iron (as Iron Sucrose)' }), { drugsNamed }), ['iron sucrose']);
@@ -364,7 +339,6 @@ test("the iron salts and Neozep's paracetamol are named as RxNorm names them", (
   assert.deepStrictEqual(key('Iron (as Ferric Hydroxide Sucrose Complex)'), ['iron sucrose']);
   assert.deepStrictEqual(key('Iron (as Ferric Carboxymaltose)'), ['ferric carboxymaltose']);
   assert.deepStrictEqual(key('N-Acetyl-P-Aminophenol + Salicylamide'), ['acetaminophen', 'salicylamide']);
-  // An iron salt DDInter does not hold is held back, never reduced to Iron.
   assert.deepStrictEqual(key('Iron [equivalent to 250 mg Ferrous Sulfate (Dried)]'), ['iron 250 mg ferrous sulfate']);
 });
 
@@ -376,7 +350,6 @@ test("the website's new drugs are reached by the register's own spellings", () =
 });
 
 test('Omeprazole (as sodium) is not a brand', () => {
-  // A brand that reads as the row's own ingredient is the generic name, not a trade name.
   const { candidates, counts } = productCandidates([
     row({ reg: 'DR-1', brand: 'Omeprazole (as sodium)', generic: 'Omeprazole (as sodium)' }),
     row({ reg: 'DR-2', brand: 'Losec', generic: 'Omeprazole (as sodium)' }),
@@ -386,21 +359,15 @@ test('Omeprazole (as sodium) is not a brand', () => {
 });
 
 test('130/0.4 stays inside one ingredient', () => {
-  // A "/" between two numbers is a strength or a grade, never a second ingredient: splitting
-  // "Hydroxyethyl Starch 130/0.4" left a key "0 4" on the held-back list.
   const keys = ingredientsOf(row({ generic: 'Hydroxyethyl Starch 130/0.4 + Sodium Chloride' }));
   assert.strictEqual(keys.length, 2);
   assert.ok(!keys.includes('0 4'), keys.join(', '));
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Hydroxyethyl Starch (200 / 0.5) + Sodium Chloride' })).length, 2);
-  // Nor is the "/" of w/v: it left a key "v" for Precedex Premix.
   assert.ok(!ingredientsOf(row({ generic: 'Dexmedetomidine (as hydrochloride) in 0.9% w/v Sodium Chloride' })).includes('v'));
-  // A "/" between names still splits.
   assert.deepStrictEqual(ingredientsOf(row({ generic: 'Paracetamol/Phenylephrine' })), ['paracetamol', 'phenylephrine']);
 });
 
 test('a hydrate is not a different salt', () => {
-  // DDInter holds Mometasone furoate as its own drug, so the salt is kept; the water of
-  // crystallisation is not part of it.
   const isSaltStem = (n) => n === 'mometasone';
   for (const generic of ['Mometasone furoate (as monohydrate)', 'Mometasone Furoate(As Monohydrate)', 'Mometasone Furoate']) {
     assert.deepStrictEqual(ingredientsOf(row({ generic }), { isSaltStem }), ['mometasone furoate'], generic);

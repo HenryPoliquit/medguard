@@ -1,11 +1,9 @@
-// The US label facts: what one openFDA label result gives, and the harvest's batching,
-// paging and failure rules against a fake API. No network.
 import test from 'node:test';
 import assert from 'node:assert';
 import { labelFacts } from '../db/openfda.js';
 import { harvest } from '../db/openfda-harvest.js';
 
-// Trimmed from real openFDA results (2026-10-31): Jantoven's label, set 19a69a72-….
+// Trimmed from real openFDA results (2026-10-31): Jantoven's label.
 const warfarin = {
   set_id: '19a69a72-ac5d-45d5-a94d-a5aaecbe4730',
   effective_time: '20250708',
@@ -39,8 +37,6 @@ test('a label with a boxed warning gives it as published, its date, codes and in
     { setId: f.setId, effective: f.effective, rxcuis: f.rxcuis, ingredients: f.ingredients },
     { setId: warfarin.set_id, effective: '2025-07-08', rxcuis: ['855288', '855292'], ingredients: ['WARFARIN SODIUM'] },
   );
-  // Its storage sentences, the excursion range and dispensing container included; not the
-  // description, and not "Do not use…", which is not storage.
   assert.strictEqual(f.storage, 'Store at 20° to 25°C (68° to 77°F). Excursions permitted to 15° to 30°C (59° to 86°F). '
     + 'Protect from light and moisture. Dispense in a tight, light-resistant container with a child-resistant closure. Do not freeze.');
 });
@@ -55,8 +51,6 @@ test('the storage field, when the label has one, is storage as published', () =>
   assert.strictEqual(labelFacts(withStorageField).storage, 'Store refrigerated at 2°C to 8°C (36°F to 46°F). Do not freeze.');
 });
 
-// CounterAct Pain's label (set 7faf76b4-…), an over-the-counter label whose boxed-warning field
-// holds a tamper notice. A boxed warning is a prescription label's (21 CFR 201.57).
 test("an over-the-counter label's boxed field is no boxed warning, and its storage still reads", () => {
   const otc = {
     ...howSuppliedOnly,
@@ -66,7 +60,6 @@ test("an over-the-counter label's boxed field is no boxed warning, and its stora
   assert.strictEqual(labelFacts(otc).boxedWarning, null);
   assert.strictEqual(labelFacts(otc).storage, 'Store at 20° to 25°C (68° to 77°F). Protect from light.');
   assert.ok(labelFacts(warfarin).boxedWarning);
-  // A biologic's label is a prescription label too: Yescarta's is typed CELLULAR THERAPY.
   const yescarta = { ...warfarin, openfda: { ...warfarin.openfda, product_type: ['CELLULAR THERAPY'] } };
   assert.ok(labelFacts(yescarta).boxedWarning);
 });
@@ -83,7 +76,6 @@ test('a label with neither gives null for both', () => {
   assert.strictEqual(f.boxedWarning, null);
 });
 
-// A fake openFDA: each call answers with the next item of `answers` (a Response-like object).
 const page = (results, total = results.length) => ({ status: 200, json: async () => ({ meta: { results: { total } }, results }) });
 const notFound = { status: 404, json: async () => ({ error: { code: 'NOT_FOUND', message: 'No matches found!' } }) };
 function api(answers) {

@@ -1,22 +1,7 @@
 #!/usr/bin/env node
-// Grant the pharmacist tier to an account, after checking their PRC licence number.
-//
-// This is the access-control boundary for /check, /ask and the interaction data, and
-// it is deliberately a human decision. There is no public API to verify a PRC licence
-// — the Commission publishes a web portal, not a service — so the check is: look the
-// licence number up on the PRC roster, confirm it belongs to the person who applied,
-// then run this.
-//
-// Nothing in the API can approve an account. POST /api/me/pharmacist-application only
-// ever writes a PENDING row, because a route that let applicants set their own status
-// would be self-assertion wearing a form.
-//
-// Usage:
-//   node db/approve-pharmacist.js                    # list pending applications
-//   node db/approve-pharmacist.js <email>            # approve that account
-//   node db/approve-pharmacist.js <email> --revoke   # revoke: rejected, as the admin page does
-//
-// Reads DB_* from .env (shell env wins).
+// Grants the tier after a person checks the PRC licence on the roster; nothing in the API can
+// approve.
+// node db/approve-pharmacist.js [<email> [--revoke]]
 import '../src/config/env.js';
 import pg from 'pg';
 import { adminPoolConfig } from '../src/config/db.js';
@@ -50,8 +35,7 @@ async function listPending() {
   console.log('Approve with:  node db/approve-pharmacist.js <email>');
 }
 
-// The same decision the admin page makes (src/services/admin.js): a revoke is a rejection, with
-// the domain block that outlives the account, and every decision records its decider ('cli').
+// The same decision as the admin page (src/services/admin.js).
 async function setStatus(target, decision) {
   const { rows: [found] } = await pool.query(
     `SELECT ph.user_id FROM medguard.pharmacists ph JOIN medguard.app_users u ON u.user_id = ph.user_id
@@ -61,8 +45,7 @@ async function setStatus(target, decision) {
   const decided = found ? await decide(pool, { userId: found.user_id, decision, reason: null, adminUid: 'cli' }) : null;
   const rows = decided ? [decided] : [];
   if (!rows.length) {
-    // Reported, never silent: a typo in an email would otherwise look like success
-    // and leave someone waiting for access that was never granted.
+    // A typo would otherwise look like success.
     console.error(`No pharmacist application found for "${target}".`);
     console.error('They must sign in and apply first — this script approves, it does not create.');
     process.exitCode = 1;

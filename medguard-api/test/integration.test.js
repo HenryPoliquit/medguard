@@ -1,19 +1,14 @@
-// Integration tests against the REAL loaded database. Unlike api.test.js (which
-// mocks pg), these exercise the actual SQL in the service functions. They
-// auto-skip when no database is configured/reachable, so `npm test` stays green
-// on machines without the DB.
+// Against the real loaded database; skips when none is configured.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import '../src/config/env.js';
-// pg is CommonJS: `import { Pool } from 'pg'` resolves to undefined. Import the
-// namespace and destructure. Named `pgLib` because `pg` is the query-wrapper below.
+// pg is CommonJS: a named import resolves to undefined.
 import pgLib from 'pg';
 import { poolConfig, adminPoolConfig } from '../src/config/db.js';
-// These services export named functions only, so they need a namespace import;
-// a default import would silently be undefined.
+// Named exports only; a default import would be undefined.
 import * as drugs from '../src/services/drugs.js';
 import * as interactions from '../src/services/interactions.js';
 import * as classes from '../src/services/classes.js';
@@ -61,7 +56,6 @@ const guard = (t) => {
 
 test('checkInteractions resolves brand/case and returns critical for Warfarin + aspirin', async (t) => {
   if (!guard(t)) return;
-  // lowercase + a name variant exercise case-insensitive resolution.
   const { interactions: rows, unresolved } = await interactions.checkInteractions(pg, ['warfarin', 'Acetylsalicylic acid']);
   assert.deepEqual(unresolved, []);
   const pair = rows.find((r) => r.severity === 'critical');
@@ -72,7 +66,6 @@ test('checkInteractions returns class tags per drug', async (t) => {
   if (!guard(t)) return;
   const { interactions: rows } = await interactions.checkInteractions(pg, ['Warfarin', 'Acetylsalicylic acid', 'Simvastatin']);
   assert.ok(rows.length >= 1);
-  // class_* columns are present in the shape (may be null if unenriched).
   assert.ok('class_atc_1' in rows[0] && 'class_name_2' in rows[0]);
 });
 
@@ -83,8 +76,6 @@ test('listForDrug filters by severity', async (t) => {
   assert.ok(crit.every((r) => r.severity === 'critical'));
 });
 
-// Against the real dataset, where Warfarin has hundreds of rows. These three
-// properties are what keep a single lookup from costing ~50k tokens.
 test('listForDrug pages, and reports totals for the whole set', async (t) => {
   if (!guard(t)) return;
   const page = await interactions.listForDrug(pg, 'Warfarin', { limit: 5 });
@@ -100,8 +91,7 @@ test('listForDrug pages, and reports totals for the whole set', async (t) => {
   );
 });
 
-// 'caution' sorts before 'critical' alphabetically, so the old ORDER BY i.severity
-// would have buried every critical past row 700 once paging landed.
+// Alphabetically 'caution' < 'critical', so a plain ORDER BY buried every critical past row 700.
 test('listForDrug puts criticals on the first page', async (t) => {
   if (!guard(t)) return;
   const { interactions: rows, counts } = await interactions.listForDrug(pg, 'Warfarin', { limit: 10 });
@@ -117,9 +107,7 @@ test('listForDrug names only the other drug, and drops mechanism', async (t) => 
   assert.deepEqual(Object.keys(row).sort(), ['class_atc', 'class_name', 'drug', 'level', 'severity']);
 });
 
-// The SPA renders every one of these from POST /api/interactions/check, so the
-// token-trimming pass must not have narrowed that projection. Asserted against real
-// SQL rather than a mock, which would only echo the fixture back.
+// Real SQL, not a mock, which would only echo the fixture back.
 test('checkInteractions keeps the two-sided shape the SPA renders', async (t) => {
   if (!guard(t)) return;
   const { interactions: rows } = await interactions.checkInteractions(pg, ['Warfarin', 'Acetylsalicylic acid']);
@@ -130,7 +118,6 @@ test('checkInteractions keeps the two-sided shape the SPA renders', async (t) =>
   assert.ok('mechanism' in rows[0], "DDInter's mechanism flags travel with each pair");
 });
 
-// The files carry no mechanism; import-ddinter.js copies the website's onto a pair both list.
 test("a pair from DDInter's files carries the website's mechanism", async (t) => {
   if (!guard(t)) return;
   const { rows } = await pg.query(`SELECT i.source, i.mechanism FROM medguard.interactions i
@@ -139,9 +126,6 @@ test("a pair from DDInter's files carries the website's mechanism", async (t) =>
   assert.deepStrictEqual(rows, [{ source: 'file', mechanism: 'synergistic_effect' }]);
 });
 
-// A pair is just checkInteractions with two names — there is no separate pairwise
-// function since medguard-mcp moved out. This pins that the two-name case still
-// resolves case-insensitively, which the MCP's checkInteraction tool depends on.
 test('a two-name check resolves case-insensitively', async (t) => {
   if (!guard(t)) return;
   const { interactions: rows, unresolved } = await interactions.checkInteractions(
@@ -152,8 +136,6 @@ test('a two-name check resolves case-insensitively', async (t) => {
   assert.equal(rows[0].severity, 'critical');
 });
 
-// Against the real dataset: a name that isn't in it must come back named, not
-// swallowed. This is the invariant the whole unresolved-reporting change exists for.
 test('an absent drug is reported as unresolved, not as compatible', async (t) => {
   if (!guard(t)) return;
   const check = await interactions.checkInteractions(pg, ['Warfarin', 'Notadrug']);
@@ -167,7 +149,6 @@ test('an absent drug is reported as unresolved, not as compatible', async (t) =>
 
 test('a brand name resolves through checkInteractions (brand<->generic feature)', async (t) => {
   if (!guard(t)) return;
-  // A brand with one ingredient set, so it is a product rather than an ambiguity.
   const { rows } = await pool.query(
     `SELECT min(brand) AS brand FROM medguard.products WHERE retired_at IS NULL
       GROUP BY lower(brand) HAVING count(DISTINCT ingredient_key) = 1 ORDER BY 1 LIMIT 1`
@@ -190,8 +171,6 @@ test('getDrug returns a drug profile', async (t) => {
 
 test('searchDrugs resolves a brand name to its product and its ingredient', async (t) => {
   if (!guard(t)) return;
-  // A brand is a product now (docs/audit/2026-10-21-combination-products-spec.md): its
-  // row names the drugs it contains rather than standing in for one of them.
   const { rows } = await pool.query(
     `SELECT p.brand, d.drug_name FROM medguard.products p
        JOIN medguard.drugs d ON d.drug_id::text = p.ingredient_key
@@ -202,12 +181,9 @@ test('searchDrugs resolves a brand name to its product and its ingredient', asyn
     `brand ${rows[0].brand} should be found as a product containing ${rows[0].drug_name}`);
 });
 
-// ---------- INN / BAN aliases (db/seed-aliases.js) ----------
 
 test('an INN the source data lacks resolves to the drug it names', async (t) => {
   if (!guard(t)) return;
-  // DDInter files this drug under its US name. A pharmacist outside the US types the
-  // INN, and before aliases existed that was reported as "not in the reference data".
   const { interactions: rows, unresolved } =
     await interactions.checkInteractions(pg, ['Paracetamol', 'Warfarin']);
   assert.deepEqual(unresolved, [], 'Paracetamol must resolve');
@@ -230,8 +206,6 @@ test('an alias is reported as an alias, never as a brand', async (t) => {
 
 test('every alias comes from one of the two alias files', async (t) => {
   if (!guard(t)) return;
-  // db/seed-aliases.js clears alt_names, then loads the curated inn-aliases.json and the
-  // generated pndf-aliases.json: no name outlives the file that put it there.
   const allowed = new Map();
   for (const file of ['inn-aliases.json', 'pndf-aliases.json']) {
     const raw = JSON.parse(fs.readFileSync(new URL(`../db/data/${file}`, import.meta.url), 'utf8'));
@@ -252,9 +226,6 @@ test('every alias comes from one of the two alias files', async (t) => {
 
 test('a generic-name hit is never listed after a brand-only hit', async (t) => {
   if (!guard(t)) return;
-  // "statin" reaches Octreotide only through its brand Sandostatin. Alphabetically that
-  // sorts before Simvastatin, so brand hits used to bury the generics the pharmacist
-  // was looking for. A brand hit is a product row now, and every drug row comes first.
   for (const q of ['statin', 'pril', 'pam']) {
     const rows = await drugs.searchDrugs(pg, q, 50);
     const firstProduct = rows.findIndex((r) => r.kind === 'product');
@@ -270,7 +241,6 @@ test('an exact generic or alias match comes first', async (t) => {
   assert.equal(generic.drug_name, 'Ibuprofen', 'not a drug that merely contains the word');
 });
 
-// Audit, 2026-11-24: one typed name reaching several route variants paired them with each other.
 test('a medicine is never paired with its own route variant, in a check or in its list', async (t) => {
   if (!guard(t)) return;
   const pairs = (r) => r.interactions.map((i) => [i.drug_1, i.drug_2].join(' + '));
@@ -290,10 +260,8 @@ test('a medicine is never paired with its own route variant, in a check or in it
   assert.ok(!all.some((r) => /^Timolol/.test(r.drug)), 'Timolol is not one of its own interactions');
 });
 
-// Audit, 2026-11-24: `%` and `_` were LIKE wildcards, so typing "_" listed medicines as matches.
 test('a search reads % and _ as the characters typed, not as wildcards', async (t) => {
   if (!guard(t)) return;
-  // One Philippine brand really is written with an underscore ("Efe_are 550"): that one may match.
   for (const q of ['_', '%', '\\']) {
     const names = (await drugs.searchDrugs(pg, q, 5)).map((r) => r.brand ?? r.name ?? r.drug_name);
     assert.ok(names.every((n) => n.includes(q)), `${q}: ${names.join(', ')}`);
@@ -303,7 +271,6 @@ test('a search reads % and _ as the characters typed, not as wildcards', async (
   assert.ok((await searchHeldBack(pg, '%', 50)).every((r) => r.brand.includes('%')));
 });
 
-// ---------- therapeutic duplication ----------
 
 test('two drugs of the same class are reported as a duplication', async (t) => {
   if (!guard(t)) return;
@@ -315,8 +282,7 @@ test('two drugs of the same class are reported as a duplication', async (t) => {
 
 test('duplication finds two NSAIDs, and reports only the therapeutic class', async (t) => {
   if (!guard(t)) return;
-  // Both drugs also share M02AA (topical) and G02CC (vaginal). Reporting those would
-  // bury the one finding that matters, so route-specific ATC groups are excluded.
+  // Both also share M02AA and G02CC; route groups are excluded.
   const { duplications } = await interactions.checkInteractions(pg, ['Ibuprofen', 'Naproxen']);
   assert.equal(duplications.length, 1);
   assert.equal(duplications[0].atc_code, 'M01AE');
@@ -349,8 +315,6 @@ test('drugs of unrelated classes produce no duplication', async (t) => {
 
 test('a duplication carries no severity of any kind', async (t) => {
   if (!guard(t)) return;
-  // Sharing a class is a classification, not a graded finding. If a severity ever
-  // appears on one of these rows, something has started rating them.
   const { duplications } = await interactions.checkInteractions(pg, ['Omeprazole', 'Pantoprazole']);
   assert.ok(duplications.length > 0);
   for (const d of duplications) {
@@ -358,7 +322,6 @@ test('a duplication carries no severity of any kind', async (t) => {
   }
 });
 
-// ---------- prescription parsing ----------
 
 test('prescription text yields the drugs it names', async (t) => {
   if (!guard(t)) return;
@@ -371,7 +334,6 @@ test('prescription text yields the drugs it names', async (t) => {
 test('parsing resolves brands and aliases, not just canonical names', async (t) => {
   if (!guard(t)) return;
   const found = await drugs.parsePrescription(pg, 'pt takes coumadin and paracetamol daily');
-  // Coumadin is a product whose one ingredient is warfarin; paracetamol is a drug alias.
   const named = found.flatMap((r) => (r.kind === 'product' ? r.ingredients : [r.drug_name]));
   assert.deepEqual(named.sort(), ['Acetaminophen', 'Warfarin']);
 });
@@ -390,11 +352,7 @@ test('text with no medicine in it returns nothing rather than guessing', async (
 
 test('a common drug resolves by brand name', async (t) => {
   if (!guard(t)) return;
-  // Regression guard. Enrichment used to anchor on whatever concept a name search
-  // returned, and for Amoxicillin that is a PIN ("amoxicillin trihydrate") which has no
-  // brand relations at all, so the drug was stored with zero brands while its ingredient
-  // concept has twelve. The defect was invisible: every count was self-consistent and no
-  // test looked. This asserts the outcome rather than the mechanism.
+  // Asserts the outcome, not the mechanism: this defect was invisible in every count.
   const drug = await drugs.getDrug(pg, 'Amoxicillin');
   assert.ok(drug, 'Amoxicillin must be in the dataset');
   assert.ok(
@@ -405,10 +363,7 @@ test('a common drug resolves by brand name', async (t) => {
 
 test('a drug is enriched as itself, not as a neighbouring RxNorm concept', async (t) => {
   if (!guard(t)) return;
-  // Each of these was stored as a different drug. Enrichment searched RxNorm with a
-  // normalized match and took the first hit, which was often a neighbour, then stored that
-  // neighbour's first ingredient as the generic. Found by the 2026-10-10 rebuild rehearsal
-  // and a rescan of all 1,939 drugs; fixed by trusting exact matches only.
+  // Each was stored as a different drug until enrichment trusted exact matches only.
   const expected = {
     Hydrocortisone: 'hydrocortisone', // was "lactate", from "hydrocortisone / lactate"
     Iodine: 'iodine', // was "lactate"
@@ -420,8 +375,6 @@ test('a drug is enriched as itself, not as a neighbouring RxNorm concept', async
     Fenfluramine: 'fenfluramine', // was "dexfenfluramine"
     Amphetamine: 'amphetamine', // was "dextroamphetamine"
     Galantamine: 'galantamine', // was "benzgalantamine"
-    // A precise ingredient DDInter lists in its own right keeps its own name rather than
-    // its parent's, which belongs to another DDInter drug.
     'Hydrocortisone butyrate': 'hydrocortisone butyrate', // was "lactate"
     'Isosorbide mononitrate': 'isosorbide mononitrate', // was "isosorbide"
     'Trastuzumab deruxtecan': 'trastuzumab deruxtecan', // was "trastuzumab"
@@ -437,9 +390,6 @@ test('a drug is enriched as itself, not as a neighbouring RxNorm concept', async
 
 test('a brand resolves to the drug it belongs to, and to no neighbour', async (t) => {
   if (!guard(t)) return;
-  // While Omeprazole's generic was stored as esomeprazole it also carried Nexium, so a
-  // regimen with Nexium was checked as omeprazole too; trastuzumab deruxtecan carried
-  // Herceptin. A brand is a product now, so it names exactly the drugs it contains.
   const products = async (q) => (await drugs.searchDrugs(pg, q, 20))
     .filter((r) => r.kind === 'product' && r.brand.toLowerCase() === q.toLowerCase());
   const nexium = await products('Nexium');
@@ -452,8 +402,6 @@ test('a brand resolves to the drug it belongs to, and to no neighbour', async (t
 
 test('searching a brand returns one row per product', async (t) => {
   if (!guard(t)) return;
-  // One row for a brand with one ingredient set, whichever countries list it, so a
-  // combination is picked once and never as one of its ingredients.
   const rows = (await drugs.searchDrugs(pg, 'Augmentin', 20))
     .filter((r) => r.kind === 'product' && r.brand.toLowerCase() === 'augmentin');
   assert.strictEqual(rows.length, 1);
@@ -462,8 +410,6 @@ test('searching a brand returns one row per product', async (t) => {
 
 test('an exact generic hit hides products that merely contain it', async (t) => {
   if (!guard(t)) return;
-  // Singapore registers "Axcel Paracetamol-120": someone who typed the INN must not be
-  // shown a trade name that merely contains it.
   const rows = await drugs.searchDrugs(pg, 'Paracetamol', 50);
   assert.ok(rows.some((r) => r.kind === 'drug' && r.drug_name === 'Acetaminophen'));
   assert.deepStrictEqual(rows.filter((r) => r.kind === 'product' && r.brand.toLowerCase() !== 'paracetamol'), []);
@@ -475,8 +421,6 @@ test('a combination profile lists each ingredient with its class', async (t) => 
   assert.strictEqual(profile.kind, 'product');
   assert.strictEqual(profile.brand, 'Augmentin');
   assert.deepStrictEqual(profile.ingredients.map((i) => i.genericName), ['amoxicillin', 'clavulanic acid']);
-  // Each ingredient carries its class; clavulanic acid has none on file (its only ATC code
-  // is the combination's, J01CR02), so its class is null rather than borrowed.
   assert.ok(profile.ingredients.every((i) => 'className' in i && 'classAtc' in i));
   assert.ok(profile.ingredients.find((i) => i.genericName === 'amoxicillin').className);
   assert.ok(profile.formularies.includes('pndf'), 'the PNDF lists co-amoxiclav');
@@ -490,7 +434,6 @@ test('parsing a combination brand returns the product, not one ingredient', asyn
   assert.deepStrictEqual(found[0].ingredients, ['Amoxicillin', 'Clavulanic acid']);
 });
 
-// The stand-in in validation.test.js throws these codes; this is the database really raising them.
 test('text and numbers the database cannot hold are refused as 400s, through the routes', async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));
@@ -517,8 +460,6 @@ test('a parsed product carries its countries and presentations, through the rout
   assert.ok(row.presentations.every((p) => p.country === 'PH' && 'label' in p && 'strengths' in p));
 });
 
-// The website picks among an ambiguous name's products by the dose written beside it
-// (owner, 2026-10-26: "Voltaren 25mg"), so each candidate carries what it comes as.
 test('each candidate of a pasted ambiguous name carries its presentations, through the route', async (t) => {
   if (!guard(t)) return;
   const app = buildApp((text, params) => pool.query(text, params));
@@ -537,8 +478,6 @@ test('each candidate of a pasted ambiguous name carries its presentations, throu
   assert.deepStrictEqual(row.candidates.filter((c) => strengths(c).includes('25 mg')).length, 1);
 });
 
-// Products, rebuilt from RxNorm's own product records
-// (docs/audit/2026-10-21-combination-products-spec.md).
 const productIngredients = (where, params = []) => pool.query(
   `SELECT p.product_id, array_agg(d.drug_name ORDER BY d.drug_name) AS ingredients
      FROM medguard.products p
@@ -584,8 +523,6 @@ test('Singapore combination products are imported, each with all its ingredients
   assert.strictEqual(r.bad, 0);
 });
 
-// ---------- Philippine products, from the FDA register ----------
-// (docs/audit/2026-10-22-ph-fda-brands-spec.md)
 
 async function phProducts(brand) {
   const { rows } = await pool.query(
@@ -646,9 +583,8 @@ test('Neozep is two products, and its name is ambiguous between them', async (t)
 
 test("Solmux's carbocisteine is held back and listed", async (t) => {
   if (!guard(t)) return;
-  // Plain Solmux is carbocisteine alone, so no name MedGuard searches finds it; its
-  // ingredient reaches the list through Solmux Broncho, found through salbutamol (spec
-  // §6.1). The list names only the first ten brands, so the count is what is checked.
+  // Plain Solmux is reached only through Solmux Broncho; the list names ten brands, so the count is
+  // checked.
   const list = JSON.parse(fs.readFileSync(new URL('../db/data/ingredients-not-in-ddinter.json', import.meta.url), 'utf8'));
   assert.ok(list.phfda?.carbocisteine?.products > 0, JSON.stringify(list.phfda?.carbocisteine));
   assert.deepStrictEqual(await phProducts('Solmux Broncho'), []);
@@ -680,7 +616,6 @@ test('every Philippine correction lands on exactly one drug', async (t) => {
 
 test('a contrast agent counted as iodine is never stored as Iodine, so it is never an all-clear', async (t) => {
   if (!guard(t)) return;
-  // The register writes iohexol as "Iodine (as Iohexol)"; Iohexol + Metformin is Major.
   assert.ok(!(await phProducts('Unihexol 350')).includes('Iodine'));
   const r = await interactions.checkInteractions(pg, ['Unihexol 350', 'Metformin']);
   assert.ok(r.interactions.length > 0 || r.unresolved.includes('Unihexol 350'), JSON.stringify(r.unresolved));
@@ -695,8 +630,6 @@ test('no placeholder is stored as a Philippine brand', async (t) => {
 
 test("every product's country matches its source", async (t) => {
   if (!guard(t)) return;
-  // RxNorm is a US vocabulary and HSA registers for Singapore. A product under any other
-  // country is the mislabelling the old brand-loss guard existed to stop.
   assert.equal(await count(
     `SELECT count(*) AS n FROM medguard.products
       WHERE (source = 'rxnorm' AND country_code <> 'US') OR (source = 'hsa' AND country_code <> 'SG')
@@ -712,7 +645,6 @@ test('a drug profile names at most 20 brands, and says how many there are', asyn
 
 test('a drug profile gives each country its own brands, count and supply classes', async (t) => {
   if (!guard(t)) return;
-  // The tools see which country a brand is registered in, never a pooled list of hundreds.
   const { markets } = await drugs.getDrug(pg, 'Acetaminophen');
   assert.deepStrictEqual(markets.map((m) => m.country), ['PH', 'SG', 'US']);
   const ph = markets.find((m) => m.country === 'PH');
@@ -726,8 +658,6 @@ test('a drug profile gives each country its own brands, count and supply classes
 
 test("GET /api/drugs/:name sends each country's brands and supply classes, not just the pooled list", async (t) => {
   if (!guard(t)) return;
-  // A response schema that does not declare a field drops it silently: this goes through the
-  // real route and its schema, on the real database.
   const app = buildApp((text, params) => pool.query(text, params));
   const res = await app.inject({ method: 'GET', url: '/api/drugs/Acetaminophen', headers: AUTH });
   await app.close();
@@ -738,8 +668,6 @@ test("GET /api/drugs/:name sends each country's brands and supply classes, not j
 
 test("each country's supply codes are its own", async (t) => {
   if (!guard(t)) return;
-  // Nothing is translated between countries (spec §5.5): a Philippine "otc" is not a
-  // Singapore class, and Singapore's "pharmacy" is not a Philippine one.
   const cases = [
     ['PH', 'otc', true], ['PH', 'hr', true], ['PH', 'rx', true],
     ['PH', 'pharmacy', false], ['PH', 'general', false],
@@ -769,8 +697,6 @@ test("each country's supply codes are its own", async (t) => {
   }
 });
 
-// Resolution to entries: what was entered, as a drug, a product, or an ambiguity
-// (docs/audit/2026-10-21-combination-products-spec.md §6.10).
 test('a generic name resolves to its drug before any brand', async (t) => {
   if (!guard(t)) return;
   const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names: ['Paracetamol'] });
@@ -845,7 +771,6 @@ test('the same product entered twice is one entry', async (t) => {
   assert.deepStrictEqual(r.sameIngredient, []);
 });
 
-// The drugs a US brand's live products contain, one string per product.
 async function usProducts(brand) {
   const { rows } = await pool.query(
     `SELECT string_agg(d.drug_name, ' + ' ORDER BY d.drug_name) AS drugs
@@ -861,9 +786,7 @@ async function usProducts(brand) {
 
 test('a US brand is the plain drug, never a route variant beside it', async (t) => {
   if (!guard(t)) return;
-  // Decadron and Hemady are oral dexamethasone, and Benadryl-D's phenylephrine is the
-  // systemic decongestant. They were mapped to the nasal and otic variants, which carry
-  // none of the Major interactions, so Hemady + thalidomide came back as an all-clear.
+  // These were mapped to nasal and otic variants, so Hemady + thalidomide read as an all-clear.
   assert.deepStrictEqual(await usProducts('Decadron'), ['Dexamethasone']);
   assert.deepStrictEqual(await usProducts('Hemady'), ['Dexamethasone']);
   assert.deepStrictEqual(await usProducts('Benadryl-D Allergy and Sinus'), ['Diphenhydramine + Phenylephrine']);
@@ -871,8 +794,6 @@ test('a US brand is the plain drug, never a route variant beside it', async (t) 
 
 test('a US brand whose ingredient DDInter holds only as variants is held back, and listed', async (t) => {
   if (!guard(t)) return;
-  // NovoLog's insulin aspart is two DDInter drugs, (aspart) and (aspart protamine), and
-  // RxNorm's ingredient does not say which. Unknown beats wrong.
   assert.deepStrictEqual(await usProducts('NovoLog'), []);
   const list = JSON.parse(fs.readFileSync(new URL('../db/data/ingredients-not-in-ddinter.json', import.meta.url), 'utf8'));
   const aspart = Object.entries(list.rxnorm)
@@ -883,11 +804,6 @@ test('a US brand whose ingredient DDInter holds only as variants is held back, a
 
 test('two products under one brand are two entries, named apart, and both sources count', async (t) => {
   if (!guard(t)) return;
-  // The US Norgesic (aspirin, caffeine, orphenadrine) and the Singapore one (paracetamol,
-  // orphenadrine), both picked from the list. As one entry, the orphenadrine taken twice
-  // vanished and the paracetamol + aspirin pair read as one product's own.
-  // The Philippine Norgesic holds Singapore's set, so the two with different sets are
-  // picked by country.
   const { rows } = await pool.query(
     `SELECT product_id FROM medguard.products
       WHERE lower(brand) = 'norgesic' AND retired_at IS NULL AND country_code IN ('US', 'SG')
@@ -936,16 +852,7 @@ test('a combination the PNDF lists is recorded by its ingredient set', async (t)
 
 test('brand coverage across the dataset stays above the level it was fixed to', async (t) => {
   if (!guard(t)) return;
-  // A floor, not a target. Most drugs without brands genuinely have none in RxNorm, so
-  // this cannot reach 100%; it exists to catch a regression that silently drops a third
-  // of them again. Coverage is the share of drugs in at least one live product: 70.5%
-  // measured on 2026-10-22 after the product imports (combination-products plan, Task 4),
-  // so the floor sits five points under it; 70.2% once variant-only ingredients were held
-  // back the same day. It read 77.9% as per-ingredient brand lists,
-  // which counted every ingredient of a combination, partial combinations too (spec §5.1).
-  // DDInter's website added 337 drugs on 2026-10-24, mostly vaccines, contrast agents and
-  // newer medicines with few registered products, so the denominator grew faster than the
-  // products: 65.3% measured then (1,487 of 2,276), and the floor sits two points under it.
+  // A floor, not a target: 65.3% measured on 2026-10-24 (1,487 of 2,276), floor two points under.
   const { rows } = await pool.query(
     `SELECT (SELECT count(DISTINCT pi.drug_id) FROM medguard.product_ingredients pi
                JOIN medguard.products p ON p.product_id = pi.product_id AND p.retired_at IS NULL)::int AS covered,
@@ -955,15 +862,8 @@ test('brand coverage across the dataset stays above the level it was fixed to', 
   assert.ok(share > 0.633, `brand coverage ${(share * 100).toFixed(1)}% is below the 63.3% floor`);
 });
 
-// ---------------------------------------------------------------------------
-// Data quality invariants.
-//
-// These assert properties of the LOADED DATA rather than of the code, which is a
-// different job from the tests above: a transform can be correct and still produce a
-// bad table if the source changes shape. They are the pipeline's validation stage and
-// run with every `npm test` that has a database. Each corresponds to a rule stated in
-// docs/report/appendices/data-provenance.md.
-// ---------------------------------------------------------------------------
+// Data quality invariants: properties of the LOADED data, run with every `npm test` that has a
+// database.
 
 async function count(sql, params) {
   const { rows } = await pool.query(sql, params);
@@ -985,8 +885,6 @@ test('every interaction references drugs that exist', async (t) => {
 
 test('pair direction is normalised, and no pair is stored twice', async (t) => {
   if (!guard(t)) return;
-  // The import orders each pair by drug_id so A-B and B-A collapse. If either check
-  // fails, a lookup can return two rows for one pair that disagree with each other.
   assert.equal(await count(
     'SELECT count(*) AS n FROM medguard.interactions WHERE drug_id_1 > drug_id_2'), 0);
   assert.equal(await count(
@@ -997,9 +895,7 @@ test('pair direction is normalised, and no pair is stored twice', async (t) => {
 
 test('severity is a function of level, everywhere', async (t) => {
   if (!guard(t)) return;
-  // severity is derived from level and stored beside it, which is a deliberate
-  // denormalisation. This is the check that keeps the two consistent: one level must
-  // never map to two severities anywhere in the table.
+  // One level must never map to two severities.
   assert.equal(await count(
     `SELECT count(*) AS n FROM (
        SELECT level FROM medguard.interactions
@@ -1012,8 +908,6 @@ test('severity is a function of level, everywhere', async (t) => {
 
 test('an ATC code always carries the same class name', async (t) => {
   if (!guard(t)) return;
-  // class_name is stored per row rather than in its own table, so the same code
-  // appearing under two names would be a genuine inconsistency rather than a variant.
   assert.equal(await count(
     `SELECT count(*) AS n FROM (
        SELECT atc_code FROM medguard.drug_classes
@@ -1022,8 +916,6 @@ test('an ATC code always carries the same class name', async (t) => {
 
 test('the display class on a drug is one it actually has', async (t) => {
   if (!guard(t)) return;
-  // drugs.class_atc duplicates one row of drug_classes for display. It must not drift
-  // into naming a class the drug does not carry.
   assert.equal(await count(
     `SELECT count(*) AS n FROM medguard.drugs d
       WHERE d.class_atc IS NOT NULL
@@ -1033,9 +925,7 @@ test('the display class on a drug is one it actually has', async (t) => {
 
 test('a drug is shown under its main class, not whichever sorts first', async (t) => {
   if (!guard(t)) return;
-  // The public Compare page called ibuprofen (Advil) "Other cardiac preparations", its use
-  // in closing a newborn's ductus arteriosus. A route variant shared its parent's classes
-  // and showed the systemic one: topical lidocaine was an antiarrhythmic.
+  // Compare once called ibuprofen "Other cardiac preparations".
   const expected = {
     Ibuprofen: 'M01AE', // was C01EB, Other cardiac preparations
     Indomethacin: 'M01AB', // was C01EB
@@ -1045,16 +935,11 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
     'Timolol (ophthalmic)': 'S01ED', // was C07AA, the systemic beta blockers
     'Chloramphenicol (ophthalmic)': 'S01AA', // was G01AA, the gynaecological antibiotics
     'Budesonide (nasal)': 'R01AD', // was A07EA, intestinal corticosteroids
-    // WHO's other "for topical use" groups are route groups too (2026-10-28).
     Dexamethasone: 'H02AB', // was C05AA, haemorrhoid preparations
     Diltiazem: 'C08DB', // was C05AE, a haemorrhoid muscle relaxant
     Procaine: 'N01BA', // was C05AD
-    // A nasal variant keeps its nasal class, not the systemic decongestants' R01B.
     'Phenylephrine (nasal)': 'R01AA',
-    // Not a catch-all to skip: the other class, V10XA, is iodine-131's.
     'Iobenguane (I-123)': 'V09IX',
-    // A07EA is the gut's locally acting corticosteroids: every other systemic class comes
-    // first (2026-11-01). Prednisone read as a gut steroid because A sorts before H.
     Prednisone: 'H02AB',
     Prednisolone: 'H02AB',
     Hydrocortisone: 'H02AB',
@@ -1072,17 +957,12 @@ test('a drug is shown under its main class, not whichever sorts first', async (t
 
 test('moving A07EA down the display order leaves duplications alone', async (t) => {
   if (!guard(t)) return;
-  // A shared A07EA is still a shared class: display order is not duplication.
   const { duplications } = await interactions.checkInteractions(pg, ['Hydrocortisone', 'Budesonide']);
   assert.ok(duplications.map((d) => d.atc_code).includes('A07EA'), JSON.stringify(duplications));
 });
 
-// The old pair, drug_brands and drugs.brand_names, was pinned in both directions: a brand
-// that resolved but never displayed, and one that displayed but no search could find.
-// Products are the one brand store now, so the same two promises are made of them.
 test('every product has at least one ingredient', async (t) => {
   if (!guard(t)) return;
-  // A product with no ingredient would display as a brand of nothing.
   assert.equal(await count(
     `SELECT count(*) AS n FROM medguard.products p
       WHERE NOT EXISTS (SELECT 1 FROM medguard.product_ingredients pi WHERE pi.product_id = p.product_id)`), 0);
@@ -1090,10 +970,7 @@ test('every product has at least one ingredient', async (t) => {
 
 test('every product brand resolves to its product', async (t) => {
   if (!guard(t)) return;
-  // A brand on file that no lookup reaches would be shown, then not found: the user is told
-  // the name exists and then told it does not. A typed name is a drug's own name first, so
-  // a brand that is also one must be that drug alone. One batch through lookupNames, the
-  // half of resolveEntries that maps each name to what it means.
+  // A brand no lookup reaches would be shown, then not found.
   const { rows } = await pool.query(
     'SELECT product_id, lower(brand) AS name, ingredient_key FROM medguard.products WHERE retired_at IS NULL'
   );
@@ -1106,8 +983,6 @@ test('every product brand resolves to its product', async (t) => {
 
 test('the old brand columns are gone', async (t) => {
   if (!guard(t)) return;
-  // Products are the only brand store (combination-products plan, Task 14). A second copy
-  // would be a resolution cache that can disagree with what search and the check read.
   assert.equal(await count(
     `SELECT count(*) AS n FROM information_schema.tables
       WHERE table_schema = 'medguard' AND table_name = 'drug_brands'`), 0);
@@ -1118,8 +993,6 @@ test('the old brand columns are gone', async (t) => {
 
 test('products and their ingredients agree on the ingredient key', async (t) => {
   if (!guard(t)) return;
-  // products.ingredient_key duplicates product_ingredients so a product can be compared
-  // and kept stable across imports without a join. A denormalisation needs its check.
   assert.equal(await count(
     `SELECT count(*) AS n FROM medguard.products p
       WHERE p.ingredient_key IS DISTINCT FROM (
@@ -1129,8 +1002,6 @@ test('products and their ingredients agree on the ingredient key', async (t) => 
 
 test('drug names are unique even ignoring case', async (t) => {
   if (!guard(t)) return;
-  // Resolution is case-insensitive, so two rows differing only in case would make a
-  // lookup non-deterministic.
   assert.equal(await count(
     `SELECT count(*) AS n FROM (
        SELECT lower(drug_name) FROM medguard.drugs
@@ -1139,15 +1010,9 @@ test('drug names are unique even ignoring case', async (t) => {
 
 test('two different drugs never share a generic name', async (t) => {
   if (!guard(t)) return;
-  // Resolution matches generic_name, so a generic two drugs share makes one typed name
-  // resolve to both. That is how "esomeprazole" reached Omeprazole. A route variant shares
-  // its parent's on purpose: "Acyclovir (topical)" is acyclovir. One known exception:
-  // RxNorm has no concept for estrone sulfate, so it resolves to estrone, what the body
-  // converts it to; typing "estrone" matching both is the cautious direction.
-  // DDInter's website lists some substances under several ids of its own, and MedGuard keeps
-  // each id as a drug (2026-10-24): two Ga-68 gozetotide entries, two Phuket influenza B
-  // antigens, and tozinameran by age band beside Pfizer-BioNTech's. A name reaching each of
-  // them checks every row DDInter holds for that substance.
+  // A shared generic makes one name resolve to two drugs (how "esomeprazole" reached Omeprazole).
+  // Allowed: route variants, estrone sulfate, and the substances DDInter's site lists under several
+  // ids.
   const allowed = new Set(['estrone', 'gallium ga-68 gozetotide', 'influenza b virus b/phuket/3073/2013 antigen',
     'sars-cov-2 (covid-19) vaccine, mrna-bnt162b2']);
   const { rows } = await pool.query(String.raw`
@@ -1159,20 +1024,11 @@ test('two different drugs never share a generic name', async (t) => {
   assert.deepEqual(rows.filter((r) => !allowed.has(r.generic)), []);
 });
 
-// ---------------------------------------------------------------------------
-// The third negative: absence that carries no information.
-//
-// DDInter publishes no bulk file for ATC C, G, J, M, N or S. Its website answers for every
-// drug, and since 2026-10-24 MedGuard holds what it says (drugs.interactions_complete), so
-// a pair is "not checkable" only when both drugs sit wholly inside those six categories AND
-// the website could not answer for either. Reporting that absence as an all-clear is the
-// same class of error as reporting an unresolved name as compatible.
-// ---------------------------------------------------------------------------
+// The third negative: a pair is "not checkable" only when both drugs are wholly in C, G, J, M, N, S
+// and the website answered for neither.
 
 test('digoxin and amiodarone are a finding now, not a gap', async (t) => {
   if (!guard(t)) return;
-  // Both cardiovascular (C01): once the worked example of the gap. The website holds the
-  // pair, at Major.
   const check = await interactions.checkInteractions(pg, ['Digoxin', 'Amiodarone']);
   assert.deepEqual(check.unresolved, []);
   assert.equal(check.interactions.length, 1);
@@ -1181,9 +1037,6 @@ test('digoxin and amiodarone are a finding now, not a gap', async (t) => {
 
 test('an absence the source COULD have published is left alone', async (t) => {
   if (!guard(t)) return;
-  // Warfarin is B01 and aspirin A01/B01, both published, so their pair is a real
-  // finding and must not acquire the caveat. Without this the flag would spread to
-  // every empty result and mean nothing.
   const check = await interactions.checkInteractions(pg, ['Warfarin', 'Acetylsalicylic acid']);
   assert.equal(check.interactions.length, 1);
   assert.deepEqual(check.unpublished, [], 'a published pair with a row is not a gap');
@@ -1194,9 +1047,7 @@ test('an absence the source COULD have published is left alone', async (t) => {
     'B01 + R03 are both published: an empty result here is a genuine finding');
 });
 
-// Two drugs whose every class is unpublished and with no row between them, made uncovered
-// inside a transaction that is rolled back: the website answered for every drug, so the
-// rule can only be exercised by pretending it had not.
+// The website answered for every drug, so the rule is exercised inside a rolled-back transaction.
 async function withUncoveredPair(fn) {
   const admin = new Pool(adminPoolConfig());
   const client = await admin.connect();
@@ -1233,7 +1084,6 @@ test('a drug the site could not answer still flags its pairs', async (t) => {
     assert.deepEqual(check.interactions, []);
     assert.equal(check.unpublished.length, 1, 'no source could have held this pair');
   });
-  // The same pair, covered: the website answered for both, so the empty result is a finding.
   assert.deepEqual((await interactions.checkInteractions(pg, names)).unpublished, []);
   const none = (await pool.query('SELECT count(*)::int AS n FROM medguard.drugs WHERE NOT interactions_complete')).rows[0].n;
   assert.equal(none, 0, 'the website answered for every drug (2026-10-24)');
@@ -1241,39 +1091,26 @@ test('a drug the site could not answer still flags its pairs', async (t) => {
 
 test('the third negative carries no severity, like a duplication', async (t) => {
   if (!guard(t)) return;
-  // It is a statement about the SOURCE, not about the drugs. The moment it carries a
-  // grade it becomes a severity this project did not look up.
   await withUncoveredPair(async (db, pair) => {
     const { unpublished } = await interactions.checkInteractions(db, [pair.a, pair.b]);
     assert.equal(unpublished.length, 1);
-    // `between` and `inside` say which entered medicines brought the pair together; they
-    // are attribution, not a grade (src/services/attribution.js).
     for (const row of unpublished) assert.deepEqual(Object.keys(row).sort(), ['between', 'drug_1', 'drug_2', 'inside']);
   });
 });
 
 test('the unpublished set is the complement of the eight files, not a remembered list', async (t) => {
   if (!guard(t)) return;
-  // The list was once written as C, J, M, N, naming the categories that came to mind
-  // instead of subtracting the eight file names from the fourteen ATC letters, and
-  // ciprofloxacin + tizanidine (contraindicated) went unflagged. DDInter's website holds
-  // that pair, at Major (db/data/ddinter/site-pairs.csv), so it is a finding now.
+  // The list was once C, J, M, N, and ciprofloxacin + tizanidine (contraindicated) went unflagged.
   const check = await interactions.checkInteractions(pg, ['Ciprofloxacin', 'Tizanidine']);
   assert.deepEqual(check.unresolved, []);
   assert.deepEqual(check.interactions.map((r) => r.level), ['Major']);
   assert.deepEqual(check.unpublished, []);
 
-  // And the set itself, stated once so a future edit cannot quietly shrink it.
   assert.deepEqual([...classes.UNPUBLISHED_ATC].sort(), ['C', 'G', 'J', 'M', 'N', 'S']);
 });
 
-// ---------------------------------------------------------------------------
-// The Philippine National Drug Formulary (db/import-pndf.js).
-//
-// A flag is a statement about a medicine, so a flag on the wrong drug is the failure
-// that matters: a route variant, another salt form, or an ingredient the formulary
-// lists only inside a combination.
-// ---------------------------------------------------------------------------
+// The PNDF: a flag on the wrong drug (a route variant, another salt, an ingredient only in a
+// combination) is the failure.
 
 async function flagged(names, source = 'pndf') {
   const { rows } = await pool.query(
@@ -1287,9 +1124,6 @@ async function flagged(names, source = 'pndf') {
 
 test('a medicine the PNDF lists is flagged, whichever of its names the PNDF uses', async (t) => {
   if (!guard(t)) return;
-  // Paracetamol is an alias of Acetaminophen, "Lithium (as Carbonate)" a salt form,
-  // Suxamethonium reaches Succinylcholine through the PNDF's other-names column, and
-  // "Propylthiouracyl" is the PNDF's own misspelling.
   const expected = ['Acetaminophen', 'Dexamethasone', 'Lithium carbonate', 'Propylthiouracil', 'Succinylcholine'];
   assert.deepEqual(await flagged(expected), expected);
 });
@@ -1308,7 +1142,6 @@ test('the formulary flags what it lists, never a neighbour of it', async (t) => 
 
 test('a PNDF name in another spelling finds its medicine, and the medicine is flagged', async (t) => {
   if (!guard(t)) return;
-  // The PNDF's names, confirmed by RxNorm and seeded from db/data/pndf-aliases.json.
   for (const [name, drug] of [['Calcium Folinate', 'Leucovorin'], ['Aciclovir', 'Acyclovir'], ['Sodium Valproate', 'Valproic acid']]) {
     const [hit] = await drugs.searchDrugs(pg, name, 5);
     assert.equal(hit.drug_name, drug, `${name} should find ${drug}`);
@@ -1328,8 +1161,6 @@ test('no misspelling from the release is a name anywhere', async (t) => {
 
 test('a look-alike never takes another medicine\'s PNDF name', async (t) => {
   if (!guard(t)) return;
-  // Butylscopolamine is not scopolamine, the enanthate is not the acetate, and the PNDF
-  // does not say which asparaginase it means.
   for (const name of ['Hyoscine N-Butyl Bromide', 'Medroxyprogesterone Enanthate', 'Asparaginase']) {
     const { unresolved } = await interactions.checkInteractions(pg, [name, 'Warfarin']);
     assert.ok(unresolved.includes(name), `"${name}" resolves to a drug`);
@@ -1338,16 +1169,12 @@ test('a look-alike never takes another medicine\'s PNDF name', async (t) => {
 
 test('the public profile names the formularies that list a medicine, and only those', async (t) => {
   if (!guard(t)) return;
-  // Looked up by a brand, as on Compare: Biogesic is acetaminophen, in both lists.
   assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Biogesic' })).formularies, ['pndf', 'pndf-2022-11']);
   assert.deepEqual((await drugs.getPublicProfile(pg, { name: 'Sildenafil' })).formularies, []);
 });
 
-// The November 2022 list, a second source read from its PDF (db/pndf-2022-extract.js).
 test('the November 2022 list flags what it lists, by the same rules as the 2026 release', async (t) => {
   if (!guard(t)) return;
-  // Paracetamol is in both lists; "Isosorbide-5-Mononitrate" is the mononitrate, never the
-  // parent nitrate; Chlorphenamine reaches Chlorpheniramine as the 2026 name does.
   assert.deepEqual(await flagged(['Acetaminophen', 'Isosorbide mononitrate', 'Chlorpheniramine'], 'pndf-2022-11'), [
     'Acetaminophen', 'Chlorpheniramine', 'Isosorbide mononitrate',
   ]);
@@ -1359,15 +1186,13 @@ test('the November 2022 list flags what it lists, by the same rules as the 2026 
     'Dexamethasone (nasal)', // 2022 gives no routes, so no route variant is listed
     'Sildenafil', // not listed
   ], 'pndf-2022-11'), []);
-  // A combination is listed by its whole ingredient set, as in 2026: co-amoxiclav.
   const { rows: sets } = await pool.query(
     "SELECT name FROM medguard.formulary_combinations WHERE source = 'pndf-2022-11' AND name = 'Co-Amoxiclav'"
   );
   assert.equal(sets.length, 1);
 });
 
-// Every drug the 2022 list matches is also in the 2026 release (measured 2026-10-30), so this
-// guards a future change rather than a case the data holds today.
+// Guards a future change: every 2022 match is also in 2026 today.
 test('the November 2022 list adds no class: every class from the PNDF is on a drug the 2026 release lists', async (t) => {
   if (!guard(t)) return;
   const { rows } = await pool.query(
@@ -1378,8 +1203,6 @@ test('the November 2022 list adds no class: every class from the PNDF is on a dr
   assert.deepEqual(rows.map((r) => r.drug_name), []);
 });
 
-// Each edition's names and its source document, for the Formulary page
-// (docs/audit/2026-10-31-formulary-record-spec.md §2-3).
 test('the formulary keeps its editions, latest first, each naming its source document', async (t) => {
   if (!guard(t)) return;
   const { rows } = await pool.query(
@@ -1403,16 +1226,13 @@ test('each edition lists its names as written, each with the drug it matched', a
   );
   const of = (source, name) => rows.find((r) => r.source === source && r.name === name);
   for (const source of ['pndf', 'pndf-2022-11']) assert.strictEqual(of(source, 'Paracetamol')?.drug_name, 'Acetaminophen', source);
-  // A 2022 name that matched nothing is still listed, with no drug.
   assert.ok(of('pndf-2022-11', 'Calcium'), 'the 2022 list names Calcium');
   assert.strictEqual(of('pndf-2022-11', 'Calcium').drug_name, null);
-  // A combination keeps each part's own drug: co-amoxiclav.
   const { rows: ids } = await pool.query(
     "SELECT drug_id FROM medguard.drugs WHERE drug_name IN ('Amoxicillin', 'Clavulanic acid')"
   );
   assert.ok(rows.some((r) => r.source === 'pndf' && r.parts
     && ids.every(({ drug_id }) => r.parts.some((p) => p.drugId === drug_id))), 'co-amoxiclav with both drugs');
-  // As db:pndf prints them (2026-10-31).
   assert.strictEqual(rows.filter((r) => r.source === 'pndf').length, 722);
   assert.strictEqual(rows.filter((r) => r.source === 'pndf-2022-11').length, 641);
 });
@@ -1430,14 +1250,11 @@ test('every drug an edition name matched is listed by that edition', async (t) =
 test('no stored formulary name holds a spelling CORRECTIONS replaces', async (t) => {
   if (!guard(t)) return;
   const { rows } = await pool.query('SELECT name FROM medguard.formulary_names');
-  // A key its own correction contains ("Petroleum", "Lumefantrin") cannot be told from it.
   const typos = Object.entries(CORRECTIONS)
     .filter(([k, v]) => !v.toLowerCase().includes(k.toLowerCase())).map(([k]) => k.toLowerCase());
   assert.deepStrictEqual(rows.filter((r) => typos.some((k) => r.name.toLowerCase().includes(k))), []);
 });
 
-// The medicines DOH circulars added, read by hand (db/data/pndf-changes.json): each is a dated
-// claim on a medicine's page, so the record and the two editions must agree.
 test('every medicine a recorded circular added is a name in the September 2026 edition', async (t) => {
   if (!guard(t)) return;
   const { rows } = await pool.query(
@@ -1477,9 +1294,7 @@ test('every recorded circular has a date, a link and at least one medicine', asy
   assert.ok(n > 0, 'circulars are recorded');
 });
 
-// The formulary's public route and the medicine page's record, through the routes themselves:
-// a field the response schema does not name is stripped silently, so the service alone proves
-// nothing about what the website receives. On the API's own login.
+// Through the routes: a field the response schema does not name is stripped silently.
 const publicApp = () => {
   const app = Fastify();
   app.decorate('pg', { query: (text, params) => pool.query(text, params) });
@@ -1522,7 +1337,7 @@ test("the formulary route lists the editions latest first, the changes newest fi
   await app.close();
 });
 
-// node-postgres reads a DATE as a local-time Date: in Manila, 11 April would arrive as the 10th.
+// node-postgres reads a DATE as local time: in Manila, 11 April would arrive as the 10th.
 test("a circular's date reaches the website as printed", async (t) => {
   if (!guard(t)) return;
   const app = publicApp();
@@ -1589,11 +1404,9 @@ test('the PNDF classes a drug that had no class, and never adds to one that had'
                      WHERE r.drug_id = p.drug_id AND r.source <> 'PNDF')`), 0);
 });
 
-// ---------- presentations: strength, form and route (data-completion spec §6.4) ----------
 
 test('Biogesic IV is an infusion, and Biogesic a tablet', async (t) => {
   if (!guard(t)) return;
-  // Through the real public route and its schema, which would drop an undeclared field.
   const app = buildApp((text, params) => pool.query(text, params));
   const res = await app.inject({ method: 'GET', url: '/api/public/drugs?q=Biogesic&limit=20' });
   await app.close();
@@ -1614,7 +1427,6 @@ test('Panadol by product id lists its Singapore and US forms', async (t) => {
       WHERE lower(brand) = 'panadol' AND ingredient_key = (SELECT drug_id::text FROM medguard.drugs WHERE drug_name = 'Acetaminophen')
         AND retired_at IS NULL ORDER BY country_code`);
   assert.strictEqual(ids.length, 2, 'one Panadol each in Singapore and the US');
-  // Whichever country's product was picked, the profile speaks for the brand in both.
   for (const { product_id: productId } of ids) {
     const profile = await drugs.getPublicProfile(pg, { productId });
     assert.deepStrictEqual(profile.countryCodes, ['SG', 'US']);
@@ -1623,7 +1435,6 @@ test('Panadol by product id lists its Singapore and US forms', async (t) => {
     assert.ok(profile.presentations.some((p) => p.country === 'US' && p.dosage_form === 'solution' && p.route === 'oral'),
       JSON.stringify(profile.presentations));
   }
-  // And through the route, whose response schema would drop a field it does not declare.
   const app = buildApp((text, params) => pool.query(text, params));
   const res = await app.inject({ method: 'GET', url: `/api/public/products/${ids[0].product_id}` });
   await app.close();
@@ -1655,7 +1466,6 @@ test("a product's profile lists every registration of its brand, dated by the re
   assert.deepStrictEqual(data.registrations.map((r) => r.ref), [...data.registrations.map((r) => r.ref)].sort());
   for (const r of data.registrations) {
     assert.strictEqual(r.kind, 'fda-ph');
-    // Which box it is, as the register wrote it ("100 mg Tablet").
     assert.match(r.presentation, /\d.*(Tablet|Capsule)/i, r.ref);
     assert.match(r.issued, /^\d{4}-\d\d-\d\d$/, r.ref);
     assert.match(r.expires, /^\d{4}-\d\d-\d\d$/, r.ref);
@@ -1667,7 +1477,6 @@ test("a product's profile lists every registration of its brand, dated by the re
 
 test("a brand string shared by different medicines lists the others, each with its own ingredients", async (t) => {
   if (!guard(t)) return;
-  // Levitra is levetiracetam in the Philippines and vardenafil in the US.
   const { rows: [ph] } = await pool.query(
     "SELECT product_id FROM medguard.products WHERE brand = 'Levitra' AND country_code = 'PH' AND retired_at IS NULL");
   const { rows: [us] } = await pool.query(
@@ -1677,15 +1486,11 @@ test("a brand string shared by different medicines lists the others, each with i
   await app.close();
   const { data } = JSON.parse(res.payload);
   assert.deepStrictEqual(data.sameBrand, [{ productId: us.product_id, countryCodes: ['US'], ingredients: ['Vardenafil'] }]);
-  // A US product has no register date: RxNorm is not a register.
   const usProfile = await drugs.getPublicProfile(pg, { productId: us.product_id });
   assert.strictEqual(usProfile.registerDate, null);
   assert.ok(usProfile.registrations.every((r) => r.kind === 'rxnorm'), JSON.stringify(usProfile.registrations));
 });
 
-// The US label facts (docs/audit/2026-10-29-us-labels-plan.md, Task 2), from the committed
-// openFDA harvest: a US product's own label, and a medicine's boxed warning from its
-// single-ingredient US products only.
 const productOf = async (brand, country) => (await pool.query(
   'SELECT product_id FROM medguard.products WHERE brand = $1 AND country_code = $2 AND retired_at IS NULL',
   [brand, country])).rows[0].product_id;
@@ -1703,7 +1508,6 @@ test("a US product carries its own label's boxed warning and storage, through th
 
 test('a Philippine product never carries a US label, even under a brand the US also lists', async (t) => {
   if (!guard(t)) return;
-  // Coumadin is registered in the Philippines and is a US product with the same ingredient.
   const app = buildApp((text, params) => pool.query(text, params));
   const data = await getData(app, `/api/public/products/${await productOf('Coumadin', 'PH')}`);
   await app.close();
@@ -1729,7 +1533,6 @@ test("a medicine's US boxed warning is its single-ingredient US products' latest
 
 test("a combination's boxed warning never reaches a single ingredient's medicine page", async (t) => {
   if (!guard(t)) return;
-  // Every drug whose US boxed warnings are all on combination labels: none may show one.
   const { rows } = await pool.query(
     `SELECT d.drug_name FROM medguard.drugs d
       WHERE EXISTS (SELECT 1 FROM medguard.product_ingredients pi JOIN medguard.products p USING (product_id)
@@ -1779,8 +1582,6 @@ test("the public drug profile lists each country's products with their forms", a
 test('every presentation belongs to a live or retired product', async (t) => {
   if (!guard(t)) return;
   const count = async (sql) => (await pool.query(sql)).rows[0].n;
-  // The foreign key holds by construction; what matters is that no source with
-  // presentations left a live product without any.
   assert.strictEqual(await count(
     `SELECT count(*)::int AS n FROM medguard.products p
       WHERE p.retired_at IS NULL AND p.source IN ('hsa', 'phfda', 'rxnorm')
@@ -1805,7 +1606,6 @@ test('every live Philippine and Singapore product has its register number, every
 
 test('a Philippine brand registered several times keeps every registration', async (t) => {
   if (!guard(t)) return;
-  // Artol (metoprolol) is registered once per strength.
   const { rows } = await pool.query(
     `SELECT r.ref, r.issued, r.expires FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)
       WHERE p.brand = 'Artol' AND p.country_code = 'PH' AND p.retired_at IS NULL ORDER BY r.ref`);
@@ -1818,12 +1618,10 @@ test("a Philippine registration keeps the register's own details and every docum
   const reg = async (ref) => (await pool.query(
     `SELECT r.* FROM medguard.product_registrations r JOIN medguard.products p USING (product_id)
       WHERE r.ref = $1 AND p.country_code = 'PH' AND p.retired_at IS NULL`, [ref])).rows[0];
-  // Coumadin as the register states it, and no leaflet, since the FDA publishes none for it.
   const coumadin = await reg('DR-3745');
   assert.deepStrictEqual(
     [coumadin.manufacturer, coumadin.manufacturer_country, coumadin.importer, coumadin.packaging, coumadin.leaflets],
     ['Taro Pharmaceutical Industries Ltd.', 'Israel', 'A. Menarini Philippines, Inc.', 'HDPE Bottle (with Polypropylene Cap) x 100’s', null]);
-  // Valsar Plus 160 / 10 links three package inserts, all labelled PI_01: none is dropped.
   const valsar = await reg('DRP-8913-02');
   assert.strictEqual(valsar.leaflets.length, 3);
   assert.strictEqual(new Set(valsar.leaflets.map((l) => l.link)).size, 3);
@@ -1838,7 +1636,6 @@ test("every presentation's strengths name its own product's ingredients", async 
       WHERE NOT EXISTS (SELECT 1 FROM medguard.product_ingredients pi
                          WHERE pi.product_id = pp.product_id AND pi.drug_id = (s->>'drugId')::int)`);
   assert.strictEqual(n, 0);
-  // A pairing covers every ingredient of the product, once each.
   const { rows: [{ short }] } = await pool.query(
     `SELECT count(*)::int AS short
        FROM medguard.product_presentations pp
@@ -1847,7 +1644,6 @@ test("every presentation's strengths name its own product's ingredients", async 
   assert.strictEqual(short, 0);
 });
 
-// A Philippine combination's strengths by drug name, one row per presentation of `brand`.
 async function phPairings(brand, labelLike = '%') {
   const { rows } = await pool.query(
     `SELECT pp.label,
@@ -1862,7 +1658,6 @@ async function phPairings(brand, labelLike = '%') {
 
 test("a Philippine combination's pairing is kept when Singapore confirms it: Decolgen's tablet", async (t) => {
   if (!guard(t)) return;
-  // Singapore's Decolgen Cold & FLU gives each ingredient the same strength.
   const rows = await phPairings('Decolgen', '10 mg/2 mg/500 mg Tablet');
   assert.deepStrictEqual(rows.map((r) => r.pairing),
     [[['Acetaminophen', '500 mg'], ['Chlorpheniramine', '2 mg'], ['Phenylephrine', '10 mg']]]);
@@ -1876,10 +1671,7 @@ test('a Philippine combination whose strengths are all equal stays paired: Clope
 
 test('unconfirmed Philippine combinations whose register order is wrong are left as written', async (t) => {
   if (!guard(t)) return;
-  // Final review, 2026-10-26: by position each of these put a strength on the wrong ingredient.
-  // Saphrefen-Plus DRP-11238 "Ibuprofen + Paracetamol" at "325 mg/200 mg" (ibuprofen 325 mg);
-  // Diaduo-GE510 DRP-18507 "Dapagliflozin + Metformin" at "500 mg/10 mg" (dapagliflozin 500 mg);
-  // Acneclear-C, Biozep Plus, and Saphyra-DM against 13 brands of the same text.
+  // By position each of these put a strength on the wrong ingredient.
   for (const brand of ['Saphrefen-Plus', 'Diaduo-GE510', 'Acneclear-C', 'Biozep Plus', 'Saphyra-DM']) {
     const rows = await phPairings(brand);
     assert.ok(rows.length > 0, `${brand} should be a Philippine product`);
@@ -1889,8 +1681,6 @@ test('unconfirmed Philippine combinations whose register order is wrong are left
 
 test("Saphdecon's tablet is left unpaired, because the register lists its strengths in the reverse order", async (t) => {
   if (!guard(t)) return;
-  // DRP-13874: "Phenylpropanolamine + Paracetamol", "500mg/25 mg". Paired by position it would
-  // say paracetamol 25 mg and phenylpropanolamine 500 mg, a dose the register never states.
   const { rows } = await pool.query(
     `SELECT pp.label, pp.strengths
        FROM medguard.products p JOIN medguard.product_presentations pp USING (product_id)
@@ -1899,21 +1689,17 @@ test("Saphdecon's tablet is left unpaired, because the register lists its streng
   assert.deepStrictEqual(rows.map((r) => r.strengths), rows.map(() => null), JSON.stringify(rows));
 });
 
-// ---------- held-back products (data-completion spec §6.3) ----------
 
 import { readReviewedAbsent } from '../db/held-back.js';
 import { searchHeldBack } from '../src/services/heldBack.js';
 
 test('Solmux is served as held back, with its reason', async (t) => {
   if (!guard(t)) return;
-  // Plain Solmux (carbocisteine alone) is in neither register file: the PH harvest finds a
-  // product only through a name MedGuard knows. Solmux Broncho is salbutamol + carbocisteine.
   const [row] = (await searchHeldBack(pg, 'Solmux', 20)).filter((r) => r.brand === 'Solmux Broncho' && r.country_code === 'PH');
   assert.ok(row, 'Solmux Broncho should be held back in the Philippines');
   assert.deepStrictEqual(row.ingredients_known, ['Salbutamol']);
   const carbo = row.ingredients_missing.find((m) => m.name === 'carbocisteine');
   assert.ok(carbo, JSON.stringify(row));
-  // Its reason is "not in DDInter" only if db:review-missing found it absent.
   assert.strictEqual(carbo.reason, readReviewedAbsent().has('carbocisteine') ? 'not-in-ddinter' : 'unmatched-text');
 });
 
@@ -1939,7 +1725,6 @@ test('an unreviewed key never claims the drug is missing from DDInter', async (t
 
 test('a live brand is never answered as held back', async (t) => {
   if (!guard(t)) return;
-  // Neozep Z+ Forte is held back (zinc); Neozep itself is live, as two products.
   const r = await interactions.checkInteractions(pg, ['Neozep']);
   assert.deepStrictEqual(r.ambiguous.map((a) => a.name), ['Neozep']);
   assert.deepStrictEqual(r.heldBack, []);
@@ -1959,7 +1744,6 @@ test('GET /api/public/held-back serves its fields, and a 404 names the held-back
   assert.ok(JSON.parse(notFound.payload).held_back.some((h) => h.brand === 'Solmux Broncho'));
 });
 
-// ---------- DDInter's website, imported beside its files (data-completion spec §6.1) ----------
 
 test("digoxin and amiodarone carry DDInter's own level, from its website", async (t) => {
   if (!guard(t)) return;
@@ -1992,7 +1776,6 @@ test('a site drug never takes over another drug of the same name', async (t) => 
   assert.strictEqual(await count(
     `SELECT count(*) AS n FROM (SELECT ddinter_id FROM medguard.drugs WHERE ddinter_id IS NOT NULL
                                  GROUP BY 1 HAVING count(*) > 1) d`), 0);
-  // Every id the site answered for is one drug: none was dropped as a name collision.
   const ids = fs.readFileSync(new URL('../db/data/ddinter/site-drugs.csv', import.meta.url), 'utf8')
     .split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(',')[0]);
   const { rows } = await pool.query('SELECT ddinter_id FROM medguard.drugs WHERE ddinter_id = ANY($1)', [ids]);
@@ -2001,9 +1784,6 @@ test('a site drug never takes over another drug of the same name', async (t) => 
 
 test('Enhertu is trastuzumab deruxtecan in every country', async (t) => {
   if (!guard(t)) return;
-  // RxNorm names the US product's precise ingredient fam-trastuzumab deruxtecan-nxki
-  // (2267574), the cache holds the conjugate as trastuzumab deruxtecan (2267582), and falling
-  // back to the ingredient landed on plain Trastuzumab, a different medicine.
   const { rows } = await pool.query(
     `SELECT DISTINCT p.country_code::text AS country, d.drug_name
        FROM medguard.products p JOIN medguard.product_ingredients pi USING (product_id) JOIN medguard.drugs d USING (drug_id)
@@ -2014,11 +1794,10 @@ test('Enhertu is trastuzumab deruxtecan in every country', async (t) => {
 
 test("a pair the site lists at two levels keeps DDInter's worse level, never an all-clear", async (t) => {
   if (!guard(t)) return;
-  // Bromocriptine + netupitant is Moderate from one side of DDInter's site and Major from the
-  // other, and the files hold no row. Dropped, it read as "no known interaction".
+  // Moderate from one side of DDInter's site and Major from the other; dropped, it read as no known
+  // interaction.
   const r = await interactions.checkInteractions(pg, ['Bromocriptine', 'Netupitant']);
   assert.deepStrictEqual(r.interactions.map((i) => [i.level, i.severity]), [['Major', 'critical']]);
-  // Every listed conflict is now a row, from the files or kept from the site.
   const ids = fs.readFileSync(new URL('../db/data/ddinter/site-conflicts.csv', import.meta.url), 'utf8')
     .split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(',').slice(0, 2));
   const { rows: [{ n }] } = await pool.query(
@@ -2032,12 +1811,9 @@ test("a pair the site lists at two levels keeps DDInter's worse level, never an 
 
 test('Propess with oxytocin is still Major, and salicylic acid is matched by route or held back', async (t) => {
   if (!guard(t)) return;
-  // A plain drug DDInter's website added must not take products from a variant the files
-  // named (db/products.js preferFileNamed): Propess moved to it and read as an all-clear.
+  // Propess moved to the site's plain drug and read as an all-clear.
   const propess = await interactions.checkInteractions(pg, ['Propess', 'Oxytocin']);
   assert.deepStrictEqual(propess.interactions.map((i) => i.level), ['Major']);
-  // DDInter holds salicylic acid only as "(sodium)" and "(topical)". A topical gel names the
-  // variant (routeVariant); a "Medicated Liquid Soap" states no route, so it stays held back.
   const acne = await interactions.checkInteractions(pg, ['AcneWorx', 'Acnevir']);
   assert.deepStrictEqual(acne.entries.map((e) => e.ingredients.map((i) => i.drugName)), [['Salicylic acid (topical)']]);
   assert.deepStrictEqual(acne.unresolved, ['Acnevir']);
@@ -2045,9 +1821,6 @@ test('Propess with oxytocin is still Major, and salicylic acid is matched by rou
 
 test('route-aware matching: a cream is the topical variant, an oral gel the plain drug', async (t) => {
   if (!guard(t)) return;
-  // A product whose every presentation states one route maps to DDInter's variant for that
-  // route (db/products.js routeVariant), and keeps that variant's own warnings.
-  // Philippine Daktarin is two products: the oral gel is miconazole, the cream the topical form.
   const { rows } = await pool.query(
     `SELECT DISTINCT pp.route || ': ' || d.drug_name AS r FROM medguard.products p
        JOIN medguard.product_ingredients USING (product_id) JOIN medguard.drugs d USING (drug_id)
@@ -2060,16 +1833,12 @@ test('route-aware matching: a cream is the topical variant, an oral gel the plai
 
 test("the US importer reaches the drugs DDInter's website added", async (t) => {
   if (!guard(t)) return;
-  // rxnorm-ingredient-of.json predates the website's drugs, so an ingredient-type drug such
-  // as Tazobactam was unreachable and US Zerbaxa stayed held back while SG and PH were live.
   const { rows } = await pool.query(
     `SELECT DISTINCT p.country_code::text AS c FROM medguard.products p
       WHERE p.brand ILIKE 'zerbaxa%' AND p.retired_at IS NULL ORDER BY 1`);
   assert.ok(rows.some((r) => r.c === 'US'), JSON.stringify(rows));
 });
 
-// Medicines: one row per base medicine, DDInter's route entries folded in as sections of its
-// page (spec §7.2, route option A).
 const ALL_ROWS = { limit: 100000 };
 
 test('every base medicine has its own slug', async (t) => {
@@ -2117,8 +1886,6 @@ test('counts.ALL is the number of bases', async (t) => {
   }
 });
 
-// Philippine names (docs/audit/2026-11-01-deferred-items-plan.md, Task 2): a medicine the
-// Philippine formulary names otherwise is titled by that name, from a hand-checked list.
 test('a medicine the Philippine formulary names otherwise carries that name, through the routes', async (t) => {
   if (!guard(t)) return;
   const app = publicApp();
@@ -2126,7 +1893,6 @@ test('a medicine the Philippine formulary names otherwise carries that name, thr
   assert.strictEqual((await getData(app, '/api/public/medicines/warfarin')).phName, null);
   const rows = await getData(app, '/api/public/medicines?letter=P');
   await app.close();
-  // Listed, and filed, under the name it is titled by.
   assert.deepStrictEqual(rows.filter((r) => r.name === 'Acetaminophen').map((r) => r.phName), ['Paracetamol']);
   const api = buildApp((text, params) => pool.query(text, params));
   const { data: biogesic } = JSON.parse((await api.inject({ url: '/api/public/drugs/Biogesic' })).payload);
@@ -2181,8 +1947,6 @@ test('a medicine page: its names, formulary and, per country, products, supply, 
   assert.strictEqual(ph.singles, 414);
   assert.strictEqual(ph.combinations, 371);
   assert.deepStrictEqual(ph.supply, ['hr', 'otc', 'rx']);
-  // No forms table from the server: the page builds it from the brands, by the website's
-  // modified-release rule (a 100 mg sustained-release tablet is not a 100 mg tablet).
   assert.ok(!('forms' in ph));
   assert.ok(ph.brands.some((b) => b.presentations.some((p) => p.dosage_form === 'tablet' && p.strengths?.[0]?.strength === '500 mg')));
   assert.strictEqual(ph.brands.length, 414);
@@ -2223,8 +1987,6 @@ test('an unknown medicine is null', async (t) => {
   assert.strictEqual(await getMedicine(pg, 'no-such-medicine'), null);
 });
 
-// The medicine page is keyed by DDInter's drug name, and a generic name can differ from it, so
-// Compare's ingredient links need the name itself (Medicines, spec §7.4).
 test('a profile\'s ingredients carry the DDInter name their medicine page is keyed by', async (t) => {
   if (!guard(t)) return;
   const single = await drugs.getPublicProfile(pg, { name: 'Panadol' });
@@ -2236,9 +1998,6 @@ test('a profile\'s ingredients carry the DDInter name their medicine page is key
   }
 });
 
-// Compare's "same drug class" reads `classes`, not the one class a card shows: dexamethasone and
-// prednisolone are shown under different classes and are both H02AB glucocorticoids. Route
-// groups stay out, so two NSAIDs never share a class for being creams too.
 test('a public profile carries every therapeutic class, route groups left out', async (t) => {
   if (!guard(t)) return;
   const codes = async (name) => (await drugs.getPublicProfile(pg, { name })).classes.map((c) => c.atc);
@@ -2249,8 +2008,6 @@ test('a public profile carries every therapeutic class, route groups left out', 
   assert.deepStrictEqual(ibuprofen.filter((c) => /^(D|S|M02|G02C|R02|A01)/.test(c)), []);
 });
 
-// Review, 2026-10-27: Calcipotriol has a plain entry now, so this is the route-only base: DDInter
-// lists Human immunoglobulin G only by its injection routes.
 test('a medicine DDInter lists only by route is one row and one page, its routes as sections', async (t) => {
   if (!guard(t)) return;
   const { rows } = await listMedicines(pg, { letter: 'H', limit: 100000 });
@@ -2262,9 +2019,7 @@ test('a medicine DDInter lists only by route is one row and one page, its routes
   assert.strictEqual((await getMedicine(pg, 'Human immunoglobulin G (intravenous)')).requested, 'intravenous');
 });
 
-// Owner, 2026-10-27: a dose stuck to the name ("Paracetamol500mg") read nothing. The parser also
-// tries a word's letters alone, but only where the whole word is no name: 26 real brands end
-// in digits (Para500, Atorvax20) and must stay themselves.
+// 26 real brands end in digits (Para500) and must stay themselves.
 test('a pasted name with its dose stuck to it is read, and a brand ending in digits stays whole', async (t) => {
   if (!guard(t)) return;
   const glued = await drugs.parsePrescription(pg, 'Paracetamol500mg TID');
@@ -2276,8 +2031,6 @@ test('a pasted name with its dose stuck to it is read, and a brand ending in dig
 });
 
 
-// Combination names (docs/audit/2026-10-27-combination-names-spec.md §3): the eleven approved
-// names, each stored with the ingredient set of its DDInter drugs, in the products' own key.
 test('every combination name is stored, with its ingredients', async (t) => {
   if (!guard(t)) return;
   const { rows } = await pool.query('SELECT name, ingredient_key FROM medguard.combination_names ORDER BY name');
@@ -2392,7 +2145,6 @@ test('the search and paste routes carry a combination row whole', async (t) => {
   assert.deepStrictEqual(parsed, [{ ...want, matched_text: 'co-trimoxazole' }]);
 });
 
-// Owner, 2026-10-28: text copied from the BNF writes the name with an en dash.
 test('a combination name typed with an en or em dash resolves and is found', async (t) => {
   if (!guard(t)) return;
   for (const spelt of ['Co–amoxiclav', 'Co—amoxiclav']) {

@@ -12,9 +12,7 @@ const ODD_REF = 'DR-XY24987 (For Export Only)';
 const OLD_PATH = 'medicine-photos/old.jpg';
 const YEAR_LONG = 'public, max-age=31536000, immutable';
 
-// One ordered log of what happened, across the database and storage, because the order is what
-// keeps a row from ever pointing at a missing object.
-// `gone` lists objects already missing from the bucket: deleting one fails unless told to ignore it.
+// One ordered log across database and storage; `gone` lists objects already missing.
 function world({
   registered = true, oldPath = null, upsertFails = false, saveFails = false, deleteFails = false, removedPath = OLD_PATH, listRows = [],
   gone = [],
@@ -149,7 +147,6 @@ test('a stranger is refused before their body is read', async () => {
   assert.equal((await post(app, {})).statusCode, 403);
 });
 
-// The limiter's hook runs after a route's own onRequest hooks, so a refusal there is never counted.
 test('a refused write still counts against the rate limit', async () => {
   const app = Fastify();
   await app.register(rateLimit, { max: 2, timeWindow: '1 minute' });
@@ -211,8 +208,6 @@ test('a new photo is stored under a fresh name, as a year-long immutable JPEG', 
   assert.deepEqual(upsert.params, ['DR-XY1', saved.path, 'Photo: MedGuard', 'test-uid']);
 });
 
-// publishObject only writes the row and says what it named before; the caller deletes that object
-// once its own write is durable, so a rolled-back transaction never leaves a row naming nothing.
 test('replacing a photo deletes the old object after the row points at the new one', async () => {
   const w = world({ oldPath: OLD_PATH });
   assert.equal((await post(appFor(w), goodBody)).statusCode, 200);
@@ -256,8 +251,6 @@ test('if storage refuses, no row is written', async () => {
 
 const remove = (app, ref = 'DR-XY1') => app.inject({ method: 'DELETE', url: `/api/admin/photos?ref=${ref}`, headers: AUTH });
 
-// Until 2026-11-14 the row went first, so a failed clean-up answered success and left the image
-// public at its address.
 test('Remove deletes the object before the row', async () => {
   const w = world();
   const res = await remove(appFor(w));
@@ -273,8 +266,6 @@ test('Remove deletes the object before the row', async () => {
   assert.deepEqual(none.ops(), ['found']);
 });
 
-// Final review, 2026-11-14: a photo replaced between the read and the delete would lose its new row
-// while its new object stayed, so the delete names the object it read.
 test('Remove deletes only the row that names the object it deleted', async () => {
   const w = world();
   assert.equal((await remove(appFor(w))).statusCode, 200);
@@ -311,8 +302,7 @@ test('a registration number with spaces and brackets survives the query string',
   assert.equal(saving.log.find((e) => e.op === 'upsert').params[0], ODD_REF);
 });
 
-// test/auth.test.js does this for the sign-in path: the next SDK change fails here, not on the
-// administrator's first upload. It needs no network and no credentials.
+// The next SDK change fails here, not on the administrator's first upload.
 test('the real SDK hands back the named bucket', async () => {
   if (!getApps().length) initializeApp({ projectId: 'medguard-test' });
   const bucket = await defaultGetBucket('test-bucket');

@@ -4,8 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readWorkbook } from '../db/xlsx.js';
 
-// Run against the real PNDF release, the only workbook this reader has to read. Every
-// expected value was read from the same file with openpyxl, an independent reader.
+// Expected values were read from the same file with openpyxl, an independent reader.
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'db', 'data', 'pndf-2026-09.xlsx');
 const book = readWorkbook(FILE);
 

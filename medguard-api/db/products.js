@@ -1,15 +1,9 @@
-// The one writer for medguard.products and medguard.product_ingredients, shared by every
-// brand importer so they cannot drift apart.
-//
-// A product is a brand, in a country, from a source, with one or more DDInter
-// ingredients. Its identity includes the ingredient set, so a re-import finds the same row
-// and keeps its id: a product a patient has saved to their shelf survives the rebuild
-// that re-imports it (docs/audit/2026-10-21-combination-products-spec.md).
+// The one writer for products, shared by every importer. Identity includes the ingredient set, so a
+// re-import keeps ids and shelves survive.
 
 const byNumber = (a, b) => a - b;
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The ingredient set as stored in products.ingredient_key: sorted ids joined with '+'. */
 export function ingredientKey(drugIds) {
   return [...new Set(drugIds.map(Number))].sort(byNumber).join('+');
 }
@@ -27,7 +21,7 @@ export function ingredientKey(drugIds) {
  * @param {{rxcui: string, ingredients: {in: string, pin: string|null, name: string}[]}[]} sbds
  */
 export function productSets(sbds) {
-  const sets = new Map(); // set key -> { sbds, ingredients }
+  const sets = new Map();
   for (const { rxcui, ingredients } of sbds) {
     const sorted = [...ingredients].sort((a, b) => Number(a.in) - Number(b.in) || byCodePoint(a.pin ?? '', b.pin ?? ''));
     const key = sorted.map((i) => `${i.in}/${i.pin ?? ''}`).join('+');
@@ -120,7 +114,6 @@ export async function ingredientMatches(db, names) {
   return matches;
 }
 
-// Whether DDInter's bulk files name the drug `d`: every drug they list is in one of their rows.
 export const FILE_NAMED_SQL = `(EXISTS (SELECT 1 FROM medguard.interactions i WHERE i.drug_id_1 = d.drug_id AND i.source = 'file')
   OR EXISTS (SELECT 1 FROM medguard.interactions i WHERE i.drug_id_2 = d.drug_id AND i.source = 'file'))`;
 
@@ -163,7 +156,6 @@ export function routeVariant(candidates, route) {
   return named.length === 1 ? named[0].id : null;
 }
 
-// The routes DDInter names variants for, in the words presentations use.
 const VARIANT_ROUTES = ['topical', 'ophthalmic', 'nasal', 'otic'];
 
 /**
@@ -186,15 +178,10 @@ export function withRouteVariants(matches, drugs) {
   return out;
 }
 
-/**
- * `matches` (ingredient -> its candidate drugs, as ingredientMatches gives them) lets a
- * product whose presentations all state one route reach that route's variant (routeVariant);
- * without it, every ingredient is drugFor's.
- */
 export function partitionProducts(candidates, drugFor, matches = new Map()) {
   const complete = [];
   const heldBack = [];
-  const missing = new Map(); // ingredient -> Set<brand>
+  const missing = new Map();
   for (const { brand, ingredients, presentations, registrations } of candidates) {
     const route = productRoute(presentations);
     const idOf = (i) => routeVariant(matches.get(i), route) ?? drugFor.get(i);
@@ -210,8 +197,7 @@ export function partitionProducts(candidates, drugFor, matches = new Map()) {
     }
     const ids = ingredients.map(idOf);
     const drugIds = [...new Set(ids)].sort(byNumber);
-    // A presentation's strengths follow `ingredients`, so each goes to the drug its ingredient
-    // reached; two parts that reached one drug cannot be told apart, and leave them null.
+    // Two parts that reached one drug cannot be told apart, so they stay null.
     const byDrug = (s) => (s?.length === ids.length && drugIds.length === ids.length
       ? s.map((strength, n) => ({ drugId: ids[n], strength })) : null);
     complete.push({
@@ -230,23 +216,11 @@ export function partitionProducts(candidates, drugFor, matches = new Map()) {
   };
 }
 
-/**
- * Makes one source's products in one country exactly `products`, inside the caller's
- * transaction.
- *
- * Upserts by identity (country, source, brand ignoring case, ingredient set), so an
- * unchanged product keeps its id. Products of this source that are no longer listed are
- * deleted, except any a patient's shelf still references. Those are RETIRED
- * (products.retired_at), never cascaded away, because a shelf row is health data: the
- * shelf keeps them, but nothing else finds them, so a saved product cannot keep reference
- * data live for everyone. A retired product the source lists again is restored.
- *
- * It reads and writes only rows of its own (countryCode, source). One import can therefore
- * never relabel or remove another's, which is what the old brand-loss guard had to enforce
- * by hand.
- */
+// Upserts by identity, so an unchanged product keeps its id. A delisted product on a shelf is
+// RETIRED, never cascaded.
+// Touches only its own (country, source).
 export async function syncProducts(client, { countryCode, source, products }) {
-  const wanted = new Map(); // lower(brand) + key -> { brand, key }
+  const wanted = new Map();
   for (const p of products) {
     const key = ingredientKey(p.drugIds);
     const id = `${p.brand.toLowerCase()}\u0000${key}`;
@@ -273,7 +247,6 @@ export async function syncProducts(client, { countryCode, source, products }) {
         ${shelf ? 'AND NOT EXISTS (SELECT 1 FROM medguard.patient_medications pm WHERE pm.product_id = p.product_id)' : ''}`,
     [countryCode, source, brands, keys]
   );
-  // What is left of the stale set is on someone's shelf: retire it.
   await client.query(
     `UPDATE medguard.products p SET retired_at = now() WHERE ${stale} AND p.retired_at IS NULL`,
     [countryCode, source, brands, keys]
@@ -310,15 +283,9 @@ export async function syncProducts(client, { countryCode, source, products }) {
   };
 }
 
-/**
- * Makes the presentations of one source's live products in one country exactly those its
- * `products` carry ({ brand, drugIds, presentations: { label, dosageForm, route, strengths }[] }),
- * inside the caller's transaction, after syncProducts. Several candidates of one product
- * pool their presentations; one label is kept once, the first in label order, with its
- * strengths ([{ drugId, strength }] or null). A retired product keeps the rows it had.
- */
+// A retired product keeps the rows it had.
 export async function syncPresentations(client, { countryCode, source, products }) {
-  const rows = new Map(); // lower(brand) + key + label -> row
+  const rows = new Map();
   for (const p of products) {
     const key = ingredientKey(p.drugIds);
     for (const pr of p.presentations ?? []) {
@@ -354,14 +321,8 @@ export async function syncPresentations(client, { countryCode, source, products 
 const REGISTRATION_FIELDS = ['ref', 'kind', 'presentation', 'holder', 'manufacturer', 'manufacturerCountry', 'importer',
   'distributor', 'trader', 'packaging', 'issued', 'expires', 'application', 'leaflets', 'asOf'];
 
-/**
- * Makes the registrations of one source's live products in one country exactly those its
- * `products` carry (`registrations`: { ref, kind, holder?, manufacturer?, … }[]), inside the
- * caller's transaction, after syncProducts, as syncPresentations does: candidates of one
- * product pool theirs, one ref is kept once (the first), and a retired product keeps its rows.
- */
 export async function syncRegistrations(client, { countryCode, source, products }) {
-  const rows = new Map(); // lower(brand) + key + ref -> row
+  const rows = new Map();
   for (const p of products) {
     const key = ingredientKey(p.drugIds);
     for (const r of p.registrations ?? []) {

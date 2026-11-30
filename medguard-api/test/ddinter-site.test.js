@@ -1,5 +1,3 @@
-// DDInter's website harvest: parsing its answers, merging both sides of a pair, proving the
-// level mapping, and the harvester's queue, resuming and failure rules. No network.
 import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -15,7 +13,7 @@ const siteRow = (id, name, level, mech) => ({ drug_id: id, drug_name: name, inte
 const row = (partnerId, level, partnerName = partnerId) => ({ partnerId, partnerName, level, mechanism: [] });
 
 test('a site answer reads as partners, levels and mechanisms', () => {
-  // Digoxin's answer, captured on 2026-10-24 (shape and the amiodarone row verbatim).
+  // Digoxin's answer, captured on 2026-10-24.
   const json = {
     draw: 1, recordsTotal: 733, recordsFiltered: 733,
     data: [{
@@ -53,8 +51,6 @@ test('a pair the site lists at two levels is set aside, not stored', () => {
 });
 
 test('a pair set aside for two levels is kept at the worse of them', async () => {
-  // Dropping it would read as "no known interaction" for a pair DDInter lists at Moderate AND
-  // Major. Both are DDInter's own levels; the worse is kept, as the files' tie-break does.
   const { conflictRows } = await import('../db/ddinter-site.js');
   const mapping = new Map([[3, 'Major'], [2, 'Moderate'], [1, 'Minor'], [0, 'Unknown']]);
   assert.deepStrictEqual(conflictRows([{ a: 'DDInter281', b: 'DDInter1297', levels: [2, 3] }], mapping),
@@ -68,11 +64,9 @@ test('the level mapping is proven, not assumed', () => {
   assert.deepStrictEqual([...mapping].sort(), [[1, 'Minor'], [2, 'Moderate'], [3, 'Major']]);
   assert.throws(() => provenSiteLevels([o(3, 'Major', 90), o(3, 'Moderate', 10)]), /98%/);
   assert.throws(() => provenSiteLevels([o(3, 'Moderate', 100), o(2, 'Moderate', 100)]), /both/);
-  // A level the site uses that no shared pair ever shows cannot be mapped.
   assert.throws(() => provenSiteLevels([o(3, 'Major', 100)], [3, 0]), /no pair/);
 });
 
-// --- the harvester ---
 
 const progressPath = () => path.join(os.tmpdir(), `ddsite-progress-${process.pid}-${Math.random().toString(36).slice(2)}.jsonl`);
 const ok = (rows) => ({ status: 200, rows });
