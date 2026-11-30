@@ -81,6 +81,8 @@ Each is the database, then the services, in the order given. Latest last.
 - Lint in every package, and its fixes, on 2026-11-29 (main 1bc9568, PRs #140 and #141; spec `docs/audit/2026-11-28-lint-and-error-handling-spec.md`): MCP `medguard-mcp-00002-fvn`, API `medguard-api-00004-25w`, then the website, `index-Cm1KizMJ.js`; no database change, and the agent was not redeployed (only its eval script and tests changed). `/health` on both services answered, no errors logged, and `/medicines` loaded signed out with a clean console; no signed-in page was opened.
 - Reference chat on `medguard-516004`, 2026-11-30: agent `medguard-agent-00002-xlb` sets `MEDGUARD_AGENT_MODEL=gemini-3.5-flash` (3.6-flash is 404 on this project), and the owner upgraded the billing account to paid (the free trial refused every request carrying tools with 403). Checked: one live question (warfarin + aspirin) answered grounded through `checkInteraction`. The code default follows in this PR. **Rollback:** none needed; the env var is the whole change.
 
+- Photo hardening on 2026-11-30 (main de9e0fc, PRs #148, #149, release #150): API `medguard-api-00005-6lt` from main, no schema change. A lengthless JPEG marker outside a scan is refused, and the daily photo cap is counted under a per-account lock. Checked on live: `/health` db up, public photos and profile 200, `/api/interactions/check` 401 without a token, env unchanged. No photo was sent. **Rollback:** API `medguard-api-00004-25w`.
+
 ## Where it runs
 
 - **Deployed on GCP project `medguard-516004`, region `asia-southeast1`**, since 2026-11-28 (paid billing account since 2026-11-30; the free trial refused Gemini tool use):
