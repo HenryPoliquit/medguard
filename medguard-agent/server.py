@@ -61,7 +61,7 @@ def with_earlier_turns(question: str, history: list[Turn]) -> str:
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "model": os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.6-flash")}
+    return {"status": "ok", "model": os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.5-flash")}
 
 
 @app.post("/ask")
