@@ -1,6 +1,4 @@
 <template>
-  <!-- Long label text, as published: its first whole sentences, the rest on request. Nothing is
-       cut away, and it prints whole. -->
   <div class="fold">
     <p class="fold-text">
       <span class="fold-lead">{{ lead }}</span><span v-show="open" class="fold-rest">{{ rest }}</span>
@@ -21,8 +19,6 @@ const props = defineProps({
 
 const open = ref(false)
 
-// Text over FOLD characters shows its first whole sentences, up to LEAD characters (at least
-// one); with no sentence end early enough, up to the last space before LEAD, else LEAD itself.
 // openFDA gives a section as one paragraph, so sentences are the unit.
 const FOLD = 600
 const LEAD = 400

@@ -1,9 +1,6 @@
 <template>
   <figure class="sample-rx" :class="{ 'is-sweeping': sweep }" aria-label="A sample prescription, with the names MedGuard recognises marked">
-    <!-- Home's one moment (docs/audit/2026-11-02-ui-redesign-spec.md, Motion): the highlighter
-         runs across each name MedGuard recognises, once per visit. Home is public, so this shows
-         recognition only, never an interaction. Checked against the data on 2026-11-02:
-         Biogesic, Warfarin and Losartan resolve; "Vit. B complex" matches nothing. -->
+    <!-- Public: recognition only, never an interaction. "Vit. B complex" resolves to nothing. -->
     <p class="rx-head">A sample prescription</p>
     <ol class="rx-lines">
       <li v-for="(line, i) in LINES" :key="line.rest">
@@ -26,7 +23,6 @@ const LINES = [
   { text: 'Vit. B complex', rest: ', 1 cap once a day' },
 ]
 
-// A reader who asks for reduced motion sees the names already marked.
 const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 const sweep = computed(() => props.animate && !reduced)
 </script>
@@ -50,7 +46,6 @@ const sweep = computed(() => props.animate && !reduced)
   from { background-size: 0% 100%; }
   to { background-size: 100% 100%; }
 }
-/* A phone: part of the page, not a card on it. */
 @media (max-width: 599.98px) {
   .sample-rx { padding: 0; background: none; border: none; box-shadow: none; }
   .rx-lines { gap: var(--space-1); font-size: var(--step-small); }

@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { prepareBoxPhoto } from './photoFile'
 
-// jsdom has no createImageBitmap and no canvas, so both are stood in for: what these hold is what
-// the code asks of them. Task 6 of the plan proves the real thing in a browser, sideways phone
-// photo and all.
+// jsdom has no createImageBitmap and no canvas, so both are stood in for.
 function stage({ width, height, decodeFails = false, blob = new Blob(['abc'], { type: 'image/jpeg' }) }) {
   const log = []
   const bitmap = { width, height, close: vi.fn() }

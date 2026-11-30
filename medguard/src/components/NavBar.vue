@@ -5,7 +5,6 @@
     color="transparent"
     class="px-6 px-md-10 nav-bar"
   >
-    <!-- A phone's top bar is slim, with the way back on a page within a section, else the logo. -->
     <router-link v-if="isPhone && back" :to="back.to" class="nav-back">
       <v-icon :icon="mdiChevronLeft" size="24" aria-hidden="true" />{{ back.label }}
     </router-link>
@@ -18,7 +17,6 @@
 
     <router-link v-if="isPhone && action" :to="action.to" class="nav-action">{{ action.label }}</router-link>
 
-    <!-- Groups, each set apart by a rule: the tools, the reference pages, then the account. -->
     <nav v-if="!isPhone" class="d-flex align-center nav-links" aria-label="Primary">
       <div v-for="g in barGroups" :key="g" class="nav-group">
         <router-link v-for="link in menu[g]" :key="link.label" :to="link.to" class="nav-link" active-class="is-here" v-bind="withinIt(link)">{{ link.label }}</router-link>
@@ -64,15 +62,13 @@ const router = useRouter()
 const route = useRoute()
 const isPhone = useIsPhone()
 const isDesktop = useMedia(DESKTOP)
-// Slim on a phone, and between it and the desktop's on a tablet.
 const barHeight = computed(() => (isPhone.value ? 52 : isDesktop.value ? 84 : 72))
 const markSize = computed(() => (isPhone.value ? 26 : isDesktop.value ? 34 : 30))
 const back = computed(() => route.meta?.back)
 const action = computed(() => route.meta?.action?.(route))
 
-// A medicine's page and a brand's page are in Medicines (their routes' meta.section), though not
-// nested routes, so the router's own active class never marks the link. No attributes otherwise:
-// an undefined aria-current would overwrite the router's own on the page itself.
+// The router's active class never marks a section's pages, which are not nested routes.
+// An undefined aria-current would overwrite the router's own.
 const isWithin = (link) => Boolean(link.to) && route.meta?.section === link.to
 const withinIt = (link) => (isWithin(link) ? { class: 'is-here', 'aria-current': 'true' } : {})
 
@@ -81,7 +77,6 @@ const menu = computed(() => menuFor({
 }))
 const barGroups = computed(() => ['tools', 'reference'].filter((g) => menu.value[g].length))
 
-// Applications waiting for the administrator, shown on the account menu itself so it stays seen.
 const waiting = computed(() => (authStore.isAdmin ? authStore.pendingApplications : 0))
 
 
@@ -131,8 +126,6 @@ const handleLogout = async () => {
   .nav-link:not(.is-here):hover { background: var(--mark-hover); }
   .nav-link.is-here:hover { background: var(--mark-tint); }
 }
-/* Between a phone and the desktop every section stays in view, closer together. The word goes
-   first, where the links would otherwise run out of room. */
 @media (max-width: 959.98px) {
   .nav-links { gap: var(--space-2); }
   .nav-group { gap: var(--space-1); }
@@ -152,7 +145,6 @@ const handleLogout = async () => {
     font-size: var(--step-small); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px;
   }
 }
-/* The page you are on, as anything selected reads (.seg). The weight stays put: a bolder word
-   would push the links beside it along. */
+/* The weight stays, or a bolder word would push its neighbours along. */
 .nav-link.is-here { background: var(--mark-soft); border-color: var(--mark); }
 </style>

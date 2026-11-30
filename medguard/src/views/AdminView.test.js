@@ -38,7 +38,6 @@ async function open(data = DATA) {
 beforeEach(() => { vi.clearAllMocks(); auth.pendingApplications = 0; shown.value = true })
 
 describe('Admin page', () => {
-  // The domains have a page of their own, and the admin area's panel links the box photos.
   it('holds the applications only: no domains, no box photos link', async () => {
     const w = await open()
     expect(api.get.mock.calls.map((c) => c[0])).toEqual(['/api/admin/applications'])
@@ -69,7 +68,6 @@ describe('Admin page', () => {
     expect(auth.pendingApplications).toBe(1)
   })
 
-  // Audit, 2026-11-24: a refused decision left the list as it was read; it is read again.
   it('reads the list again when a decision is refused because the application changed', async () => {
     api.post.mockRejectedValue(Object.assign(new Error('This application changed after the page was read.'), { status: 409, kind: 'ambiguous' }))
     const w = await open()
@@ -108,7 +106,6 @@ describe('Admin page', () => {
     expect(w.findAll('.app-row.is-approved')).toHaveLength(0)
   })
 
-  // Owner, 2026-11-14: a waiting photo stands on a checked licence, so a revoke takes them too.
   it('says in the revoke question that photos still waiting are rejected and deleted', async () => {
     const w = await open()
     const approved = w.find('.app-row.is-approved')
@@ -119,7 +116,6 @@ describe('Admin page', () => {
     expect(w.find('.app-row.is-pending .app-reason').text()).not.toContain('photo')
   })
 
-  // Final review, 2026-10-27: someone refused or revoked who applies again must not look new.
   it('shows a waiting application that was decided before, with the earlier reason', async () => {
     const again = row({ user_id: 7, decided_at: at, decided_by: 'uid', decision_reason: 'Licence suspended by PRC' })
     const w = await open({ ...DATA, pending: [again] })
@@ -133,7 +129,6 @@ describe('Admin page', () => {
     expect(w.find('.app-row.is-pending').text()).not.toContain('Applied again')
   })
 
-  // A mistaken rejection is undone here, without the person having to apply again.
   it('approves someone on the not-approved list', async () => {
     api.post.mockResolvedValue({ data: row({ user_id: 9, full_name: 'Di Tan', status: 'approved', decided_at: at }) })
     const w = await open({ ...DATA, rejected: [row({ user_id: 9, full_name: 'Di Tan', status: 'rejected', decision_reason: 'Typo' })] })
@@ -150,8 +145,6 @@ describe('Admin page', () => {
     expect(w.find('.app-row.is-rejected b').exists()).toBe(false)
   })
 
-  // Owner, 2026-11-02: each approved person was a stack of ruled rows with a button floating
-  // beneath it. One table, one header, one row a person.
   it('lists the approved in one table, with its columns named once', async () => {
     const w = await open()
     const table = w.find('.is-approved').element.closest('table')
@@ -181,7 +174,6 @@ describe('Admin page', () => {
     expect(w.find('.reject').classes()).not.toContain('btn-small')
   })
 
-  // "Nothing waiting" would be false when the applications could not be read.
   it('says a failed load failed, shows no empty lists, and Try again asks again', async () => {
     api.get.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503, kind: 'failed' }))
     const w = mount(Host, { global })
@@ -205,8 +197,6 @@ describe('Admin page', () => {
     expect(w.findAll('.app-row.is-pending')).toHaveLength(2)
   })
 
-  // Final review, 2026-11-06: the Overview reads the list each time it is shown, so this page must
-  // too, or a decision here would set the waiting count from a list that has gone stale.
   it('reads the applications again each time it is shown', async () => {
     const w = await open({ ...DATA, pending: [DATA.pending[0]] })
     expect(w.findAll('.app-row.is-pending')).toHaveLength(1)

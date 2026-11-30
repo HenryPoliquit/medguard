@@ -1,47 +1,30 @@
-/* ============================================================
-   MedGuard — "Prescription ink" design system
-   Colour is a clinical signal first and a brand second.
-   Spec: docs/audit/2026-10-10-brand-redesign-spec.md
-   ============================================================ */
+/* Colour is a clinical signal first and a brand second. */
 
 :root {
-  /* ---------- Surfaces ---------- */
   --surface-page:  #FAFBFE;
   --surface-panel: #F3F4FA;
   --surface-card:  #FFFFFF;
   --rule:          #D3D5DF;
-  /* 3:1 on page and card: the borders that outline a control. */
   --rule-strong:   #8A8FA3;
 
-  /* ---------- Text ---------- */
   --ink:           #1A1E30;
   --ink-muted:     #5F6272;
-  /* Secondary text on an --ink surface: the footer and the sign-in panel. */
   --on-ink-muted:  #B4B8CC;
 
-  /* ---------- Brand ----------
-     Blue-violet, from the widest arc of the hue circle no clinical colour uses, so the
-     brand can never be read as a finding. */
+  /* Blue-violet, a hue no clinical colour uses, so the brand never reads as a finding. */
   --brand:         #3B4598;
   --brand-strong:  #272E74;
   --brand-tint:    #E7ECFF;
-  /* The right half of the mark, and nothing else. */
   --brand-half:    #8790D6;
   --focus:         #6373E4;
 
-  /* ---------- Failure ----------
-     A request that did not work. The same red as critical text under another name,
-     because a failure is never a finding. */
+  /* A failure is never a finding, so it has its own name. */
   --error:         #9E2D28;
   --error-tint:    #FFEFED;
-  /* Hover on a destructive button. */
   --error-strong:  #7A1F1B;
-  /* The soft ring around a wrong field being typed in. */
   --error-ring:    rgba(158, 45, 40, 0.18);
 
-  /* ---------- Severity: findings only ----------
-     Used where the data says so and nowhere else. Each is also carried by a label and a
-     form (solid, dashed, outlined, hatched), never by colour alone. */
+  /* Findings only, each also carried by a label and a form, never colour alone. */
   --sev-critical:      #9C2623;
   --sev-critical-text: #9E2D28;
   --sev-critical-tint: #FFEFED;
@@ -53,28 +36,18 @@
   --sev-gap:           #6A6E80;
   --sev-gap-stripe:    #E9EAF0;
 
-  /* ---------- Accent ----------
-     A pharmacist's highlighter, with one job: marking where the reader is and what they are
-     looking for. Never on a finding. --mark fills the page's one primary action and edges what
-     is selected; --mark-soft fills what is selected (the menu's page, a filter, a letter);
-     --mark-hover, lighter again, fills a control under the pointer, and --mark-light is the
-     primary button under it; a field being typed in takes it on its edge and icons, while links
-     and buttons keep --focus, the keyboard's ring; --mark-tint is the swash behind ink text. */
+  /* The highlighter: marks where the reader is. Never on a finding. */
   --mark:          #FF4FA3;
   --mark-light:    #FF7DBB;
   --mark-tint:     #FFC2DF;
   --mark-soft:     #FFE8F3;
   --mark-hover:    #FFF1F8;
-  /* The soft ring around a field being typed in. */
   --mark-ring:     rgba(255, 79, 163, 0.22);
 
-  /* One type family (owner, 2026-11-02): Atkinson Hyperlegible, designed so look-alike
-     letters cannot be confused, and its Mono for codes. */
   --font-body:   'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --font-mono:    'Atkinson Hyperlegible Mono', ui-monospace, monospace;
 
-  /* Six text sizes and no others (style-rules.test.js): every page's title, a section
-     heading, running text, rows and lists, captions, and codes. */
+  /* Six text sizes and no others (style-rules.test.js). */
   --step-title:   clamp(1.6rem, 3.2vw, 1.9rem);
   --step-section: 1.35rem;
   --step-body:    1.0625rem;
@@ -82,7 +55,7 @@
   --step-caption: 0.8125rem;
   --step-code:    0.9375rem;
 
-  /* Spacing: one scale for every margin, padding and gap. Off-scale values are a bug. */
+  /* One spacing scale; off-scale values are a bug. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -93,28 +66,22 @@
   --space-8: 64px;
   --space-9: 96px;
 
-  /* Corners, by the size of the thing: a chip or a badge, a control, a panel. */
   --radius-sm:   6px;
   --radius:      8px;
   --radius-lg:   12px;
   --radius-full: 999px;
 
-  /* Every button and field is one height, so a row of them lines up. Small is for a button
-     inside a list's row. */
+  /* One height for every button and field, so a row lines up. */
   --control-height: 44px;
   --control-small:  36px;
-  /* A box photo's square, large enough to read the name on the box. */
   --box-photo: 160px;
-  /* A phone's tab bar: 52px tabs and their padding. */
   --tabbar-height:  65px;
 
-  /* Elevation, in the ink's own hue. */
   --shadow-soft: 0 2px 4px rgba(26, 30, 48, 0.04), 0 10px 26px rgba(26, 30, 48, 0.07);
   --shadow-lift: 0 4px 8px rgba(26, 30, 48, 0.06), 0 18px 40px rgba(26, 30, 48, 0.10);
-  /* A button under the pointer. */
   --shadow-hover: 0 1px 2px rgba(26, 30, 48, 0.10), 0 3px 8px rgba(26, 30, 48, 0.12);
 
-  /* Motion: one curve, four durations. No component types its own. */
+  /* One curve, four durations; no component types its own. */
   --ease-out:  cubic-bezier(0.23, 1, 0.32, 1);
   --dur-fast:  120ms;
   --dur-base:  150ms;
@@ -122,33 +89,26 @@
   --dur-tint:  600ms;
 }
 
-/* ---------- Quality floor ---------- */
-/* Visible keyboard focus everywhere interactive. */
 :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible,
 .v-btn:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* Honour a reader's reduced-motion preference: drop what moves, keep what fades or changes
-   colour. The re-check cues ("Updating…", the dim, the "New" tint) are carried by opacity
-   and colour, so they still read. Home's moment is skipped outright. */
+/* Drops what moves; the re-check cues are opacity and colour, so they still read. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
-    /* A delayed entrance (Home's wordmark) would otherwise sit invisible for its delay. */
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-property: opacity, color, background-color, border-color !important;
     scroll-behavior: auto !important;
   }
-  /* Kept: a colour change that marks what the last re-check added. */
   .sev-row.is-fresh { animation-duration: var(--dur-tint) !important; }
   .btn-primary:active, .btn-secondary:active,
   .btn-danger:active, .btn-danger-ghost:active, .icon-btn:active { transform: none !important; }
 }
 
-/* ---------- Type system ---------- */
 .v-application,
 body {
   font-family: var(--font-body) !important;
@@ -160,22 +120,17 @@ body {
   font-family: var(--font-mono) !important;
   font-feature-settings: "ss02", "ss03";
 }
-/* Retired with the redesign (no labels above titles); kept plain until its last users go
-   (redesign plan, Task 10). */
-/* A small line beneath something: a source, a date, a count. */
 .caption {
   font-family: var(--font-body);
   font-size: var(--step-caption);
   color: var(--ink-muted);
 }
-/* Genuine data tokens (ATC codes, DDInter level, identifiers) keep the monospace. */
 .data-token {
   font-family: var(--font-mono);
   font-size: var(--step-code);
 }
 
-/* The highlighter: a swash behind ink text marking what the reader is looking for. Never on
-   a finding, and only behind --ink (11:1); never behind muted text. */
+/* Only behind --ink (11:1), never behind muted text, never on a finding. */
 .hl {
   background: linear-gradient(transparent 12%, var(--mark-tint) 12%, var(--mark-tint) 88%, transparent 88%);
   color: var(--ink);
@@ -183,8 +138,6 @@ body {
   -webkit-box-decoration-break: clone;
 }
 
-/* ---------- Wordmark ----------
-   "MedGuard" beside the mark. One setting, so the lockup reads the same everywhere. */
 .brand-word {
   font-family: var(--font-body);
   font-weight: 800;
@@ -192,7 +145,6 @@ body {
   line-height: 1;
 }
 
-/* ---------- Buttons ---------- */
 .v-btn {
   font-family: var(--font-body) !important;
   letter-spacing: 0.01em !important;
@@ -203,9 +155,7 @@ body {
   box-shadow: none !important;
 }
 
-/* Destructive actions: deleting an account, rejecting or revoking access. Red, the colour a
-   reader already reads as "this cannot be undone"; the solid one confirms, the outlined one
-   opens the confirmation. Never on a finding: that red is --sev-critical, a different name. */
+/* Never on a finding: that red is --sev-critical. */
 .btn-danger {
   background: var(--error) !important;
   color: var(--surface-card) !important;
@@ -223,7 +173,6 @@ body {
 .btn-danger:disabled,
 .btn-danger.v-btn--disabled { opacity: 0.5; }
 
-/* ---------- Inputs ---------- */
 .v-field {
   border-radius: var(--radius) !important;
   background: transparent !important;
@@ -231,11 +180,7 @@ body {
 .v-field--variant-plain .v-field__field,
 .v-field--variant-outlined .v-field__outline { border-radius: var(--radius) !important; }
 
-/* Every text field is a box with a thin grey edge on the card surface (the framework's underline
-   and floating label are not the system). The edge is --rule-strong, not ink: 3:1 is all a
-   control's edge needs, and the words should be what catches the eye. Typing in one takes the
-   accent, on its edge and its icons; the framework's field otherwise shows no focus at all. The
-   shadow doubles the edge without moving anything. */
+/* The edge is --rule-strong: 3:1 is all a control's edge needs. */
 .v-field--variant-plain {
   border: 1px solid var(--rule-strong) !important;
   background: var(--surface-card) !important;
@@ -248,8 +193,7 @@ body {
 }
 .v-field--focused .v-field__prepend-inner .v-icon,
 .v-field--focused .v-field__append-inner .v-icon { color: var(--mark); opacity: 1; }
-/* A field that is wrong is red, even while it is being typed in, so an error never reads as a
-   field merely selected. Its words sit beneath it. */
+/* A wrong field is red even while typed in, so an error never reads as merely selected. */
 .v-field--variant-plain.v-field--error { border-color: var(--error) !important; }
 .v-field--variant-plain.v-field--error.v-field--focused { box-shadow: 0 0 0 1px var(--error), 0 0 0 4px var(--error-ring); }
 .v-field--error .v-field__prepend-inner .v-icon,
@@ -259,33 +203,27 @@ body {
   font-size: var(--step-small) !important; letter-spacing: normal !important;
 }
 .v-messages { min-height: 0 !important; opacity: 1 !important; font-size: var(--step-small) !important; }
-/* The framework fixes this at 12px, which cuts the tails off letters at this size. */
+/* The framework's 12px cuts the tails off letters at this size. */
 .v-messages__message { line-height: 1.4 !important; }
 .v-input--error .v-messages { color: var(--error); }
-/* One height with the buttons: its edges are 2px of it. The framework leaves room above the text
-   for a floating label, which these fields have not, and hangs its icons from that room. */
 .v-field--variant-plain .v-field__input {
   min-height: calc(var(--control-height) - 2px) !important;
   padding-block: var(--space-2) !important;
 }
 .v-field--variant-plain .v-field__prepend-inner,
 .v-field--variant-plain .v-field__append-inner { align-items: center !important; padding-block: 0 !important; }
-/* The framework fades the top of a text area, to hide text scrolling under a floating label. These
-   fields have no such label, and at this padding the fade cut the first line in half. */
+/* The framework's top fade cut the first line in half here. */
 .v-field--variant-plain textarea.v-field__input { -webkit-mask-image: none !important; mask-image: none !important; }
-/* The browser's own password eye and clear cross (Edge), beside ours. */
 input::-ms-reveal, input::-ms-clear { display: none; }
 .field-input .v-field__input {
   font-family: var(--font-body);
   font-size: var(--step-body);
 }
-/* The framework dims a field's text and its placeholder; both must hold AA. */
 .v-field--variant-plain .v-field__input { opacity: 1 !important; color: var(--ink); }
 .v-field--variant-plain input::placeholder,
 .v-field--variant-plain textarea::placeholder { color: var(--ink-muted) !important; opacity: 1 !important; }
 .field-input .v-label { color: var(--ink-muted) !important; opacity: 1 !important; }
 
-/* Form field label — shared by the Login / Contact / Chat / Compare fields. */
 .field-label {
   display: flex; align-items: baseline; gap: var(--space-3);
   font-family: var(--font-body);
@@ -295,8 +233,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   margin-bottom: var(--space-1);
 }
 
-/* A request that failed. --error, never a severity colour: a failure is not a finding.
-   */
+/* A failure is not a finding, so never a severity colour. */
 .error-strip {
   border: 1px solid var(--error);
   border-radius: var(--radius);
@@ -306,9 +243,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   font-size: var(--step-small);
 }
 
-/* A result that was NOT looked up, which is not a failure: a name the reference data
-   does not contain, or a chat answer with no lookup behind it. The caution colours carry
-   the state; the text stays --ink so it reads. */
+/* Not looked up is not a failure: caution colours, --ink text. */
 .warn-strip {
   border: 1px solid var(--sev-caution);
   border-radius: var(--radius);
@@ -318,21 +253,16 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   font-size: var(--step-small);
 }
 
-/* The safety note under a page's heading: one place on every page (owner, 2026-11-01). */
 .page-note { margin: var(--space-5) 0 0; }
 
-/* A US label's boxed warning, drawn as FDA prints it: ruled in ink. It is not a finding, so
-   it never takes a --sev-* colour (components/UsLabelNote.vue). */
+/* Not a finding, so never a --sev-* colour. */
 .us-label-box {
   border: 2px solid var(--ink);
   background: var(--surface-card);
   padding: var(--space-4);
 }
 
-/* ---------- The redesign's shared pieces (docs/audit/2026-11-02-ui-redesign-spec.md) ---------- */
 
-/* Two widths, by rule: wide for pages with more than one column or a long list, narrow for
-   single-column pages. */
 .page-wide, .page-narrow {
   margin: 0 auto;
   padding: var(--space-7) var(--space-6) var(--space-9);
@@ -340,11 +270,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .page-wide { max-width: 1180px; }
 .page-narrow { max-width: 760px; }
 
-/* Buttons. Primary: the page's one action, in the accent, its words naming it (WCAG asks no edge
-   of a button whose label identifies it). Secondary: a thin grey edge. Danger: see above. Every
-   one takes its height, padding and press from this rule, whatever it is built from, so a row of
-   them lines up; a button that set its own would be the 26px Revoke this replaced. Quiet is
-   underlined text and sits apart. */
+/* Every button takes its height and padding from this rule, so a row lines up. */
 .btn-primary, .btn-secondary, .btn-danger, .btn-danger-ghost {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--control-height); padding: var(--space-2) var(--space-5) !important;
@@ -353,7 +279,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out) !important;
 }
-/* The framework fixes a button's height; here min-height decides. */
 .v-btn.btn-primary, .v-btn.btn-secondary, .v-btn.btn-danger, .v-btn.btn-danger-ghost { height: auto !important; }
 .btn-small { min-height: var(--control-small); padding: var(--space-1) var(--space-3) !important; }
 .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled),
@@ -374,11 +299,8 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) { background: var(--mark-light) !important; border-color: var(--mark-light) !important; }
   .btn-secondary:hover:not(:disabled) { background: var(--mark-hover) !important; }
-  /* Every button answers the pointer the same way, whatever else its colour does. */
   .btn-primary:hover:not(:disabled), .btn-secondary:hover:not(:disabled),
   .btn-danger:hover:not(:disabled), .btn-danger-ghost:hover:not(:disabled) { box-shadow: var(--shadow-hover) !important; }
-  /* A button that is underlined words: the underline thickens, and takes the accent unless the
-     words sit in a failure or a not-looked-up strip. */
   .btn-quiet:hover:not(:disabled) {
     text-decoration-color: var(--mark) !important; text-decoration-thickness: 2px !important;
   }
@@ -386,15 +308,12 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .failed-retry:hover, .cmp-choice:hover { text-decoration-thickness: 2px !important; }
 }
 
-/* The framework takes the outline off a menu row; inset, since the list's edge clips it. */
 .v-list-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-/* An icon beside a button's words: the framework's own wrapper has to make room for it. */
 .v-btn.btn-primary .v-btn__content, .v-btn.btn-secondary .v-btn__content,
 .v-btn.btn-danger .v-btn__content, .v-btn.btn-danger-ghost .v-btn__content { display: inline-flex; align-items: center; gap: var(--space-2); }
 
-/* A button that is only an icon (components/IconButton.vue), its words in a tooltip. On a touch
-   screen, which has no pointer to hover and needs a bigger target, it is as tall as a button. */
+/* On a touch screen, with no hover and a bigger target, it is as tall as a button. */
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: var(--control-small); height: var(--control-small);
@@ -411,17 +330,14 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   border-radius: var(--radius-sm) !important; font-family: var(--font-body); font-size: var(--step-caption) !important;
 }
 
-/* The framework darkens a hovered button with an overlay, over the colours above. */
 .btn-primary .v-btn__overlay, .btn-secondary .v-btn__overlay { opacity: 0 !important; }
 
-/* A button that cannot be pressed yet: flat and quiet. */
 .btn-primary:disabled, .btn-primary.v-btn--disabled,
 .btn-secondary:disabled, .btn-secondary.v-btn--disabled {
   background: var(--surface-panel) !important; color: var(--ink-muted) !important;
   border-color: var(--rule-strong) !important; box-shadow: none !important; opacity: 1 !important; cursor: default;
 }
 
-/* Facts as label and value rows: a summary, a registration, an account. */
 .facts { margin: 0; display: grid; border-top: 1px solid var(--rule); }
 .facts > div {
   display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); gap: var(--space-3);
@@ -430,8 +346,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .facts dt { color: var(--ink-muted); }
 .facts dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 
-/* A long page: its contents stay in view in a left column, and are one jump row on a phone.
-   The main column keeps its place when a country has nothing to jump to. */
 .with-contents { display: grid; gap: var(--space-5); margin-top: var(--space-6); }
 .contents-main { min-width: 0; }
 .med-jump { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--step-small); }
@@ -442,7 +356,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .med-jump { position: sticky; top: var(--space-9); flex-direction: column; flex-wrap: nowrap; }
   .contents-main { grid-column: 2; }
 }
-/* Below the desktop the contents mark the section being read, as anything selected reads. */
 @media (max-width: 959.98px) {
   .med-jump { gap: var(--space-1); }
   .med-jump a {
@@ -452,9 +365,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .med-jump a.is-here { background: var(--mark-soft); border-color: var(--mark); }
 }
 
-/* A segmented control: aria-pressed buttons in one quiet track. What is selected reads the same
-   here, in a row of letters and in the menu: a soft pink fill and a pink edge, the edge being
-   what holds 3:1 against the card. The weight stays put, so nothing shifts when it changes. */
+/* The edge holds 3:1 against the card; the weight stays, so nothing shifts. */
 .seg {
   display: inline-flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); max-width: 100%;
   background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius);
@@ -473,7 +384,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .az-jump > button[aria-pressed="true"]:hover { background: var(--mark-tint); }
 }
 
-/* A reading page: its date, then its sections, one link each, then its text. */
 .prose-meta { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
 .page-contents { margin-top: var(--space-5); font-size: var(--step-small); }
 .page-contents ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
@@ -481,14 +391,11 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .prose { margin-top: var(--space-6); }
 .prose h2 { scroll-margin-top: var(--space-9); }
 
-/* A form on a working page: one field after another, a note, the line beneath it. */
 .field-block { margin-bottom: var(--space-5); }
 .form-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--rule); font-size: var(--step-small); color: var(--ink-muted); }
 .form-link { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .form-note { margin: var(--space-5) 0 0; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
 
-/* A box that is not a framework field, drawn as they are (a reason, a list to pick from, and with
-   type="search" and its magnifier, the brand filter, the name filter and the medicine finder). */
 .search-input {
   display: block; width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3);
   border: 1px solid var(--rule-strong); border-radius: var(--radius); background-color: var(--surface-card);
@@ -497,13 +404,11 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 }
 .search-input:focus { outline: none; border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark), 0 0 0 4px var(--mark-ring); }
 .search-input::placeholder { color: var(--ink-muted); opacity: 1; }
-/* The framework's reset takes the arrow off a select, so it would read as a text box. */
 select.search-input {
   padding-right: var(--space-7);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235F6272' d='M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right var(--space-3) center; background-size: 20px;
 }
-/* A plain box that is wrong, and its words, as a framework field draws them. */
 .search-input[aria-invalid="true"] { border-color: var(--error); }
 .search-input[aria-invalid="true"]:focus { border-color: var(--error); box-shadow: 0 0 0 1px var(--error), 0 0 0 4px var(--error-ring); }
 .field-error { margin: var(--space-1) 0 0; font-size: var(--step-small); line-height: 1.4; color: var(--error); }
@@ -514,7 +419,6 @@ select.search-input {
 }
 .search-input[type="search"]:focus { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23FF4FA3' d='M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z'/%3E%3C/svg%3E"); }
 
-/* A link that leaves MedGuard for another site, in a new tab, says so with the usual mark. */
 a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: var(--space-1);
   vertical-align: -0.05em; background: currentColor;
@@ -522,7 +426,6 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* A row of letters to jump with (an A to Z list). */
 .az-jump { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .az-jump > button {
   min-width: 2rem; min-height: 2rem; background: none; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer;
@@ -531,13 +434,9 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
 }
 .az-jump > button:disabled { color: var(--ink-muted); cursor: default; opacity: 0.6; }
 
-/* ---------- A phone (owner, 2026-11-04; docs/audit/2026-11-04-phone-tablet-spec.md) ----------
-   Under 600px a page is ruled rows from edge to edge rather than a desktop page narrowed: the
-   tab bar is the menu, the gutter is 16px, a band or a list steps back out of it to reach the
-   edges, and what scrolls sideways is cut off at the edge, which shows there is more. */
+/* Under 600px a page is ruled rows edge to edge; the tab bar is the menu, the gutter 16px. */
 @media (max-width: 599.98px) {
   .page-wide, .page-narrow { padding: var(--space-4) var(--space-4) var(--space-7); }
-  /* Room at the end of every page, so nothing stays under the tab bar. */
   .v-application__wrap::after { content: ''; flex: none; height: var(--tabbar-height); }
   .v-application:has(.chat-launcher) .v-application__wrap::after { height: calc(var(--tabbar-height) + var(--space-9)); }
 
@@ -546,7 +445,6 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   .facts > div { grid-template-columns: 1fr; gap: 0; padding-inline: var(--space-4); }
   .facts dt { font-size: var(--step-caption); }
 
-  /* A row that opens a page: the whole row is the target, and an arrow says so. */
   .tap-row {
     position: relative; padding-right: var(--space-7) !important;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238A8FA3' d='M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z'/%3E%3C/svg%3E") no-repeat right var(--space-3) center / 20px 20px;
@@ -554,7 +452,6 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   .tap-row .tap-link { color: var(--ink) !important; text-decoration: none !important; }
   .tap-row .tap-link::after { content: ''; position: absolute; inset: 0; }
 
-  /* Letters and sections: one line that stays under the top bar. */
   .az-jump, .med-jump, .page-contents ul {
     position: sticky; top: var(--v-layout-top); z-index: 2;
     display: flex; flex-direction: row; flex-wrap: nowrap; gap: var(--space-1); overflow-x: auto; scrollbar-width: none;
@@ -572,16 +469,13 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   .with-contents { gap: 0; margin-top: var(--space-3); }
   .prose { margin-top: var(--space-4); }
 
-  /* A control that fills the row, its choices in equal parts. */
   .seg.is-wide-on-phone { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
   .seg.is-wide-on-phone > button { min-height: var(--control-small); }
   .print-btn { width: 100%; }
 
-  /* Clear of Check's counts as well as the tab bar, while Check shows them. */
   .v-application:has(.bench-summary) .chat-launcher { bottom: calc(var(--tabbar-height) + var(--space-8)); }
 }
 
-/* ---------- Cards ---------- */
 .paper-card {
   background: var(--surface-card);
   border: 1px solid var(--rule);
@@ -590,9 +484,7 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   position: relative;
 }
 
-/* ---------- Severity badges ----------
-   Findings only. Severity is carried three ways: the label, the form (solid, dashed,
-   outlined, hatched) and the colour, so it reads in greyscale and to a colour-blind eye. */
+/* Findings only: label, form and colour, so it reads in greyscale. */
 .sev-badge {
   display: inline-flex;
   align-items: center;
@@ -619,25 +511,19 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   background: repeating-linear-gradient(135deg, var(--sev-gap-stripe) 0 4px, var(--surface-card) 4px 8px);
 }
 
-/* Route change: the new page fades in and the old one leaves at once, so nothing waits on
-   an exit before a click is answered. */
+/* The old page leaves at once, so nothing waits on an exit. */
 .page-enter-active { transition: opacity var(--dur-base) var(--ease-out); }
 .page-enter-from { opacity: 0; }
 
-/* ---------- Selection ---------- */
 ::selection { background: var(--mark-tint); color: var(--ink); }
 
-/* A list's row under the pointer or the keyboard, the highlighter again: the search lists. */
 .v-list-item__overlay { background: var(--mark) !important; }
 @media (hover: hover) and (pointer: fine) {
   .v-list-item:not(.v-list-item--active):hover > .v-list-item__overlay { opacity: 0.08 !important; }
 }
-/* The framework tints the chosen row's text and dims every subtitle; a subtitle here carries a
-   medicine's strengths, so both stay at full contrast. */
 .v-list-item.v-list-item--active { color: var(--ink) !important; }
 .v-list-item-subtitle { color: var(--ink-muted); opacity: 1 !important; }
 
-/* ---------- Long-form prose (About / Privacy / Terms) ---------- */
 .prose { max-width: 68ch; }
 .prose h2 {
   font-family: var(--font-body);
@@ -680,22 +566,10 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   margin-top: var(--space-6);
 }
 
-/* ---------- Print ----------
-   A check ends on screen, and the conversation it informs happens with someone who walks
-   away holding a box. These rules turn either findings page into a sheet they can keep.
-
-   The browser's own print-to-PDF is the export: no PDF library, no headless renderer, no
-   server round trip. The design is already paper, so most of the work is removing the
-   parts of the screen that are not the answer.
-
-   A printed sheet outlives its context and is the artefact most likely to be read later
-   as authoritative, so it carries MORE framing than the screen does, not less: the date
-   and time it was produced, the source and its version, and the full disclaimer. That is
-   what .print-only supplies. */
+/* A printed check carries more framing than the screen: date, source, full disclaimer. */
 .print-only { display: none; }
 
 @media print {
-  /* Controls, navigation and anything that only makes sense with a cursor. */
   .nav-bar,
   .footer-shell,
   .no-print,
@@ -709,15 +583,12 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
 
   .print-only { display: block !important; }
 
-  /* Ink on white. Screen tints cost toner and print as muddy grey. */
   :root { --surface-page: #fff; --surface-panel: #fff; --surface-card: #fff; }
   body, .v-application, .v-application__wrap {
     background: #fff !important;
     color: #000;
   }
 
-  /* The worktable is a two-column layout for a screen; on paper the findings are the
-     whole document. */
   .check-worktable { display: block !important; }
   .check-bench,
   .cmp-fields { display: none !important; }
@@ -726,7 +597,7 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   .with-contents { display: block; }
   .med-jump { display: none; }
 
-  /* Never split a finding across a page break — half an interaction is a misread one. */
+  /* Half an interaction is a misread one. */
   .sev-row,
   .paper-card,
   .summary-bar,
@@ -735,9 +606,7 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   .cleared-panel,
   .unresolved-strip { break-inside: avoid; page-break-inside: avoid; }
 
-  /* Cautions fold away on screen for triage; on paper the sheet must be complete.
-     InteractionReadout opens every <details> on beforeprint (a closed one prints closed in
-     every browser); here the fold's own summary line and the disclosure arrows go. */
+  /* InteractionReadout opens every <details> on beforeprint; a closed one prints closed. */
   .caution-fold > summary,
   .fold-mark { display: none !important; }
 
@@ -746,10 +615,7 @@ a[target="_blank"][href^="http"]:not(.footer-icon, .box-photo-link)::after {
   @page { margin: 18mm 16mm; }
 }
 
-/* A medicine's name as a link to its page: in the colour of the text around it, so it can sit in a
-   finding without borrowing a severity colour, with a quiet dotted underline that goes solid on
-   hover. Printed links are plain text (the print block below). */
+/* Never a severity colour, so it can sit inside a finding. */
 .med-link { color: inherit; text-decoration: underline dotted var(--rule-strong); text-underline-offset: 3px; }
 .med-link:hover, .med-link:focus-visible { text-decoration-style: solid; text-decoration-color: currentColor; }
-/* "Print this check" / "Print my medicine list": set apart from the findings above it. */
 .print-btn { margin-top: var(--space-5); }

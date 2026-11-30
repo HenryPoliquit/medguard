@@ -3,8 +3,7 @@ import { RouterLinkStub, mount } from '@vue/test-utils'
 import InteractionReadout from './InteractionReadout.vue'
 import { setPhNames } from '@/util/phNames'
 
-// Vuetify's <v-icon> is the only Vuetify component in here; stub it so these mount
-// without the plugin.
+// Stub Vuetify's <v-icon>, the only Vuetify component here, so these mount without the plugin.
 const stubs = { 'v-icon': true, RouterLink: RouterLinkStub }
 
 const critical = { drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical', level: 'Major' }
@@ -19,10 +18,6 @@ function readout(props) {
 
 describe('ordering', () => {
   it('puts criticals before cautions whatever order they arrive in', () => {
-    // The bug this guards: the patient dashboard sorted rank DESCENDING under a comment
-    // saying "Criticals first". rank is 0 = critical, 1 = caution, so descending showed
-    // cautions above criticals — the same trap the backend documents for ORDER BY severity,
-    // on the one surface a non-clinician reads.
     const w = readout({ interactions: [caution, critical], foldCautions: false })
     const blocks = w.findAllComponents({ name: 'SeverityBlock' })
     expect(blocks).toHaveLength(2)
@@ -41,8 +36,6 @@ describe('ordering', () => {
 
 describe('the two negatives stay distinct', () => {
   it('shows no all-clear when a name was never looked up', () => {
-    // "Not in the reference data" is not "no known interaction". An all-clear panel
-    // beside an unresolved name would contradict it.
     const w = readout({ interactions: [], unresolved: ['Blorbovir'] })
     expect(w.text()).toContain('Blorbovir')
     expect(w.find('.cleared-panel').exists()).toBe(false)
@@ -54,7 +47,6 @@ describe('the two negatives stay distinct', () => {
   })
 
   it('reports unresolved names even when interactions were found', () => {
-    // A partial check must not read as a complete one.
     const w = readout({ interactions: [critical], unresolved: ['Blorbovir'] })
     expect(w.find('.unresolved-strip').exists()).toBe(true)
     expect(w.find('.cleared-panel').exists()).toBe(false)
@@ -85,7 +77,6 @@ describe('duplications', () => {
   })
 
   it('shows even when there is nothing else to report', () => {
-    // It is an independent finding, not a decoration on an interaction result.
     const w = readout({ interactions: [], duplications: [dup] })
     expect(w.find('.dup-panel').exists()).toBe(true)
     expect(w.find('.cleared-panel').exists()).toBe(true)
@@ -111,7 +102,6 @@ describe('the printed sheet', () => {
   })
 
   it('states when it was produced and what it came from', () => {
-    // A sheet outlives its context; without a date and a source it reads as timeless fact.
     const meta = readout({ interactions: [critical] }).find('.print-meta')
     expect(meta.text()).toMatch(/Produced/)
     expect(meta.text()).toMatch(/DDInter 2\.0/)
@@ -125,9 +115,6 @@ describe('the printed sheet', () => {
 })
 
 describe('the third negative: absence that carries no information', () => {
-  // DDInter holds nothing for these drugs, in its files or on its website, so the pair is
-  // absent whatever the evidence says. On screen that looks exactly like an all-clear,
-  // which is the one thing it must never be read as.
   const gap = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }]
 
   it('suppresses the all-clear panel, as an unresolved name does', () => {
@@ -138,7 +125,6 @@ describe('the third negative: absence that carries no information', () => {
   })
 
   it('still shows the all-clear when the source could have published the pair', () => {
-    // Otherwise the caveat leaks onto every empty result and stops meaning anything.
     const w = readout({ interactions: [], unpublished: [] })
     expect(w.find('.cleared-panel').exists()).toBe(true)
   })
@@ -156,7 +142,6 @@ describe('the third negative: absence that carries no information', () => {
   })
 
   it('shows beside real findings rather than replacing them', () => {
-    // A regimen can hold both: a genuine critical pair and a pair nothing could check.
     const w = readout({ interactions: [critical], unpublished: gap, foldCautions: false })
     expect(w.findAllComponents({ name: 'SeverityBlock' })).toHaveLength(1)
     expect(w.text()).toContain('Digoxin')
@@ -177,12 +162,9 @@ describe('the summary bar', () => {
     expect(bar).toMatch(/1 Critical/)
     expect(bar).toMatch(/1 Caution/)
     expect(bar).toMatch(/1 Not graded/)
-    // Once in the summary line, once in the print header; never per row.
     expect(w.text().match(/DDInter 2.0/g)).toHaveLength(2)
   })
 
-  // "Not graded" said nothing until a row was opened (owner, 2026-10-26: amlodipine,
-  // losartan and metformin read as three Not graded and no reason why).
   it('says what Not graded means, beside the count, only when there is one', () => {
     const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
     const note = (rows) => readout({ interactions: rows }).find('.summary-bar .ungraded-note')
@@ -191,8 +173,6 @@ describe('the summary bar', () => {
     expect(note([critical, caution]).exists()).toBe(false)
   })
 
-  // An ungraded pair is not known to be non-critical: DDInter gave it no grade. The fold
-  // names what it holds by the badges' own words (owner, 2026-10-26).
   it('never calls an ungraded pair non-critical in the fold', () => {
     const ungraded = { drug_1: 'Aspirin', drug_2: 'Amiodarone', severity: 'caution', level: 'Unknown' }
     const fold = (rows) => readout({ interactions: rows, foldCautions: true }).find('.caution-fold summary').text()
@@ -232,8 +212,6 @@ describe('re-checking', () => {
 
 describe('printing', () => {
   it('opens every closed disclosure for the sheet and closes them again after', () => {
-    // A closed <details> prints closed: without this the folded cautions, and the classes
-    // behind every row, would be missing from the paper with nothing to say so.
     const w = readout({ interactions: [critical, caution], foldCautions: true })
     const closed = () => w.findAll('details').filter((d) => !d.element.open).length
     expect(closed()).toBe(3) // the critical row, the fold, the caution row inside it
@@ -246,8 +224,6 @@ describe('printing', () => {
 })
 
 describe('the names the medicines were picked by', () => {
-  // A3: a reader who picked "Aspirin" must not find it renamed "Acetylsalicylic acid" in the
-  // answer. The reference name still shows, beneath, so nothing is hidden.
   const labels = { 'Acetylsalicylic acid': 'Aspirin' }
 
   it('passes them to every row', () => {
@@ -266,12 +242,6 @@ describe('the names the medicines were picked by', () => {
   })
 })
 
-// The spec's worked example (combination-products spec §5.2), with DDInter's real answers:
-// Biogesic is acetaminophen, Neozep acetaminophen + chlorphenamine + phenylephrine, Medicol
-// ibuprofen. The three graded pairs are all Unknown; phenylephrine has no row at all.
-// Every drug a finding names opens its page (spec §6 item 3): the same-ingredient strip and
-// the panels, under the name the reader picked it by.
-// A combination checked on its own: its ingredients, not "these 1 medicines".
 describe('one combination on its own', () => {
   const alaxan = [{ name: 'Alaxan', kind: 'product', productId: 4, ingredients: ['Acetaminophen', 'Ibuprofen'] }]
 
@@ -308,7 +278,6 @@ describe('links to the medicine pages', () => {
     expect(w.find('.gap-panel').text()).toContain('Digoxin + Aspirin')
   })
 
-  // A check's page is not kept when it is left: every link out of it opens a new tab.
   it('opens every medicine link in a new tab, so the check stays', () => {
     const w = readout({
       sameIngredient: [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }],
@@ -349,7 +318,6 @@ describe('products: Biogesic, Neozep and Medicol', () => {
   it('says first that one ingredient is in two of the products', () => {
     const w = checked()
     expect(w.find('.same-strip').text()).toBe('Acetaminophen is in Biogesic and Neozep.')
-    // Before the interactions, and in no severity colour or badge.
     const html = w.html()
     expect(html.indexOf('same-strip')).toBeLessThan(html.indexOf('summary-bar'))
     expect(w.find('.same-strip .sev-badge').exists()).toBe(false)
@@ -366,7 +334,6 @@ describe('products: Biogesic, Neozep and Medicol', () => {
     const fold = w.find('.inside-fold')
     expect(fold.find('summary').text()).toContain('Only inside one combination')
     expect(fold.text()).toContain('Neozep')
-    // No DDInter row: no known interaction, in the outlined form.
     expect(fold.text()).toContain('Chlorpheniramine + Phenylephrine')
     expect(fold.find('.sev-badge--ok').exists()).toBe(true)
     expect(pairsIn(w).join(' ')).not.toMatch(/Phenylephrine/)
@@ -383,7 +350,6 @@ describe('products: Biogesic, Neozep and Medicol', () => {
     const fold = w.find('.inside-fold')
     expect(fold.find('.sev-pair-names').text()).toBe('Acetaminophen + Ibuprofen')
     expect(fold.text()).toContain('Not graded')
-    // Nothing else leads, so the fold is open; and something came back, so no all-clear.
     expect(fold.attributes('open')).toBeDefined()
     expect(w.find('.cleared-panel').exists()).toBe(false)
   })
@@ -429,7 +395,6 @@ describe('products: Biogesic, Neozep and Medicol', () => {
   })
 })
 
-// A medicine nobody typed, such as the paracetamol inside Biogesic, reads by its Philippine name.
 describe('Philippine names', () => {
   afterEach(() => setPhNames({}))
 

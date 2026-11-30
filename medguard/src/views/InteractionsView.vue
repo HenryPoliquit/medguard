@@ -7,12 +7,9 @@
       />
 
       <div class="check-worktable">
-        <!-- Bench: fill a card per medicine, then cross-check -->
         <div class="check-bench">
           <ReferenceNote variant="block" class="check-note" />
 
-          <!-- Two ways in, side by side, so pasting is as easy to find as picking (owner,
-               2026-10-26: the fold it used to sit in went unnoticed). -->
           <div class="bench-tabs" role="tablist" aria-label="How to add medicines">
             <button
               id="tab-pick" type="button" role="tab" aria-controls="panel-pick"
@@ -24,10 +21,7 @@
             >Paste a prescription</button>
           </div>
 
-          <!-- Paste a prescription instead of typing each medicine. The names are
-               matched against the reference data on the server; anything it did not
-               recognise stays the pharmacist's to add, which is why the list it fills
-               is editable rather than submitted. -->
+          <!-- Fills an editable list: what the parser missed is the pharmacist's to add. -->
           <div v-show="mode === 'paste'" id="panel-paste" role="tabpanel" aria-labelledby="tab-paste">
             <div class="rx-sheet">
               <textarea
@@ -52,9 +46,7 @@
           </div>
 
           <div v-show="mode === 'pick'" id="panel-pick" role="tabpanel" aria-labelledby="tab-pick">
-            <!-- What was read: the pasted text with each recognised name marked, amber for one
-                 that matches several products. A line with nothing marked was not read; the
-                 parser never lists unmatched words, since a dose is not a missed medicine. -->
+            <!-- The parser never lists unmatched words: a dose is not a missed medicine. -->
             <div v-if="read" class="readback">
               <div class="readback-head">
                 <span>What MedGuard read</span>
@@ -81,8 +73,6 @@
               />
             </div>
 
-            <!-- On a phone the findings start below every slot, so the counts sit here too,
-                 linking down to them. Hidden where the readout is beside the list. -->
             <a
               v-if="interactionsStore.hasResult && listed.length && !(isPhone && findingsInView)"
               href="#findings"
@@ -103,7 +93,6 @@
           </div>
         </div>
 
-        <!-- Readout: the findings -->
         <div id="findings" ref="findingsEl" class="check-readout">
           <FailedState
             v-if="interactionsStore.error"
@@ -112,7 +101,6 @@
             @retry="recheck"
           />
 
-          <!-- Never "on the left": on a phone the findings sit below the medicines. -->
           <EmptyState v-else-if="!showReadout">
             <template v-if="onlyName">{{ onlyName }} is on the list. Add one more and MedGuard checks them together.</template>
             <template v-else>Add two or more medicines and MedGuard checks every pair.</template>
@@ -123,8 +111,6 @@
             doing="Checking" :what="`${drugs.length} medicines`"
           />
 
-          <!-- Every finding, and the rules for showing them, live in one component shared
-               with the patient dashboard so the two surfaces cannot drift apart. -->
           <InteractionReadout
             v-else
             :interactions="interactionsStore.interactions"
@@ -173,34 +159,24 @@ import ReferenceNote from '@/components/ReferenceNote.vue'
 import MedicineSlot from '@/components/MedicineSlot.vue'
 import EmptyState from '@/components/EmptyState.vue'
 
-// window.print() is not a template global in Vue, so it needs a real handler.
-// The browser's print-to-PDF is the export; no PDF library is involved.
 const printSheet = () => window.print()
 
-// Named so App.vue's <keep-alive :exclude> drops it on leave (clears the slots).
+// Named so App.vue's <keep-alive :exclude> drops it on leave.
 defineOptions({ name: 'InteractionsView' })
 
 const interactionsStore = useInteractionsStore()
 
-// A card per medicine. Start with two (the minimum to cross-check); "Add another"
-// appends more up to the hyperpolypharmacy ceiling so the pairwise grid stays sane.
 const MAX_SLOTS = 10
 let uid = 0
-// name is the pick (a canonical drug name, or product:<id>); label the name it was picked
-// by (Panadol), or null; detail the line beneath it; query words to search for on arrival.
-// note says why a pasted pick was made ("Picked by the 25mg in the prescription.").
 const emptySlot = () => ({ id: uid++, name: null, label: null, detail: null, query: null, note: null })
 const slots = ref([emptySlot(), emptySlot()])
 
 function addSlot() {
   if (slots.value.length < MAX_SLOTS) slots.value.push(emptySlot())
 }
-// On a phone the next box is simply there once every other is filled, in place of the add button.
 const isPhone = useIsPhone()
 watch(() => isPhone.value && slots.value.every((s) => s.name), (full) => { if (full) addSlot() }, { immediate: true })
 
-// A phone's counts wait above the tab bar only while the findings are out of view: beside them
-// they would say the same thing twice.
 const findingsEl = ref(null)
 const findingsInView = ref(false)
 let findingsWatch = null
@@ -210,7 +186,6 @@ onMounted(() => {
   findingsWatch.observe(findingsEl.value)
 })
 onUnmounted(() => findingsWatch?.disconnect())
-// Two slots stay, so removing a medicine from one of them empties it instead.
 function removeSlot(id) {
   if (slots.value.length > 2) {
     slots.value = slots.value.filter((s) => s.id !== id)
@@ -219,21 +194,15 @@ function removeSlot(id) {
   slots.value = slots.value.map((s) => (s.id === id ? emptySlot() : s))
 }
 
-// Try again: the same medicines, checked again.
 const recheck = () => interactionsStore.checkInteractions([...drugs.value]).catch(() => {})
 
-// Paste a prescription and fill the slots from it. The extracted names replace the
-// slots rather than merging into them, so what is on screen always matches what was
-// pasted, and the pharmacist edits from there.
-const mode = ref('pick') // the bench's tab: 'pick' or 'paste'
-// Said before a paste, so what is not read is no surprise (owner, 2026-10-27).
+// Replaces the slots rather than merging, so the screen always matches what was pasted.
+const mode = ref('pick')
 const PASTE_HINT = 'Any layout works, one per line or separated by commas. Abbreviations such as PCM '
   + 'and misspelt names are not recognised. MedGuard shows you what it read.'
 const pasteText = ref('')
 const pasting = ref(false)
 const pasteNote = ref('')
-// The last pasted text in pieces, its recognised names marked (readBack), until the next
-// paste or until dismissed; null when there is none.
 const read = ref(null)
 
 async function fillFromPaste() {
@@ -241,18 +210,13 @@ async function fillFromPaste() {
   pasteNote.value = ''
   try {
     const res = await api.post('/api/drugs/parse', { text: pasteText.value })
-    // A name matching several products is settled by the dose beside it when only one comes
-    // at that strength (pickByDose); otherwise it is the pharmacist's to pick.
     const found = pickByDose(pasteText.value, (res.data || []).slice(0, MAX_SLOTS))
     if (!found.length) {
-      // A paste replaces the list, so one that reads nothing leaves nothing behind.
       slots.value = [emptySlot(), emptySlot()]
       read.value = null
       pasteNote.value = 'No medicines recognised in that text.'
       return
     }
-    // A product fills its slot by id; a name matching several products is left in the
-    // search box, for the pharmacist to pick (src/util/selection.js).
     slots.value = found.map((d) => ({ id: uid++, ...slotFromParsed(d) }))
     while (slots.value.length < 2) slots.value.push(emptySlot())
     read.value = readBack(pasteText.value, found)
@@ -264,7 +228,6 @@ async function fillFromPaste() {
   }
 }
 
-// Canonical, de-duplicated medicines actually chosen (empty slots ignored).
 const drugs = computed(() => {
   const seen = new Set()
   const out = []
@@ -273,29 +236,19 @@ const drugs = computed(() => {
   }
   return out
 })
-// The one medicine chosen so far, by the name it was picked by, while only one is.
 const onlyName = computed(() => {
   if (drugs.value.length !== 1) return null
   const s = slots.value.find((x) => x.name)
   return s.label || s.name
 })
-// Canonical name -> the name it was picked by, so the findings say "Aspirin", as the slot
-// did, rather than DDInter's "Acetylsalicylic acid".
 const labels = computed(() =>
   Object.fromEntries(slots.value.filter((s) => s.name && s.label).map((s) => [s.name, s.label])))
-// The rows the reader combined, as the readout counts them: not the pairs only inside one
-// product.
 const listed = computed(() => interactionsStore.interactions.filter((r) => !insideOnly(r)))
 
-// Re-check only when the distinct set changes (not when an empty slot is added).
-// Needs ≥2 drugs for a pair; errors surface inline via interactionsStore.error.
-// Join on a delimiter that can't appear in a drug name, so ['ab','c'] and
-// ['a','bc'] produce distinct keys and a re-check is never skipped.
-// One product is checked on its own too: a combination's maker combined its ingredients; so is
-// one combination name (Co-amoxiclav). One drug is not; nothing can be checked against it alone.
+// Joined on a delimiter no drug name has, so a re-check is never skipped. One product alone is
+// checked; one drug is not.
 const lonePick = (list) => list.length === 1
   && (productIdOf(list[0]) !== null || combinationNameOf(list[0]) !== null)
-// The findings show for two or more medicines, or for one combination on its own.
 const showReadout = computed(() => drugs.value.length >= 2
   || (drugs.value.length === 1 && loneCombination(interactionsStore.entries)))
 
@@ -308,18 +261,17 @@ watch(() => drugs.value.join('\u0001'), async () => {
   try {
     await interactionsStore.checkInteractions([...list])
   } catch {
-    /* surfaced inline via interactionsStore.error */
+    // shown inline from interactionsStore.failure
   }
 })
 
-// Don't leave the last check's drug list on a shared counter terminal.
+// A shared counter terminal must not keep the last check.
 onUnmounted(() => {
   interactionsStore.clear()
 })
 </script>
 
 <style scoped>
-/* Worktable: build the list on the bench (left), read findings on the right. */
 .check-worktable {
   display: grid;
   grid-template-columns: minmax(300px, 380px) 1fr;
@@ -327,7 +279,6 @@ onUnmounted(() => {
   margin-top: var(--space-7);
   align-items: start;
 }
-/* Still side by side on an upright tablet, closer together. */
 @media (max-width: 959.98px) {
   .check-worktable { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
 }
@@ -338,10 +289,8 @@ onUnmounted(() => {
 .check-bench { display: flex; flex-direction: column; }
 .check-note { margin-bottom: var(--space-6); }
 
-/* The medicines as a plain list (redesign spec, Check). */
 .slot-stack { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
 
-/* "Add another medicine": a framed icon, not a heavy button. */
 .add-slot {
   align-self: flex-start;
   margin-top: var(--space-3);
@@ -354,13 +303,10 @@ onUnmounted(() => {
   margin: var(--space-3) 0 0;
 }
 
-/* Readout keeps its first finding flush with the top of the bench. */
 .check-readout > :first-child { margin-top: 0; }
-/* The phone link down to the findings must land below the fixed 84 px app bar, or the
-   first thing under it (often the "not in the reference data" warning) is hidden. */
+/* Lands below the fixed app bar, or the first warning under it is hidden. */
 .check-readout { scroll-margin-top: 100px; }
 
-/* Pick or paste: underlined tabs, lighter than a filled switch. */
 .bench-tabs { display: flex; gap: var(--space-5); border-bottom: 1px solid var(--rule); margin-bottom: var(--space-4); }
 .bench-tabs [role="tab"] {
   background: none; border: none; cursor: pointer;
@@ -383,7 +329,6 @@ onUnmounted(() => {
   .bench-tabs [role="tab"] { flex: 1; }
 }
 
-/* The paste area, its action in the footer. */
 .rx-sheet { overflow: hidden; background: var(--surface-card); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
 .rx-sheet:focus-within { border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark), 0 0 0 4px var(--mark-ring); }
 .rx-sheet textarea {
@@ -400,17 +345,14 @@ onUnmounted(() => {
 .paste-hint { margin: 0; font-size: var(--step-caption); color: var(--ink-muted); line-height: 1.45; }
 .rx-fill { margin-left: auto; }
 
-/* What was read: the pasted text, its recognised names marked. */
 .readback { background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
 .readback-head { display: flex; align-items: center; gap: var(--space-3); font-size: var(--step-caption); font-weight: 700; color: var(--ink-muted); margin-bottom: var(--space-1); }
 .readback-head > span { margin-right: auto; }
 .readback-text { margin: 0; white-space: pre-wrap; font-size: var(--step-small); line-height: 1.8; overflow-wrap: anywhere; }
-/* Recognised names take the highlighter; one matching several products stays amber. */
 .readback-text mark { font-weight: 700; padding: 0 var(--space-1); }
 .readback-text mark.is-pick { background: var(--sev-caution-tint); color: var(--sev-caution-text); }
 .readback-check { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
 
-/* Phone only: the counts under the medicine list, linking down to the findings. */
 .bench-summary { display: none; }
 @media (max-width: 719.98px) {
   .bench-summary {
@@ -429,8 +371,6 @@ onUnmounted(() => {
     text-decoration: none;
   }
 }
-/* A phone: the medicines are rows to the edges, and the counts wait above the tab bar while the
-   findings are out of view. The readout keeps its own counts in view. */
 @media (max-width: 599.98px) {
   .check-worktable { gap: var(--space-5); margin-top: 0; }
   .check-bench .check-note { margin-bottom: var(--space-3); }

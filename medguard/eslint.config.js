@@ -23,9 +23,7 @@ export default defineConfig([
 
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
-  // Errors that hide (docs/audit/2026-11-28-lint-and-error-handling-spec.md): a promise nobody
-  // awaits, a thrown non-Error. Typed rules read plain JS through TypeScript; nothing is type-checked.
-  // `void` marks a call that cannot reject or shows its own failure (a page's load, router.push).
+  // `void` only on a call that cannot reject or shows its own failure (a page's load, router.push).
   {
     files: ['**/*.{js,mjs}'],
     languageOptions: { parser: tseslint.parser },

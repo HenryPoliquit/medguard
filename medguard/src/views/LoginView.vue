@@ -3,13 +3,11 @@
     <AuthLayout :headline="panel.headline" :mark="panel.mark" :points="panel.points">
       <PageHeader title="Welcome back" description="Sign in to carry on where you left off." />
 
-      <!-- A field is judged when it is left or the form is sent, and again as it is typed in only
-           once it is wrong: nobody is told off for an address they have not finished typing. -->
+      <!-- Judged on leaving or sending, and live only once wrong. -->
       <v-form @submit.prevent="login" ref="form" class="login-form" validate-on="invalid-input lazy">
         <div class="field-block">
           <label class="field-label" for="login-email">Email address</label>
-          <!-- "username", not "email": password managers pair the address with the password by it
-               (web.dev, Sign-in form best practices). -->
+          <!-- "username", so password managers pair the address with the password. -->
           <v-text-field
             id="login-email"
             v-model="email"
@@ -53,9 +51,7 @@
 
         <GoogleSignIn />
 
-        <!-- Patients create their own account (owner, 2026-10-27). A new account is always a
-             patient: the API provisions it so, and the pharmacist tier needs an approved PRC
-             licence, so sign-up opens My list, never Check or Reference chat. -->
+        <!-- A new account is always a patient, so sign-up opens My list. -->
         <div class="form-foot">
           <span>No account?</span>
           <RouterLink to="/signup" class="form-link">Create an account</RouterLink>
@@ -93,7 +89,6 @@ const panel = {
   ],
 }
 
-// The reset page starts with whatever address was typed here.
 const forgotLink = computed(() => (email.value ? `/forgot-password?email=${encodeURIComponent(email.value)}` : '/forgot-password'))
 
 const rules = {
@@ -101,9 +96,8 @@ const rules = {
   password: (v) => validatePassword(v),
 }
 
-// Where a successful sign-in lands. The store has already fetched the tier by this
-// point, so this reads the answer rather than guessing; a patient sent to /check
-// would be bounced straight back by the router guard.
+// The tier is already fetched, so this reads the answer; a patient sent to /check would bounce
+// back.
 const landing = () => (authStore.isPharmacist ? '/check' : '/dashboard')
 
 onMounted(() => {
@@ -112,7 +106,7 @@ onMounted(() => {
   errorMessage.value = ''
 })
 
-// Firebase's own messages ("Firebase: Error (auth/invalid-credential).") are not for readers.
+// Firebase's own messages are not for readers.
 const LOGIN_ERRORS = {
   'auth/invalid-credential': 'That email and password do not match an account.',
   'auth/wrong-password': 'That email and password do not match an account.',

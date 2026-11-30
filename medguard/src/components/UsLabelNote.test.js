@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import UsLabelNote from './UsLabelNote.vue'
 
-// A US label's boxed warning, as FDA prints it (docs/audit/2026-10-29-us-labels-plan.md, Task 3).
 const SET = '19a69a72-ac5d-45d5-a94d-a5aaecbe4730'
 const short = 'WARNING: BLEEDING RISK Warfarin Sodium can cause major or fatal bleeding [see Warnings and Precautions (5.1) ].'
 const long = `${short} Perform regular monitoring of INR in all treated patients [see Dosage and Administration (2.1) ]. `

@@ -3,9 +3,6 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 
-// Owner, 2026-11-02: a form that refuses must say why. Until then pressing Sign in with a mistyped
-// address did nothing at all: the rules ran, `hide-details` hid their words, and the outline's own
-// rule hid the red. So these mount the real framework: a stand-in cannot show that.
 const { login, createUser, applyForPharmacist, apiPost } = vi.hoisted(() => ({
   login: vi.fn(), createUser: vi.fn(), applyForPharmacist: vi.fn(), apiPost: vi.fn(),
 }))
@@ -44,7 +41,6 @@ const press = async (w) => { await w.find('form').trigger('submit'); await flush
 enableAutoUnmount(afterEach)
 beforeEach(() => { vi.clearAllMocks() })
 
-// The server has the last word (owner, 2026-11-03), and its words go beneath the field it refused.
 const refused = (fields) => Object.assign(new Error(Object.values(fields)[0]), { status: 400, kind: 'invalid', fields })
 
 describe('Applying for professional access, when the API refuses', () => {
@@ -161,7 +157,6 @@ describe('Sign in, when something is wrong', () => {
     expect(said(w)).toEqual(['Enter your password.'])
   })
 
-  // Telling someone their address is wrong while they are still typing it reads as a scolding.
   it('says nothing while an address is being typed for the first time', async () => {
     const w = await open(LoginView)
     await w.find('#login-email').setValue('ana@')
@@ -191,7 +186,6 @@ describe('Create an account, when something is wrong', () => {
 })
 
 describe('Contact, when something is wrong', () => {
-  // A button left grey says nothing about what it is waiting for.
   it('can be pressed before it is filled in, and says what is missing', async () => {
     const w = await open(ContactView)
     expect(w.find('button[type="submit"]').attributes('disabled')).toBeUndefined()

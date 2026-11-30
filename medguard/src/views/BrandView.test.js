@@ -74,7 +74,6 @@ async function show(profile, id = '5') {
   return w
 }
 
-// The product and the photo list are two requests, so each can be held or fail on its own.
 function answer(profile, photos) {
   api.get.mockImplementation((url) => (url === '/api/public/photos' ? photos() : Promise.resolve({ data: profile })))
 }
@@ -92,7 +91,6 @@ describe('BrandView photos', () => {
     expect(first.find('img').exists()).toBe(false)
     expect(second.find('.reg-head + figure img').attributes('alt')).toBe('Box of Artol, 50 mg Tablet')
     expect(second.find('figcaption').text()).toBe('Example packaging; it may differ. Photo: MedGuard')
-    // The record is folded, and the photo is not part of what folds.
     expect(second.find('.reg-more').attributes('aria-expanded')).toBe('false')
     expect(second.find('dl figure').exists()).toBe(false)
   })
@@ -172,7 +170,6 @@ describe('BrandView sending a photo', () => {
     expect(add(first)).toHaveLength(1)
     expect(add(second)).toHaveLength(0)
     expect(second.find('figure img').exists()).toBe(true)
-    // It sits where a photo would, under the box's name and number.
     expect(first.find('.reg-head + .send-photo').exists()).toBe(true)
   })
 
@@ -188,7 +185,6 @@ describe('BrandView sending a photo', () => {
     expect(w.findAll('.reg')[1].find('.send-preview').exists()).toBe(false)
   })
 
-  // A visitor, a patient and a professional the administrator has not approved all read false.
   it('is not shown to anyone who cannot send', async () => {
     hold.auth.canSendPhotos = false
     route.params.id = '5'
@@ -207,7 +203,6 @@ describe('BrandView sending a photo', () => {
     expect(w.text()).not.toContain('Add a photo of this box')
   })
 
-  // A box that may already have a photo is not offered one: the list says which have.
   it('is not offered until the photo list has been read, or when it cannot be', async () => {
     hold.auth.canSendPhotos = true
     route.params.id = '5'
@@ -276,7 +271,6 @@ describe('BrandView', () => {
     const [first, second] = w.findAll('.reg')
     expect(first.find('.reg-head').text()).toBe('100 mg Tablet FDA registration number DR-1')
     expect(second.find('.reg-head').text()).toBe('50 mg Tablet FDA registration number DR-2')
-    // Its documents stay in view; the rest of its record opens on request.
     expect(first.findAll('.reg-docs a')).toHaveLength(2)
     const fields = first.find('.reg-fields').element
     expect(fields.style.display).toBe('none')
@@ -306,7 +300,6 @@ describe('BrandView', () => {
       expect(a.attributes('href')).toMatch(/^https:\/\//)
     }
     expect(w.find('a[href^="javascript:"]').exists()).toBe(false)
-    // None on file: no line at all, never "No package insert".
     expect(second.findAll('a')).toHaveLength(0)
     expect(second.text()).not.toMatch(/package insert|leaflet/i)
   })
@@ -337,7 +330,6 @@ describe('BrandView', () => {
     expect(storage.text()).toContain('Storage (US label)')
     expect(storage.text()).toContain(usLabel.storage)
     expect(storage.text()).toContain('From the US prescribing label (FDA). Labels in the Philippines and Singapore may differ.')
-    // The warning comes first.
     expect(w.html().indexOf('us-label-box')).toBeLessThan(w.html().indexOf('us-storage'))
   })
 
@@ -346,7 +338,6 @@ describe('BrandView', () => {
     const w = await show({ ...panadol, usLabel })
     expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(false)
     expect(w.find('.us-storage').text()).toContain('Store at 20-25°C.')
-    // With no box to carry it, the storage line links the label.
     const a = w.find('.us-storage a')
     expect(a.attributes('href')).toBe(`https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=${usLabel.setId}`)
     expect(a.attributes('rel')).toBe('noopener noreferrer')

@@ -4,7 +4,6 @@ import { PHONE, useMedia } from './useMedia'
 
 afterEach(() => { delete window.matchMedia })
 
-// A screen whose width can change, as a phone's does when it is turned.
 function screen(matches) {
   const listeners = new Set()
   const list = {

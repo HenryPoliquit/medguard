@@ -1,6 +1,5 @@
 <template>
   <div class="page-narrow not-found">
-    <!-- A real page for an unknown address, instead of a silent jump to Home. -->
     <PageHeader :title="`There is no page at ${route.path}`" />
     <p class="nf-say">Look the medicine up instead:</p>
     <MedicineFinder id="not-found-search" />

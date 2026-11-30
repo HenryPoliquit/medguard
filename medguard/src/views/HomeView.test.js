@@ -20,7 +20,6 @@ const tier = (isAuthenticated, isPharmacist) => Object.assign(auth, { isAuthenti
 
 beforeEach(() => { vi.clearAllMocks(); tier(false, false) })
 
-// Home, rebuilt around the search (docs/audit/2026-11-02-ui-redesign-spec.md, Pages).
 describe('Home', () => {
   // First in the file: the visit's moment is module state, and every later mount follows it.
   it('plays the highlighter once per visit, not on every return to the page', () => {

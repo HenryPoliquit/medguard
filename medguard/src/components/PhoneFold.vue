@@ -1,6 +1,4 @@
 <template>
-  <!-- Something long that a phone folds under its title, and a wider screen simply shows: an FAQ's
-       answer, the formulary's changes. The heading stays a heading inside the fold. -->
   <details v-if="isPhone" class="phone-fold" :open="open">
     <summary class="phone-fold-head">
       <span class="phone-fold-text">
@@ -23,9 +21,7 @@ import { useIsPhone } from '@/composables/useMedia'
 
 defineProps({
   title: { type: String, required: true },
-  // A line beneath the title on a phone, saying what is folded.
   sub: { type: String, default: '' },
-  // The tag of the title ('h2', 'h3'), when it is a heading. A wider screen shows the title only then.
   heading: { type: String, default: '' },
   headingClass: { type: String, default: '' },
   open: { type: Boolean, default: false },

@@ -1,6 +1,4 @@
-// The ATC's fourteen first-level groups in plain words (WHO's titles, shortened), for the
-// Medicines page's "By body system" list, and the key for a medicine with no class on file.
-// Display only: which group a medicine is in comes from the API, from its display class.
+// Display only: a medicine's group comes from the API.
 export const ATC_GROUPS = {
   A: 'Alimentary tract and metabolism',
   B: 'Blood',

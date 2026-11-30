@@ -2,9 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/util/api', () => ({ api: { get: vi.fn() } }))
-// The page reads its picks from the address (the medicine pages' Compare links).
-// Reactive, as vue-router's route is: Compare is kept alive between visits, so it must read a
-// new address while it stays mounted.
+// Reactive, as vue-router's route is: Compare is kept alive between visits.
 const { hold } = vi.hoisted(() => ({ hold: { route: null } }))
 vi.mock('vue-router', async () => {
   const { reactive } = await import('vue')
@@ -14,8 +12,7 @@ vi.mock('vue-router', async () => {
     RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
   }
 })
-// The field imports Vuetify's components, whose CSS vitest cannot load, and it is not
-// what these tests are about.
+// The field imports Vuetify's components, whose CSS vitest cannot load.
 vi.mock('@/components/DrugSearchField.vue', () => ({ default: { template: '<div />' } }))
 
 import { api } from '@/util/api'
@@ -28,15 +25,12 @@ enableAutoUnmount(afterEach)
 
 const stubs = { 'v-icon': true }
 
-// The table: a row by its label, that row's value cells, and the columns' heads.
 const rowOf = (w, label) => w.findAll('.cmp-table tbody tr').find((r) => r.find('th').text() === label)
 const cells = (w, label) => rowOf(w, label)?.findAll('td') ?? []
 const columns = (w) => w.findAll('.cmp-table thead th.cmp-col')
 
 afterEach(() => { vi.restoreAllMocks(); route.query = {} })
 
-// Looks one medicine up by typing it in the first field, and returns the page once the profile
-// the API sent has rendered. (The example chips fill both fields since 2026-10-31.)
 async function lookUp(profile) {
   vi.useFakeTimers()
   try {
@@ -51,8 +45,6 @@ async function lookUp(profile) {
   }
 }
 
-// Types two names, A then B, and returns the page once both profiles have rendered.
-// `byName` maps each name to the profile the API answers it with.
 async function compare(byName) {
   const [a, b] = Object.keys(byName)
   vi.useFakeTimers()
@@ -69,7 +61,6 @@ async function compare(byName) {
   }
 }
 
-// The shape GET /api/public/drugs/:name returns.
 const acetaminophen = {
   drugName: 'Acetaminophen',
   genericName: 'acetaminophen',
@@ -92,13 +83,12 @@ describe('Compare', () => {
     expect(w.find('.cmp-table').text()).not.toMatch(/formulary/i)
   })
 
-  // The ingredient opens its medicine page, by DDInter's name (spec §7.4).
   it('links the active ingredient to its medicine page', async () => {
     const w = await lookUp(acetaminophen)
     const link = w.find('.ingredient-part a')
     expect(link.text()).toBe('acetaminophen')
     expect(link.attributes('href')).toBe('/medicines/Acetaminophen')
-    expect(link.attributes('target')).toBeUndefined() // Compare has nothing to lose: same tab
+    expect(link.attributes('target')).toBeUndefined()
   })
 
   it('still says it does not tell you whether two medicines are safe together', () => {
@@ -106,15 +96,12 @@ describe('Compare', () => {
     expect(w.text()).toContain('does not tell you whether two medicines are safe to take together')
   })
 
-  // On a phone the readout sits below the fields, not beside them.
   it('never points left or right, which a phone layout makes false', () => {
     const w = mount(CompareView, { global: { stubs } })
     expect(w.text()).not.toMatch(/on the (left|right)/)
   })
 })
 
-// Page reorganisation (2026-10-31): Compare puts two medicines side by side; one medicine on its
-// own has its page.
 describe('Compare, for two', () => {
   it('offers example pairs that fill both fields', async () => {
     const w = mount(CompareView, { global: { stubs } })
@@ -175,8 +162,7 @@ describe('Compare, when a name is not looked up', () => {
     const w = await failWith(500)
     api.get.mockReset()
     api.get.mockResolvedValue({ data: neozep })
-    // By the event, not a click: the page rendered under fake timers, whose clock ran ahead, and
-    // Vue ignores an event older than its listener.
+    // By the event, not a click: under fake timers Vue ignores an event older than its listener.
     w.findComponent({ name: 'FailedState' }).vm.$emit('retry')
     await flushPromises()
     expect(api.get).toHaveBeenCalledWith('/api/public/drugs/Neozep')
@@ -210,7 +196,6 @@ describe('Compare, when a name is not looked up', () => {
   })
 })
 
-// The shape GET /api/public/products/:id returns for a combination.
 const neozep = {
   kind: 'product',
   brand: 'Neozep',
@@ -269,7 +254,6 @@ describe('Compare, for a combination', () => {
   })
 })
 
-// A product looked up as itself: the countries that register it and what it comes as there.
 const pres = (label, dosage_form, route, country, strength) => ({
   label, dosage_form, route, country, strengths: [{ ingredient: 'acetaminophen', strength }],
 })
@@ -290,7 +274,6 @@ const panadol = {
     pres('acetaminophen 500 MG Oral Tablet', 'tablet', 'oral', 'US', '500 mg'),
   ],
 }
-// A drug looked up by its own name: no product, so no countries and no presentations.
 const warfarin = {
   drugName: 'Warfarin', genericName: 'warfarin', className: 'Vitamin K antagonists', classAtc: 'B01AA', formularies: [],
 }
@@ -313,17 +296,13 @@ describe('Compare, forms and strengths', () => {
     expect(pan.text()).toContain('Singapore')
     expect(pan.text()).toContain('US')
     const marked = (c) => c.findAll('.form-strength.hl').map((s) => s.text())
-    // Both of Panadol's 500 mg tablets are in both; its oral solution is not.
     expect(marked(pan)).toEqual(['500 mg', '500 mg'])
-    // Biogesic's tablet is marked, its syrup is not.
     expect(marked(bio)).toEqual(['500 mg'])
-    // Colour never says it alone.
     expect(w.find('.cmp-key').text()).toContain('both')
     expect(w.find('.cmp-table').text()).not.toContain('in both')
   })
 
   it('names the country of its forms whenever the product is on record in more than one', async () => {
-    // Registered in Singapore too, with no presentation there: the forms are still the Philippines'.
     const w = await lookUp({ ...biogesic, countryCodes: ['PH', 'SG'] })
     expect(cells(w, 'Where on record')[0].text()).toBe('Registered in the Philippines and Singapore')
     expect(w.findAll('.forms-country-name').map((n) => n.text())).toEqual(['Philippines'])
@@ -351,7 +330,6 @@ describe('Compare, forms and strengths', () => {
   })
 })
 
-// One table (docs/audit/2026-11-02-ui-redesign-spec.md, Pages).
 describe('Compare, as one table', () => {
   const ingredient = (genericName, className) => ({ drugName: genericName, genericName, className, classAtc: null })
   const alaxan = {
@@ -361,7 +339,6 @@ describe('Compare, as one table', () => {
       { ...ingredient('ibuprofen', 'Propionic acid derivatives'), drugName: 'Ibuprofen' },
     ],
   }
-  // As the API sends a brand of one medicine: its drug's fields, and a one-item ingredient list.
   const paracetamol = {
     ...biogesic, kind: 'drug', brand: 'Biogesic', phName: 'Paracetamol',
     ingredients: [{ drugName: 'Acetaminophen', genericName: 'acetaminophen', phName: 'Paracetamol', className: 'Anilides', classAtc: 'N02BE' }],
@@ -373,7 +350,6 @@ describe('Compare, as one table', () => {
     const marked = cells(w, 'Active ingredients').map((c) => c.findAll('.hl').map((m) => m.text()))
     expect(marked).toEqual([['paracetamol'], ['paracetamol']])
     expect(rowOf(w, 'Active ingredients').text()).toContain('ibuprofen')
-    // A single medicine's class is its own row, never repeated beside its ingredient.
     expect(cells(w, 'Active ingredients')[0].text()).toBe('paracetamol')
   })
 
@@ -382,7 +358,6 @@ describe('Compare, as one table', () => {
     expect(w.findAll('.cmp-table tbody th').map((h) => h.text())).toEqual([
       'Where on record', 'Active ingredients', 'Class', 'Forms and strengths',
     ])
-    // The class row is for single medicines: a combination's classes sit beside its ingredients.
     expect(cells(w, 'Class').map((c) => c.text())).toEqual(['Anilides', ''])
   })
 
@@ -427,16 +402,14 @@ describe('Compare, as one table', () => {
 
 describe('Compare, in words', () => {
   it('never says a medicine is sold, for a product registered only in the Philippines', async () => {
-    // The Philippine and Singapore lists are registers: a registration is not a shelf.
     const w = await lookUp(biogesic)
     expect(cells(w, 'Where on record')[0].text()).toBe('Registered in the Philippines')
     expect(w.text()).not.toMatch(/\bsold\b/i)
   })
 })
 
-// The medicine pages link here with the product to start from: /compare?a=product:28928.
 describe('Compare, picks from the address', () => {
-  const product = { ...biogesic, brand: 'Biogesic' } // a product's profile names its brand
+  const product = { ...biogesic, brand: 'Biogesic' }
   const open = async (query, answers) => {
     route.query = query
     vi.useFakeTimers()
@@ -457,7 +430,6 @@ describe('Compare, picks from the address', () => {
     expect(w.vm.nameA).toEqual({ title: 'Biogesic', value: 'product:28928' })
     expect(w.find('.cmp-table').text()).toContain('Biogesic')
     expect(w.vm.nameB).toBeNull()
-    // Opened from a medicine page with one pick: the card, and the ask for a second.
     expect(w.text()).toContain('Add a second medicine to compare them.')
   })
 
@@ -468,7 +440,6 @@ describe('Compare, picks from the address', () => {
     const [first, second] = columns(w)
     const link = first.findAll('a').find((a) => a.text() === 'Brand details')
     expect(link.attributes('href')).toBe('/brands/28928')
-    // A drug looked up by its name is no one brand.
     expect(second.findAll('a').some((a) => a.text() === 'Brand details')).toBe(false)
   })
 
@@ -503,7 +474,6 @@ describe('Compare, picks from the address', () => {
     expect(w.find('.error-strip').exists()).toBe(false)
   })
 
-  // Audit, 2026-11-24: an outage left the pick empty with no word, as if the medicine did not exist.
   it('says a product that could not be read for an outage failed, and asks again on Try again', async () => {
     const w = await refusing('failed')({ a: 'product:28928' })
     expect(w.vm.nameA).toBeNull()
@@ -516,8 +486,6 @@ describe('Compare, picks from the address', () => {
     expect(w.find('.error-strip').exists()).toBe(false)
   })
 
-  // Review, 2026-10-27: Compare is kept alive, so a second visit with a new ?a= reuses the
-  // page; the medicine page's Compare links must still land on their product.
   it('takes a new pick from the address while the page stays alive', async () => {
     const w = await open({}, { '/api/public/products/28928': product })
     expect(w.vm.nameA).toBeNull()
@@ -533,8 +501,6 @@ describe('Compare, picks from the address', () => {
     expect(w.vm.nameA).toEqual({ title: 'Biogesic', value: 'product:28928' })
   })
 
-  // Review, 2026-10-27: the product's brand arrives after a request; a reader who typed in the
-  // meantime keeps what they typed.
   it('never replaces a pick the reader made while the address pick was loading', async () => {
     let answer
     api.get.mockImplementation((path) => (path === '/api/public/products/28928'
@@ -562,8 +528,6 @@ describe('Compare, picks from the address', () => {
   })
 })
 
-// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): picked from the list as
-// `combination:<name>`, looked up by the name, shown by its ingredients with no countries or forms.
 describe('Compare, for a combination name', () => {
   it('shows a combination name by its ingredients, with no countries and no forms', async () => {
     const codydramol = {

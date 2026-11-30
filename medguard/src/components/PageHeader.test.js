@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PageHeader from './PageHeader.vue'
 
-// One header for every page (docs/audit/2026-11-02-ui-redesign-spec.md, Layout).
 describe('PageHeader', () => {
   it("is the page's one title, with its description, and no label above it", () => {
     const w = mount(PageHeader, { props: { title: 'Check medicines together', description: 'Each pair is looked up in DDInter.' } })

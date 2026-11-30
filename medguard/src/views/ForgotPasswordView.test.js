@@ -33,7 +33,6 @@ describe('Reset your password', () => {
     expect(open().find('input').element.value).toBe('ana@example.com')
   })
 
-  // Saying "no account" would tell anyone which addresses have one (SSW, OWASP).
   it('answers the same whether or not the address has an account', async () => {
     sendReset.mockResolvedValueOnce()
     const real = open()

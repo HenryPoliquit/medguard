@@ -2,33 +2,17 @@ import { joinAnd } from '@/config/severity'
 import { countryLabel } from '@/config/site'
 import { phGeneric, phName } from './phNames'
 
-// What a product comes as, read from the presentations the public API serves:
-// { label, dosage_form, route, country, strengths }, where `strengths` is
-// [{ ingredient, strength }] in the register's order, or null when the register's text could
-// not be paired with its ingredients. Pure decisions, so they can be tested without mounting.
-//
-// Identity information only: nothing here computes with a strength, and the SPA never parses
-// one (the API normalised them). A strength is compared as text, never converted.
+// Display only: a strength is compared as text, never converted or parsed.
 
-// The words that name a modified release: the one list (the API stores no such flag). Spec
-// §5.1's words, plus gastro-resistant, long acting, depot and retard (the owner's: modified
-// release by other names), the brand-style marks XL, LA, EC, Mups, Continus and Enteric, and
-// the Philippine register's own spellings ("Extended-Released", "Prolong-Release", "Enteric
-// Film-Coated"), and the brand words TR, SA, Repetabs, slow release and a bare Extended
-// (Nifetex-TR, Dilzem SA, "Clarityn-D 24Hour Extended"; SA never before a hyphen, which is
-// Sa-Cee's sodium ascorbate). Not OD: on the Philippine register it is mostly oral drops,
-// orally disintegrating or once daily, and its true releases say so in the label. A liposomal
-// form is not the plain medicine either (pegylated liposomal doxorubicin 2 mg/mL against
-// doxorubicin 2 mg/mL), and its label always says so. A miss here reads a modified release as
-// the plain medicine, the unsafe direction. A test pins the cases.
+// The one list of modified-release words (the API stores no flag); a miss reads a modified release
+// as the plain medicine, the unsafe direction.
+// Not OD (mostly oral drops in PH). A test pins the cases.
 const MODIFIED_RELEASE = /\b(?:sustained|prolong(?:ed)?|controlled|modified|delayed|slow)[\s-]+released?\b|\bextended\b|\b(?:ER|SR|XR|CR|MR|XL|LA|EC|TR)\b|\bSA\b(?!-)|\b(?:enteric|gastro[\s-]*resistant|long[\s-]+acting|depot|retard|mups|continus|repetabs|liposom(?:e|al))\b/i
 
-// Whether a label or a brand names a modified-release form, whose strength is not the same
-// medicine's plain one: 650 mg extended-release is not 650 mg.
+// 650 mg extended-release is not 650 mg.
 export const isModifiedRelease = (text) => MODIFIED_RELEASE.test(String(text ?? ''))
 
 const DROPS = { oral: 'oral drops', ophthalmic: 'eye drops', otic: 'ear drops', nasal: 'nose drops' }
-// A form whose word already says its route.
 const USUAL_ROUTE = {
   inhaler: 'inhalation', suppository: 'rectal', enema: 'rectal', pessary: 'vaginal',
   injection: 'parenteral', infusion: 'parenteral', implant: 'parenteral',
@@ -38,11 +22,7 @@ const FOR_INJECTION = {
 }
 const ROUTE_WORD = { ophthalmic: 'eye', otic: 'ear', nasal: 'nasal', inhalation: 'inhaled', vaginal: 'vaginal', rectal: 'rectal' }
 
-// The words a reader knows a form by, naming its route when that is not the form's usual one,
-// so an eye solution never reads as the oral one: a needle's solution is an injection and its
-// powder a powder for injection, drops are named for where they go, and an ophthalmic, otic,
-// nasal, inhaled, vaginal or rectal form says so ("eye ointment", "vaginal tablet"). Oral,
-// topical and transdermal, and an unknown route, add nothing. An unknown form reads as "other".
+// So an eye solution never reads as the oral one.
 export function formLabel(dosageForm, route) {
   if (!dosageForm) return 'other'
   if (dosageForm === 'drops' && DROPS[route]) return DROPS[route]
@@ -51,28 +31,16 @@ export function formLabel(dosageForm, route) {
   return ROUTE_WORD[route] ? `${ROUTE_WORD[route]} ${dosageForm}` : dosageForm
 }
 
-// Whether a presentation can be shown as its form and bare strength: the register's strengths
-// were paired, its form is known, and it is not a modified release (whose bare strength reads
-// as the plain medicine's). Anything else is shown by its label exactly as the register wrote
-// it, so nothing is guessed and an extended-release 650 mg never merges with a plain one.
-//
-// `mr` says the product's brand names a release ("Tegretol CR 200", "Xanax XR"): Singapore's
-// label is its strength and form, which often leave the release out, so the brand's word holds
-// for every presentation of it. A profile is one brand, so it is one flag per side.
+// Anything not paired, of unknown form or a modified release is shown as the register wrote it.
+// `mr`: the brand names a release ("Tegretol CR 200"), which Singapore's labels often leave out.
 const paired = (p) => p.strengths?.length > 0
 const plain = (p, mr) => paired(p) && Boolean(p.dosage_form) && !mr && !isModifiedRelease(p.label)
 const releaseByBrand = (side) => isModifiedRelease(side?.brand)
 
-// A label as the register wrote it, for a reader: Singapore's data file joins the amounts of one
-// presentation with "&&" ("600 mcg/patch&&6 mg/patch patch"), which is its delimiter and no part
-// of the strength. Only for showing: a form, a release or a match is never read from this text.
+// Display only: "&&" is Singapore's delimiter.
 export const asWritten = (label) => label?.replace(/\s*&&\s*/g, ' + ') ?? null
 
-// How one presentation's strength reads: the paired strength (a combination's with its
-// ingredients, "acetaminophen 325 mg + ibuprofen 200 mg"), else its label. By ingredient, not the
-// register's order, so two registrations that list one tablet's strengths differently (Decolgen)
-// are one entry, and nearly always in the order of the ingredient list beside it, which sorts by
-// DDInter's name where this sorts by the generic.
+// By ingredient, not register order, so two registrations of one tablet are one entry.
 const strengthText = (p, mr) => {
   if (!plain(p, mr)) return asWritten(p.label)
   if (p.strengths.length === 1) return p.strengths[0].strength
@@ -81,15 +49,8 @@ const strengthText = (p, mr) => {
     .map((s) => `${phGeneric(s.ingredient)} ${s.strength}`).join(' + ')
 }
 
-// A medicine's forms by country (codes sorted), then by form and route, each with its
-// distinct strengths in first-seen order. An unknown form has no usable route either, so
-// every one of a country's falls into a single "other" group.
-//
-// For display only, a form with no route joins its country's one entry of that form whose
-// known route gives the same label: Biogesic's strawberry suspension (no route) is listed with
-// its oral one. Two known routes, or a label the route would change (a solution is not known
-// to be an injection), keep it apart. Matching still needs a known route (strengthMatch).
-// `brand` is the product's, for a release named only there (see plain).
+// A routeless form joins the one entry whose known route reads the same (Biogesic's strawberry
+// suspension).
 export function groupForms(presentations, { brand } = {}) {
   const mr = isModifiedRelease(brand)
   const all = presentations ?? []
@@ -120,37 +81,25 @@ export function groupForms(presentations, { brand } = {}) {
   }))
 }
 
-// "an" before a vowel, and before a number spoken with one: 8, 80, 800, 11 and 18 (an 800 mg
-// tablet). A plural form (drops, granules) takes none.
 const withArticle = (s) => {
   if (/(?:drops|granules)$/i.test(s)) return s
   return `${/^(?:[aeiou]|8|1[18](?!\d))/i.test(s) ? 'an' : 'a'} ${s}`
 }
 
-// A presentation in a sentence: "500 mg tablet", else its label as written, so two sides that
-// differ never read the same.
 const phrase = (p, mr) => (plain(p, mr) ? `${strengthText(p, mr)} ${formLabel(p.dosage_form, p.route)}` : asWritten(p.label))
 
-// Two presentations match when their form and route are known and equal, their paired
-// strengths are the same set of ingredient=strength, and neither is a modified release by its
-// label or its brand. One that is not paired never matches: nothing is guessed. The set is
-// sorted, so a combination matches whichever order each register lists its ingredients in.
+// One that is not paired never matches: nothing is guessed.
 const ps = (side) => side?.presentations ?? []
 const matchable = (p, mr) => plain(p, mr) && Boolean(p.route)
 const keyOf = (p) => [
   p.dosage_form, p.route, p.strengths.map((s) => `${s.ingredient}=${s.strength}`).sort().join('|'),
 ].join('/')
-// This side's presentations that the other side also comes as.
 const matching = (side, other) => {
   const [mine, theirsMr] = [releaseByBrand(side), releaseByBrand(other)]
   const theirs = new Set(ps(other).filter((p) => matchable(p, theirsMr)).map(keyOf))
   return ps(side).filter((p) => matchable(p, mine) && theirs.has(keyOf(p)))
 }
 
-// Which forms two medicines share, and a sentence saying so (spec §5.1). Takes the two
-// profiles, each { presentations?, lookedUp?, brand?, drugName? }. `line` is null when
-// either side has no presentations (nothing was compared); when nothing matches it says
-// what each side is instead, so the reader sees why.
 export function strengthMatch(a, b) {
   if (!ps(a).length || !ps(b).length) return { shared: [], line: null }
 
@@ -170,17 +119,13 @@ export function strengthMatch(a, b) {
   return { shared: [], line: `${nameOf(a)} is ${comesAs(a)}; ${nameOf(b)} is ${comesAs(b)}.` }
 }
 
-// The highlighter on one Compare column: a predicate over that column's groupForms entries,
-// (form, strength) => whether the other side also comes as it. It is strengthMatch's own
-// match, read back in this column's text, so a combination the other register lists in
-// another order is still marked, and nothing is compared across the two columns as text.
+// strengthMatch's own match, read back in this column, so nothing is compared across columns as
+// text.
 export function inBoth(side, other) {
   const marked = new Set(matching(side, other).map((p) => `${p.dosage_form}|${p.route}|${strengthText(p, false)}`))
   return (form, strength) => marked.has(`${form.dosageForm}|${form.route}|${strength}`)
 }
 
-// A side's first two distinct forms, "a 500 mg tablet or a 120 mg/5 mL syrup", and how many
-// more there are when it has them: a capped list must say so.
 function comesAs(side) {
   const mr = releaseByBrand(side)
   const all = [...new Set(ps(side).map((p) => phrase(p, mr)))]
@@ -189,30 +134,17 @@ function comesAs(side) {
   return more ? `${shown.join(', ')} or ${more} more` : shown.join(' or ')
 }
 
-// Whether a combination's label gives its amounts by position. A Philippine or Singapore label
-// does not say which ingredient each amount is ("200 mg/325 mg Tablet" is Alaxan's ibuprofen
-// first), and MedGuard lists the ingredients in its own order, so beside that list it reads as
-// the wrong dose for each; the register's own order cannot be trusted either (db/strength.js,
-// Saphdecon). RxNorm's labels name each ingredient, so a US one cannot be misread.
+// "200 mg/325 mg Tablet" does not say which ingredient each amount is; RxNorm's labels do.
 const byPosition = (p, mr) => p.country !== 'US' && !plain(p, mr)
 
-// Whether a full page, which shows these labels as written, must say so beside them.
 export const strengthsByPosition = (side) => side?.ingredients?.length > 1
   && ps(side).some((p) => byPosition(p, releaseByBrand(side)))
 
-// A combination's form with no amounts, for a line beside its ingredients. A release is named
-// (a modified-release tablet is not the plain one); a label whose form could not be read is left
-// out rather than guessed.
 const formOnly = (p, mr) => (p.dosage_form
   ? `${mr || isModifiedRelease(p.label) ? 'modified-release ' : ''}${formLabel(p.dosage_form, p.route)}`
   : null)
 
-// A compact list for a chooser: "tablet 25 mg, injection 25 mg/mL", each distinct form and
-// strength once whichever country lists it, the first `max` and then "+ N more". Tablets and
-// capsules come first, since the register's alphabetical order would push the form most people
-// mean (Biogesic's 500 mg tablet) behind its suspensions. A presentation that is not plain
-// (see above, `brand` included) is its label as written, except a `combination`'s that gives
-// its amounts by position, which is its form alone, unless a paired strength already says it.
+// Tablets and capsules first: alphabetical order would bury Biogesic's 500 mg tablet.
 const SOLID = new Set(['tablet', 'capsule'])
 export function formsLine(presentations, { max = 3, brand, combination = false } = {}) {
   const mr = isModifiedRelease(brand)
@@ -226,9 +158,7 @@ export function formsLine(presentations, { max = 3, brand, combination = false }
   return all.slice(0, max).join(', ') + (rest > 0 ? ` + ${rest} more` : '')
 }
 
-// Where a product is on record and what it comes as: each country with its own forms
-// ("Philippines: tablet 25 mg"), since a brand is national and a form one country registers
-// must never read as the other's. With one country, all its forms are that country's.
+// A form one country registers must never read as another's.
 function whereAndForms(row) {
   const codes = row.country_codes || []
   const combination = row.ingredients?.length > 1
@@ -237,16 +167,9 @@ function whereAndForms(row) {
   return codes.map((c) => [countryLabel(c), forms(c)].filter(Boolean).join(': '))
 }
 
-// A product's line beneath its name: its ingredients, then its countries with their forms, each
-// part only when there is one: "Diclofenac; Philippines: tablet 25 mg; Singapore: suppository 12.5 mg".
 export const productDetail = (row) => [(row.ingredients || []).map(phName).join(' + '), ...whereAndForms(row)].filter(Boolean).join('; ')
 
-// A medicine page's forms table for one country: every form its single-ingredient brands come
-// in, once, with the strengths they list for it and how many brands come that way. Built from
-// each brand's presentations by `groupForms`, so a modified release or an unpaired strength
-// stays under its label as written and is never filed under a plain strength (a 100 mg
-// sustained-release tablet is not a 100 mg tablet). Forms in alphabetical order by their
-// label, strengths in number order, an unknown form last.
+// A modified release or unpaired strength stays under its label as written.
 const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true })
 export function formsTable(brands, country) {
   const forms = new Map()
@@ -262,9 +185,7 @@ export function formsTable(brands, country) {
       }
     }
   }
-  // As groupForms does within one brand: a form with no route joins the one known route of that
-  // form whose label it would read the same as, so one form is one row (review, 2026-10-27:
-  // acetaminophen's suspensions were two rows, 74 brands and 36).
+  // One form is one row (acetaminophen's suspensions were two).
   for (const [key, f] of forms) {
     if (!f.dosageForm || f.route) continue
     const known = [...forms.values()].filter((g) => g.dosageForm === f.dosageForm && g.route)

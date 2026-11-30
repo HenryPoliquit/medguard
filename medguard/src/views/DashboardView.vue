@@ -8,7 +8,6 @@
     <ReferenceNote variant="block" :text="PATIENT_DISCLAIMER" class="page-note" />
 
     <div class="dash-worktable">
-      <!-- The medicines -->
       <section class="dash-bench">
         <div class="add-block">
           <label class="field-label" for="add-medicine">Add a medicine</label>
@@ -49,7 +48,6 @@
         </ul>
       </section>
 
-      <!-- What the reference data records about them -->
       <section class="dash-readout">
         <!-- A list that could not be read is never an empty one. -->
         <FailedState v-if="loadFailure" :error="loadFailure" :message="failureWords(loadFailure)" @retry="loadList" />
@@ -65,9 +63,7 @@
         </EmptyState>
 
         <template v-else>
-          <!-- Same component as the pharmacist checker: the RULES for showing findings
-               are shared, only the wording differs. PATIENT_DISCLAIMER stays firmer above
-               because this is the one surface a non-clinician reads. -->
+          <!-- The same rules as /check; only the wording differs. -->
           <InteractionReadout
             :interactions="store.interactions"
             :unresolved="store.unresolved"
@@ -111,14 +107,11 @@ import { loneCombination } from '@/config/severity'
 import { failureWords } from '@/util/states'
 import { phName } from '@/util/phNames'
 
-// window.print() is not a template global in Vue, so it needs a real handler.
-// The browser's print-to-PDF is the export; no PDF library is involved.
 const printSheet = () => window.print()
 
 const store = useMedicationsStore()
 
-// The public endpoint, not /api/drugs: a patient account is refused there with 403.
-// Identity-only search is exactly what this field needs anyway.
+// The public endpoint: a patient account is refused /api/drugs with 403.
 const { items, loading: searching, failed: searchFailed, onSearch, loadInitial, labelFor } = useDrugSearch({
   endpoint: '/api/public/drugs',
   limit: 20,
@@ -126,29 +119,19 @@ const { items, loading: searching, failed: searchFailed, onSearch, loadInitial, 
 
 const picked = ref(null)
 const pickName = (v) => (typeof v === 'object' ? v?.value : v)
-// The name it was picked by (Biogesic), read as the pick happens: the shelf shows it, with
-// the reference name beneath, because that is the name on the patient's box.
 const pickedLabel = ref(null)
 watch(picked, (v) => { pickedLabel.value = labelFor(pickName(v)) })
 
-// The headline: the name it was picked by, a product's brand or a combination's name, else the
-// reference name.
 const headOf = (m) => m.label || m.brand || m.name || m.drug_name
-// Beneath the headline: what a product or a combination name contains; for a drug, the
-// reference name when it was picked by another, else the generic. Nothing when it would only
-// repeat the headline.
 function refName(m) {
   if (m.kind === 'product' || m.kind === 'combination') return (m.ingredients || []).map(phName).join(' + ') || null
   const head = headOf(m).toLowerCase()
   return [m.drug_name, m.generic_name].find((n) => n && n.toLowerCase() !== head) || null
 }
-// A drug's reference name -> the name it was picked by. Products and combination names are named by the readout
-// itself, beside each pair they bring.
 const shelfLabels = computed(() => Object.fromEntries(
   store.medications.filter((m) => m.kind === 'drug' && m.label).map((m) => [m.drug_name, m.label])))
 const adding = ref(false)
 const addError = ref('')
-// Said once beside what changed, in the button's words; a later change takes it away.
 const added = ref('')
 
 async function addPicked() {
@@ -185,7 +168,6 @@ onMounted(loadList)
 </script>
 
 <style scoped>
-/* The same two columns as /check. */
 .dash-worktable { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--space-7); margin-top: var(--space-6); }
 @media (max-width: 959.98px) { .dash-worktable { gap: var(--space-5); margin-top: var(--space-5); } }
 @media (max-width: 719.98px) { .dash-worktable { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
@@ -203,7 +185,6 @@ onMounted(loadList)
 .shelf-name { font-size: var(--step-body); font-weight: 700; color: var(--ink); }
 .shelf-generic { font-size: var(--step-small); color: var(--ink-muted); }
 .shelf-class { color: var(--ink-muted); }
-/* A phone: the button waits until something is picked, and the list runs to the edges. */
 @media (max-width: 599.98px) {
   .dash-worktable { gap: var(--space-5); margin-top: var(--space-3); }
   .add-button { width: 100%; margin-top: var(--space-2); }

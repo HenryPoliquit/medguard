@@ -12,7 +12,6 @@ describe('what a search engine reads of a page', () => {
   it('gives a page its own description, and the site one when it has none', () => {
     setPageMeta('/compare', { description: 'Two boxes.' })
     expect(description()).toBe('Two boxes.')
-    // Otherwise the page left behind would go on describing this one.
     setPageMeta('/check', {})
     expect(description()).toBe(site.description)
   })
@@ -24,7 +23,6 @@ describe('what a search engine reads of a page', () => {
     expect(document.head.querySelectorAll('meta[name="description"]')).toHaveLength(1)
   })
 
-  // The same pages also answer on firebaseapp.com, and Compare carries its picks in the query.
   it('names one address for a page, on the site domain, with no trailing slash', () => {
     setPageMeta('/compare/', {})
     setPageMeta('/compare', {})
@@ -33,7 +31,6 @@ describe('what a search engine reads of a page', () => {
     expect(canonicals()).toEqual([`${site.url}/`])
   })
 
-  // Firebase answers 200 for every address, so nothing else tells a crawler a page is not there.
   it('hides a page that does not exist from search, and names no address for it', () => {
     setPageMeta('/compare', {})
     setPageMeta('/nothing-here', { noindex: true })

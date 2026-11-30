@@ -9,7 +9,6 @@ import {
   titleOf, otherNamesOf, genericOf,
 } from './usePublicDrugProfile'
 
-// Philippine names (docs/audit/2026-11-01-deferred-items-plan.md, Task 2).
 describe('the name a medicine is shown by', () => {
   const acetaminophen = { name: 'Acetaminophen', phName: 'Paracetamol', aliases: ['Paracetamol', 'APAP'] }
   const warfarin = { name: 'Warfarin', phName: null, aliases: ['Warfarin Sodium'] }
@@ -60,7 +59,6 @@ describe('the name the reader looked up', () => {
       await vi.advanceTimersByTimeAsync(300)
       expect(field.profile.value.lookedUp).toBe('Panadol')
 
-      // A new entry does not relabel the profile still on screen while its own lookup waits.
       field.value.value = 'Advil'
       await nextTick()
       expect(field.profile.value.lookedUp).toBe('Panadol')
@@ -70,9 +68,6 @@ describe('the name the reader looked up', () => {
   })
 })
 
-// The verdict is what a member of the public actually reads off the Compare view,
-// so each branch is pinned — including the null-data cases, where guessing "same"
-// or "different" would both be wrong.
 describe('verdictFor', () => {
   const panadol = { drugName: 'Panadol', genericName: 'acetaminophen', className: 'Analgesics' }
   const biogesic = { drugName: 'Biogesic', genericName: 'Acetaminophen', className: 'Analgesics' }
@@ -97,8 +92,6 @@ describe('verdictFor', () => {
     expect(v.detail).toContain('Analgesics')
   })
 
-  // The class shown on each card is one of several: dexamethasone is shown as C05AA and
-  // prednisolone as A07EA, yet both are H02AB glucocorticoids.
   it('finds a class the two share beyond the one each card shows', () => {
     const dexamethasone = {
       drugName: 'Dexamethasone', genericName: 'dexamethasone', className: 'Corticosteroids', classAtc: 'C05AA',
@@ -130,8 +123,6 @@ describe('verdictFor', () => {
     expect(v.label).toBe('Different medicines')
   })
 
-  // Enrichment is best-effort, so either field can be null. Two unenriched records
-  // must not be judged identical just because both ingredients are missing.
   it('does not equate two missing ingredients', () => {
     const a = { drugName: 'A', genericName: null, className: null }
     const b = { drugName: 'B', genericName: null, className: null }
@@ -155,7 +146,6 @@ describe('verdictFor', () => {
   })
 })
 
-// A combination is compared by its ingredients alone (combination-products spec §5.3).
 describe('verdictFor with combinations', () => {
   const single = (generic, className = 'Anilides') => ({
     kind: 'drug', drugName: generic, genericName: generic, className,
@@ -192,8 +182,6 @@ describe('verdictFor with combinations', () => {
   })
 
   it('calls a combination with nothing in common a different medicine, and never the same class', () => {
-    // Every ingredient here is in one class, so a class comparison would say "Same drug
-    // class": that answer stays for two single medicines only.
     const v = verdictFor(single('ibuprofen'), combo('Neozep', ['acetaminophen', 'phenylephrine']))
     expect(v.label).toBe('Different medicines')
   })
@@ -230,7 +218,6 @@ describe('loading a profile', () => {
     }
   })
 
-  // A failure is not an answer about the data: it must never say "couldn't find" (2026-10-31).
   it('marks a failed lookup as failed, and only a failure', async () => {
     vi.useFakeTimers()
     const settle = async (field, name) => { field.value.value = name; await nextTick(); await vi.advanceTimersByTimeAsync(300) }
@@ -241,7 +228,6 @@ describe('loading a profile', () => {
         await settle(field, `name-${status}`)
         expect(field.failure.value).toBeNull()
       }
-      // A 404 that was not the API's own (a proxy, an outage) is a failure, not "couldn't find".
       const misrouted = Object.assign(new Error('Request failed (404)'), { status: 404, kind: 'failed' })
       api.get.mockRejectedValueOnce(misrouted)
       await settle(field, 'name-misrouted')
@@ -272,23 +258,17 @@ describe('supplyLabel', () => {
   })
 
   it("never reads one country's class in another's words", () => {
-    // Nothing is translated between countries: Singapore's general sale is not a
-    // Philippine class, and the FDA's over-the-counter is not a Singapore one.
     expect(supplyLabel('PH', ['general'])).toBeNull()
     expect(supplyLabel('SG', ['otc'])).toBeNull()
     expect(supplyLabel('US', ['rx'])).toBeNull()
   })
 
   it('says it varies rather than picking one', () => {
-    // Paracetamol is general-sale as a tablet and prescription-only as an infusion.
-    // Naming either would be false about the other.
     expect(supplyLabel('PH', ['otc', 'rx'])).toBe('Varies by preparation')
     expect(supplyLabel('SG', ['general', 'rx'])).toBe('Varies by preparation')
   })
 
   it('returns null when nothing was recorded, so no chip is shown', () => {
-    // An empty list is NOT "general sale". Guessing would tell someone they can buy a
-    // prescription medicine off the shelf.
     expect(supplyLabel('SG', [])).toBeNull()
     expect(supplyLabel('SG', undefined)).toBeNull()
     expect(supplyLabel('SG', ['something-new'])).toBeNull()

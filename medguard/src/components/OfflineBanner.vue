@@ -3,7 +3,6 @@
 </template>
 
 <script setup>
-// One line under the menu while the device is offline; gone when it is back.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { failureMessage } from '@/util/states'
 

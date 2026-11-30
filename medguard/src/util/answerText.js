@@ -1,8 +1,6 @@
 import { h } from 'vue'
 
-// The model writes a little Markdown, and the chat showed its marks (found on live, 2026-11-05: 22
-// of the last evaluation's 34 answers held **bold**). These become elements, never HTML, so nothing
-// a model writes can run as markup, and anything that is not one of these marks stays as written.
+// A little Markdown becomes elements, never HTML, so nothing a model writes can run as markup.
 const INLINE = /\*\*(.+?)\*\*|(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])/g
 
 function inline(text) {
@@ -26,7 +24,7 @@ export function AnswerText({ text }) {
 
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim()
-    if (!line) { endPara(); continue } // A blank line ends a paragraph, but not a list.
+    if (!line) { endPara(); continue }
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { endPara(); endList(); continue }
 
     const item = raw.match(/^(\s*)(?:[*-]|(\d+)\.)\s+(.+)$/)

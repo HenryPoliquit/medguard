@@ -1,6 +1,5 @@
 <template>
   <div class="empty-state">
-    <!-- Nothing to show yet: an invitation to act, with the control right beside it. -->
     <p class="empty-say"><slot /></p>
     <div v-if="$slots.action" class="empty-action"><slot name="action" /></div>
   </div>

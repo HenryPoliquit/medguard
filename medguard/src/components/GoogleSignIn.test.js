@@ -26,16 +26,12 @@ beforeEach(() => {
 })
 
 describe('Continue with Google', () => {
-  // Owner, 2026-11-07: Google sign-in is back, on Sign in and on Create an account. A Google
-  // account is always a patient (roleFor), so the button says so where it is pressed.
   it('says a Google account gets a medicine list, and professional access needs a password', () => {
     const w = mount(GoogleSignIn, { global: { stubs } })
     expect(w.find('button').text()).toBe('Continue with Google')
     expect(w.text()).toContain('A Google account gets a medicine list. Professional access needs an email and password.')
   })
 
-  // Owner, 2026-11-07: it did not look like Google's button. Google's branding guidelines allow a
-  // custom button only with the standard full-colour G, never a one-colour one.
   it("draws Google's own G, in its four colours", () => {
     const w = mount(GoogleSignIn, { global: { stubs } })
     const fills = w.findAll('button svg path').map((p) => p.attributes('fill')?.toUpperCase())

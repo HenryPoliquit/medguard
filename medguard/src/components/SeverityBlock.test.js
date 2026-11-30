@@ -21,16 +21,9 @@ describe('compact interaction row', () => {
     const w = row({ severity: 'caution', level: 'Unknown' })
     expect(w.find('summary').text()).toContain('Not graded')
     expect(w.find('.sev-badge').classes()).toContain('sev-badge--ungraded')
-    // DDInter's own word for it, "Unknown", beside the badge would say it twice, in two ways.
     expect(w.find('summary').text()).not.toContain('Unknown')
   })
 
-  // Each medicine in a finding opens its page (spec §6 item 3): by DDInter's name, which the
-  // page canonicalises (a route entry opens its base's section), under the name it was picked by.
-  // The row's own line is the control that opens it, so it holds no links (review, 2026-10-27:
-  // links inside a <summary> are interactive content inside a button, and clicking a name to
-  // open the row navigated away instead). The opened row links each medicine, in a new tab, so
-  // the check behind it is never lost.
   it("links each medicine to its page from the opened row, by DDInter's name, in a new tab", () => {
     const w = row({
       drug_1: 'Diclofenac (topical)', drug_2: 'Warfarin',
@@ -107,7 +100,6 @@ describe('compact interaction row', () => {
   })
 
   it('adds no products line for two medicines entered as themselves', () => {
-    // The line would only repeat the pair.
     const w = row({ between: [['Aspirin', 'Warfarin']], inside: [] })
     expect(w.find('.sev-pair-via').exists()).toBe(false)
   })

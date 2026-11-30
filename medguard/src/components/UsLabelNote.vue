@@ -1,8 +1,6 @@
 <template>
   <section class="us-label-box" aria-label="Boxed warning, US prescribing label">
-    <!-- A boxed warning as FDA prints it: a black-ruled box in ink. Never a severity colour,
-         which belongs to interaction findings only. Text as published, never summarised;
-         a long one folds after whole sentences (FoldedText). -->
+    <!-- Never a severity colour; text as published, never summarised. -->
     <p class="us-label-kind">Boxed warning (US)</p>
     <FoldedText :text="text" more="Show the full warning" />
     <p class="us-label-advice">Do not stop or change a medicine because of this. Talk to your pharmacist or doctor.</p>

@@ -1,7 +1,5 @@
-// A box photo as it is sent: a JPEG of at most 1200 px on its long side, as bare base64. Drawing it
-// on a canvas keeps none of the file's metadata, so a phone's location data never leaves the
-// browser, and createImageBitmap applies the photo's EXIF orientation, so it arrives upright.
-// JPEG rather than WebP, because Safari's canvas cannot write WebP and silently gives a PNG.
+// The canvas drops all metadata (location never leaves the browser) and applies EXIF orientation.
+// JPEG, because Safari's canvas cannot write WebP and silently gives a PNG.
 const LONG_SIDE = 1200
 
 const unreadable = (cause) => Object.assign(new Error('This image could not be read.', { cause }), { code: 'unreadable' })
@@ -26,7 +24,7 @@ export async function prepareBoxPhoto(file) {
     canvas.width = Math.round(bitmap.width * scale)
     canvas.height = Math.round(bitmap.height * scale)
     const context = canvas.getContext('2d')
-    // A JPEG has no transparency, and a transparent PNG would otherwise come out on black.
+    // A transparent PNG would come out on black.
     context.fillStyle = '#fff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)

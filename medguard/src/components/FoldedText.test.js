@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FoldedText from './FoldedText.vue'
 
-// Long label text shown whole sentences first, the rest on request: nothing cut away.
 const fold = (text, more = 'Show all of it') => mount(FoldedText, { props: { text, more } })
 
 describe('FoldedText', () => {

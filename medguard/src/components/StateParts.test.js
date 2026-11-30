@@ -13,7 +13,6 @@ import NotFoundView from '@/views/NotFoundView.vue'
 
 enableAutoUnmount(afterEach)
 
-// The shared states (docs/audit/2026-11-02-ui-redesign-spec.md, States).
 describe('FailedState', () => {
   it('words the failure from its kind, says what was kept, and offers to try again', async () => {
     const w = mount(FailedState, { props: { error: { kind: 'rate-limited' }, kept: 'Your medicines are still here.' } })

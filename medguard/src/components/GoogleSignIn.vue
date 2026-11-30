@@ -1,13 +1,7 @@
 <template>
-  <!-- Owner, 2026-11-07: on Sign in and Create an account. It left both on 2026-10-26, when the
-       provider was off and a Google-branded button that could not work got the page flagged as
-       phishing by Safe Browsing; the provider is on now (docs/audit/deployments.md). -->
   <div class="google-sign-in">
     <div class="alt-divider">or</div>
-    <!-- Google's branding guidelines (developers.google.com/identity/branding-guidelines, read
-         2026-11-07): the full-colour G on white, a 1px #747775 edge, #1F1F1F text in Google Sans
-         Medium, 12px before the G. The size and gaps come from the site's own steps, which the
-         guidelines allow as long as the G keeps its shape. -->
+    <!-- Per Google's branding guidelines (read 2026-11-07). -->
     <button type="button" class="gsi-button" :disabled="loading" :aria-busy="loading" @click="signIn">
       <svg class="gsi-logo" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -43,7 +37,7 @@ const errorMessage = ref('')
 const router = useRouter()
 const authStore = useAuthStore()
 
-// A Google account can never hold professional access (roleFor), so it always opens My list.
+// A Google account can never hold professional access, so it always opens My list.
 const signIn = async () => {
   errorMessage.value = ''
   loading.value = true

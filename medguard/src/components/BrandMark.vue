@@ -14,16 +14,10 @@
 </template>
 
 <script setup>
-// The MedGuard mark: two halves of a shield held together, two medicines guarded as a
-// pair. The top edges fall to the seam and draw the M. Always decorative: every place it
-// appears also says "MedGuard" in text.
+// Decorative: every place it appears also says "MedGuard" in text.
 defineProps({
-  // A number is pixels; a string such as "0.8em" sizes it with the surrounding type.
   size: { type: [Number, String], default: 32 },
-  // 'colour' on light surfaces, 'on-ink' on the dark footer and sign-in panel, 'mono' to
-  // take the surrounding text colour.
   variant: { type: String, default: 'colour' },
-  // Home only, once per visit; the caller decides. The halves meet.
   animate: { type: Boolean, default: false },
 })
 </script>
