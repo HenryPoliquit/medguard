@@ -185,6 +185,16 @@ test('stripJpegMetadata', () => {
   assert.equal(stripJpegMetadata(Buffer.concat([Buffer.from([0xff, 0xd8]), APP0])), null, 'no scan at all');
 });
 
+test('stripJpegMetadata refuses a standalone marker outside a scan', () => {
+  // Read with a length, the marker would carry the EXIF after it through as one "segment"; a decoder
+  // reads the marker alone and then finds the EXIF.
+  const len = 2 + EXIF.length;
+  for (const marker of [0x00, 0x01, 0xd0, 0xd7, 0xd8]) {
+    const crafted = Buffer.concat([SOI, Buffer.from([0xff, marker, len >> 8, len & 0xff]), EXIF, DQT, SCAN]);
+    assert.equal(stripJpegMetadata(crafted), null, `FF ${marker.toString(16)}`);
+  }
+});
+
 const SOI = Buffer.from([0xff, 0xd8]);
 const EOI = Buffer.from([0xff, 0xd9]);
 const SOF2 = segment(0xc2, [8, 0, 1, 0, 1, 1, 1, 0x11, 0]);
@@ -345,7 +355,7 @@ test('a sent photo is stored without its metadata, on the private path', async (
   assert.equal(saved.options.resumable, false);
   assert.equal(saved.options.metadata?.cacheControl, undefined, 'no public cache header');
 
-  assert.deepEqual(w.ops(), ['application', 'box', 'insert', 'save']);
+  assert.deepEqual(w.ops(), ['application', 'box', 'begin', 'insert', 'commit', 'save']);
   assert.deepEqual(w.log.find((e) => e.op === 'insert').params, ['DR-XY1', 1, saved.path, config.photos.dailyMax]);
   assert.equal(w.paths().some((p) => p.startsWith('medicine-photos/')), false);
   assert.equal(w.ops().includes('product_photos write'), false);
@@ -381,7 +391,7 @@ test('a failed upload uses no allowance', async () => {
   const res = await send(appFor(w), goodBody);
   assert.equal(res.statusCode, 502);
   assert.equal(words(res), 'The photo could not be stored. Try again.');
-  assert.deepEqual(w.ops(), ['application', 'box', 'insert', 'save', 'unsend']);
+  assert.deepEqual(w.ops(), ['application', 'box', 'begin', 'insert', 'commit', 'save', 'unsend']);
   assert.deepEqual(w.log.find((e) => e.op === 'unsend').params, ['41']);
 });
 

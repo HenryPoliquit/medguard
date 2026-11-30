@@ -35,10 +35,12 @@ export async function submitPhoto(pg, bucket, { ref, userId, image, dailyMax, lo
 
   const objectPath = `photo-submissions/${randomUUID()}.jpg`;
   let rows;
+  const client = await pg.pool.connect();
   try {
-    // ponytail: two sends at the same moment can both pass the count, one over the day's limit; the
-    // burst limit keeps that to a handful. A lock per account is the fix if it ever matters.
-    ({ rows } = await pg.query(
+    await client.query('BEGIN');
+    // Per account, so two sends at the same moment are counted one after the other.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1::text))', [`photo-submit:${userId}`]);
+    ({ rows } = await client.query(
       `INSERT INTO medguard.photo_submissions (ref, user_id, object_path)
        SELECT $1, $2, $3
         WHERE (SELECT count(*) FROM medguard.photo_submissions
@@ -46,9 +48,13 @@ export async function submitPhoto(pg, bucket, { ref, userId, image, dailyMax, lo
        RETURNING submission_id`,
       [ref, userId, objectPath, dailyMax]
     ));
+    await client.query('COMMIT');
   } catch (err) {
+    await client.query('ROLLBACK');
     if (err.code === '23505') throw refusal(409, 'A photo of this box is already waiting for review.');
     throw err;
+  } finally {
+    client.release();
   }
   if (!rows.length) throw refusal(429, "You have sent today's limit of photos. Try again tomorrow.");
   const submissionId = rows[0].submission_id;

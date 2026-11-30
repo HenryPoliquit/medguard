@@ -27,6 +27,8 @@ export function stripJpegMetadata(buffer) {
     const marker = buffer[i + 1];
     if (marker === 0xff) { i += 1; continue; }
     if (marker === 0xd9) return Buffer.concat([...kept, buffer.subarray(i, i + 2)]);
+    // Standalone markers have no length, and none belongs outside a scan.
+    if (marker <= 0x01 || (marker >= 0xd0 && marker <= 0xd8)) return null;
     if (i + 4 > buffer.length) return null;
     const end = i + 2 + buffer.readUInt16BE(i + 2);
     if (end < i + 4 || end > buffer.length) return null;
