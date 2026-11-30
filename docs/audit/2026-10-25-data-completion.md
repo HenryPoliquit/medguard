@@ -138,7 +138,7 @@ an all-clear where DDInter records a Moderate or Major interaction; both are fix
 Release PR #4 merged `develop` into `main` (3149ce2). Database first, then the clients, then the
 API.
 
-- **Backup:** `gs://medguard-501507-db-backups/medguard-2026-10-25-pre-data-completion.sql.gz`,
+- **Backup:** `medguard-2026-10-25-pre-data-completion.sql.gz`,
   1.36 MiB, all 14 tables that existed before, each with its data.
 - **Cloud SQL:** `db:rebuild` through the Auth Proxy, guarded to refuse a non-Cloud SQL target,
   exit 0 in 1,202 s.
@@ -196,7 +196,7 @@ The owner's go-ahead on the two items left open.
   back; Daktarin's two products by route. API 333/333, SPA 204/204, lint clean. Two rebuilds
   after `db:review-missing` report nothing inserted or removed.
 - **Rollout (same day).** Release PR #7 into `main` (9ee5b15), after CI. Cloud SQL exported to
-  `gs://medguard-501507-db-backups/medguard-2026-10-25-pre-route-aware.sql.gz` (every table,
+  `medguard-2026-10-25-pre-route-aware.sql.gz` (every table,
   accounts included, checked in the dump), then rebuilt from `main` through the proxy (1,602 s,
   exit 0) and fingerprinted: all nine reference tables equal local; the only difference is
   local's one test patient. Only the data and Compare's example chips changed, so the API, MCP

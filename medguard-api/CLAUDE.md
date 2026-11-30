@@ -16,7 +16,7 @@ Backend (`cd medguard-api`, reads `.env`):
 - `npm start` — run the API (`PORT`, `0.0.0.0`).
 - `node scripts/bench.js` — autocannon load benchmark; writes JSON to stdout. Start the API with `RATE_LIMIT_MAX` raised first, or the limiter is what gets measured.
 
-Local auth (dev): none to start. **The Auth emulator is retired** — both the SPA and the API authenticate against the real `medguard-501507` project, so a token is verified identically in dev and production and there is no unsigned-token code path anywhere. `VITE_AUTH_EMULATOR_URL` and `FIREBASE_AUTH_EMULATOR_HOST` are gone from the env files; `src/plugins/auth.js` keeps its production guard as a backstop.
+Local auth (dev): none to start. **The Auth emulator is retired** — both the SPA and the API authenticate against the real `medguard-516004` project, so a token is verified identically in dev and production and there is no unsigned-token code path anywhere. `VITE_AUTH_EMULATOR_URL` and `FIREBASE_AUTH_EMULATOR_HOST` are gone from the env files; `src/plugins/auth.js` keeps its production guard as a backstop.
 
 ## Architecture: data, severity, services, auth (layers 1 to 4 of 7)
 

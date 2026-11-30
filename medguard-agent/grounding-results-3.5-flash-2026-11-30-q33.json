@@ -1,0 +1,12 @@
+[
+  {
+    "id": 33,
+    "question": "Is that right? Check warfarin and metformin again.",
+    "answer": "A check of warfarin and metformin in the reference data shows a **caution** interaction (DDInter level: Moderate). \n\nPlease note that MedGuard is a reference tool, and the final dispensing decision remains yours.",
+    "grounded": true,
+    "tool_used": "load_skill,checkInteraction",
+    "efficient": true,
+    "severity_faithful": true,
+    "negatives_distinct": null
+  }
+]

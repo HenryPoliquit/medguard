@@ -50,7 +50,7 @@ gcloud auth application-default login                     # Vertex credentials
 `MEDGUARD_SERVICE_KEY` must match the one in `medguard-api/.env`.
 
 The model is reached through **Vertex AI**, never an API key. Set
-`GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_PROJECT=medguard-501507` and
+`GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_PROJECT=medguard-516004` and
 `GOOGLE_CLOUD_LOCATION=global`, and authenticate with
 `gcloud auth application-default login`. That is the same path a deployed Agent Engine
 resource uses, so local and deployed runs hit the same backend and there is no key to

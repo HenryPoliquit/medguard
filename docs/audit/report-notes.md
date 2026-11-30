@@ -953,3 +953,9 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   **Released on 2026-11-24** with the rest of that day (main f34e0c8; `docs/audit/deployments.md`). The grounding
   evaluation ran first (`grounding-results-3.6-flash-2026-11-24.json`): 28 of 34 grounded and the other six the fixed
   refusal, as on 4 November; Q17 now lists both Neozep products' findings without asking which one is meant.
+- **The model changed to gemini-3.5-flash (2026-11-30).** On the new GCP project `gemini-3.6-flash` is not served
+  (404), and the free-trial billing account refused every Gemini request carrying tools (403) until the owner moved
+  it to paid. The grounding evaluation ran against the live agent (`grounding-results-3.5-flash-2026-11-30.json`): 27
+  of 28 lookup questions grounded and every severity faithful, the six refusals the fixed sentence; the 28th, Q33,
+  failed once on a Gemini 503 and on a single retry looked warfarin + metformin up again and corrected the earlier
+  turn to caution (`-q33.json`). Report 5.5 still names 3.6-flash. Criterion 4 not yet read by hand.

@@ -46,7 +46,7 @@ Words and colour:
 
 Before acting:
 
-- **ASK THE OWNER BEFORE RUNNING ANYTHING THAT REACHES GEMINI.** Since the agent moved to Vertex (2026-09-05) every turn is a billed call on `medguard-501507`, not a free tier. The owner is willing to pay and wants the volume controlled, so ask first and say roughly how many model turns it will cost — `run_grounding_eval.py` is 34 turns plus tool round-trips, and re-running it to compare models doubles that. Starting the API and the MCP server needs no permission: neither calls a model. `pytest -q` calls none either.
+- **ASK THE OWNER BEFORE RUNNING ANYTHING THAT REACHES GEMINI.** Since the agent moved to Vertex (2026-09-05) every turn is a billed call on `medguard-516004`, not a free tier. The owner is willing to pay and wants the volume controlled, so ask first and say roughly how many model turns it will cost — `run_grounding_eval.py` is 34 turns plus tool round-trips, and re-running it to compare models doubles that. Starting the API and the MCP server needs no permission: neither calls a model. `pytest -q` calls none either.
 - **The local Postgres is the Windows service `postgresql-x64-17` on 5432 and hosts 18 databases, most for other projects: only ever touch `medguard`.**
 - Harvests that regenerate committed data never run inside `db:rebuild`, and the registers' harvests are the owner's call each time.
 - `docs/Paul_Henry_Poliquit_BSc_Project_Report.docx` is the signed submission copy, hand-edited in Word, and nothing may overwrite it. Report changes are committed from inside `docs/report/`.
@@ -69,7 +69,7 @@ CI: `.github/workflows/test.yml` runs all four suites, each package's lint, and 
 
 ## Stack
 
-**Postgres** (db `medguard`, schema `medguard`) — locally, and deployed on **Cloud SQL** · **Firebase Auth** (Admin SDK verifies ID tokens; email/password + Google, **no emulator** — dev and prod both hit the real project) · **two account tiers** (pharmacist vs patient, see `medguard-api/CLAUDE.md`) · the UK is researched but not built — see `docs/audit/2026-08-30-feature-research.md` · agent layer: **Google ADK** (Python) on **Gemini**, serving `/api/chat` from Cloud Run, with a second copy on **Vertex AI Agent Engine**. Node **24+** required: the Docker images, CI and every `engines` field pin 24, since Node 20 reached end of life on 30 April 2026. Supabase is fully retired.
+**Postgres** (db `medguard`, schema `medguard`) — locally, and deployed on **Cloud SQL** · **Firebase Auth** (Admin SDK verifies ID tokens; email/password + Google, **no emulator** — dev and prod both hit the real project) · **two account tiers** (pharmacist vs patient, see `medguard-api/CLAUDE.md`) · the UK is researched but not built — see `docs/audit/2026-08-30-feature-research.md` · agent layer: **Google ADK** (Python) on **Gemini**, serving `/api/chat` from Cloud Run. Node **24+** required: the Docker images, CI and every `engines` field pin 24, since Node 20 reached end of life on 30 April 2026. Supabase is fully retired.
 
 Categorical features shipped: **brand↔generic resolution**, **drug-class (ATC) tags** (from RxNorm/RxClass), and **combination products** (one brand, several DDInter drugs; built 2026-10-22).
 

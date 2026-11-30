@@ -25,7 +25,7 @@ asserted in a comment. The US$25 budget alert is what watches it.
 Required environment:
     MEDGUARD_MCP_URL       the deployed medguard-mcp URL, ending in /mcp
     MEDGUARD_SERVICE_KEY   must match the API's, byte for byte
-    GOOGLE_CLOUD_PROJECT   default: medguard-501507
+    GOOGLE_CLOUD_PROJECT   default: medguard-516004
     GOOGLE_CLOUD_LOCATION  where the RESOURCE lives, default: asia-southeast1
     MEDGUARD_MODEL_LOCATION where the MODEL is served, default: global
 """
@@ -34,7 +34,7 @@ import os
 import pathlib
 import sys
 
-PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "medguard-501507")
+PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "medguard-516004")
 LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "asia-southeast1")
 # Where the MODEL is served (global), not where the resource lives.
 MODEL_LOCATION = os.environ.get("MEDGUARD_MODEL_LOCATION", "global")
