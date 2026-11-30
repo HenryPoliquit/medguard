@@ -62,13 +62,17 @@ export async function listPhotos(pg, bucketName) {
   return rows.map(({ ref, object_path: objectPath, credit }) => ({ ref, url: photoUrl(bucketName, objectPath), credit }));
 }
 
-// A left join, so a photo whose registration left the register can still be removed.
+// A left join, so a photo whose registration left the register can still be removed; LIMIT 1, so a
+// registration on two products lists its photo once.
 export async function listPhotosForAdmin(pg, bucketName) {
   const { rows } = await pg.query(
-    `SELECT ph.ref, ph.object_path, ph.credit, ph.uploaded_at, r.presentation, r.product_id, p.brand
+    `SELECT ph.ref, ph.object_path, ph.credit, ph.uploaded_at, box.presentation, box.product_id, box.brand
        FROM medguard.product_photos ph
-       LEFT JOIN medguard.product_registrations r ON r.ref = ph.ref AND r.kind IN ('fda-ph', 'hsa')
-       LEFT JOIN medguard.products p ON p.product_id = r.product_id
+       LEFT JOIN LATERAL (
+         SELECT r.presentation, r.product_id, p.brand
+           FROM medguard.product_registrations r JOIN medguard.products p ON p.product_id = r.product_id
+          WHERE r.ref = ph.ref AND r.kind IN ('fda-ph', 'hsa')
+          ORDER BY p.product_id LIMIT 1) box ON true
       ORDER BY ph.uploaded_at DESC, ph.ref`
   );
   return rows.map((r) => ({
