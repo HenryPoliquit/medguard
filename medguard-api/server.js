@@ -14,8 +14,7 @@ const start = async () => {
   }
 };
 
-// Cloud Run sends SIGTERM on every deploy and scale-in: finish the requests in flight (a chat turn
-// already paid for among them) before exiting, rather than dropping them.
+// Finish requests in flight (a paid chat turn among them) on Cloud Run's SIGTERM.
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, () => {
     app.close().then(() => process.exit(0), () => process.exit(1));

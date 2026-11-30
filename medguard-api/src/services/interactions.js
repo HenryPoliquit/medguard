@@ -3,12 +3,7 @@ import { heldBackFor } from './heldBack.js';
 import { resolveEntries } from './resolve.js';
 import { attributePairs, sameIngredient } from './attribution.js';
 
-// Interaction lookups. Single source of truth; the REST routes call these, and
-// everything else (the SPA, medguard-mcp, the agent) reaches them through REST.
-// Severity was derived once at import time via severityFromLevel() and stored on
-// each row (see db/import-ddinter.js). DDInter only lists interactions, so a pair
-// with no row means "no known interaction" = compatible — callers treat an empty
-// result that way.
+// Severity was fixed at import (severityFromLevel); no row means no known interaction.
 
 const INTERACTION_COLS = `
   d1.drug_name AS drug_1,
@@ -21,26 +16,12 @@ const INTERACTION_COLS = `
   i.level,
   i.mechanism
 `;
-// `mechanism`: DDInter's mechanism flags, ';'-joined, from its website (NULL where it gives
-// none). Shown as DDInter's label only; nothing reads a meaning into it.
 
-// A check's ceiling on DISTINCT ingredients, beside the 25-entry cap on what is entered:
-// a combination brings several drugs, and every one joins the pairwise query.
+// A combination brings several drugs, and every one joins the pairwise query.
 const MAX_INGREDIENTS = 60;
 
-// Every known interaction among what was entered (candidate + regimen): drug names,
-// brand names, and the product ids the website sends for what the user picked. Each is
-// resolved to an entry first (src/services/resolve.js), so a combination is checked by
-// checking its ingredients; returned drug_1/drug_2 are the canonical drug names.
-//
-// Returns { interactions, unresolved, ambiguous, duplications, unpublished,
-// sameIngredient, entries }. An empty `interactions` means "no recorded interaction"
-// ONLY when `unresolved` and `ambiguous` are empty too — otherwise part of the input was
-// never looked up at all. Each interaction and unpublished pair says which entries
-// brought it together (`between`) and which hold it themselves (`inside`); a drug reached
-// through two entries is a same-ingredient finding. Neither is a severity.
-// `includeRetired` lets a shelf's own check include a product its source has since
-// stopped listing (src/services/resolve.js); no other caller passes it.
+// An empty `interactions` means no recorded interaction ONLY when `unresolved` and `ambiguous` are
+// empty too.
 async function checkInteractions(pg, drugNames, productIds = [], { includeRetired = false } = {}) {
   const names = Array.isArray(drugNames) ? drugNames : [];
   const none = {
@@ -57,16 +38,13 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
     err.statusCode = 400;
     throw err;
   }
-  // A name a register lists but MedGuard holds back stays unresolved: nothing was checked
-  // for it. It also says why, so the reader is not left thinking it was misspelt.
+  // It also says why, so the reader does not think it was misspelt.
   const held = unresolved.length ? await heldBackFor(pg, unresolved) : new Map();
   const heldBack = unresolved.filter((n) => held.has(n.trim().toLowerCase()))
     .map((name) => ({ name, products: held.get(name.trim().toLowerCase()) }));
   const found = { ...none, unresolved, ambiguous, entries, sameIngredient: sameIngredient(entries), heldBack };
   if (ids.length < 2) return found;
-  // Shared-class duplication is a second, independent finding over the same resolved
-  // set. It reuses these ids rather than resolving again, so the two answers can never
-  // disagree about which drugs were actually found.
+  // Reuses the ids so the two answers never disagree on which drugs were found.
   const duplications = await findDuplications(pg, ids);
   const res = await pg.query(
     `SELECT ${INTERACTION_COLS}
@@ -77,7 +55,6 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
       ORDER BY d1.drug_name, d2.drug_name`,
     [ids]
   );
-  // A pair nothing entered brought together (two route variants of one typed name) is dropped.
   const entered = (rows) => attributePairs(rows, entries).filter((r) => r.between.length || r.inside.length);
   return {
     ...found,
@@ -87,26 +64,9 @@ async function checkInteractions(pg, drugNames, productIds = [], { includeRetire
   };
 }
 
-// The THIRD negative, and the reason it exists.
-//
-// Two are already kept apart everywhere: "no known interaction" (the data was consulted
-// and holds nothing) and "not in the reference data" (no lookup happened). There is a
-// third that looks exactly like the first and means the second. DDInter ships eight of the
-// fourteen ATC top-level files, omitting C, G, J, M, N and S (UNPUBLISHED_ATC); its website
-// answers for those drugs, and MedGuard imports what it says. So when both drugs of a pair
-// sit wholly inside the six categories AND the website could not answer for them
-// (drugs.interactions_complete), the absence of a row is not evidence of anything: DDInter
-// holds nothing that could have carried the pair. Digoxin with amiodarone was the worked
-// example until the website's data came in; it is a Major finding now.
-//
-// Reporting that as an all-clear is the same error as reporting a typo as compatible,
-// committed in the categories a community pharmacy dispenses most. So it is reported
-// beside the interactions, never among them, and carries NO severity: it is a statement
-// about the source's coverage, not about the drugs, and a grade here would be a severity
-// nothing looked up.
-//
-// Pairs that DID return a row are excluded — a finding needs no caveat — and so is any
-// pair with a published drug on either side, because there the empty result is real.
+// The third negative: both drugs wholly in DDInter's unpublished ATC letters, and its website gave
+// nothing, so an absence proves nothing.
+// Reported beside the interactions, with no severity.
 async function unpublishedPairs(pg, ids, rows) {
   const drugs = await findUnpublishedCategoryDrugs(pg, ids);
   if (drugs.length < 2) return [];
@@ -122,38 +82,10 @@ async function unpublishedPairs(pg, ids, rows) {
   return out;
 }
 
-// There is deliberately no pairwise function here. checkPair() existed only for the
-// MCP server that used to live in this package; now that medguard-mcp is separate and
-// reaches the data over REST, a pair is just checkInteractions() with two names, and a
-// second code path for it would be a second thing to keep correct.
 
-// All interactions involving one drug, optionally filtered by severity, PAGED.
-// Resolves the name to canonical drug_ids first (name / generic / brand),
-// consistent with checkInteractions.
-//
-// Returns { interactions, total, counts, unresolved, ambiguous, combination }. Reporting the
-// misses is not optional bookkeeping: "this drug isn't in the reference data" and "this
-// drug has no interaction" are clinically opposite answers, and an empty list alone cannot
-// tell them apart. A brand meaning several products is `ambiguous`, with its candidates,
-// never `unresolved`: it is in the reference data, and nothing was looked up for it.
-//
-// Two things differ from checkInteractions, both because this list can be huge
-// (Warfarin alone has 864 rows):
-//
-//   1. Only the OTHER drug is projected. The queried drug sits on one side of every
-//      row, so returning both sides repeats it — and its ATC class — once per row.
-//      That was ~37% of the payload, paid by whoever consumes it (currently an LLM
-//      agent, where it is paid in context tokens).
-//   2. `counts` is computed by a separate aggregate so a caller can ask "how many,
-//      and how bad?" without fetching a single row.
-//
-// Ordering is most-severe-first and must stay that way: with paging, alphabetical
-// ordering ('caution' < 'critical') would bury every critical past row 700.
-//
-// A combination is not one drug, so it gets no list: the answer names its ingredients
-// (`combination`) for the caller to ask about each, or to check them together.
-// The asked name's own route variants ("Timolol" and "Timolol (ophthalmic)") are one medicine, so
-// a row between two of them is not one of its interactions.
+// Unknown and no-interaction are opposite answers, so the misses are returned. Only the other drug
+// is projected (~37% of the payload).
+// Most-severe-first, or paging buries every critical (alphabetically 'caution' < 'critical').
 const ONE_MEDICINE = ' AND NOT (i.drug_id_1 = ANY($1) AND i.drug_id_2 = ANY($1))';
 
 async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) {
@@ -162,7 +94,7 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
   };
   const { entries, unresolved, ambiguous } = await resolveEntries(pg, { names: [name] });
   if (ambiguous.length) return { ...none, ambiguous };
-  const combo = entries.find((e) => e.ingredients.length > 1); // a combination product or name
+  const combo = entries.find((e) => e.ingredients.length > 1);
   if (combo) {
     return { ...none, combination: { name: combo.name, ingredients: combo.ingredients.map((i) => i.drugName) } };
   }
@@ -176,7 +108,6 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
     filter = ` AND i.severity = $${params.length}`;
   }
 
-  // Totals first: cheap, indexed, and the whole answer for "how many?" questions.
   const tally = await pg.query(
     `SELECT i.severity, count(*)::int AS n
        FROM medguard.interactions i
@@ -190,7 +121,6 @@ async function listForDrug(pg, name, { severity, limit = 20, offset = 0 } = {}) 
 
   const pageParams = [...params, limit, offset];
   const res = await pg.query(
-    // The queried drug is on one side; project the other side only.
     `SELECT CASE WHEN i.drug_id_1 = ANY($1) THEN d2.drug_name  ELSE d1.drug_name  END AS drug,
             CASE WHEN i.drug_id_1 = ANY($1) THEN d2.class_atc  ELSE d1.class_atc  END AS class_atc,
             CASE WHEN i.drug_id_1 = ANY($1) THEN d2.class_name ELSE d1.class_name END AS class_name,

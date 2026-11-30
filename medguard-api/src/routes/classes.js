@@ -44,7 +44,6 @@ const classProfile = {
 };
 
 async function routes(fastify) {
-  // GET /api/classes/:atc — drugs tagged with an ATC code or prefix.
   fastify.get('/api/classes/:atc', {
     schema: {
       tags: ['Drugs'],

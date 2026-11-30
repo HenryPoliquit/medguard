@@ -1,14 +1,5 @@
-// The signed-in user's own account and medicine shelf.
-//
-// These are the only routes in MedGuard that write. Everything here is scoped to
-// request.appUser — the patient id is read from the authenticated account and never
-// taken from the request, so one user cannot address another's shelf by guessing an
-// id. That is why there is no /api/patients/:id route and should not be one.
-//
-// The tier split lives here too. A pharmacist can query arbitrary drug sets through
-// /api/interactions/check; a patient cannot, and instead gets
-// GET /api/me/medications/check, which runs the same fixed lookup over the rows they
-// have saved. Same severity source, narrower scope.
+// The patient id comes from the account, never the request, so one user cannot reach another's
+// shelf.
 import config from '../config/index.js';
 import { checkInteractions } from '../services/interactions.js';
 import { defaultGetBucket, deleteQuietly } from '../services/photos.js';
@@ -26,8 +17,6 @@ import {
   interactionPairRow,
 } from './schemas.js';
 
-// A drug (picked by a generic or an alias), a product (picked by its brand) or a combination
-// name (co-amoxiclav: its ingredients, whoever makes them).
 const medicationRow = {
   type: 'object',
   properties: {
@@ -38,8 +27,6 @@ const medicationRow = {
     product_id: { type: ['integer', 'null'] },
     brand: nullableString,
     ingredients: { type: 'array', items: { type: 'string' } },
-    // The name it was picked by: an alias for a drug, the brand for a product; null when a
-    // drug was added by its reference name.
     label: nullableString,
     generic_name: nullableString,
     class_atc: nullableString,
@@ -49,11 +36,7 @@ const medicationRow = {
   },
 };
 
-// A shelf belongs to a patients row, not to a tier. An account that was provisioned
-// as a patient and later promoted KEEPS its shelf — dropping the row on promotion
-// would silently destroy the medicines that person recorded. So this refuses only
-// accounts that never had a patient profile, and it says so rather than returning an
-// empty list, which would read as "you have no medicines".
+// A promoted patient keeps their shelf; this refuses only accounts that never had one.
 async function requirePatient(request, reply, fastify) {
   const patientId = await getPatientId(fastify.pg, request.appUser.user_id);
   if (!patientId) {
@@ -169,8 +152,6 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
       });
     }
     if (!added) {
-      // Same wording discipline as every other surface: not in the reference data is
-      // not "no interaction" and is never phrased as reassurance.
       return reply.code(404).send({
         success: false,
         error: `"${unresolved}" is not in the reference data, so it was not added.`,
@@ -293,9 +274,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
     const patientId = await requirePatient(request, reply, fastify);
     if (!patientId) return reply;
     const meds = await listMedications(fastify.pg, patientId);
-    // One single medicine is nothing to check: answer directly, in the same envelope. One
-    // COMBINATION is checked, as on /check: its maker combined its ingredients, and an empty
-    // answer would show an all-clear for pairs nobody looked up (2026-10-27).
+    // One combination is checked: an empty answer would be an all-clear nobody looked up.
     const loneCombination = meds.length === 1 && (meds[0].ingredients?.length ?? 0) > 1;
     if (meds.length < 2 && !loneCombination) {
       return {
@@ -303,10 +282,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         unpublished: [], sameIngredient: [], entries: [],
       };
     }
-    // Drugs and combination names by their names, products by id: the shelf holds exactly
-    // what was picked, so a product is never re-resolved by its brand and can never come back
-    // ambiguous. A product its source has since retired is still checked here, and only here.
-    // A combination name that has left the list comes back unresolved, never as an all-clear.
+    // Products by id, so they never come back ambiguous; a retired product is still checked here.
     const r = await checkInteractions(
       fastify.pg,
       meds.filter((m) => m.kind !== 'product').map((m) => (m.kind === 'combination' ? m.name : m.drug_name)),
@@ -342,8 +318,6 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         type: 'object',
         required: ['fullName', 'licenceNo', 'profession'],
         properties: {
-          // A name has a letter and stays on one line. A licence has a digit, and only what a
-          // licence number can hold; its exact form is for the person who checks it to judge.
           fullName: { type: 'string', minLength: 1, maxLength: 120, pattern: '^[^\\p{Cc}]*\\p{L}[^\\p{Cc}]*$' },
           licenceNo: { type: 'string', minLength: 1, maxLength: 20, pattern: '^[0-9A-Za-z -]*[0-9][0-9A-Za-z -]*$' },
           institution: { type: 'string', maxLength: 160 },
@@ -365,9 +339,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
     },
     preValidation: [fastify.authenticate],
   }, async (request, reply) => {
-    // Refused up front rather than queued: an approved Google account would still be
-    // a patient, so accepting the application would waste the reviewer's time and
-    // leave the applicant waiting for access that could never arrive.
+    // An approved Google account would still be a patient.
     if (request.user.firebase?.sign_in_provider !== 'password') {
       return reply.code(403).send({
         success: false,
@@ -399,8 +371,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
     const userId = request.appUser.user_id;
     const waiting = await privateObjectsOf(fastify.pg, userId);
     await deleteAccount(fastify.pg, userId);
-    // After the rows, so none names a missing object. A storage failure, the bucket lookup included,
-    // is logged and leaves objects nothing links to; it never stops the deletion.
+    // A storage failure is logged and never stops the deletion.
     if (waiting.length && bucketName) {
       try {
         const bucket = await getBucket(bucketName);

@@ -5,10 +5,6 @@ import {
   commonErrors, refused, heldBackNotFound, drugSearchRow, listResponse, objectResponse, presentations,
 } from './schemas.js';
 
-// Full profile from GET /api/drugs/:name — everything the drugs table holds for one
-// drug, plus its class tags. Pharmacist-facing; the public equivalent in public.js
-// deliberately exposes less. A combination brand is kind 'product' and a combination name
-// (co-amoxiclav) kind 'combination', each with its drugs in `ingredients`.
 const drugProfile = {
   type: 'object',
   properties: {
@@ -72,7 +68,6 @@ const drugProfile = {
 };
 
 async function routes(fastify) {
-  // GET /api/drugs?q=&limit= — search drugs by name / generic / brand.
   fastify.get('/api/drugs', {
     schema: {
       tags: ['Drugs'],
@@ -91,7 +86,6 @@ async function routes(fastify) {
     return { success: true, data: rows, count: rows.length };
   });
 
-  // GET /api/drugs/:name — full drug profile incl. brand/generic + class tags.
   fastify.get('/api/drugs/:name', {
     schema: {
       tags: ['Drugs'],
@@ -116,14 +110,7 @@ async function routes(fastify) {
     return { success: true, data: drug };
   });
 
-  // POST /api/drugs/parse — pull the drug names out of pasted prescription text, so a
-  // ten-item regimen does not have to be typed one search at a time.
-  //
-  // Matching is exact against the same names everything else resolves on, so nothing
-  // can be returned that is not already in the reference data. It reports what it
-  // recognised and stays silent about the rest: an unmatched word is far more often a
-  // dose or an abbreviation than a missed medicine, and listing those as unresolved
-  // would devalue the unresolved signal that the interaction check depends on.
+  // Exact matches only; unmatched words are mostly doses, so they are not reported as unresolved.
   fastify.post('/api/drugs/parse', {
     schema: {
       tags: ['Drugs'],

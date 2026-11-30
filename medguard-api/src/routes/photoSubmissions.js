@@ -9,12 +9,8 @@ import {
 import { noBucket, NO_BUCKET_WORDS } from './photos.js';
 import { commonErrors, errorResponse, refused, nullableString, notFound } from './schemas.js';
 
-// Box photos sent for review (docs/audit/2026-11-14-photo-contributions-plan.md): a professional
-// with a checked PRC licence sends one, and the site administrator approves or rejects it. Every
-// route checks who is asking before it reads or validates anything: the sending route in
-// preParsing, so a 3 MB body from a stranger is refused unread, and the administrator's in
-// preValidation, so a stranger never learns from a 400 what a form expects. Both hooks run after
-// the rate limiter's, so a refused request still counts against it.
+// The sender is checked in preParsing, so a stranger's 3 MB body is refused unread; both hooks run
+// after the rate limiter.
 const forbidden = { ...errorResponse, description: 'Not the site administrator' };
 const SENDER_WORDS = 'Sending photos needs an approved account with a PRC licence number.';
 
@@ -23,8 +19,7 @@ const status = { type: 'string', enum: ['pending', 'approved', 'rejected'] };
 const dataResponse = (data) => ({ type: 'object', properties: { success: { type: 'boolean' }, data } });
 const idParams = { type: 'object', required: ['id'], properties: { id: { type: 'integer', maximum: 2147483647, minimum: 1 } } };
 
-// Burst control, keyed as chat's is on a hash of the credential, not the address, so a room on one
-// wifi does not share it. The day's allowance, which survives a restart, is in the database.
+// Keyed on a hash of the credential, as chat's is.
 const sendRateLimit = {
   rateLimit: {
     max: config.photos.rateMax,
@@ -36,7 +31,6 @@ const sendRateLimit = {
 };
 
 async function routes(fastify, { bucketName = config.photos.bucket, getBucket = defaultGetBucket } = {}) {
-  // After authenticatePharmacist: the professional tier alone is not enough to send.
   async function licensedSender(request, reply) {
     const application = await getPharmacistApplication(fastify.pg, request.appUser.user_id);
     if (!canSendPhotos(application, request.appUser.email, config.photos.blockedDomains)) {
@@ -120,7 +114,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
     preValidation: [fastify.authenticate],
   }, async (request) => ({ success: true, data: await listOwnSubmissions(fastify.pg, request.appUser.user_id) }));
 
-  // Plain authenticate, not the professional's: someone whose access has ended can still take a photo back.
+  // Plain authenticate: someone whose access ended can still take a photo back.
   fastify.delete('/api/me/photo-submissions/:id', {
     schema: {
       tags: ['Account'],

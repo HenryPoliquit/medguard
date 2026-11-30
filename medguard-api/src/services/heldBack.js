@@ -1,12 +1,6 @@
-// Held-back products: brands a register lists that MedGuard cannot check, because an
-// ingredient is not a DDInter drug (db/held-back.js writes them; spec §6.3). Served apart
-// from products, through their own endpoint and beside an unresolved name, and never as a
-// checkable entry: a held-back name stays a non-lookup, never an all-clear.
+// Brands a register lists that cannot be checked; never a checkable entry, never an all-clear.
 import { likeText } from './nameMatch.js';
 
-// One row, as the API serves it: what DDInter does hold, and what it does not, with why.
-// An RxNorm key names its precise form ("lactate (precise form 28393)"); a reader sees the
-// ingredient.
 const ROW_SQL = `
   SELECT h.brand, h.country_code::text AS country_code, h.source,
          ARRAY(SELECT d.drug_name FROM medguard.drugs d
@@ -17,7 +11,6 @@ const ROW_SQL = `
             FROM jsonb_array_elements(h.missing) m) AS ingredients_missing
     FROM medguard.held_back_products h`;
 
-/** Held-back products whose brand contains q, exact first, then prefix. */
 async function searchHeldBack(pg, q, limit = 20) {
   const term = String(q ?? '').trim();
   if (!term) return [];
@@ -31,7 +24,6 @@ async function searchHeldBack(pg, q, limit = 20) {
   return rows;
 }
 
-/** The held-back products of each name, by exact brand: Map lowerName -> rows. */
 async function heldBackFor(pg, names) {
   const out = new Map();
   const lowered = [...new Set(names.map((n) => String(n).trim().toLowerCase()).filter(Boolean))];

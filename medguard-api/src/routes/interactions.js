@@ -5,10 +5,7 @@ import {
   interactionPairRow, interactionListRow, severityCounts, listResponse,
 } from './schemas.js';
 
-// What a check may be given: names, and the product ids the website sends for what the
-// user picked. Capped so the resolve + pairwise queries can't be handed an unbounded
-// ANY($1) array: 25 entries in all, well clear of the UI's 10-slot ceiling. Each array is
-// capped here and the two together in the handler, since JSON Schema cannot sum them.
+// Well over the UI's 10 slots; the sum is checked in the handler, since JSON Schema cannot.
 const MAX_ENTRIES = 25;
 const checkSchema = {
   body: {
@@ -29,14 +26,9 @@ const checkSchema = {
   },
 };
 
-// Only these two are ever stored on a row. "compatible" is the absence of a row,
-// so it is not a valid filter value (see docs/audit/archive/backend.md).
+// "compatible" is the absence of a row, so it is not a filter value.
 const severityValues = ['critical', 'caution'];
 
-// Paged: one drug can have hundreds of interactions (Warfarin has 864), and an
-// unbounded list is both a large response and, for the MCP/agent consumer, a large
-// context bill. The envelope carries `total` and `counts` so a caller can answer
-// "how many, and how bad?" without asking for any rows at all.
 const drugParams = {
   params: {
     type: 'object',
@@ -54,11 +46,7 @@ const drugParams = {
 };
 
 async function routes(fastify) {
-  // POST /api/interactions/check — every known interaction among the supplied
-  // drug names, each carrying its fixed-lookup severity. Pairs not returned have
-  // no known interaction (compatible) — but ONLY for names listed as resolved.
-  // `unresolved` names were never looked up at all; a caller that ignores it will
-  // present a typo as an all-clear.
+  // Pairs not returned have no known interaction, but only among `resolved` names.
   fastify.post('/api/interactions/check', {
     schema: {
       tags: ['Interactions'],
@@ -100,10 +88,7 @@ async function routes(fastify) {
     };
   });
 
-  // GET /api/interactions/:drug?severity=&limit=&offset= — interactions for one drug,
-  // most-severe-first, one page at a time. Each row names the OTHER drug only; the
-  // queried one is implicit. A drug the dataset doesn't contain is a 404, not an empty
-  // list: an empty list means "nothing on record for a known drug".
+  // An unknown drug is a 404; an empty list means a known drug with nothing on record.
   fastify.get('/api/interactions/:drug', {
     schema: {
       tags: ['Interactions'],
@@ -146,7 +131,6 @@ async function routes(fastify) {
     }
     const { interactions, total, counts, unresolved, ambiguous, combination } =
       await listForDrug(fastify.pg, request.params.drug, { severity, limit, offset });
-    // A brand meaning several products: nothing was looked up, and it is not missing either.
     if (ambiguous.length) {
       return reply.code(409).send({ success: false, error: 'ambiguous', candidates: ambiguous[0].candidates });
     }
@@ -154,8 +138,6 @@ async function routes(fastify) {
       const held = (await heldBackFor(fastify.pg, unresolved)).get(unresolved[0].trim().toLowerCase()) ?? [];
       return reply.code(404).send({ success: false, error: `Drug not found in the reference data: ${unresolved[0]}`, held_back: held });
     }
-    // `count` is this page; `total` is everything matching. A caller that reads only
-    // `count` and concludes it has the whole list is the failure this shape prevents.
     return {
       success: true, data: interactions, count: interactions.length, total, counts, limit, offset, combination,
     };

@@ -1,18 +1,10 @@
-// The Medicines section: one page per base medicine, identity only (spec §7, route option A).
-//
-// DDInter lists some medicines once per route ("Hydrocortisone (topical)", "Timolol
-// (ophthalmic)", Human immunoglobulin G's four injection routes). Those are sections of the
-// base medicine's page, not pages of their own; every other bracket ("Amphotericin B
-// (liposomal)", "Heparin (flush)") names a medicine of its own. The rule lives here and only
-// here: the website links by DDInter name and the medicine page canonicalises to the slug.
-//
-// Reference data only. Nothing in this module reads the interaction table.
+// DDInter lists some medicines once per route; those are sections of the base medicine's page. This
+// is the one place that rule lives.
 
 import { PRESENTATIONS_BY_PRODUCT_SQL } from './drugs.js';
 import { formularyRecordOf } from './formulary.js';
 
-// Bracket text (lower-case) -> section id. DDInter's misspelt "topiclal" is shown as topical
-// (owner's rule for the PNDF: "wrong spellings we correct"); the stored name is untouched.
+// DDInter's misspelt "topiclal" is shown as topical; the stored name is untouched.
 export const ROUTE_SECTIONS = {
   topical: 'topical',
   topiclal: 'topical',
@@ -27,8 +19,6 @@ export const ROUTE_SECTIONS = {
 
 const BRACKET = /^(.*\S)\s*\(([^()]*)\)$/;
 
-// "Hydrocortisone (topical)" -> { base: 'Hydrocortisone', section: 'topical' }; any other name
-// is its own base, with no section.
 export function baseOf(drugName) {
   const name = drugName.trim();
   const m = BRACKET.exec(name);
@@ -39,16 +29,12 @@ export function baseOf(drugName) {
 export const slugOf = (base) => base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 const SECTION_ORDER = [...new Set(Object.values(ROUTE_SECTIONS))];
-// The plain entry first, then the routes in ROUTE_SECTIONS order.
 const bySection = (a, b) => (a.section === null ? -1 : SECTION_ORDER.indexOf(a.section))
   - (b.section === null ? -1 : SECTION_ORDER.indexOf(b.section));
 
 const COUNTRIES = ['PH', 'SG', 'US'];
 
-// Every base medicine with its entries and its identity (from the plain entry, else the first
-// by name). With `products`, also, per country, the ids of the live products holding any of
-// its entries, alone (singles) or with other drugs (combinations): ids, not counts, so a
-// product holding two entries of one base counts once.
+// Product ids, not counts, so a product holding two entries of one base counts once.
 async function loadBases(pg, { products: withProducts = true } = {}) {
   const [drugs, products] = await Promise.all([
     pg.query(
@@ -91,10 +77,7 @@ async function loadBases(pg, { products: withProducts = true } = {}) {
   return [...bases.values()];
 }
 
-// Two bases can slugify alike ("Typhoid vaccine live" and "Typhoid vaccine (live)", two DDInter
-// entries): the one with the lowest DDInter id keeps the slug and each other takes its DDInter
-// id after it, so no page hides another. DDInter's id, not the drug id: drug ids differ between
-// the local database and Cloud SQL, and an address must name the same medicine on both.
+// Slug clashes take the DDInter id (same on local and Cloud SQL), never the drug id.
 const ddinterNumber = (b) => Number(/\d+/.exec(b.lead.ddinter_id ?? '')?.[0] ?? Infinity);
 export function assignSlugs(bases) {
   const taken = new Set();
@@ -105,16 +88,9 @@ export function assignSlugs(bases) {
   return bases;
 }
 
-// A base is listed, filed by letter and sorted under the name it is titled by: its Philippine
-// name where it has one (Paracetamol), else DDInter's.
 const titleOf = (b) => b.lead.ph_name ?? b.name;
 const sortKey = (b) => titleOf(b).toLowerCase();
 
-// The browse list: one row per base medicine, sorted by name (code-point order, as COLLATE
-// "C"). `country` keeps the bases with a live product there and counts that country's
-// products; with none, every base and every country's products. `letter` is the name's first
-// letter; `group` the display class's ATC first letter, or 'none'. `counts` are the bases per
-// country under the same letter and group, for the country chips.
 export async function listMedicines(pg, { country = null, letter = null, group = null, limit = 100, offset = 0 } = {}) {
   const bases = (await loadBases(pg))
     .filter((b) => !letter || titleOf(b)[0]?.toUpperCase() === letter.toUpperCase())
@@ -139,10 +115,7 @@ export async function listMedicines(pg, { country = null, letter = null, group =
   return { rows, total: shown.length, counts };
 }
 
-// The base medicine a key names: its slug, a DDInter drug name (case-insensitive: a route
-// entry also says which section it named), a base name, or one of a drug's other names
-// (/medicines/paracetamol is Acetaminophen), as text or as a slug. An other name that two
-// medicines share names neither, so the page says it was not found rather than pick one.
+// An other name two medicines share names neither, so the page says not found rather than pick one.
 function findBase(bases, key) {
   const k = String(key).trim().toLowerCase();
   const bySlug = bases.find((b) => b.slug === k);
@@ -158,12 +131,7 @@ function findBase(bases, key) {
   return new Set(hits.map((h) => h.base)).size === 1 ? hits[0] : null;
 }
 
-// One country of one section: its products alone and in combinations, its supply codes, and
-// its brands and combinations. Every country is returned, empty where nothing is on file, so
-// the page can say so rather than leave the country out. There is no forms table here: whether
-// a presentation is a modified release is decided by the website's one word list (a 100 mg
-// sustained-release tablet is not a 100 mg tablet), so the page builds its table from the
-// brands' presentations, by the same rule Compare uses.
+// Every country is returned, empty where nothing is on file, so the page can say so.
 function countryOf(country, products, supply) {
   const singles = products.filter((p) => p.country === country && p.presentations);
   const combos = products.filter((p) => p.country === country && !p.presentations);
@@ -177,10 +145,6 @@ function countryOf(country, products, supply) {
   };
 }
 
-// A medicine's page: its names, classes and formulary listing, then one section per entry
-// (the plain one first, then its routes), each with every country's products. `requested` is
-// the section the key named, when the key was a route entry's DDInter name. Null when the key
-// names no medicine.
 export async function getMedicine(pg, key) {
   const found = findBase(await loadBases(pg, { products: false }), key);
   if (!found) return null;
@@ -201,8 +165,7 @@ export async function getMedicine(pg, key) {
         WHERE pi.drug_id = ANY($1) AND p.retired_at IS NULL
         ORDER BY lower(p.brand), p.product_id`, [ids]),
     formularyRecordOf(pg, base.lead.drug_id),
-    // The latest US label's boxed warning among the medicine's single-ingredient US products
-    // (ingredient_key is the drug id alone): a combination's warning is never the medicine's.
+    // A combination's boxed warning is never the medicine's.
     pg.query(
       `SELECT l.set_id AS "setId", l.effective::text AS effective, l.boxed_warning AS text
          FROM medguard.products p JOIN medguard.product_labels pl USING (product_id)
@@ -211,8 +174,6 @@ export async function getMedicine(pg, key) {
           AND l.boxed_warning IS NOT NULL
         ORDER BY l.effective DESC, l.set_id LIMIT 1`, [base.lead.drug_id]),
   ]);
-  // A single-ingredient product (no other ingredient) carries its presentations; a
-  // combination carries its other ingredients instead.
   const singleIds = products.rows.filter((p) => !p.others.length).map((p) => p.product_id);
   const { rows: pres } = await pg.query(PRESENTATIONS_BY_PRODUCT_SQL('$1::int[]'), [singleIds]);
   const presOf = new Map(pres.map((r) => [r.product_id, r.presentations]));
@@ -220,12 +181,10 @@ export async function getMedicine(pg, key) {
   return {
     slug: base.slug,
     name: base.name,
-    // The name to title it by where the Philippine formulary calls it otherwise; null: `name`.
     phName: base.lead.ph_name,
     aliases: base.lead.alt_names,
     classes: classes.rows,
     formulary: base.lead.formulary,
-    // What the documents show about the base medicine's listing (the dated record).
     formularyRecord,
     usBoxedWarning: boxed.rows[0] ?? null,
     requested,

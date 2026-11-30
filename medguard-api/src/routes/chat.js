@@ -1,29 +1,12 @@
-// Layer 6 (AI orchestration). Fastify stays the single front door: the SPA sees one
-// origin, one CORS policy and one auth model, and this route proxies the authenticated
-// pharmacist's question to the Google ADK agent in medguard-agent/.
-//
-// The agent's only data path is medguard-mcp, so nothing here touches the service layer
-// or the database. `tool_calls` comes back with the answer deliberately: an answer with
-// no lookups behind it is the failure this architecture exists to prevent, and the
-// caller can see the difference.
-//
-// With MEDGUARD_AGENT_URL unset the route still answers 501. A missing agent is a
-// deployment state, not an error, and saying so is better than a timeout.
+// Proxies to the ADK agent; tool_calls comes back so an answer with no lookups behind it is
+// visible. 501 when no agent is set.
 import { createHash } from 'node:crypto';
 import config from '../config/index.js';
 import { reserveChatTurn, releaseChatTurn } from '../services/chat.js';
 import { commonErrors, errorResponse, refused } from './schemas.js';
 
-// This is the only route where a request costs money, so it carries its own limits on top
-// of the global one. The burst limit is keyed on the caller's credential rather than their
-// IP: the global limiter keys on IP, and a roomful of pharmacists demoing from one wifi
-// NAT would share a single bucket on the one endpoint where that matters most. The token
-// is hashed because the limiter keeps its keys in memory and a bearer token is a
-// credential. A request with no credential falls back to IP and is about to be 401'd
-// anyway.
-//
-// This is burst control only. The limit that protects the bill is the per-account daily
-// quota below, which lives in the database because this instance does not.
+// The only route that costs money. Burst limit keyed on a hash of the credential, not the IP, so
+// one wifi NAT does not share it; the daily quota is in the database.
 const chatRateLimit = {
   rateLimit: {
     max: config.chat.rateMax,
@@ -143,10 +126,8 @@ async function routes(fastify) {
       });
     }
 
-    // Reserved before the call, not after: a turn that reaches the model has been paid
-    // for whether or not the answer comes back, and erring toward under-spending is the
-    // right direction on someone else's budget. The 501 above is checked first, so a
-    // deployment with no agent configured never spends anybody's allowance.
+    // Reserved before the call: a turn that reaches the model is paid for whether or not it
+    // answers.
     const quota = await reserveChatTurn(request.server.pg, request.appUser.user_id,
       config.chat.dailyMax);
     if (!quota.allowed) {
@@ -179,8 +160,7 @@ async function routes(fastify) {
     }
 
     const body = await res.json().catch(() => null);
-    // The model refused for quota: a failure, said plainly. The turn is given back only if
-    // no model call had answered; one that had was billed, and stays counted.
+    // A turn is given back only if no model call answered.
     if (res.status === 503 && body?.error === 'model_busy') {
       if (body.billed === false) await releaseChatTurn(request.server.pg, request.appUser.user_id, quota.day);
       return reply.code(503).send({
@@ -188,7 +168,6 @@ async function routes(fastify) {
         error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
       });
     }
-    // A reply with no answer in it is a failure too: it would show as a blank answer.
     if (!res.ok || !body || typeof body.answer !== 'string' || !body.answer.trim()) {
       request.log.error({ status: res.status, body }, 'agent returned an error');
       return reply.code(502).send({

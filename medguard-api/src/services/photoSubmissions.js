@@ -1,41 +1,29 @@
-// Box photos sent by professionals with a checked PRC licence, and the administrator's review of
-// them (docs/audit/2026-11-14-photo-contributions-plan.md). A sent photo waits at a private path of
-// the photo bucket, photo-submissions/, which the bucket's rules never serve; only the API reads or
-// writes it. Approving copies it to the public path and publishes it through publishObject under the
-// administrator's name; rejecting deletes it at once, because a dispensed box can show a patient's
-// label. The rows are account data (medguard.photo_submissions) and go with the account.
+// A sent photo waits at photo-submissions/, which the bucket rules never serve. Rejecting deletes
+// it at once: a box can show a patient's label.
 import { randomUUID } from 'node:crypto';
 import { CACHE_CONTROL, publishObject, deleteQuietly } from './photos.js';
 
-// What a published contribution says: never the sender's name.
 const CREDIT = 'Photo: MedGuard contributor';
 
 const refusal = (statusCode, words) => Object.assign(new Error(words), { statusCode });
 
-// An application approved by a decision the administrator recorded, with a licence number on file,
-// from an email on no blocked domain. decided_at is the proof: only decide() stamps it, and the
-// work-email domain's approval never does, nor touches a row that has it. A domain can approve an
-// application whose licence was typed and never checked, and one approved before 2026-11-06 carries
-// no domain mark either (security review, 2026-11-14), so the absence of a mark proves nothing. The
-// cost: an approval from before 2026-10-27, when decisions began to be dated, has no date and cannot
-// send until it is decided again, on /admin or with the script. A row read without the column is
-// undefined, so it fails closed. The shared demo login is refused by its domain, whatever its row says.
+// Only decide() stamps decided_at, so it is the proof a licence was checked; a domain approval
+// never is. Undefined fails closed.
 export function canSendPhotos(application, email, blockedDomains) {
   const domain = String(email ?? '').toLowerCase().split('@').pop();
   return application?.status === 'approved' && application.decided_at != null
     && Boolean(application.licence_no?.trim()) && !blockedDomains.includes(domain);
 }
 
-// The box a registration names. A registration can be on two products, so one of them, by a lateral
-// LIMIT 1: a plain join would list the photo twice.
+// A registration can be on two products; LATERAL LIMIT 1 avoids listing the photo twice.
 const BOX = `LEFT JOIN LATERAL (
     SELECT p.brand, p.product_id, r.presentation
       FROM medguard.product_registrations r JOIN medguard.products p ON p.product_id = r.product_id
      WHERE r.ref = s.ref AND r.kind IN ('fda-ph', 'hsa')
      ORDER BY p.product_id LIMIT 1) box ON true`;
 
-// The row is written first, naming the object it will hold, so the day's allowance is counted in one
-// statement; the object follows, and if it cannot be stored the row goes and uses no allowance.
+// The row first, so the allowance is counted in one statement; if the object cannot be stored the
+// row goes.
 export async function submitPhoto(pg, bucket, { ref, userId, image, dailyMax, log }) {
   const { rows: [box] } = await pg.query(
     `SELECT EXISTS (SELECT 1 FROM medguard.product_registrations WHERE ref = $1 AND kind IN ('fda-ph', 'hsa')) AS registered,
@@ -75,7 +63,6 @@ export async function submitPhoto(pg, bucket, { ref, userId, image, dailyMax, lo
   return { submissionId: Number(submissionId) };
 }
 
-// The caller's own photos, newest first, with what became of each.
 export async function listOwnSubmissions(pg, userId) {
   const { rows } = await pg.query(
     `SELECT s.submission_id, s.ref, box.brand, box.presentation, s.status, s.decision_reason AS reason, s.submitted_at
@@ -91,7 +78,6 @@ export async function listOwnSubmissions(pg, userId) {
   }));
 }
 
-// The photos waiting for the administrator, oldest first, each with who sent it.
 export async function listWaitingSubmissions(pg) {
   const { rows } = await pg.query(
     `SELECT s.submission_id, s.ref, box.brand, box.product_id, box.presentation, s.submitted_at,
@@ -108,7 +94,6 @@ export async function listWaitingSubmissions(pg) {
   }));
 }
 
-// The waiting image itself, for the administrator's eyes only.
 export async function submissionImage(pg, bucket, submissionId) {
   const { rows: [row] } = await pg.query(
     'SELECT object_path FROM medguard.photo_submissions WHERE submission_id = $1', [submissionId]);
@@ -124,16 +109,15 @@ export async function submissionImage(pg, bucket, submissionId) {
   }
 }
 
-// The objects of an account's waiting photos, read before the account goes, since its rows cascade.
+// Read before the account goes, since its rows cascade.
 export async function privateObjectsOf(pg, userId) {
   const { rows } = await pg.query(
     'SELECT object_path FROM medguard.photo_submissions WHERE user_id = $1 AND object_path IS NOT NULL', [userId]);
   return rows.map((r) => r.object_path);
 }
 
-// The row, locked for the decision: a second press, or another tab, waits here and then finds it
-// decided. Throws 404 or 409. Given a userId it must be that account's row, and someone else's is
-// the same 404 as none.
+// A second press waits on the lock, then finds it decided. Someone else's row is the same 404 as
+// none.
 async function lockWaiting(client, submissionId, userId = null) {
   const { rows: [row] } = await client.query(
     `SELECT ref, object_path, status FROM medguard.photo_submissions
@@ -144,9 +128,7 @@ async function lockWaiting(client, submissionId, userId = null) {
   return row;
 }
 
-// Copy to a new public object, then publish it and close the row in one transaction, then delete the
-// private object and any photo it replaced. Before the commit, any failure rolls back and deletes the
-// copy, so the photo keeps waiting and an earlier public photo stays.
+// Before the commit any failure rolls back and deletes the copy, so the photo keeps waiting.
 export async function approveSubmission(pg, bucket, { submissionId, adminUid, log }) {
   const client = await (pg.pool ?? pg).connect();
   const publicPath = `medicine-photos/${randomUUID()}.jpg`;
@@ -183,8 +165,7 @@ export async function approveSubmission(pg, bucket, { submissionId, adminUid, lo
   return { ...row, object_path: publicPath };
 }
 
-// The image goes first, an image already gone counting as deleted; only then is the decision
-// recorded. If it cannot be deleted, nothing changes and the administrator is told (502).
+// Image first; if it cannot be deleted nothing changes and the administrator gets 502.
 export async function rejectSubmission(pg, bucket, { submissionId, reason = null, adminUid, log }) {
   const client = await (pg.pool ?? pg).connect();
   try {
@@ -240,11 +221,8 @@ export async function withdrawSubmission(pg, bucket, { submissionId, userId, log
 
 export const ACCESS_ENDED_REASON = 'Professional access ended before this photo was reviewed.';
 
-// A waiting photo stands on the strength of a checked licence, so when the administrator rejects or
-// revokes that access (owner, 2026-11-14) the person's waiting photos are rejected and their images
-// deleted, each as the administrator's own rejection is. The decision is already committed, so this
-// never throws: a photo that cannot be rejected (storage down, or decided meanwhile) is logged and
-// left waiting, and the rest go on. Returns how many were rejected. Published photos stay.
+// Called after the access decision is committed, so it never throws; a photo it cannot reject is
+// logged and left waiting.
 export async function rejectWaitingOf(pg, bucket, { userId, adminUid, log }) {
   let rejected = 0;
   try {

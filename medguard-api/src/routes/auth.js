@@ -1,5 +1,3 @@
-// Login/logout are handled by Firebase Auth on the client; the server only
-// verifies ID tokens. This route echoes the decoded token for the current user.
 import config from '../config/index.js';
 import { getPharmacistApplication } from '../services/users.js';
 import { countPending } from '../services/admin.js';
@@ -7,7 +5,6 @@ import { canSendPhotos } from '../services/photoSubmissions.js';
 import { commonErrors, nullableString } from './schemas.js';
 
 async function routes(fastify, { bucketName = config.photos.bucket } = {}) {
-  // GET /api/auth/me — validate the Firebase ID token and return the user claims.
   fastify.get('/api/auth/me', {
     schema: {
       tags: ['Auth'],
@@ -44,11 +41,7 @@ async function routes(fastify, { bucketName = config.photos.bucket } = {}) {
     preValidation: [fastify.authenticate],
   }, async (request) => {
     const { uid, email, name } = request.user;
-    // `role` is what the SPA routes on: pharmacists get /check and /ask, patients get
-    // the dashboard. It comes from the account row, not from a token claim, so it is
-    // the same value the API enforces with rather than a second copy that can drift.
-    // pharmacistStatus is null when they have never applied, so the dashboard can
-    // tell "apply for access" from "your application is being reviewed".
+    // role comes from the account row, the same value the API enforces with.
     const application = await getPharmacistApplication(fastify.pg, request.appUser.user_id);
     return {
       success: true,
@@ -62,8 +55,6 @@ async function routes(fastify, { bucketName = config.photos.bucket } = {}) {
         profession: application?.status === 'approved' ? (application.profession ?? null) : null,
         isAdmin: request.isAdmin === true,
         ...(request.isAdmin === true ? { pendingApplications: await countPending(fastify.pg) } : {}),
-        // As POST /api/me/photo-submissions decides it: a bucket (it answers 501 without one), the
-        // professional tier, then the licence.
         canSendPhotos: Boolean(bucketName) && request.appUser.role === 'pharmacist'
           && canSendPhotos(application, request.appUser.email, config.photos.blockedDomains),
       },
