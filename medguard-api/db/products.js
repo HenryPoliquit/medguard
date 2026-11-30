@@ -39,7 +39,7 @@ export function productSets(sbds) {
  *
  * A product with any missing ingredient is held back whole. Storing it with only the
  * ingredients DDInter knows would make a check of it look complete when it is not, which
- * is the failure this design exists to prevent (spec §5.1).
+ * is the failure this design exists to prevent.
  *
  * @param {{brand: string, ingredients: string[]}[]} candidates
  * @param {Map<string, number>} drugFor ingredient -> DDInter drug_id
