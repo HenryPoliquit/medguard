@@ -10,7 +10,7 @@ import { labelFacts, OPENFDA_FILE } from './openfda.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, 'data', OPENFDA_FILE);
 const API = 'https://api.fda.gov/drug/label.json';
-const USER_AGENT = 'MedGuard/1.0 (non-commercial student project; https://medguard-501507.web.app)';
+const USER_AGENT = 'MedGuard/1.0 (non-commercial student project; https://medguard-516004.web.app)';
 
 const BATCH = 50;
 const PAGE = 100;

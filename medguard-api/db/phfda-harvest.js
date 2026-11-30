@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, 'data', PHFDA_FILE);
 const PROGRESS = path.join(here, 'data', 'phfda-harvest.progress.jsonl');
 const PORTAL = 'https://verification.fda.gov.ph';
-const USER_AGENT = 'MedGuard/1.0 (non-commercial student project; https://medguard-501507.web.app)';
+const USER_AGENT = 'MedGuard/1.0 (non-commercial student project; https://medguard-516004.web.app)';
 
 const PACE_MS = 5000;
 const BUDGET_WAIT_MS = 60000;

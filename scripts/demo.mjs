@@ -3,10 +3,10 @@
 // warmup is free; warm costs money while left on, hence cold.
 import { execSync } from 'node:child_process';
 
-const PROJECT = 'medguard-501507';
+const PROJECT = 'medguard-516004';
 const REGION = 'asia-southeast1';
 const SERVICES = ['medguard-api', 'medguard-mcp', 'medguard-agent'];
-const url = (service) => `https://${service}-807470056955.${REGION}.run.app`;
+const url = (service) => `https://${service}-943211254062.${REGION}.run.app`;
 
 // gcloud is a .cmd on Windows, so it runs through a shell. Every argument is a constant.
 const gcloud = (args) => execSync(['gcloud', ...args].join(' '), { encoding: 'utf8' }).trim();
