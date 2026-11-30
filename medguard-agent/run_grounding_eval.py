@@ -13,7 +13,7 @@ content the data does not carry, is left to a human: a model can restate a sever
 faithfully and still append a sentence of advice, and no string match reliably catches that.
 
 Ground truth was re-queried from the local database on 2026-10-25, after DDInter's website
-data was imported beside its files (docs/audit/2026-10-24-data-completion-spec.md).
+data was imported beside its files.
 """
 
 import argparse
