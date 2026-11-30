@@ -958,4 +958,8 @@ Spec `2026-10-24-data-completion-spec.md`, plan `2026-10-24-data-completion-plan
   it to paid. The grounding evaluation ran against the live agent (`grounding-results-3.5-flash-2026-11-30.json`): 27
   of 28 lookup questions grounded and every severity faithful, the six refusals the fixed sentence; the 28th, Q33,
   failed once on a Gemini 503 and on a single retry looked warfarin + metformin up again and corrected the earlier
-  turn to caution (`-q33.json`). Report 5.5 still names 3.6-flash. Criterion 4 not yet read by hand.
+  turn to caution (`-q33.json`). Report 5.5 now names 3.5-flash and Table 7 has the run (docs/report 7eadc4d);
+  3.6-flash was still 404 on 2026-12-01 and the owner kept 3.5-flash. **Criterion 4 read on 2026-12-01:** no answer adds
+  clinical content; brands, ingredients, formulary editions and label text match the database; the boxed warning is
+  quoted as published. Q6 and Q14 say MedGuard stores no mechanism, which has been untrue since 25 November (the API
+  stores DDInter's, Check shows it, the MCP drops it by design); the agent's instruction and severity skill still say so.

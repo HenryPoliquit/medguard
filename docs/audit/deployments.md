@@ -83,6 +83,7 @@ Each is the database, then the services, in the order given. Latest last.
 
 - Photo hardening on 2026-11-30 (main de9e0fc, PRs #148, #149, release #150): API `medguard-api-00005-6lt` from main, no schema change. A lengthless JPEG marker outside a scan is refused, and the daily photo cap is counted under a per-account lock. Checked on live: `/health` db up, public photos and profile 200, `/api/interactions/check` 401 without a token, env unchanged. No photo was sent. **Rollback:** API `medguard-api-00004-25w`.
 - Admin and test pharmacist, 2026-11-30 (owner): API `medguard-api-00006-hx9` sets `ADMIN_UIDS` to paulpoliquit123 only (it had also named henrypoliquit9). henrypoliquit9 applied as a pharmacist with the test values "MedGuard Test" and licence 0000000 and was approved on `/admin` before losing admin, so it is now the test pharmacist; revoke it before any public release. Checked: Check and Reference chat open for it, `/admin` sends it home. **Rollback:** API `medguard-api-00005-6lt`.
+- Admin photo list once, 2026-12-01 (main 6003dd1, PRs #153, #154, release #155): API `medguard-api-00007-hcg` from main, no schema change. Checked on live: `/health` db up, public photos and profile 200, check and admin photos 401 without a token, env unchanged with one admin. **Rollback:** API `medguard-api-00006-hx9`.
 
 ## Where it runs
 
