@@ -61,13 +61,8 @@ wording on Check, a real-phone test. *(Verified: memory `open-items.md`.)*
 
 ## 4. Remove
 
-**4.1 The unused Vertex AI Agent Engine copy.** `reasoningEngines/6450324546766503936` in
-`asia-southeast1`, created 5 September to prove the packaged path, never wired to the API, and
-running agent code from before every change since (Philippine brands, refusals, follow-ups, the
-all-data tools). Its billing was never checked (tracker item still open). Delete it and its
-staging bucket `gs://medguard-501507-agent-staging`, then drop "a second copy on Agent Engine"
-from the root `CLAUDE.md`. Deleting is irreversible, so it is the owner's call. *(Verified:
-listed through the Vertex AI REST API on 2026-11-25.)*
+**4.1 The unused Vertex AI Agent Engine copy.** Resolved 2026-11-30: it and its staging bucket went
+with the first GCP project when the owner disabled that project's billing.
 
 **4.2 An option to narrow, not a recommendation: severities on My list.** My list shows a
 severity to a member of the public, the weakest point in the safety argument (report 1.4) and

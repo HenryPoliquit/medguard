@@ -972,6 +972,34 @@ describe('photo submissions', () => {
     }
   });
 
+  test('sends at the same moment never pass the daily limit', async (t) => {
+    if (!guard(t)) return;
+    const { rows } = await pool.query(
+      `SELECT DISTINCT r.ref FROM medguard.product_registrations r
+        WHERE r.kind IN ('fda-ph', 'hsa')
+          AND NOT EXISTS (SELECT 1 FROM medguard.product_photos ph WHERE ph.ref = r.ref)
+          AND NOT EXISTS (SELECT 1 FROM medguard.photo_submissions s WHERE s.ref = r.ref)
+        ORDER BY r.ref LIMIT 2`);
+    const user = await sender('photo-racer');
+    // An earlier send of this account, still uncommitted, holding the account's lock.
+    const held = await pool.connect();
+    try {
+      await held.query('BEGIN');
+      await held.query('SELECT pg_advisory_xact_lock(hashtext($1::text))', [`photo-submit:${user.user_id}`]);
+      await held.query(
+        `INSERT INTO medguard.photo_submissions (ref, user_id, object_path) VALUES ($1, $2, 'photo-submissions/x.jpg')`,
+        [rows[0].ref, user.user_id]);
+      const second = submitPhoto(db, stubBucket(), {
+        ref: rows[1].ref, userId: user.user_id, image: Buffer.from('jpeg'), dailyMax: 1, log: quiet });
+      await new Promise((r) => setTimeout(r, 200));
+      await held.query('COMMIT');
+      await assert.rejects(second, { statusCode: 429 }, 'the second send waits and then counts the first');
+    } finally {
+      held.release();
+      await pool.query('DELETE FROM medguard.photo_submissions WHERE user_id = $1', [user.user_id]);
+    }
+  });
+
   test('only a licence the administrator decided on can send, as the routes read the application', async (t) => {
     if (!guard(t)) return;
     await admin.query(

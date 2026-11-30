@@ -15,7 +15,7 @@ import { SITE, parseInteractResponse, mergeSitePairs, provenSiteLevels, conflict
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(here, 'data', 'ddinter');
 const PROGRESS = path.join(DIR, 'site-harvest.progress.jsonl');
-const USER_AGENT = 'MedGuard/1.0 (non-commercial student project; https://medguard-501507.web.app)';
+const USER_AGENT = 'MedGuard/1.0 (non-commercial student project; https://medguard-516004.web.app)';
 
 const PACE_MS = 2000;
 const ERROR_WAIT_MS = 30000;
