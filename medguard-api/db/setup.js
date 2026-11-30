@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-// Full local DB setup, in the required order:
-//   1. schema.sql          (tables)
-//   2. import-ddinter.js   (drugs + interactions from DDInter 2.0)
-//
-// Enrichment (brand/generic + drug classes) is separate and optional:
-//   node db/enrich-rxnorm.js
-//
-// Usage:  npm run db:setup   (reads DB_* from .env)
+// schema.sql, then the DDInter import. npm run db:setup
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { psqlFile } from './_psql.js';

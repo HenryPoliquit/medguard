@@ -1,8 +1,6 @@
 import { site } from '@/config/site'
 
-// What a search engine reads of a page, kept in step with the route. Google runs the JavaScript, so
-// this reaches it. A link preview's crawler does not: it reads the tags in index.html, the same
-// for every address.
+// Google runs the JavaScript; link previews read index.html.
 
 function metaTag(name) {
   let tag = document.head.querySelector(`meta[name="${name}"]`)

@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-// HTTP entry point — the transport a remote MCP client (e.g. a Google ADK agent)
-// connects to. See src/http.js for the server itself.
-//
-// Usage:  MEDGUARD_API_URL=https://... node bin/http.js
-// Load .env before anything reads process.env.
+// MEDGUARD_API_URL=https://... node bin/http.js
 import '../src/env.js';
 import { createHttpServer } from '../src/http.js';
 
@@ -21,8 +17,7 @@ server.listen(port, host, () => {
   console.error(`MedGuard MCP listening on ${host}:${port}/mcp -> ${baseUrl}`);
 });
 
-// Cloud Run sends SIGTERM on scale-in; finish in-flight requests rather than
-// dropping them mid-response.
+// Finish in-flight requests on Cloud Run's SIGTERM.
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => server.close(() => process.exit(0)));
 }

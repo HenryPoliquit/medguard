@@ -2,8 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { baseOf, slugOf, ROUTE_SECTIONS, assignSlugs } from '../src/services/medicines.js';
 
-// A route entry is a section of its base medicine's page; every other bracket is a medicine of
-// its own (spec §7.3, route option A).
 test('a route entry folds into its base medicine, under its section', () => {
   assert.deepStrictEqual(baseOf('Hydrocortisone (topical)'), { base: 'Hydrocortisone', section: 'topical' });
   assert.deepStrictEqual(baseOf('Human immunoglobulin G (intravenous)'), { base: 'Human immunoglobulin G', section: 'intravenous' });
@@ -40,8 +38,7 @@ test('a slug is the base name, lower-case, hyphenated', () => {
   assert.strictEqual(slugOf('  Insulin  human (zinc extended) '), 'insulin-human-zinc-extended');
 });
 
-// Review, 2026-10-27: drug ids differ between the local database and Cloud SQL; DDInter's ids
-// do not, so which medicine keeps a shared slug must not depend on the database it runs on.
+// Drug ids differ between servers; DDInter's do not.
 test('two bases that slugify alike: the lower DDInter id keeps the slug, whatever the drug ids', () => {
   const bases = [
     { name: 'Typhoid vaccine live', slug: 'typhoid-vaccine-live', lead: { drug_id: 5, ddinter_id: 'DDInter2138' } },

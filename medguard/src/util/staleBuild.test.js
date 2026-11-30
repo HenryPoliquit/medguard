@@ -26,7 +26,6 @@ describe('A link whose page belongs to a build that has gone', () => {
     expect(openNewBuild(stale, TO, { storage, go, now: 100_000 })).toBe(true)
     expect(openNewBuild(stale, TO, { storage, go, now: 105_000 })).toBe(false)
     expect(go).toHaveBeenCalledTimes(1)
-    // The next release, later on the same tab, is a new reason to load.
     expect(openNewBuild(stale, TO, { storage, go, now: 200_000 })).toBe(true)
   })
 

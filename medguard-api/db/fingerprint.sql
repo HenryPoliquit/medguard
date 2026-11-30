@@ -1,13 +1,6 @@
--- A read-only fingerprint of the database: one md5 per reference table, keyed by names rather
--- than ids (ids differ between servers), and the row count of each account table. Two
--- databases built from the same committed inputs print the same `ref` lines; the `acct`
--- lines say the accounts were left alone.
---
--- Text is compared bytewise (COLLATE "C") everywhere it is ordered: the local Windows server
--- and Cloud SQL collate differently, and without it identical tables hash differently.
--- Arrays are sorted before they are hashed, so they compare as sets.
---
--- Usage: psql ... -At -f db/fingerprint.sql > fingerprint-<where>.txt, then diff the two.
+-- Read-only fingerprint: an md5 per reference table keyed by names (ids differ between servers).
+-- COLLATE "C" because local and Cloud SQL collate differently. Usage: psql -At -f
+-- db/fingerprint.sql, then diff.
 
 \pset footer off
 WITH d AS (SELECT drug_id, drug_name FROM medguard.drugs)
@@ -45,7 +38,7 @@ SELECT 'ref', t, n, h FROM (
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")
                 FROM medguard.product_ingredients pi JOIN d USING (drug_id) WHERE pi.product_id = p.product_id),
              pp.label, pp.dosage_form, pp.route,
-             -- strengths hold drug ids, which differ between servers: hash them by drug name
+             -- drug ids differ between servers
              coalesce((SELECT string_agg(d.drug_name || ' ' || (s->>'strength'), ';' ORDER BY d.drug_name COLLATE "C")
                          FROM jsonb_array_elements(pp.strengths) s JOIN d ON d.drug_id = (s->>'drugId')::int), '')) AS x
       FROM medguard.product_presentations pp JOIN medguard.products p USING (product_id)) s
@@ -74,7 +67,6 @@ SELECT 'ref', t, n, h FROM (
     SELECT concat_ws('|', e.country_code, e.source, e.label, e.title, e.url, e.as_of) AS x
       FROM medguard.formulary_editions e) s
   UNION ALL
-  -- a name's drug, and each part's, by drug name: drug ids differ between servers
   SELECT 'formulary_names', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
     SELECT concat_ws('|', n.country_code, n.source, n.name, (SELECT d.drug_name FROM d WHERE d.drug_id = n.drug_id),
              coalesce((SELECT string_agg((p.part->>'name') || '=' || coalesce(d.drug_name, ''), ';' ORDER BY p.i)
@@ -100,7 +92,6 @@ SELECT 'ref', t, n, h FROM (
     SELECT concat_ws('|', l.set_id, l.effective, l.boxed_warning, l.storage) AS x
       FROM medguard.us_labels l) s
   UNION ALL
-  -- a label's product by brand, source and ingredient names: product ids differ between servers
   SELECT 'product_labels', count(*), md5(string_agg(x, E'\n' ORDER BY x COLLATE "C")) FROM (
     SELECT concat_ws('|', p.brand, p.country_code, p.source,
              (SELECT string_agg(d.drug_name, '+' ORDER BY d.drug_name COLLATE "C")

@@ -1,10 +1,4 @@
-// The Philippine National Drug Formulary as the Formulary page and a medicine page show it
-// (docs/audit/2026-10-31-formulary-record-spec.md): its editions, each with its source
-// document; every name an edition lists, as written, with the drug each matched; and the
-// medicines DOH circulars added, each with the date printed on the circular.
-//
-// Reference data only. Nothing in this module reads the interaction table. Dates leave SQL as
-// text: node-postgres reads a DATE as a local-time Date, which in Manila is the day before.
+// Dates leave SQL as text: node-postgres reads a DATE as local time, the day before in Manila.
 
 const NAMES_SQL = `
   SELECT n.name, d.drug_name AS "drugName",
@@ -18,9 +12,6 @@ const NAMES_SQL = `
    WHERE n.country_code = 'PH' AND n.source = $1
    ORDER BY lower(n.name), n.name`;
 
-// The editions (latest first), the changes by circular (newest first; the same whichever
-// edition is picked) and the chosen edition's names, A to Z. `edition` defaults to the latest;
-// null when it names no edition.
 export async function getFormulary(pg, { edition } = {}) {
   const { rows: editions } = await pg.query(
     `SELECT source, label, title, url FROM medguard.formulary_editions
@@ -46,8 +37,6 @@ export async function getFormulary(pg, { edition } = {}) {
   return { edition: chosen, editions, changes: changes.rows, names: names.rows };
 }
 
-// What the documents show about one drug: the editions that list it, oldest first, and the
-// circular that added it, if one is recorded.
 export async function formularyRecordOf(pg, drugId) {
   const [editions, added] = await Promise.all([
     pg.query(

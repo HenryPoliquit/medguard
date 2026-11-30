@@ -26,7 +26,6 @@ test('auth/me echoes the decoded Firebase user', async () => {
 
 test('drugs search passes through service rows', async () => {
   const rows = [{ drug_id: 1, drug_name: 'Warfarin', generic_name: 'warfarin' }];
-  // The drug query answers; the combination-name and product-brand queries that follow find nothing.
   const app = buildApp(async (text) => (text.includes('FROM medguard.products p') || text.includes('medguard.combination_names')
     ? { rows: [], rowCount: 0 } : { rows, rowCount: rows.length }));
   const res = await app.inject({ method: 'GET', url: '/api/drugs?q=warf', headers: AUTH });
@@ -36,26 +35,19 @@ test('drugs search passes through service rows', async () => {
   assert.equal(body.data[0].drug_name, 'Warfarin');
 });
 
-// checkInteractions first resolves names (src/services/resolve.js): a drug-name pass
-// that reports which supplied name each row answered, then a brand pass for the names
-// no drug answered. Then the interactions query. Build a mock that branches on which
-// one is being asked, resolving only `resolvable` names, as drugs.
+// Branches on which query is asked, resolving only `resolvable` names as drugs.
 function interactionsMock(rows, resolvable, { tally = null } = {}) {
   return async (text, params) => {
     if (text.includes('AS q(name)') && text.includes('JOIN medguard.drugs d')) {
       const asked = params[0];
       const hits = asked
         .filter((n) => resolvable.includes(n))
-        // Named as the interaction rows name them, as the real table does: a pair is attributed
-        // to the entries holding its drugs, by name, and one nothing entered is dropped.
         .map((n, i) => ({ name: n, drug_id: i + 1, drug_name: n[0].toUpperCase() + n.slice(1) }));
       return { rows: hits, rowCount: hits.length };
     }
     if (text.includes('JOIN medguard.products p')) return { rows: [], rowCount: 0 };
     if (text.includes('medguard.combination_names')) return { rows: [], rowCount: 0 };
     if (text.includes('medguard.held_back_products')) return { rows: [], rowCount: 0 };
-    // listForDrug runs a severity tally before fetching the page; branch on it so a
-    // test can make `total` differ from the rows returned.
     if (text.includes('count(*)::int')) {
       const t = tally || [{ severity: 'critical', n: rows.length }];
       return { rows: t, rowCount: t.length };
@@ -64,8 +56,6 @@ function interactionsMock(rows, resolvable, { tally = null } = {}) {
   };
 }
 
-// Shaped as the service actually projects it: both sides with their ATC class (the
-// SPA renders all of it), and DDInter's `mechanism` flags.
 const CHECK_ROWS = [
   {
     drug_1: 'Warfarin', drug_2: 'Acetylsalicylic acid',
@@ -82,8 +72,6 @@ const CHECK_ROWS = [
 ];
 
 test('interactions/check returns the stored-severity rows', async () => {
-  // Severity is derived once at import time and stored; the route/service just
-  // returns it. Absence of a pair (not returned here) means compatible.
   const app = buildApp(
     interactionsMock(CHECK_ROWS, ['warfarin', 'acetylsalicylic acid', 'simvastatin'])
   );
@@ -100,14 +88,11 @@ test('interactions/check returns the stored-severity rows', async () => {
   assert.equal(body.data[1].severity, 'caution');
   // The response schema drops an undeclared field, so this proves it is declared.
   assert.equal(body.data[0].mechanism, 'synergistic_effect');
-  // Everything resolved, so an empty `unresolved` is what makes the absence of a
-  // pair readable as "compatible".
   assert.deepEqual(body.unresolved, []);
 });
 
 test('interactions/check reports names it could not resolve', async () => {
-  // The safety-critical case: a drug the dataset has never heard of must be named
-  // back to the caller, never silently dropped so the result reads as an all-clear.
+  // A drug the dataset does not know must be named back, never dropped into an all-clear.
   const app = buildApp(interactionsMock(CHECK_ROWS, ['warfarin', 'acetylsalicylic acid']));
   const res = await app.inject({
     method: 'POST',
@@ -117,12 +102,10 @@ test('interactions/check reports names it could not resolve', async () => {
   });
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
-  // Reported in the spelling the caller supplied, not lower-cased.
   assert.deepEqual(body.unresolved, ['Notadrug']);
 });
 
 test('interactions/check caps the drug list', async () => {
-  // Unbounded input would go straight into an = ANY($1) array.
   const app = buildApp(interactionsMock([], []));
   const res = await app.inject({
     method: 'POST',
@@ -143,7 +126,6 @@ test('interactions/check caps names and products together at 25 entries', async 
     },
   });
   assert.equal(over.statusCode, 400);
-  // Products alone are a valid check: the website sends the products the user picked.
   const productsOnly = await app.inject({
     method: 'POST', url: '/api/interactions/check', headers: AUTH,
     payload: { drugs: [], products: [1, 2] },
@@ -152,7 +134,6 @@ test('interactions/check caps names and products together at 25 entries', async 
 });
 
 test('interactions/:drug answers 409 with the candidates for a brand meaning several products', async () => {
-  // Not "not in the reference data": the brand is on file twice, with different ingredients.
   const app = buildApp(async (text) => {
     if (text.includes('JOIN medguard.drugs d ON') && text.includes('AS q(name)')) return { rows: [], rowCount: 0 };
     if (text.includes('JOIN medguard.products p')) {
@@ -182,17 +163,12 @@ test('interactions/:drug answers 409 with the candidates for a brand meaning sev
 });
 
 test('interactions/:drug 404s for a drug absent from the reference data', async () => {
-  // An empty list must mean "nothing on record for a known drug" — an unknown drug
-  // is a different answer and gets a different status.
   const app = buildApp(interactionsMock([], []));
   const res = await app.inject({ method: 'GET', url: '/api/interactions/Notadrug', headers: AUTH });
   assert.equal(res.statusCode, 404);
   assert.match(JSON.parse(res.payload).error, /not found in the reference data/i);
 });
 
-// The single-drug list can be enormous (Warfarin: 864). The envelope has to let a
-// caller learn the size and severity split without pulling a single row, and has to
-// make clear that `data` is one page — otherwise a consumer reads 20 as "all".
 test('interactions/:drug returns a page plus totals for the whole set', async () => {
   const page = [
     { drug: 'Amiodarone', class_atc: 'C01BD', class_name: 'Antiarrhythmics', severity: 'critical', level: 'Major' },
@@ -208,8 +184,6 @@ test('interactions/:drug returns a page plus totals for the whole set', async ()
   assert.deepEqual(body.counts, { critical: 133, caution: 731 });
   assert.equal(body.limit, 1);
   assert.equal(body.offset, 0);
-  // The row names the OTHER drug only — the queried one is implicit, and repeating it
-  // on every row was ~37% of the old payload.
   assert.equal(body.data[0].drug, 'Amiodarone');
   assert.equal('drug_1' in body.data[0], false);
   assert.equal('mechanism' in body.data[0], false);
@@ -231,7 +205,6 @@ test('interactions/:drug rejects an invalid severity filter', async () => {
 });
 
 test('interactions/:drug rejects the removed "compatible" filter', async () => {
-  // 'compatible' is the absence of a row, never a stored value — no longer a valid filter.
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
   const res = await app.inject({ method: 'GET', url: '/api/interactions/Warfarin?severity=compatible', headers: AUTH });
   assert.equal(res.statusCode, 400);
@@ -249,8 +222,6 @@ test('chat returns 501 when no agent is configured', async () => {
   assert.equal(res.statusCode, 501);
 });
 
-// The proxy is exercised with a stubbed fetch: the agent is a separate service, and
-// what this route owns is the envelope, not the answer.
 async function withAgent(url, fetchImpl, fn) {
   const realFetch = globalThis.fetch;
   config.agent.url = url;
@@ -263,8 +234,6 @@ async function withAgent(url, fetchImpl, fn) {
   }
 }
 
-// The chat route reserves a quota turn before calling the agent, so a stub that returns
-// no rows reads as "quota spent". These stubs answer as the quota table would.
 const quotaLeft = async () => ({ rows: [{ turns: 3 }], rowCount: 1 });
 const quotaSpent = async () => ({ rows: [], rowCount: 0 });
 
@@ -288,7 +257,6 @@ test('chat proxies to the agent and returns the lookups behind the answer', asyn
     assert.match(body.data.answer, /CRITICAL/);
     assert.equal(body.data.grounded, true);
     assert.equal(body.data.tool_calls[0].tool, 'checkInteraction');
-    // What is left today travels with the answer, so a client can warn before the wall.
     assert.equal(body.data.remaining, config.chat.dailyMax - 3);
   });
 });
@@ -335,8 +303,6 @@ test('a question with no earlier turns goes to the agent alone', async () => {
   });
 });
 
-// This route is the one that costs money, and a client decides what history it sends, so the
-// limits are the server's: more would be paid for on every model call in the turn.
 for (const [what, history] of [
   ['more than three earlier turns', Array.from({ length: 4 }, () => ({ question: 'q', answer: 'a' }))],
   ['an earlier question too long', [{ question: 'q'.repeat(2001), answer: 'a' }]],
@@ -365,7 +331,6 @@ test('an unreachable agent is an error, never an answer', async () => {
   });
 });
 
-// A 200 with no answer in it would show an empty reply where an answer belongs.
 for (const answer of [undefined, '', '   ', 42]) {
   test(`an agent reply with no answer is an error, never a blank answer (${JSON.stringify(answer)})`, async () => {
     const app = buildApp(quotaLeft);
@@ -394,16 +359,13 @@ test(`a busy model is a failure, and only an unbilled turn is given back (billed
       success: false,
       error: "The model is busy (Google's usage limit). Try again in a minute. No answer was given.",
     });
-    // Given back only when no model call answered: a turn Vertex billed stays counted, or
-    // the daily cap that protects the bill could be walked past.
+    // A turn Vertex billed stays counted, or the daily cap could be walked past.
     const released = sql.some((t) => /UPDATE medguard\.chat_usage/.test(t) && /turns - 1/.test(t));
     assert.strictEqual(released, !billed, sql.join('\n'));
   });
 });
 }
 
-// The quota is the limit that protects the bill, so a spent one must stop the request
-// BEFORE the model is called. A 429 that still cost a Vertex turn would be decoration.
 test('a spent daily quota refuses without reaching the agent', async () => {
   const app = buildApp(quotaSpent);
   let called = false;
@@ -419,8 +381,6 @@ test('a spent daily quota refuses without reaching the agent', async () => {
   });
 });
 
-// A deployment with no agent answers 501 first, so nobody's allowance is spent proving
-// that the feature is not switched on.
 test('an unconfigured agent does not spend a quota turn', async () => {
   let queried = false;
   const app = buildApp(async () => { queried = true; return { rows: [{ turns: 1 }], rowCount: 1 }; });
@@ -438,7 +398,7 @@ test('chat rejects an empty question before reaching the agent', async () => {
 test('the Philippine names are public, and are names only', async () => {
   const rows = [{ drug_name: 'Acetaminophen', ph_name: 'Paracetamol', severity: 'critical', drug_id: 1 }];
   const app = buildApp(async () => ({ rows, rowCount: rows.length }));
-  const res = await app.inject({ method: 'GET', url: '/api/public/philippine-names' }); // no auth header
+  const res = await app.inject({ method: 'GET', url: '/api/public/philippine-names' });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(JSON.parse(res.payload), { success: true, data: { Acetaminophen: 'Paracetamol' } });
 });
@@ -446,15 +406,13 @@ test('the Philippine names are public, and are names only', async () => {
 test('public drugs search works WITHOUT a token', async () => {
   const rows = [{ drug_id: 1, drug_name: 'Paracetamol', generic_name: 'acetaminophen' }];
   const app = buildApp(async () => ({ rows, rowCount: rows.length }));
-  const res = await app.inject({ method: 'GET', url: '/api/public/drugs?q=para' }); // no auth header
+  const res = await app.inject({ method: 'GET', url: '/api/public/drugs?q=para' });
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
   assert.equal(body.data[0].drug_name, 'Paracetamol');
-  assert.equal(body.data[0].drug_id, undefined); // minimal shape, no internal id leaked
+  assert.equal(body.data[0].drug_id, undefined);
 });
 
-// The public profile's queries, answered by shape: the resolver's drug-name pass
-// (src/services/resolve.js), then the profile's own queries (src/services/drugs.js).
 function profileMock(drugRow, { formularies = [] } = {}) {
   return async (text, params) => {
     if (text.includes('AS q(name)') && text.includes('JOIN medguard.drugs d')) {
@@ -480,15 +438,12 @@ test('public drug profile exposes identity only — no interaction/severity fiel
   const body = JSON.parse(res.payload);
   assert.equal(body.data.genericName, 'acetaminophen');
   assert.deepEqual(body.data.brandNames, ['Tylenol', 'Biogesic']);
-  // The public boundary: no interaction/severity data, no internal ids.
   for (const k of ['severity', 'level', 'mechanism', 'drug_id', 'ddinter_id']) {
     assert.equal(k in body.data, false, `public profile must not expose ${k}`);
   }
 });
 
 test('public drug profile names the formularies that list the drug', async () => {
-  // The route's response schema is enforced, so a field it does not declare is dropped
-  // on the way out. This is the request Compare makes.
   const drugRow = {
     drug_id: 14, drug_name: 'Acetaminophen', ddinter_id: 'DDInter20', generic_name: 'acetaminophen',
     brand_names: ['Biogesic'], class_atc: 'N02BE', class_name: 'Anilides',
@@ -531,7 +486,7 @@ test('public product profile exposes identity only — no interaction/severity f
     }
     return { rows: [], rowCount: 0 };
   });
-  const res = await app.inject({ method: 'GET', url: '/api/public/products/7' }); // no auth header
+  const res = await app.inject({ method: 'GET', url: '/api/public/products/7' });
   assert.equal(res.statusCode, 200);
   const { data } = JSON.parse(res.payload);
   assert.equal(data.kind, 'product');
@@ -542,9 +497,7 @@ test('public product profile exposes identity only — no interaction/severity f
   }
 });
 
-// The public routes carry their own limit on top of the global one (src/app.js registers 100 a
-// minute). Built as app.js builds it, the limiter first, because a limiter registered after
-// the routes never sees them.
+// Built as app.js builds it, limiter first: one registered after the routes never sees them.
 test('public routes allow 120 requests a minute', async () => {
   const app = Fastify();
   await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
@@ -608,7 +561,6 @@ test('public drug profile returns 404 when unresolved', async () => {
 });
 
 test('drugs/parse returns what it recognised, and rejects an empty body', async () => {
-  // Only "warfarin" is a drug's name; every other word window resolves to nothing.
   const app = buildApp(async (text, params) => {
     if (text.includes('AS q(name)') && text.includes('JOIN medguard.drugs d')) {
       const rows = params[0].filter((g) => g === 'warfarin').map((name) => ({ name, drug_id: 1, drug_name: 'Warfarin' }));
@@ -630,7 +582,6 @@ test('drugs/parse returns what it recognised, and rejects an empty body', async 
 });
 
 test('interactions/check carries duplications through the envelope', async () => {
-  // Two queries run: the name resolve, then the duplication group-by, then the pairs.
   let call = 0;
   const app = buildApp(async () => {
     call += 1;
@@ -653,12 +604,10 @@ test('interactions/check carries duplications through the envelope', async () =>
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.payload);
   assert.equal(body.duplications[0].atc_code, 'C10AA');
-  // A shared class is not an interaction and must not be counted as one.
   assert.equal(body.count, 0);
 });
 
-// Cloud Run's front end APPENDS the address it saw to X-Forwarded-For, after whatever the
-// client wrote there, so these requests arrive the way Cloud Run delivers them.
+// Cloud Run's front end appends the address it saw to X-Forwarded-For, as here.
 async function limitedApp() {
   const app = Fastify({ trustProxy: config.server.trustProxy });
   await app.register(rateLimit, { max: 2, timeWindow: '1 minute' });
@@ -686,9 +635,6 @@ test('two real clients behind the proxy still get a bucket each', async () => {
   assert.deepEqual(codes, [200, 200, 200]);
 });
 
-// The Medicines endpoints (spec §7): public, identity only. The database is answered by shape,
-// as profileMock does, for the one medicine Warfarin. `extra` rides on its class row, a field
-// the response schema must strip.
 function medicinesMock({ extra = {} } = {}) {
   return async (text) => {
     if (text.includes("COALESCE(d.alt_names")) {
@@ -712,7 +658,7 @@ async function medicinesApp(query, { global = 100 } = {}) {
 
 test('the medicines endpoints work WITHOUT a token', async () => {
   const app = await medicinesApp(medicinesMock());
-  const list = await app.inject({ url: '/api/public/medicines' }); // no auth header
+  const list = await app.inject({ url: '/api/public/medicines' });
   assert.equal(list.statusCode, 200);
   const body = JSON.parse(list.payload);
   assert.equal(body.data[0].name, 'Warfarin');
@@ -760,13 +706,10 @@ test('the medicines routes allow 120 requests a minute, each under its own limit
   for (let i = 0; i < 121; i += 1) codes.push((await app.inject({ url: '/api/public/medicines' })).statusCode);
   assert.ok(codes.slice(0, 120).every((c) => c === 200), `first 120: ${[...new Set(codes.slice(0, 120))]}`);
   assert.equal(codes[120], 429);
-  // The other route has its own bucket: the list's budget is spent, this one's is not.
   assert.equal((await app.inject({ url: '/api/public/medicines/warfarin' })).statusCode, 200);
   await app.close();
 });
 
-// The website learns whether to offer the admin page from /api/auth/me; the API still refuses
-// every admin route to anyone else (authenticateAdmin).
 test('auth/me says whether the caller is the admin', async () => {
   const query = async () => ({ rows: [], rowCount: 0 });
   const me = async (app) => JSON.parse((await app.inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
@@ -775,7 +718,6 @@ test('auth/me says whether the caller is the admin', async () => {
   assert.equal((await me(buildApp(query, {}, 'patient', 'google.com', { admin: true }))).isAdmin, false);
 });
 
-// The admin routes: only the administrator, and the response schema is the boundary of what leaves.
 test('every admin route refuses anyone but the administrator', async () => {
   const query = async () => ({ rows: [], rowCount: 0 });
   for (const role of ['patient', 'pharmacist']) {
@@ -800,7 +742,6 @@ test('a decision answers with the row, strips what the page does not need, and c
     decision_reason: 'No', firebase_uid: 'secret-uid',
   };
   const query = async (text) => (/UPDATE medguard\.pharmacists/.test(text) ? { rows: [row], rowCount: 1 } : { rows: [], rowCount: 0 });
-  // A decision is a transaction: the fake pool hands out a client that answers like `query`.
   const pool = (q) => ({ connect: async () => ({ query: q, release() {} }) });
   const app = buildApp(query, pool(query), 'patient', 'password', { admin: true });
   const seen = { status: 'pending', licenceNo: '123', fullName: 'Dr A', profession: 'doctor' };
@@ -820,8 +761,6 @@ test('a decision answers with the row, strips what the page does not need, and c
   assert.deepEqual(JSON.parse(gone.payload), { success: false, error: 'Application not found' });
 });
 
-// Audit, 2026-11-24: an applicant who re-applied with another licence after the page was read was
-// approved on a number nobody checked. The decision now lands only on the application the page showed.
 test('a decision on an application that changed after the page was read is refused with 409', async () => {
   const sent = [];
   const query = async (text, params) => {
@@ -839,7 +778,6 @@ test('a decision on an application that changed after the page was read is refus
   assert.deepEqual(sent[0].slice(4), [true, 'pending', '0123456', 'Ana Reyes', 'nurse']);
 });
 
-// The success path of every admin write, through the route: status, and the write it made.
 test('each domain write succeeds through its route, and makes its write', async () => {
   const seenSql = [];
   const query = async (text) => {
@@ -879,8 +817,6 @@ test('approve and revoke succeed through their routes', async () => {
   }
 });
 
-// Email domains from the website (docs/audit/2026-11-06-email-domains-spec.md). The database is the wall;
-// these are the reasons in words, beneath the field the page shows them under.
 const domainRow = (over = {}) => ({
   id: 7, domain: 'pgh.gov.ph', institution: 'PGH', note: null, status: 'draft',
   changed_by: null, changed_at: null, created_at: new Date().toISOString(), ...over,
@@ -963,7 +899,6 @@ test('auth/me names the profession once approved, and only then', async () => {
   const me = async (app) => JSON.parse((await app.inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
   assert.equal((await me(buildApp(reply('approved'), {}, 'pharmacist'))).profession, 'nurse');
   assert.equal((await me(buildApp(reply('pending'), {}, 'patient'))).profession, null);
-  // Access by work-email domain has no application, so no profession.
   assert.equal((await me(buildApp(none, {}, 'pharmacist'))).profession, null);
 });
 

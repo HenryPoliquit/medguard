@@ -1,27 +1,8 @@
 #!/usr/bin/env node
-// The Philippine FDA's drug registrations for every name MedGuard knows: writes
-// db/data/phfda-products.json, which db/import-phfda.js turns into Philippine products.
-//
-// The FDA Verification Portal (https://verification.fda.gov.ph) has no bulk file, and its
-// search feed refuses an empty query and anything under three characters, so the register
-// cannot be listed. It is searched instead, once per name in medguard.drugs (DDInter names,
-// generics, curated and PNDF aliases). A product with no known ingredient at all is not
-// found; its ingredients still reach the held-back list through a sibling that is.
-//
-// Polite, resumable and all or nothing:
-// - one request every PACE_MS, and a minute when the portal's budget (15 a minute) is
-//   nearly spent; Retry-After is honoured;
-// - each answered term is appended to db/data/phfda-harvest.progress.jsonl (git-ignored);
-// - three failed attempts at one term stop the run, keep the progress and write nothing;
-// - the committed file is written only when every term has answered.
-// Requests name MedGuard's website, never a person.
-//
-// It calls the portal (about 12 hours: each answer takes some 15 s), so it is NOT part of db:rebuild: the committed
-// file keeps the rebuild offline and reproducible. Run it by hand when fresher data is
-// wanted, and read the diff before committing.
-//
-// Usage: node db/phfda-harvest.js     (npm run db:phfda-harvest)
-//   To resume after a stop, run it again. To start over, delete the progress file.
+// Searches the PH FDA portal once per name MedGuard knows (it has no bulk file); writes
+// db/data/phfda-products.json.
+// One request at a time, resumable, all or nothing. Not in db:rebuild (about 12 hours). npm run
+// db:phfda-harvest
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -42,11 +23,7 @@ const BUDGET_WAIT_MS = 60000;
 const ERROR_WAIT_MS = 30000;
 const ATTEMPTS = 3;
 
-/**
- * The answered lines of a progress file. A last line that does not parse was cut off
- * mid-write: it is dropped, and the file rewritten without it, so its term is searched
- * again and the next line does not land after the fragment.
- */
+// A last line cut off mid-write is dropped and its term searched again.
 function readProgress(file) {
   if (!fs.existsSync(file)) return [];
   const text = fs.readFileSync(file, 'utf8');
@@ -67,20 +44,14 @@ function readProgress(file) {
 
 const isRefusal = (status) => status === 400 || status === 422;
 
-/**
- * Searches every term not yet in the progress file, and resolves with the merged rows of
- * every answered term and the terms the feed refused. Rejects, keeping the progress, when
- * one term fails ATTEMPTS times or the feed changes shape.
- */
+// Rejects, keeping the progress, when a term fails ATTEMPTS times or the feed changes shape.
 async function harvest({ terms, search, progressFile, wait = sleep, log = console.log }) {
   const lines = readProgress(progressFile);
   const done = new Set(lines.map((l) => l.term));
   const todo = terms.filter((t) => !done.has(t));
   const started = Date.now();
-  let pending = null; // the wait the previous answer asks for, before the next request
+  let pending = null;
 
-  // One term's answer, retried: a 429 waits as Retry-After asks, anything else 30 s times
-  // the attempt. Every request but the run's first waits for what the last answer asked.
   async function answerFor(term) {
     for (let attempt = 1; ; attempt++) {
       if (pending !== null) await wait(pending);
@@ -128,11 +99,9 @@ async function harvest({ terms, search, progressFile, wait = sleep, log = consol
   return { rows, unmatched, refused: lines.filter((l) => isRefusal(l.status)).map((l) => l.term) };
 }
 
-/** One search of the portal's feed, reduced to what harvest() reads. */
 async function portalSearch(term) {
   const res = await fetch(`${PORTAL}/api/search?q=${encodeURIComponent(term)}`, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-    // A hung connection would stall the run forever; a timeout is a failed attempt.
     signal: AbortSignal.timeout(120000),
   });
   const num = (h) => {
@@ -151,7 +120,6 @@ async function portalSearch(term) {
   return { status: res.status, retryAfter: num('retry-after'), remaining: num('x-ratelimit-remaining'), rows, leaflets };
 }
 
-// One registration per line, so the committed file's diff reads by row.
 function serialise({ harvested, terms, refused, rows }) {
   return [
     '{',

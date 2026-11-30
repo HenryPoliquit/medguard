@@ -4,8 +4,6 @@ import { Writable } from 'node:stream';
 import Fastify from 'fastify';
 import errorHandler from '../src/plugins/errorHandler.js';
 
-// Audit, 2026-11-24: every refusal (a mistyped form, a 404, a spent allowance) was logged as an error,
-// burying the real failures. A refusal is info; only a 5xx is an error.
 test('a refusal is logged as info, and only a failure as an error', async () => {
   const lines = [];
   const stream = new Writable({ write(chunk, _enc, done) { lines.push(JSON.parse(chunk)); done(); } });

@@ -1,4 +1,3 @@
-// The FDA harvest's pacing, resuming and failure rules, against a fake feed. No network.
 import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -13,7 +12,6 @@ const raw = (reg, brand) => ({
 });
 const ok = (rows, remaining = 14, leaflets = []) => ({ status: 200, retryAfter: null, remaining, rows, leaflets });
 
-// A fake feed: answers[term] is a list of answers, one per call; records every call.
 function feed(answers) {
   const calls = [];
   const search = async (term) => {

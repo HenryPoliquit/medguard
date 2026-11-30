@@ -1,11 +1,5 @@
-// The MCP server over REAL HTTP, with a stub MedGuard API behind it.
-//
-// Ported from medguard-api/test/mcp-http.test.js and extended for what is new here:
-// credential pass-through. server.test.js proves the tools; this proves the wire —
-// the stateless transport, the 405 on non-POST, and that the caller's Authorization
-// header reaches the upstream API unchanged.
-//
-// Two real HTTP servers, no database, no secrets.
+// Over real HTTP, with a stub API behind it: the stateless transport, the 405, and credential
+// pass-through.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import http from 'node:http';
@@ -19,8 +13,6 @@ const CRITICAL_ROW = {
 };
 const KNOWN = ['warfarin', 'acetylsalicylic acid'];
 
-// Records what the upstream API saw, so the pass-through claim can be asserted
-// rather than assumed.
 const seen = [];
 
 let apiServer;
@@ -33,12 +25,10 @@ function send(res, status, payload) {
 }
 
 before(async () => {
-  // Stand-in for medguard-api: just enough to answer the endpoints the tools call.
   apiServer = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     seen.push({ path: url.pathname, auth: req.headers.authorization || null });
 
-    // Mirror the real API: no credential, no data.
     if (!req.headers.authorization) return send(res, 401, { success: false, error: 'Unauthorized' });
 
     if (url.pathname === '/api/interactions/check') {
@@ -91,8 +81,7 @@ async function connect(token) {
 }
 
 test('stateless transport survives initialize -> tools/list over real HTTP', async () => {
-  // Each POST gets a fresh server instance; if stateless mode needed session
-  // continuity, tools/list would fail here.
+  // A fresh server per POST: if stateless mode needed sessions, tools/list would fail here.
   const client = await connect('tok-abc');
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
@@ -103,8 +92,6 @@ test('stateless transport survives initialize -> tools/list over real HTTP', asy
 });
 
 test('the caller’s credential is forwarded verbatim to the API', async () => {
-  // The whole premise of the split: this server holds no credential and attributes
-  // every upstream call to whoever made the MCP request.
   seen.length = 0;
   const client = await connect('tok-passthrough-xyz');
   await client.callTool({
@@ -163,9 +150,6 @@ test('an upstream 404 becomes the not-in-data answer, not a transport error', as
   await client.close();
 });
 
-// This server authenticates nobody — it forwards. So a missing credential is not
-// rejected here; it surfaces as the API's 401, reported as a failure rather than as
-// an empty (and reassuring) result.
 test('a missing credential surfaces the API 401 as a tool error', async () => {
   const client = await connect(null);
   const res = await client.callTool({
@@ -180,8 +164,6 @@ test('a missing credential surfaces the API 401 as a tool error', async () => {
 });
 
 test('GET /mcp answers 405 with Allow, per the stateless spec', async () => {
-  // The Python client is POST-only, but a client that probes for an SSE stream should
-  // get a spec-correct refusal rather than a bare 404.
   const res = await fetch(mcpUrl);
   assert.equal(res.status, 405);
   assert.equal(res.headers.get('allow'), 'POST');
@@ -193,7 +175,6 @@ test('health check answers without touching the upstream API', async () => {
   const res = await fetch(`${base}/health`);
   assert.equal(res.status, 200);
   assert.equal((await res.json()).status, 'ok');
-  // A probe that fails because a dependency is down turns one outage into two.
   assert.equal(seen.length, 0, 'health must not call the API');
 });
 
@@ -223,7 +204,6 @@ test('stateless mode hands out no session id', async () => {
   assert.ok(payload.result.instructions.includes('not generated clinical advice'));
 });
 
-// A close that fails after a request is logged; as an unhandled rejection it would stop the server.
 test('a transport that fails to close is logged, and the server keeps answering', async (t) => {
   const { StreamableHTTPServerTransport } = await import('@modelcontextprotocol/sdk/server/streamableHttp.js');
   t.mock.method(StreamableHTTPServerTransport.prototype, 'close', () => Promise.reject(new Error('stuck')));

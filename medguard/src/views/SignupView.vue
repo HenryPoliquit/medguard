@@ -4,9 +4,7 @@
       <template v-if="!sent">
         <PageHeader title="Create an account" description="Which describes you?" />
 
-        <!-- Who-are-you first (spec docs/audit/2026-11-28-sign-in-pages-spec.md): a Google account
-             can never hold professional access, so Google is offered to patients only. The choice
-             stores nothing; a new account is a patient either way until access is approved. -->
+        <!-- A Google account can never hold professional access, so Google is offered to patients only. -->
         <div class="auth-choices" role="group" aria-label="Which describes you?">
           <button
             v-for="c in CHOICES" :key="c.value" type="button" class="auth-choice"
@@ -44,8 +42,7 @@
               :rules="[rules.password]"
               required
             />
-            <!-- The rules before any mistake (Baymard, GOV.UK), ticked by icon and words, not
-                 colour alone. -->
+            <!-- Ticked by icon and words, not colour alone. -->
             <ul id="signup-password-rules" class="password-rules">
               <li v-for="c in checks" :key="c.text" :class="{ 'is-met': c.met }">
                 <v-icon :icon="c.met ? mdiCheckCircle : mdiCircleOutline" size="16" aria-hidden="true" />
@@ -92,9 +89,6 @@
         </v-form>
       </template>
 
-      <!-- Verification is not a formality: the pharmacist tier is granted from a
-           VERIFIED address on a known institutional domain, so an unconfirmed
-           address stays a personal account however it is spelled. -->
       <template v-else>
         <PageHeader title="Check your inbox" />
         <p class="verify-note">A confirmation link is on its way to <strong>{{ email }}</strong>.</p>
@@ -176,10 +170,7 @@ const signup = async () => {
   try {
     const cred = await createUserWithEmailAndPassword(auth, email.value, password.value)
     await sendEmailVerification(cred.user)
-    // Firebase signs the new account in automatically. Sign it straight back out:
-    // until the address is confirmed the tier cannot be granted, so landing them in
-    // the app now would show a patient dashboard to someone expecting the pharmacist
-    // tools and make the verification step look optional.
+    // Signed straight back out: until the address is confirmed the tier cannot be granted.
     await signOut(auth)
     sent.value = true
   } catch (error) {
@@ -189,8 +180,7 @@ const signup = async () => {
   }
 }
 
-// The new account was signed out, so sign in for a moment with the details still in this tab,
-// send the link again, and sign out. Nothing leaves the browser that sign-up did not send.
+// Nothing leaves the browser that sign-up did not send.
 const resend = async () => {
   resendMessage.value = ''
   resending.value = true

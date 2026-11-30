@@ -1,8 +1,6 @@
 import fp from 'fastify-plugin';
 
-// A value of spaces is an empty value. Trimmed before the schema runs, so `minLength: 1` refuses it
-// on every route, and nothing is stored or sent to the model with spaces around it. A question of
-// spaces used to pass the schema and spend a billed turn.
+// Trimmed before the schema, so `minLength: 1` refuses a value of spaces.
 const trim = (value) => (typeof value === 'string' ? value.trim() : value);
 
 export default fp(async function trimBody(fastify) {

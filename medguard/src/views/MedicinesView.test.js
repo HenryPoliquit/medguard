@@ -22,7 +22,6 @@ const diclofenac = {
 }
 const COUNTS = { PH: 767, SG: 831, US: 1311, ALL: 2165 }
 
-// The list endpoint answers up to `limit` rows out of `total`; everything else is searched.
 let total
 const reply = (path) => {
   const url = new URL(path, 'http://x')
@@ -132,7 +131,6 @@ describe('Medicines browse page', () => {
     expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
   })
 
-  // Page reorganisation (2026-10-31): what most visitors want comes first.
   it('puts the search first, before the filters', async () => {
     const html = (await open()).html()
     expect(html.indexOf('id="med-search"')).toBeGreaterThan(-1)
@@ -151,7 +149,6 @@ describe('Medicines browse page', () => {
     expect(w.find('.meds-heading').text()).toBe('All body systems')
   })
 
-  // C has 209 medicines, and the endpoint gives 200 a request.
   it('shows a whole letter, asking until it has them all', async () => {
     total = 209
     const w = await open()
@@ -228,7 +225,6 @@ describe('Medicines browse page', () => {
     expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=0')
   })
 
-  // Owner, 2026-10-27: pages, not a list that keeps growing. A letter shows whole; a body system pages.
   describe('pages', () => {
     const openBySystem = async () => {
       const w = await open()
@@ -250,7 +246,7 @@ describe('Medicines browse page', () => {
       expect(pager(w).find('[aria-current="page"]').text()).toBe('1')
       await go(w, '2')
       expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=100')
-      expect(w.findAll('.med-row')).toHaveLength(100) // the page, not the pages so far
+      expect(w.findAll('.med-row')).toHaveLength(100)
       expect(w.text()).toContain('Showing 101–200 of 250')
       await go(w, 'Next page')
       expect(listCalls().at(-1)).toBe('/api/public/medicines?country=PH&limit=100&offset=200')
@@ -276,7 +272,6 @@ describe('Medicines browse page', () => {
       await go(w, '7')
       await go(w, '6')
       await go(w, '5')
-      // 2 and 3 are two pages, a gap; 7 is one page, shown rather than a gap standing for it.
       expect(labels()).toEqual(['1', '…', '4', '5', '6', '7', '8'])
     })
 
@@ -299,7 +294,6 @@ describe('Medicines browse page', () => {
     })
   })
 
-  // A US product is sold, not registered: the page says neither of a country it is not about.
   it('never calls every country\'s products registered', async () => {
     market.value = 'ALL'
     total = 2
@@ -345,10 +339,9 @@ describe('Medicines search', () => {
     ])
     expect(rows[1].text()).toContain('Voltaren')
     expect(rows[1].text()).toContain('Philippines; Singapore')
-    expect(w.find('.med-row').exists()).toBe(false) // the search replaces the list
+    expect(w.find('.med-row').exists()).toBe(false)
   })
 
-  // A combination name (Co-trimoxazole) opens its first ingredient's page, as a combination brand does.
   it("finds a combination name, opening its first ingredient's page", async () => {
     answers.drugs = [
       { kind: 'combination', name: 'Co-trimoxazole', ingredients: ['Sulfamethoxazole', 'Trimethoprim'], country_codes: ['SG', 'US'] },
@@ -361,7 +354,6 @@ describe('Medicines search', () => {
     expect(row.text()).toContain('Sulfamethoxazole + Trimethoprim')
   })
 
-  // Owner, 2026-10-26: a held-back brand shows as held back, with its reason, not "no results".
   it('shows a held-back brand as held back, with its reason', async () => {
     answers.heldBack = [{
       brand: 'Solmux', country_code: 'PH', source: 'phfda', ingredients_known: ['Carbocisteine'],
@@ -396,8 +388,6 @@ describe('Medicines search', () => {
   })
 })
 
-// Owner, 2026-11-04: four choices and their counts took two rows, above a list that started below
-// the first screen.
 describe('Medicines on a phone', () => {
   beforeEach(() => {
     total = 2

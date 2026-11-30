@@ -90,7 +90,6 @@ describe('SendBoxPhoto', () => {
     expect(prepareBoxPhoto).toHaveBeenCalledOnce()
     expect(api.post).toHaveBeenCalledWith('/api/me/photo-submissions', { ref: REF, image: 'YWJj', confirmed: true })
     expect(w.find('.send-thanks').text()).toBe('Thanks. It will appear here once it has been reviewed.')
-    // Nothing is left to send twice.
     expect(w.find('input').exists()).toBe(false)
     expect(w.find('.send-open').exists()).toBe(false)
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:chosen')
@@ -108,12 +107,10 @@ describe('SendBoxPhoto', () => {
     await send(w)
     expect(w.find('.error-strip').text()).toBe(words)
     expect(w.find('.send-thanks').exists()).toBe(false)
-    // The choice stays, so it can be sent again.
     expect(w.find('.send-preview').exists()).toBe(true)
     expect(w.find('.send').attributes('disabled')).toBeUndefined()
   })
 
-  // The limiter answers the sixth send in a minute in its own raw words, which no page shows.
   it("the burst limit reads in MedGuard's words, never the limiter's", async () => {
     api.post.mockRejectedValue(refused(429, 'Rate limit exceeded, retry in 1 minute', 'rate-limited'))
     const w = await ready()
@@ -161,8 +158,6 @@ describe('SendBoxPhoto', () => {
     expect(w.find('.send-thanks').exists()).toBe(true)
   })
 
-  // Pressing the button removes it, and a form that replaces itself loses focus too: without this
-  // a keyboard or screen reader user lands on the page, and the thanks, inserted full, may be unheard.
   it('opening the form puts focus on the file input', async () => {
     const w = await openForm({ attachTo: document.body })
     await flushPromises()
@@ -179,7 +174,6 @@ describe('SendBoxPhoto', () => {
     expect(document.activeElement).toBe(thanks.element)
   })
 
-  // A brand has several boxes, and a registration number can hold spaces: an id made from it would break.
   it('two boxes on one page keep each label with its own field', async () => {
     const Two = {
       components: { SendBoxPhoto },

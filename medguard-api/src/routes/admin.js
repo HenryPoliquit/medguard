@@ -6,12 +6,6 @@ import { defaultGetBucket } from '../services/photos.js';
 import { rejectWaitingOf } from '../services/photoSubmissions.js';
 import { commonErrors, errorResponse, refused, nullableString, notFound } from './schemas.js';
 
-// The site administrator's routes (docs/audit/2026-10-27-professional-access-spec.md §6–7): the
-// professional applications and the decisions on them, and the work-email domains, managed from the
-// page since 2026-11-06 (docs/audit/2026-11-06-email-domains-spec.md; the table's own CHECKs refuse
-// public mail and malformed names, whatever the API sends). Every route is behind
-// authenticateAdmin: anyone else, an approved professional included, gets 403. The response
-// schemas are the boundary of what leaves: an application row and nothing else.
 const forbidden = { ...errorResponse, description: 'Not the site administrator' };
 
 const row = {
@@ -42,7 +36,7 @@ const reasonBody = {
   properties: { reason: { type: 'string', maxLength: 200, description: 'Shown to the applicant' } },
 };
 
-// The application as the page showed it: a decision lands only on what the administrator read.
+// A decision lands only on what the administrator read.
 const seen = {
   type: 'object',
   required: ['status', 'licenceNo', 'fullName', 'profession'],
@@ -59,7 +53,6 @@ const decisionBody = (withReason) => ({
   properties: { ...(withReason ? reasonBody.properties : {}), seen },
 });
 
-// A work-email domain as the page sees it. The two counts come only with the list.
 const domainRow = {
   type: 'object',
   properties: {
@@ -157,8 +150,7 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         seen: request.body.seen,
       });
       if (!decided) return reply.code(404).send({ success: false, error: 'Application not found' });
-      // A waiting photo stands on a checked licence, so it does not outlive the access. The decision is
-      // committed already: nothing here, the bucket lookup included, may fail it or change its answer.
+      // The decision is already committed; nothing here may fail it.
       if (decision !== 'approve' && bucketName) {
         try {
           await rejectWaitingOf(fastify.pg, await getBucket(bucketName), {
@@ -186,8 +178,8 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
     preValidation: [fastify.authenticateAdmin],
   }, async () => ({ success: true, data: await listDomains(fastify.pg) }));
 
-  // Every route authenticates before validation (preValidation, not preHandler), so a stranger is
-  // refused and never learns from a 400 what the form expects (test/auth-order.test.js).
+  // preValidation, so a stranger never learns from a 400 what the form expects
+  // (test/auth-order.test.js).
   fastify.post('/api/admin/domains', {
     schema: {
       tags: ['Admin'],

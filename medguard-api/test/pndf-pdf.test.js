@@ -2,8 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { nameLines, entriesFromLines, CORRECTIONS_2022, staleCorrections2022 } from '../db/pndf-pdf.js';
 
-// Name-column lines as nameLines gives them: `row` when something starts in the route column
-// on that line, `gap` when a line with an empty name column (or a page break) came before.
 const L = (...lines) => lines.map((l) => (typeof l === 'string' ? { text: l, row: false, gap: false } : l));
 const names = (lines) => entriesFromLines(L(...lines)).map((e) => e.name);
 
@@ -45,17 +43,14 @@ test('a salt in "(as …)" is the salt, and a footnote marker line is no part of
     { name: 'Amiodarone', salt: 'hydrochloride', suffix: null, otherNames: [] },
   ]);
   assert.deepStrictEqual(names(['Ampicillin (as sodium salt)', '(1) *Reserve Antimicrobial']), ['Ampicillin']);
-  // "(as sodium salt)" is the salt the 2026 release writes "(as Sodium)".
   assert.strictEqual(entriesFromLines(L('Ampicillin (as sodium salt)'))[0].salt, 'sodium');
   assert.deepStrictEqual(names(['Dopamine (as hydrochloride) (1,', '2)']), ['Dopamine']);
   assert.deepStrictEqual(names(['Voriconazole (Inj. - *Reserve', { text: 'Antimicrobial', row: true, gap: false }]), ['Voriconazole']);
-  // A bracket opening on a number is a footnote only where the PDF lost its ")", at the end.
   assert.deepStrictEqual(entriesFromLines(L('Fomepizole (4 – methylprazole)', '(1, 2)'))[0].otherNames, ['4 – methylprazole']);
 });
 
 test('a name that wraps is one entry, never two', () => {
   assert.deepStrictEqual(names(['Amino Acid Solutions for Hepatic', 'Failure']), ['Amino Acid Solutions for Hepatic Failure']);
-  // A line ending in "+", or an open bracket, carries on even when the next line starts a route.
   assert.deepStrictEqual(
     names(['Ipratropium (as bromide) +', { text: 'Fenoterol (as hydrobromide)', row: true, gap: false }]),
     ['Ipratropium + Fenoterol'],
@@ -78,7 +73,6 @@ test('a line starting a route, or after a gap, starts a new entry', () => {
   assert.deepStrictEqual(names(['Ethinylestradiol + Norgestrel', { text: 'Etonogestrel', row: false, gap: true }]), [
     'Ethinylestradiol + Norgestrel', 'Etonogestrel',
   ]);
-  // A footnote line ends its entry: Combined Glucose-Amino Acid has no route on its own line.
   assert.deepStrictEqual(names(['Colistin', '*Reserve Antimicrobial', 'Combined Glucose-Amino Acid', 'Solutions']), [
     'Colistin', 'Combined Glucose-Amino Acid Solutions',
   ]);
@@ -110,7 +104,6 @@ test('"A + B" is a combination of its parts, each read as an entry is', () => {
       { name: 'Salmeterol', salt: 'xinafoate', suffix: null, otherNames: [] },
     ],
   }]);
-  // Cotrimoxazole names its parts in its bracket.
   assert.deepStrictEqual(entriesFromLines(L('Cotrimoxazole', '(sulfamethoxazole +', 'trimethoprim)')), [{
     name: 'Cotrimoxazole', salt: null, suffix: null, otherNames: [],
     parts: [

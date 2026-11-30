@@ -2,9 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { buildApp } from './helper.js';
 
-// Every route that needs a credential checks it before it validates anything, so a stranger is
-// refused with 401 and never learns from a 400 what a route expects. Swept over every route, so a
-// new one cannot forget it.
+// Swept over every route, so a new one cannot forget to authenticate before validating.
 test('a stranger is refused before any input is validated, on every signed-in route', async () => {
   const app = buildApp(async () => ({ rows: [] }));
   const routes = [];

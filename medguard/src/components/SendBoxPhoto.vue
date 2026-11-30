@@ -1,6 +1,5 @@
 <template>
-  <!-- A professional's photo of one registered box, sent for the administrator to review. It waits,
-       private, until then. The API decides who may send; the page only offers it to those who can. -->
+  <!-- The API decides who may send; the page only offers it to those who can. -->
   <div class="send-photo">
     <p v-if="sent" ref="thanks" class="send-thanks" role="status" tabindex="-1">Thanks. It will appear here once it has been reviewed.</p>
     <button v-else-if="!open" type="button" class="btn-secondary btn-small send-open" @click="openForm">Add a photo of this box</button>
@@ -28,16 +27,15 @@ import { prepareBoxPhoto } from '@/util/photoFile'
 import { failureWords } from '@/util/states'
 
 const props = defineProps({
-  // The registration number the photo is of (not `ref`, which Vue keeps for itself).
+  // Not `ref`, which Vue keeps for itself.
   reference: { type: String, required: true },
-  // What the box is called, for the preview's description ("Chosen photo of …, not sent yet").
   name: { type: String, required: true },
 })
 
 const UNREADABLE = 'This image could not be read. Use a JPEG or PNG.'
 const TOO_QUICK = 'You are sending photos too quickly. Wait a minute and try again.'
 
-// A registration number can hold spaces, so a field's id is not made from it.
+// A registration number can hold spaces, so a field id is not made from it.
 const id = useId()
 const open = ref(false)
 const file = ref(null)
@@ -47,7 +45,6 @@ const sending = ref(false)
 const sent = ref(false)
 const error = ref('')
 const canSend = computed(() => Boolean(file.value) && confirmed.value && !sending.value)
-// The button goes when the form opens, and the form when the photo is sent, so each hands focus on.
 const fileInput = ref(null)
 const thanks = ref(null)
 
@@ -68,14 +65,12 @@ function choose(event) {
   error.value = ''
 }
 
-// What the browser cannot show, it could not have prepared either, so it says so before Send.
 function refuse() {
   setFile(null)
   error.value = UNREADABLE
 }
 
-// Prepared before anything is sent, so a file the browser cannot read sends nothing. On a failure
-// the choice stays, to try again.
+// Prepared first, so a file the browser cannot read sends nothing.
 async function send() {
   sending.value = true
   error.value = ''
@@ -87,8 +82,7 @@ async function send() {
     await nextTick()
     thanks.value?.focus()
   } catch (e) {
-    // A limit or a refused store reads in the API's own words, where the shared ones would blame the data.
-    // The exception is the limiter's own burst text, which no page shows, as ReferenceChat does.
+    // The limiter's own burst text is never shown, as in ReferenceChat.
     const burst = e.status === 429 && !e.message.startsWith('You have sent')
     error.value = e.code === 'unreadable' ? UNREADABLE : burst ? TOO_QUICK : e.status === 429 || e.status === 502 ? e.message : failureWords(e)
   } finally {
@@ -103,7 +97,6 @@ async function send() {
 .send-form { display: grid; justify-items: start; gap: var(--space-3); max-width: 32rem; }
 .send-form > * { max-width: 100%; }
 .send-file { display: block; max-width: 100%; min-height: var(--control-height); font-size: var(--step-small); color: var(--ink); }
-/* The browser's own button, dressed as .btn-secondary. */
 .send-file::file-selector-button {
   min-height: var(--control-height); margin-right: var(--space-3); padding: var(--space-2) var(--space-5);
   font-family: var(--font-body); font-size: var(--step-small); font-weight: 700; line-height: 1.2; color: var(--ink);

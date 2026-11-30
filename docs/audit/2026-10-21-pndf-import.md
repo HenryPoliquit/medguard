@@ -3,14 +3,14 @@
 **Date:** 2026-10-21 · **Type:** build record and measurement · **Status:** built and committed
 on branch `feature/pndf-import`, imported locally, then on Cloud SQL and deployed the same day
 (§8). Plan C of
-[`2026-10-02-pharmacist-feedback-plan.md`](./2026-10-02-pharmacist-feedback-plan.md), revised by
+`2026-10-02-pharmacist-feedback-plan.md`, revised by
 what the file actually contains.
 
 **Refined the same day.** The owner's direction was "Wrong spellings we correct". The release's
 misspellings are now corrected as it is read. Its names reach search through a generated alias
 file, matched through RxNorm where the spelling differs. Design and plan:
-[`2026-10-21-pndf-names-spec.md`](./2026-10-21-pndf-names-spec.md) and
-[`2026-10-21-pndf-names-plan.md`](./2026-10-21-pndf-names-plan.md). This record shows the result.
+`2026-10-21-pndf-names-spec.md` and
+`2026-10-21-pndf-names-plan.md`. This record shows the result.
 
 ## 1. What DOH sent
 

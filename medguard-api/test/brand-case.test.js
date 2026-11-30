@@ -1,4 +1,3 @@
-// Brand casing, against strings taken verbatim from the two registries.
 import test from 'node:test';
 import assert from 'node:assert';
 import { titleCaseBrand } from '../db/brand-case.js';
@@ -11,15 +10,12 @@ test('an all-caps brand is title-cased', () => {
 });
 
 test('a deliberately-cased brand is left exactly alone', () => {
-  // RxNorm writes these properly. Re-casing them could only make them worse.
   assert.equal(titleCaseBrand('Panadol Extra'), 'Panadol Extra');
   assert.equal(titleCaseBrand('Tylenol PM'), 'Tylenol PM');
   assert.equal(titleCaseBrand('Excedrin Quick Tab'), 'Excedrin Quick Tab');
 });
 
 test('short acronyms keep their capitals', () => {
-  // The manufacturer's initials and release codes are not words. "Ysp Ibuprofen" and
-  // "Voltaren Sr 75" are what Postgres initcap() would give, and both are wrong.
   assert.equal(titleCaseBrand('YSP IBUPROFEN'), 'YSP Ibuprofen');
   assert.equal(titleCaseBrand('VOLTAREN SR 75'), 'Voltaren SR 75');
   assert.equal(titleCaseBrand('TOLTERODINE MEVON IR'), 'Tolterodine Mevon IR');
@@ -27,7 +23,6 @@ test('short acronyms keep their capitals', () => {
 });
 
 test('short words are cased even though they are short', () => {
-  // Otherwise: "Iliadin FOR Nose".
   assert.equal(titleCaseBrand('ILIADIN FOR NOSE'), 'Iliadin For Nose');
   assert.equal(titleCaseBrand('NEW TONIN L'), 'New Tonin L');
 });
@@ -45,10 +40,7 @@ test('digits, symbols and strengths are untouched', () => {
 });
 
 test('the decision is per word, not per string', () => {
-  // A lowercase letter means somebody wrote THAT WORD on purpose, so it survives while
-  // its shouting neighbours are cased. Judging the whole string would make one deliberate
-  // fragment freeze the rest — "FLUIMUCIL GRANULES /sachet" would stay entirely in caps
-  // because of the "/sachet" on the end.
+  // One deliberate lowercase word must not freeze its shouting neighbours.
   assert.equal(
     titleCaseBrand('FLUIMUCIL GRANULES /sachet'),
     'Fluimucil Granules /sachet',
@@ -57,7 +49,6 @@ test('the decision is per word, not per string', () => {
 });
 
 test('it is idempotent', () => {
-  // It runs on every reconcile, so applying it twice must not drift.
   for (const s of ['BIOGESIC', 'YSP IBUPROFEN', 'Panadol Extra', 'S-OROPRAM FC', 'ACET 120']) {
     assert.equal(titleCaseBrand(titleCaseBrand(s)), titleCaseBrand(s), s);
   }
@@ -70,7 +61,6 @@ test('empty and missing input are safe', () => {
 });
 
 test('a bracketed or symbol-prefixed word is cased on its first letter', () => {
-  // Capitalising character 0 blindly turned "(CHERRY)" into "(cherry)".
   assert.equal(titleCaseBrand('AXCEL PARACETAMOL-120 (CHERRY)'), 'Axcel Paracetamol-120 (Cherry)');
   assert.equal(titleCaseBrand('(ORANGE)'), '(Orange)');
 });

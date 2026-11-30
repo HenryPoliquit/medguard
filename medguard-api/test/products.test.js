@@ -27,7 +27,6 @@ test('ingredientKey sorts ids numerically and drops repeats', () => {
 });
 
 test('a product whose ingredients map to one drug twice keeps it once', () => {
-  // Two salt forms of one ingredient, both resolving to the same DDInter drug.
   const drugFor = new Map([['paracetamol', 7], ['paracetamol (as x)', 7]]);
   const { complete } = partitionProducts(
     [{ brand: 'Twice', ingredients: ['paracetamol', 'paracetamol (as x)'] }], drugFor
@@ -121,7 +120,6 @@ test('branded drugs with the same ingredients are one product, listing both', ()
 });
 
 test('branded drugs with different ingredients under one brand are different products', () => {
-  // A brand family: one name, two formulations.
   const sets = productSets([
     { rxcui: '10', ingredients: [ing('161', 'acetaminophen')] },
     { rxcui: '11', ingredients: [ing('161', 'acetaminophen'), ing('3498', 'diphenhydramine')] },
@@ -136,10 +134,8 @@ test('a register row joined with && is one candidate holding every ingredient', 
     { Productname: 'PANADOL COLD & FLU DAY TABLET', Activeingredients: 'PARACETAMOL && CAFFEINE', Strength: '', Dosageform: 'TABLET' },
     { Productname: 'BIOGESIC TABLET 500 mg', Activeingredients: 'PARACETAMOL', Strength: '500 mg', Dosageform: 'TABLET' },
   ]);
-  // House casing (db/brand-case.js) keeps all-caps words of three letters or fewer as
-  // acronyms, hence "FLU DAY"; casing is not what this test is about.
+  // House casing keeps short all-caps words as acronyms, hence "FLU DAY".
   assert.deepStrictEqual(candidates.map(({ registrations, ...c }) => c), [
-    // No route column in these rows, so no route: Singapore's is read, never inferred.
     { brand: 'Panadol Cold & FLU DAY', ingredients: ['paracetamol', 'caffeine'], presentations: [{ label: 'tablet', dosageForm: 'tablet', route: null, strengths: null }] },
     { brand: 'Biogesic', ingredients: ['paracetamol'], presentations: [{ label: '500 mg tablet', dosageForm: 'tablet', route: null, strengths: ['500 mg'] }] },
   ]);
@@ -147,7 +143,6 @@ test('a register row joined with && is one candidate holding every ingredient', 
   assert.strictEqual(counts.single, 1);
 });
 
-// The worked example of docs/audit/2026-10-21-combination-products-spec.md §5.2.
 const entry = (name, ...drugs) => ({ name, ingredients: drugs.map((drugName) => ({ drugName })) });
 const workedExample = [
   entry('Biogesic', 'Acetaminophen'),
@@ -166,7 +161,6 @@ test('a pair names the products that bring it together, and the product that hol
   assert.deepStrictEqual([pc.between, pc.inside], [[], ['Neozep']]);
 });
 
-// Audit, 2026-11-24: "Timolol" reaches Timolol and Timolol (ophthalmic), and Check paired the two.
 test('route variants one typed name reached are one medicine, never paired; typed apart, they are', () => {
   const variant = (name, asked) => ({ ...entry(name, name), asked });
   const one = [variant('Timolol', 'timolol'), variant('Timolol (ophthalmic)', 'timolol'), entry('Warfarin', 'Warfarin')];
@@ -185,8 +179,6 @@ test('one ingredient through two products is a same-ingredient finding', () => {
   assert.deepStrictEqual(sameIngredient(workedExample), [{ drug: 'Acetaminophen', entries: ['Biogesic', 'Neozep'] }]);
 });
 
-// Two products under one brand string (the US and the Singapore Norgesic) are two
-// entries, whatever their names: attribution goes by what an entry is, not what it is called.
 test('two products under one brand stay two sources of what they share', () => {
   const norgesic = (key, ...drugs) => ({ ...entry('Norgesic', ...drugs), key });
   const both = [
@@ -198,10 +190,6 @@ test('two products under one brand stay two sources of what they share', () => {
   assert.deepStrictEqual([cross.between, cross.inside], [[['Norgesic', 'Norgesic']], []]);
 });
 
-// Which DDInter drug a US product's ingredient is. Enrichment cached "Dexamethasone
-// (nasal)" as the bare ingredient and plain Dexamethasone as a salt form, so preferring
-// the exact concept sent Decadron to the nasal variant and its Major interactions went
-// unreported.
 const drug = (id, name, rxcui) => ({ id, name, rxcui });
 
 test('an ingredient goes to the plain drug before any route variant, whatever the concepts', () => {
@@ -218,12 +206,9 @@ test('a lone route variant is the drug', () => {
 });
 
 test('an ingredient DDInter holds only as several route forms is not guessed', () => {
-  // NovoLog's insulin aspart: both forms carry the same concept, and the ingredient does
-  // not say which; the wrong one missed six Major rows.
   assert.strictEqual(chooseDrug([drug(3, 'Insulin aspart (aspart protamine)', '51428'), drug(4, 'Insulin aspart (aspart)', '51428')], '51428'), null);
 });
 
-// ---------- held-back products (data-completion spec §6.3) ----------
 
 test('a missing key reads as variants, reviewed absent, or unmatched text, in that order', async () => {
   const { classifyMissing } = await import('../db/held-back.js');
@@ -233,7 +218,6 @@ test('a missing key reads as variants, reviewed absent, or unmatched text, in th
   assert.deepStrictEqual(classifyMissing('insulin aspart', opts),
     { key: 'insulin aspart', reason: 'variants-only', variants: ['Insulin (aspart)', 'Insulin (aspart protamine)'] });
   assert.deepStrictEqual(classifyMissing('carbocisteine', opts), { key: 'carbocisteine', reason: 'not-in-ddinter' });
-  // Never reviewed: a parse failure is never called a gap in DDInter.
   assert.deepStrictEqual(classifyMissing('losartan 45 8mg x', opts), { key: 'losartan 45 8mg x', reason: 'unmatched-text' });
 });
 
@@ -249,8 +233,6 @@ test('a held-back product keeps the ingredients DDInter does hold', () => {
   }]);
 });
 
-// Route-aware matching: DDInter lists route variants ("Hydrocortisone (topical)") with their
-// own interactions, and a product whose every presentation states that route is that variant.
 const hydrocortisone = [{ id: 1, name: 'Hydrocortisone' }, { id: 2, name: 'Hydrocortisone (topical)' }];
 const as = (route, dosageForm) => ({ label: dosageForm, dosageForm, route });
 
@@ -265,7 +247,6 @@ test('a cream reaches the topical variant', () => {
 test('a tablet keeps the plain drug', () => {
   const { complete } = partitionProducts([
     { brand: 'Cortef', ingredients: ['hydrocortisone'], presentations: [as('oral', 'tablet')] },
-    // Two routes, or one unknown: no single route, so nothing moves.
     { brand: 'Both', ingredients: ['hydrocortisone'], presentations: [as('topical', 'cream'), as('oral', 'tablet')] },
     { brand: 'Unknown', ingredients: ['hydrocortisone'], presentations: [as('topical', 'cream'), as(null, 'solution')] },
     { brand: 'None', ingredients: ['hydrocortisone'] },
@@ -278,7 +259,6 @@ test('eye drops reach the ophthalmic variant, and a route picks between variants
   const salicylic = [{ id: 5, name: 'Salicylic acid (sodium)' }, { id: 6, name: 'Salicylic acid (topical)' }];
   const { complete, heldBack } = partitionProducts([
     { brand: 'Timoptol', ingredients: ['timolol'], presentations: [as('ophthalmic', 'solution')] },
-    // Only variants: no single drug for the ingredient, but the route names one of them.
     { brand: 'Wart Off', ingredients: ['salicylic acid'], presentations: [as('topical', 'paint')] },
     { brand: 'Salitab', ingredients: ['salicylic acid'], presentations: [as('oral', 'tablet')] },
   ], new Map([['timolol', 3]]), new Map([['timolol', timolol], ['salicylic acid', salicylic]]));
@@ -287,8 +267,6 @@ test('eye drops reach the ophthalmic variant, and a route picks between variants
 });
 
 test("a candidate's own route variants join it, though they share none of its names", async () => {
-  // "Calcipotriol (topical)" is enriched as calcipotriene, so the register's "calcipotriol"
-  // finds only the plain drug, and a calcipotriol ointment stayed on it.
   const { withRouteVariants } = await import('../db/products.js');
   const drugs = [{ id: 260, name: 'Calcipotriol' }, { id: 261, name: 'Calcipotriol (topical)' }, { id: 7, name: 'Paracetamol' }];
   const matches = withRouteVariants(new Map([['calcipotriol', [drugs[0]]], ['paracetamol', [drugs[2]]]]), drugs);
@@ -302,28 +280,21 @@ test("a candidate's own route variants join it, though they share none of its na
 });
 
 test('a drug only the website added never displaces one the files named', async () => {
-  // DDInter's site added a plain "Dinoprostone" with 2 rows beside the files' "Dinoprostone
-  // (topical)", which holds the Major rows with oxytocin. Plain-before-variant would move
-  // Propess onto the plain one and lose them.
   const { preferFileNamed } = await import('../db/products.js');
   const site = { id: 9, name: 'Dinoprostone', fileNamed: false };
   const topical = { id: 4, name: 'Dinoprostone (topical)', fileNamed: true };
   assert.deepStrictEqual(preferFileNamed([site, topical]), [topical]);
   assert.strictEqual(pickDrug(preferFileNamed([site, topical])), 4);
-  // Only site drugs, or only file drugs: unchanged.
   const a = { id: 1, name: 'Mometasone', fileNamed: false };
   const b = { id: 2, name: 'Mometasone (nasal)', fileNamed: false };
   assert.deepStrictEqual(preferFileNamed([a, b]), [a, b]);
 });
 
 test('a key whose salts DDInter holds is never reviewed absent', async () => {
-  // DDInter has zinc sulfate, gluconate and chloride, so "contains zinc, which DDInter has no
-  // data for" would be false; it says the register's text could not be matched instead.
   const { mayBeAbsent } = await import('../db/held-back.js');
   const names = ['zinc sulfate', 'zinc gluconate', 'mycophenolate mofetil', 'dexamethasone (nasal)'];
   assert.strictEqual(mayBeAbsent('zinc', names), false);
   assert.strictEqual(mayBeAbsent('mycophenolate', names), false);
   assert.strictEqual(mayBeAbsent('carbocisteine', names), true);
-  // A route variant is not a salt: it does not make its bare name a stem.
   assert.strictEqual(mayBeAbsent('dexamethasone', names), true);
 });

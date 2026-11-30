@@ -3,8 +3,6 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { normaliseDomain, domainProblem, PUBLIC_MAIL_DOMAINS } from '../src/config/domains.js';
 
-// docs/audit/2026-11-06-email-domains-spec.md: the database is the wall, and the API's own check only
-// gives the reason in words. Both must refuse the same names.
 
 test('a loosely typed domain is stored in one form', () => {
   assert.equal(normaliseDomain('  PGH.gov.ph '), 'pgh.gov.ph');

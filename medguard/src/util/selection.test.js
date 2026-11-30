@@ -34,7 +34,6 @@ describe('slotFromParsed', () => {
       .toEqual({ name: 'Warfarin', label: null, detail: null, query: null, note: null })
   })
 
-  // A3 (2026-10-11): a medicine shows the name it was found by. Found in the page audit, 2026-10-31.
   it('keeps the name a pasted drug was found by, with the reference name beneath', () => {
     expect(slotFromParsed({ kind: 'drug', drug_name: 'Acetylsalicylic acid', matched_text: 'aspirin' }))
       .toEqual({ name: 'Acetylsalicylic acid', label: 'Aspirin', detail: 'Acetylsalicylic acid', query: null, note: null })
@@ -71,7 +70,6 @@ describe('pickByDose', () => {
   }
   const warfarin = { kind: 'drug', drug_name: 'Warfarin', matched_text: 'warfarin' }
 
-  // Owner, 2026-10-26: "Voltaren 25mg" asked which Voltaren though only one comes as 25 mg.
   it('picks the one product that comes at the dose written beside the name, and says by what', () => {
     const [row] = pickByDose('Voltaren 25mg BD', [voltaren])
     expect(row).toMatchObject({
@@ -147,8 +145,6 @@ describe('readBack', () => {
     ])
   })
 
-  // Owner, 2026-10-27: "Paracetamol500mg" read nothing. The parser now tries a word's letters
-  // alone when the whole word is no name; the read-back marks the letters it matched.
   it('marks a name whose dose is stuck to it, and a brand that ends in digits whole', () => {
     expect(marked(readBack('Paracetamol500mg TID', [{ kind: 'drug', drug_name: 'Acetaminophen', matched_text: 'paracetamol' }])))
       .toEqual([['Paracetamol', 'read']])
@@ -165,8 +161,6 @@ describe('readBack', () => {
   })
 })
 
-// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): a slot holds one by its
-// name, as `combination:<name>`, and the check sends it among the names.
 describe('combination names', () => {
   const row = {
     kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'],

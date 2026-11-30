@@ -1,25 +1,7 @@
 #!/usr/bin/env node
-// RxNorm's own products for every US brand MedGuard knows: writes
-// db/data/rxnorm-products.json, which db/import-rxnorm-products.js turns into US products.
-//
-// Enrichment records, for each DDInter drug, every brand RxNorm relates to its ingredient,
-// combination brands included, so Augmentin sat on amoxicillin and on clavulanic acid as
-// if it were a brand of each. This asks RxNorm what each brand actually is: the branded
-// drugs and packs sold under it (SBD, BPCK) and the ingredients of each. One brand with
-// two ingredient sets is two products (docs/audit/2026-10-21-combination-products-spec.md).
-//
-// Run when the RxNorm cache changes, and read the diff before committing. It calls RxNav
-// (some 20,000 requests), so it is NOT part of db:rebuild: the committed file keeps the
-// rebuild offline and reproducible. Nothing is written unless every lookup succeeded.
-//
-// It also writes db/data/rxnorm-ingredient-of.json: the ingredient each DDInter drug's
-// cached concept belongs to. Branded drugs name the plain ingredient (clavulanate), while
-// enrichment often matched a DDInter drug to a precise one (Clavulanic acid to "clavulanic
-// acid", Amoxicillin to "amoxicillin trihydrate"), so the offline import needs the link.
-//
-// Usage: node db/rxnorm-products.js                       (npm run db:rxnorm-products)
-//        node db/rxnorm-products.js --only Augmentin,Tylenol   prints, writes nothing
-//        node db/rxnorm-products.js --ingredients          rxnorm-ingredient-of.json only
+// Asks RxNorm what each US brand is (SBD, BPCK); one brand with two ingredient sets is two
+// products. Not in db:rebuild.
+// npm run db:rxnorm-products [--only A,B] [--ingredients]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,8 +22,7 @@ const rxnav = (p) => memo.get(p) ?? memo.set(p, get(p)).get(p);
 const concepts = (res, group) => (res?.[group]?.conceptGroup ?? []).flatMap((g) => g.conceptProperties ?? []);
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-// The branded drugs and packs sold under exactly this brand. getDrugs also answers for
-// ingredient names, so a concept counts only if its name ends with "[<brand>]".
+// getDrugs also answers for ingredient names, so the name must end with "[<brand>]".
 async function brandedDrugs(brand) {
   const res = await rxnav(`/drugs.json?name=${encodeURIComponent(brand)}`);
   const tag = `[${brand.toLowerCase()}]`;
@@ -49,8 +30,6 @@ async function brandedDrugs(brand) {
     .filter((c) => (c.tty === 'SBD' || c.tty === 'BPCK') && c.name.toLowerCase().endsWith(tag));
 }
 
-// A branded drug's ingredients, each paired with the precise ingredient it was formulated
-// as, when RxNorm records one.
 async function ingredientsOf(rxcui) {
   const res = await rxnav(`/rxcui/${rxcui}/related.json?tty=IN+PIN`);
   const all = concepts(res, 'relatedGroup');
@@ -64,8 +43,6 @@ async function ingredientsOf(rxcui) {
     .map((c) => ({ in: c.rxcui, pin: parentOf.get(c.rxcui) ?? null, name: c.name }));
 }
 
-// The ingredient each cached concept belongs to: itself for an ingredient, its parent for
-// a precise ingredient. A concept with no single ingredient (a combination) is left out.
 async function writeIngredientOf(cache) {
   const ids = [...new Set(Object.values(cache).flatMap((e) => [e.rxcui, e.ingredient_rxcui]).filter(Boolean))]
     .sort(byCodePoint);

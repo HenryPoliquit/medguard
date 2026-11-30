@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { watch } from 'vue'
 
-// Mock the Firebase client + auth SDK and the REST api wrapper before importing stores.
+// Mock the Firebase client, the auth SDK and the REST wrapper before importing stores.
 vi.mock('@/util/firebase', () => ({ auth: {}, googleProvider: { providerId: 'google.com' } }))
 vi.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: vi.fn(),
@@ -52,15 +52,10 @@ describe('auth store', () => {
     await auth.loginWithGoogle()
     expect(auth.isAuthenticated).toBe(true)
     expect(auth.user.email).toBe('g@b.c')
-    // The provider must be the configured one, not a fresh instance: the custom
-    // `prompt: select_account` parameter is what stops a shared demo machine from
-    // silently reusing the last Google account.
     expect(signInWithPopup).toHaveBeenCalledWith(expect.anything(), googleProvider)
   })
 
   it('propagates a Google sign-in failure and stays unauthenticated', async () => {
-    // The view maps error.code to a message (a closed popup is not an error), so the
-    // store must let the original error through rather than flattening it.
     const err = Object.assign(new Error('popup closed'), { code: 'auth/popup-closed-by-user' })
     signInWithPopup.mockRejectedValue(err)
     const auth = useAuthStore()
@@ -68,8 +63,6 @@ describe('auth store', () => {
     expect(auth.isAuthenticated).toBe(false)
   })
 
-  // A shared counter tab: the next person must not see the last one's list, nor the medicines a
-  // professional checked for someone at the counter.
   it('signing out empties the medicine list and the last check', async () => {
     const auth = useAuthStore()
     const meds = useMedicationsStore()
@@ -192,8 +185,6 @@ describe('account deletion', () => {
   })
 
   it('keeps the sign-in when the data could not be erased, so a retry is still possible', async () => {
-    // The reverse order would leave health data behind a sign-in that no longer
-    // exists, with no way left to sign in and delete it.
     api.del.mockRejectedValue(new Error('Request failed (500)'))
     const auth = signedIn(passwordUser)
     await expect(auth.deleteAccount('pw')).rejects.toThrow('Request failed (500)')
@@ -225,8 +216,6 @@ describe('interactions store', () => {
     expect(api.post).not.toHaveBeenCalled()
   })
 
-  // The view keys its all-clear panel off this, so a dropped `unresolved` would turn
-  // a drug the dataset never matched into a green "no interactions found".
   it('keeps the names the backend could not resolve', async () => {
     api.post.mockResolvedValue({ data: [], unresolved: ['Notadrug'] })
     const store = useInteractionsStore()
@@ -252,8 +241,6 @@ describe('interactions store', () => {
   })
 
   it('keeps duplications separate from interactions', async () => {
-    // A shared drug class is not an interaction. If it ever lands in `interactions`
-    // the UI will rank it by severity, and it does not have one.
     api.post.mockResolvedValue({
       data: [],
       unresolved: [],
@@ -283,13 +270,12 @@ describe('interactions store', () => {
     const store = useInteractionsStore()
     expect(store.hasResult).toBe(false)
     await store.checkInteractions(['A', 'B'])
-    expect(store.hasResult).toBe(true) // an all-clear is a result too
+    expect(store.hasResult).toBe(true)
     store.clear()
     expect(store.hasResult).toBe(false)
   })
 
   it('sends a picked product by its id, and a drug by its name', async () => {
-    // One brand can be several products, so the website sends the one the user picked.
     api.post.mockResolvedValue({ data: [] })
     const store = useInteractionsStore()
     await store.checkInteractions(['Warfarin', 'product:7'])
@@ -337,9 +323,6 @@ describe('auth store — account tier', () => {
   })
 
   it('a failed profile call does not leave a pharmacist role behind', async () => {
-    // The guard reads isPharmacist. If a network failure left a stale role, a
-    // signed-out or downgraded account would keep reaching the pharmacist routes in
-    // the UI until reload — the API would still refuse it, but the app would lie.
     signInWithEmailAndPassword.mockResolvedValue({ user: { email: 'a@b.c' } })
     api.get.mockRejectedValue(new Error('offline'))
     const auth = useAuthStore()
@@ -385,13 +368,10 @@ describe('pharmacist application', () => {
     })
     expect(status).toBe('pending')
     expect(auth.pharmacistStatus).toBe('pending')
-    // Applying must never grant the tier client-side; only the server decides.
     expect(auth.isPharmacist).toBe(false)
   })
 
   it('a Google account is not offered the application form', async () => {
-    // The API refuses the application too; this only decides what the dashboard shows,
-    // so a Google user gets an explanation instead of a form that cannot work.
     const auth = useAuthStore()
     auth.user = { providerData: [{ providerId: 'google.com' }] }
     expect(auth.isPasswordAccount).toBe(false)
@@ -403,7 +383,6 @@ describe('pharmacist application', () => {
     expect(auth.isPasswordAccount).toBe(true)
   })
 
-  // The last account's rejection reason never shows for the next one, or after a failed call.
   it('forgets the rejection reason on sign-out and when the profile cannot be read', async () => {
     api.get.mockResolvedValue({ user: { uid: 'u1', role: 'patient', pharmacistStatus: 'rejected', decisionReason: 'Typo' } })
     const auth = useAuthStore()
@@ -430,7 +409,6 @@ describe('pharmacist application', () => {
     expect(auth.profession).toBeNull()
   })
 
-  // Only decides whether the Brand page offers to send a photo; the API refuses anyone else.
   it('reads whether the account may send box photos, and forgets it on sign-out and when the profile cannot be read', async () => {
     const auth = useAuthStore()
     expect(auth.canSendPhotos).toBe(false)
@@ -445,7 +423,6 @@ describe('pharmacist application', () => {
     api.get.mockRejectedValue(new Error('offline'))
     await auth.loadProfile()
     expect(auth.canSendPhotos).toBe(false)
-    // An answer that does not say (an older API) is not a yes.
     api.get.mockResolvedValue({ user: { uid: 'u1', role: 'pharmacist' } })
     await auth.loadProfile()
     expect(auth.canSendPhotos).toBe(false)
@@ -518,7 +495,6 @@ describe('medications store', () => {
     expect(api.del).toHaveBeenLastCalledWith('/api/me/medications/3')
   })
 
-  // A combination name (Co-amoxiclav) is saved by its name, under that name, and removed by it.
   it('saves a combination name by its name, and removes it through its own route', async () => {
     api.post.mockResolvedValue({ success: true })
     api.del.mockResolvedValue({ success: true })
@@ -548,8 +524,6 @@ describe('medications store', () => {
   })
 
   it('returns the message when a medicine is not in the reference data', async () => {
-    // Not a crash and not silence: the form shows this inline. "Not in the reference
-    // data" is an ordinary answer, and it must never read as reassurance.
     api.post.mockRejectedValue(Object.assign(new Error('"Notadrug" is not in the reference data, so it was not added.'), { status: 404, kind: 'not-found' }))
     const store = useMedicationsStore()
     const msg = await store.add('Notadrug')
@@ -583,9 +557,6 @@ describe('medications store', () => {
   })
 
   it('updates the findings before the list, so a new list never sits beside old findings', async () => {
-    // List first would render the new shelf beside the previous shelf's findings for one
-    // request; with one medicine before, that is a dimmed "No interaction recorded" — a
-    // false all-clear on the one surface a non-clinician reads.
     api.get.mockImplementation((path) => Promise.resolve(path === '/api/me/medications'
       ? { data: [{ drug_id: 1, drug_name: 'Warfarin' }, { drug_id: 2, drug_name: 'Aspirin' }] }
       : { data: [{ drug_1: 'Warfarin', drug_2: 'Aspirin', severity: 'critical' }] }))

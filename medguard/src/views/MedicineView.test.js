@@ -102,7 +102,6 @@ describe('Medicine page', () => {
     expect(w.text()).toContain('Listed in the Philippine National Drug Formulary')
   })
 
-  // The dated record (docs/audit/2026-10-31-formulary-record-spec.md §1).
   const SEPT = { source: 'pndf', label: 'September 2026' }
   const NOV = { source: 'pndf-2022-11', label: 'November 2022' }
   const topLine = (w) => w.find('.med-identity .formulary-line')
@@ -136,7 +135,6 @@ describe('Medicine page', () => {
     expect(w.find('#topical .formulary-line').text()).toBe('Listed in the Philippine National Drug Formulary')
   })
 
-  // Page reorganisation (2026-10-31): a summary first, the long lists behind jumps.
   it("titles a medicine by its Philippine name, DDInter's name beneath, and names the tab so", async () => {
     const w = await show({ ...acetaminophen, phName: 'Paracetamol' })
     expect(w.find('h1').text()).toBe('Paracetamol')
@@ -161,7 +159,6 @@ describe('Medicine page', () => {
     expect(w.findComponent({ name: 'UsLabelNote' }).exists()).toBe(false)
   })
 
-  // A summary first (docs/audit/2026-11-02-ui-redesign-spec.md, Pages).
   it('sums the medicine up as facts: class, formulary, supply class, what is on record', async () => {
     const w = await show(acetaminophen)
     expect(w.findAll('.med-identity .facts dt').map((d) => d.text())).toEqual(['Class', 'Formulary', 'Supply class', 'On record'])
@@ -225,11 +222,9 @@ describe('Medicine page', () => {
       ['Summary', '#summary'], ['Other forms', '#other-forms'], ['On the skin', '#topical']])
     expect(w.find('#topical').exists()).toBe(true)
     expect(w.find('#other-forms').exists()).toBe(true)
-    // The first section no longer repeats the page's title.
     expect(w.findAll('h2').map((h) => h.text())).toEqual(['Other forms', 'On the skin'])
   })
 
-  // A jump changes the address's hash, and the router renames the tab on every navigation.
   it('keeps the tab named for the medicine after a jump down the page', async () => {
     await show(hydrocortisone, 'hydrocortisone')
     document.title = 'Medicine · MedGuard'
@@ -238,13 +233,12 @@ describe('Medicine page', () => {
     expect(document.title).toBe('Hydrocortisone · MedGuard')
   })
 
-  // The hash changes in the same step as the address, before the next medicine has loaded.
   it('does not name the page after the medicine left behind when the next is not found', async () => {
     await show(hydrocortisone, 'hydrocortisone', '#topical')
-    document.title = 'Medicine · MedGuard' // the router's, for the new address
-    describePage() // and so is this
+    document.title = 'Medicine · MedGuard'
+    describePage()
     api.get.mockRejectedValue(Object.assign(new Error('Medicine not found'), { status: 404, kind: 'not-found' }))
-    route.hash = '' // first, as the real router's change reaches the page
+    route.hash = ''
     route.params.key = 'no-such-medicine'
     await flushPromises()
     expect(document.title).toBe('Medicine · MedGuard')
@@ -252,10 +246,9 @@ describe('Medicine page', () => {
     expect(headTag('robots')).toBe('noindex')
   })
 
-  // Final review: the page is kept alive, so the hash watch also fires when the reader leaves.
   it('leaves the tab alone once the reader has left the page', async () => {
     await show(hydrocortisone, 'hydrocortisone', '#topical')
-    document.title = 'Compare medicines · MedGuard' // the router's, for the page left to
+    document.title = 'Compare medicines · MedGuard'
     route.params.key = undefined
     route.hash = ''
     await flushPromises()
@@ -278,7 +271,6 @@ describe('Medicine page', () => {
     expect(row.text()).toContain('500 mg')
     const biogesic = w.findAll('.brand-row').find((r) => r.text().includes('Biogesic'))
     expect(biogesic.text()).toContain('tablet 500 mg')
-    // The brand opens its own page; Compare starts from it.
     expect(biogesic.findAll('a').map((a) => a.attributes('href'))).toEqual(['/brands/28928', '/compare?a=product:28928'])
   })
 
@@ -309,14 +301,12 @@ describe('Medicine page', () => {
     expect(w.text()).toContain('Tylenol')
   })
 
-  // Review, 2026-10-27. The country buttons are toggles: there are no tab panels behind them.
   it('offers the countries as pressed buttons, not half a tab pattern', async () => {
     const w = await show(acetaminophen)
     expect(w.find('[role="tab"]').exists()).toBe(false)
     expect(w.find('[role="group"][aria-label="Country"]').findAll('.country-tab')).toHaveLength(3)
   })
 
-  // A US product is a record of a product sold, not a registration (brands are national).
   it('never calls a US product registered', async () => {
     const w = await show(nothing)
     await w.findAll('.country-tab').find((t) => t.text().includes('US')).trigger('click')
@@ -324,8 +314,6 @@ describe('Medicine page', () => {
     expect(w.text()).not.toMatch(/registered/i)
   })
 
-  // Review, 2026-10-27: supply class is recorded per drug, and the importers file a route's
-  // class under the plain drug, so a section's own line put the gels' OTC beside the tablets.
   it('states the supply class once per country, for the whole medicine', async () => {
     const med = JSON.parse(JSON.stringify(hydrocortisone))
     med.sections[0].countries[0].supply = ['rx']
@@ -343,7 +331,6 @@ describe('Medicine page', () => {
     expect(w.find('.med-supply dd').text()).toBe('Prescription drug')
   })
 
-  // Review, 2026-10-27: Acetaminophen -> Caffeine -> Back before Caffeine loads.
   it("never lets an earlier medicine's answer replace the one asked for since", async () => {
     let answerCaffeine
     api.get.mockImplementationOnce(() => new Promise((r) => { answerCaffeine = r }))
@@ -380,8 +367,6 @@ describe('Medicine page', () => {
     expect(router.replace).toHaveBeenCalledWith({ path: '/medicines/hydrocortisone', hash: '#topical' })
   })
 
-  // The router sets the tab's title from the route when it replaces the address; the medicine's
-  // name must be what is left.
   it('names the tab for the medicine, after the address is replaced', async () => {
     router.replace.mockImplementation(async () => { document.title = 'Medicine · MedGuard' })
     await show(hydrocortisone, 'Hydrocortisone (topical)')
@@ -396,7 +381,6 @@ describe('Medicine page', () => {
     expect(router.replace).not.toHaveBeenCalled()
   })
 
-  // A 100 mg sustained-release tablet is not a 100 mg tablet.
   it('never files a modified release under a plain strength', async () => {
     const med = JSON.parse(JSON.stringify(acetaminophen))
     med.sections[0].countries[0].brands = [
@@ -425,7 +409,6 @@ describe('Medicine page', () => {
     expect(w.findAll('.brand-row')).toHaveLength(1)
   })
 
-  // A 404 that was not the API's own (a proxy, an outage) is a failure: the page is not hidden.
   it('an outage answering 404 is a failure, not a medicine that does not exist', async () => {
     api.get.mockRejectedValue(Object.assign(new Error('Request failed (404)'), { status: 404, kind: 'failed' }))
     route.params.key = 'acetaminophen'
@@ -467,7 +450,6 @@ describe('Medicine page', () => {
     expect(w.text()).toContain('My list checks the medicines you take.')
   })
 
-  // Review, 2026-10-27: one filter and one "Show all" served every section.
   it('gives each section its own brand filter and "Show all"', async () => {
     const brands = (prefix) => Array.from({ length: 30 }, (_, i) => ({
       product_id: (prefix === 'Oral' ? 100 : 200) + i, brand: `${prefix} ${String(i).padStart(2, '0')}`,
@@ -497,11 +479,9 @@ describe('Medicine page', () => {
     await w.find('.brand-filter').setValue('zzz')
     expect(w.findAll('.brand-row')).toHaveLength(0)
     expect(w.text()).toContain('No brand matches “zzz”.')
-    expect(w.findAll('.combo-row')).toHaveLength(1) // Neozep still listed
+    expect(w.findAll('.combo-row')).toHaveLength(1)
   })
 
-  // Review, 2026-10-27: the page is kept alive, and the router retitles the tab on every
-  // navigation, so a revisit must name the medicine again.
   it('names the tab again when the page is shown again from the cache', async () => {
     api.get.mockResolvedValue({ data: acetaminophen })
     route.params.key = 'acetaminophen'

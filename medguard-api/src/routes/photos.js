@@ -5,10 +5,7 @@ import {
 import { publicRateLimit } from './public.js';
 import { commonErrors, errorResponse, refused, nullableString, notFound } from './schemas.js';
 
-// Box photos (docs/audit/2026-11-05-medicine-photos-plan.md). The public list is identity only: a
-// photo of a box, by its registration number. It stays apart from the product record because
-// medguard-mcp passes that record's registrations to the model, and a photo is nothing the agent
-// needs. Writes are the administrator's. The response schemas are the boundary of what leaves.
+// Kept apart from the product record, which medguard-mcp passes to the model.
 const forbidden = { ...errorResponse, description: 'Not the site administrator' };
 export const noBucket = { ...errorResponse, description: 'No photo bucket is configured on this deployment' };
 export const NO_BUCKET_WORDS = 'Photos are not enabled on this deployment. PHOTOS_BUCKET is not configured.';
@@ -91,8 +88,8 @@ async function routes(fastify, { bucketName = config.photos.bucket, getBucket = 
         ...commonErrors,
       },
     },
-    // preParsing, unlike the other admin routes: a stranger is refused before a 3 MB body is read.
-    // Not onRequest, whose hooks run ahead of the rate limit, so a refusal there is never counted.
+    // preParsing refuses a stranger before a 3 MB body is read; onRequest would run before the rate
+    // limit.
     preParsing: [fastify.authenticateAdmin],
   }, async (request, reply) => {
     if (!bucketName) return reply.code(501).send({ success: false, error: NO_BUCKET_WORDS });

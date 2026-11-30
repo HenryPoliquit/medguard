@@ -1,18 +1,6 @@
 #!/usr/bin/env node
-// The US labels of MedGuard's US products: writes db/data/openfda-labels.json, which
-// db/import-openfda.js turns into each product's boxed warning and storage text.
-//
-// openFDA's drug label API (https://open.fda.gov/apis/drug/label/) lists every label with
-// the RxNorm codes it covers. MedGuard's US products are RxNorm branded drugs
-// (rxnorm-products.json), so the labels are asked for by those codes, 50 to a request, one
-// request every PACE_MS. Without a key openFDA allows 240 requests a minute and 1,000 a day;
-// a run takes some 150 to 300. All or nothing: a request that fails ATTEMPTS times stops
-// the run and writes nothing, naming the batch. Requests name MedGuard's website.
-//
-// It calls openFDA, so it is NOT part of db:rebuild: the committed file keeps the rebuild
-// offline and reproducible. Run it by hand, and read the diff before committing.
-//
-// Usage: node db/openfda-harvest.js     (npm run db:openfda-harvest)
+// US labels by RxNorm code into db/data/openfda-labels.json. All or nothing; not in db:rebuild.
+// npm run db:openfda-harvest
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -25,26 +13,20 @@ const API = 'https://api.fda.gov/drug/label.json';
 const USER_AGENT = 'MedGuard/1.0 (non-commercial student project; https://medguard-501507.web.app)';
 
 const BATCH = 50;
-const PAGE = 100; // labels are large (up to some 200 KB each), so pages stay small
-const MAX_SKIP = 25000; // openFDA refuses a skip beyond this
+const PAGE = 100;
+const MAX_SKIP = 25000;
 const PACE_MS = 300;
 const LIMIT_WAIT_MS = 60000;
 const ERROR_WAIT_MS = 10000;
 const ATTEMPTS = 3;
 
-/**
- * Asks openFDA for every label covering one of `rxcuis`, and hands `write` the document to
- * commit: the labels sorted by set id, each with only the codes MedGuard holds. Rejects,
- * having written nothing, when a request fails ATTEMPTS times.
- */
 async function harvest({ rxcuis, fetch = globalThis.fetch, write, wait = sleep, log = console.log }) {
   const wanted = new Set(rxcuis);
   const codes = [...wanted].sort();
   const batches = [];
   for (let i = 0; i < codes.length; i += BATCH) batches.push(codes.slice(i, i + BATCH));
 
-  // One page, retried: a 429 waits a minute, anything else ERROR_WAIT_MS times the attempt.
-  // openFDA answers a search with no match 404 NOT_FOUND, which is an empty page.
+  // openFDA answers no match with 404, which is an empty page.
   async function pageOf(url, what) {
     for (let attempt = 1; ; attempt++) {
       await wait(PACE_MS);
@@ -66,9 +48,9 @@ async function harvest({ rxcuis, fetch = globalThis.fetch, write, wait = sleep, 
     }
   }
 
-  const labels = new Map(); // set id -> facts; one label can answer two batches
+  const labels = new Map();
   let requests = 0;
-  let skipped = 0; // labels with no set id or no date: nothing to link them by or to order them by
+  let skipped = 0;
   for (const [i, batch] of batches.entries()) {
     const what = `batch ${i + 1} of ${batches.length}`;
     let total = Infinity;
@@ -92,7 +74,6 @@ async function harvest({ rxcuis, fetch = globalThis.fetch, write, wait = sleep, 
   write({ source: 'openFDA drug label API', api: API, harvested: new Date().toISOString().slice(0, 10), requests, skipped, labels: sorted });
 }
 
-// One label per line, so the committed file's diff reads by label.
 function serialise({ source, api, harvested, requests, skipped, labels }) {
   return [
     '{',

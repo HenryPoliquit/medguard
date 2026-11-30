@@ -3,10 +3,6 @@ import {
   nullableString, errorResponse, notFound, objectResponse, presentations,
 } from './schemas.js';
 
-// The Medicines section's endpoints (spec §7): public, UNAUTHENTICATED and identity only,
-// served by src/services/medicines.js, which never reads the interaction table. Like the
-// other public routes each carries its own per-route limit, and the response schemas are
-// enforced, which strips anything a future service change might add (a severity, an id).
 const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
 
 const publicErrors = {

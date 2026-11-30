@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-// Measures what the DDInter import actually does to the raw data, so the report's
-// provenance appendix quotes measurements rather than a reading of the SQL.
-//
-// Stages the same eight CSVs into a temp table and counts the funnel: raw rows in,
-// what each cleaning step removes, and what ends up stored. Reads nothing from the
-// live tables except for the final comparison, and writes nothing at all.
-//
-// Usage:  node db/pipeline-stats.js
+// Counts what the DDInter import does to the raw data for the report's provenance appendix; writes
+// nothing.
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -1,19 +1,11 @@
-// Pure helpers for db/import-pndf.js: reading the PNDF workbook's tables, and deciding
-// which MedGuard drug each listed generic is. No I/O, so every decision here is tested
-// without a database (test/pndf-normalise.test.js).
-//
-// The workbook's own Code Architecture sheet defines the codes read here.
+// Pure helpers for db/import-pndf.js; tests in test/pndf-normalise.test.js.
 
 import { presentationOf } from './dosage-form.js';
 
 export const PNDF_FILE = 'pndf-2026-09.xlsx';
 
-// Misspellings in the September 2026 release, each keyed by the exact string in its field
-// (an ingredient name, one other-name token, or a salt) and checked against WHO's ATC
-// index, which names substances by their INN, and RxNorm. Applied as the release is read,
-// so nothing after this sees, matches or stores the wrong spelling. Leuproreline is the
-// French INN; WHO's English name is leuprorelin. "Petroleum" alone is another RxNorm
-// concept. The record: docs/audit/2026-10-21-pndf-names-spec.md §3.
+// Misspellings in the September 2026 release, checked against WHO's ATC index and RxNorm, applied
+// as it is read.
 export const CORRECTIONS = {
   Propylthiouracyl: 'Propylthiouracil',
   'Mycophenolate Acid': 'Mycophenolic Acid',
@@ -25,17 +17,15 @@ export const CORRECTIONS = {
   Petroleum: 'Petroleum Jelly',
   Tromethamol: 'Trometamol',
   'Carmona retusa (Vahl) Masam (Fam. Boraglinaceae)': 'Carmona retusa (Vahl) Masam (Fam. Boraginaceae)',
-  // The November 2022 list's own (db/data/pndf-2022-11.json), checked the same way.
   Anastrazole: 'Anastrozole',
   Latanoporst: 'Latanoprost',
   'Polymixin B': 'Polymyxin B',
   benyzylpenicillin: 'benzylpenicillin',
-  tromethamol: 'trometamol', // its salt in lower case: the 2026 release's Tromethamol, above
+  tromethamol: 'trometamol',
 };
 export const correct = (s) => CORRECTIONS[s] ?? s;
 const otherNamesOf = (s) => String(s ?? '').split(/\s*[,/]\s*/).filter(Boolean);
 
-// The four tables the import reads, each found by a column it must contain.
 export function pndfTables(book) {
   return {
     masterlist: tableOf(book.rows('Masterlist'), 'hprodid_short'),
@@ -45,9 +35,7 @@ export function pndfTables(book) {
   };
 }
 
-// Corrections whose wrong spelling no longer appears in the release, nor in the November
-// 2022 list's names (names2022): DOH fixed it, so the entry can go. Reported by the
-// importer so the list cannot rot.
+// Reported so the list cannot rot.
 export function staleCorrections({ ingredients, salts }, names2022 = []) {
   const seen = new Set([
     ...ingredients.flatMap((r) => [r.s_genname, ...otherNamesOf(r.s_othname)]),
@@ -57,8 +45,6 @@ export function staleCorrections({ ingredients, salts }, names2022 = []) {
   return Object.keys(CORRECTIONS).filter((k) => !seen.has(k));
 }
 
-// The rows below the header row, as objects. Each sheet opens with a few title rows, so
-// the header is found by a column it must contain rather than by its position.
 export function tableOf(rows, key) {
   const at = rows.findIndex((r) => r.includes(key));
   if (at < 0) throw new Error(`no header row containing "${key}"`);
@@ -68,8 +54,7 @@ export function tableOf(rows, key) {
     .map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? null])));
 }
 
-// "00310000660126000055x": ten characters per ingredient (4 ingredient id, 3 sub-generic,
-// 3 salt) up to the terminator x. Anything else means the coding changed, so it throws.
+// Anything else means the coding changed, so it throws.
 export function componentsOf(refGenId) {
   const head = String(refGenId).match(/^((?:\d{10})+)x/)?.[1];
   if (!head) throw new Error(`unreadable RefGen_ID "${refGenId}"`);
@@ -79,14 +64,13 @@ export function componentsOf(refGenId) {
   }));
 }
 
-// One entry per generic that has a preparation in the Masterlist and is a single
-// ingredient. A combination's ingredients are not entries: the formulary lists
-// co-amoxiclav, not clavulanic acid.
+// A combination's ingredients are not entries: the formulary lists co-amoxiclav, not clavulanic
+// acid.
 export function singleGenerics({ masterlist, generics, ingredients, salts }) {
   const ingredient = new Map(ingredients.map((r) => [Number(r.s_genID), r]));
   const salt = new Map(salts.map((r) => [Number(r.salthy_ID), r.salt_hydration]));
   const generic = new Map(generics.map((g) => [g.c_genID, g]));
-  const out = new Map(); // generic id -> entry, or null for a combination
+  const out = new Map();
   for (const row of masterlist) {
     const id = row.hprodid_short.slice(0, 6);
     if (!out.has(id)) {
@@ -118,17 +102,12 @@ export function singleGenerics({ masterlist, generics, ingredients, salts }) {
   return [...out.values()].filter(Boolean);
 }
 
-// One entry per combination generic that has a preparation in the Masterlist (CM0658 is
-// co-amoxiclav), its parts built as singleGenerics builds an entry, corrections applied.
-// The formulary lists the combination, not its ingredients, so it is matched as a whole
-// set (docs/audit/2026-10-21-combination-products-spec.md §6.7). The name is made from the
-// corrected parts rather than copied from co_genname, which is uncorrected text: no
-// misspelling is stored.
+// The name is built from the corrected parts, never copied from co_genname.
 export function combinationGenerics({ masterlist, generics, ingredients, salts }) {
   const ingredient = new Map(ingredients.map((r) => [Number(r.s_genID), r]));
   const salt = new Map(salts.map((r) => [Number(r.salthy_ID), r.salt_hydration]));
   const generic = new Map(generics.map((g) => [g.c_genID, g]));
-  const out = new Map(); // generic id -> entry, or null for a single ingredient
+  const out = new Map();
   for (const row of masterlist) {
     const id = row.hprodid_short.slice(0, 6);
     if (out.has(id)) {
@@ -159,16 +138,12 @@ export function combinationGenerics({ masterlist, generics, ingredients, salts }
   return [...out.values()].filter(Boolean);
 }
 
-// A name as an edition writes it, corrected: "Alendronate (as Sodium)", "Hepatitis A Vaccine";
-// a combination by its parts, "Amoxicillin + Clavulanic Acid (as Potassium)".
 export function editionName(e) {
   if (e.parts) return e.parts.map(editionName).join(' + ');
   return [e.name, e.suffix].filter(Boolean).join(' ') + (e.salt ? ` (as ${e.salt})` : '');
 }
 
-// Every name an edition lists, once each (the first spelling of a name kept), with the drug
-// `match` gives it, or for a combination the drug of each part. Unmatched names stay, with a
-// null drug: the Formulary page lists every name (owner, 2026-10-31).
+// Unmatched names stay, with a null drug: the Formulary page lists every name.
 export function editionNames(entries, match) {
   const out = new Map();
   for (const e of entries) {
@@ -181,10 +156,7 @@ export function editionNames(entries, match) {
   return [...out.values()];
 }
 
-// The medicines DOH circulars added (db/data/pndf-changes.json) as rows: each must be a name
-// the edition writes (`names`: lowered name -> { name, drugName }), kept in the edition's own
-// spelling. The curator's `drug` is a check on the drug that name matched, never a second
-// copy: a wrong match on a medicine given a date fails the import. Throws on either.
+// The curator's `drug` only checks the match; a wrong match fails the import.
 export function additionRows(changes, names, label) {
   return changes.flatMap((c) => c.added.map((a) => {
     const n = names.get(a.name.toLowerCase());
@@ -196,17 +168,13 @@ export function additionRows(changes, names, label) {
   }));
 }
 
-// The route a preparation's ATC group names, in the words DDInter's route variants use
-// ("Betamethasone (topical)"), or null: D is dermatological, S01 ophthalmic, S02 otic, R01
-// nasal. S03 (eye and ear) and every systemic group name no single route.
 const ATC_ROUTES = [[/^D/, 'topical'], [/^S01/, 'ophthalmic'], [/^S02/, 'otic'], [/^R01/, 'nasal']];
 export function routeOfAtc(code) {
   return ATC_ROUTES.find(([re]) => re.test(code ?? ''))?.[1] ?? null;
 }
 
-// One Masterlist row's route: its ATC group's, else what its dosage form says, read as a
-// product's is (presentationOf). The release codes fluticasone's "Nasal Aqueous Solution"
-// R03BA05, the inhaled group, so the code alone would miss it.
+// The release codes fluticasone's nasal solution R03BA05 (inhaled), so the code alone would miss
+// it.
 export function routeOfPreparation(row) {
   return routeOfAtc(row.ATC) ?? presentationOf(row['Dosage Form']).route;
 }
@@ -218,16 +186,8 @@ const addRoute = (entry, row) => {
 
 const squash = (s) => s.toLowerCase().replace(/[\s-]+/g, '');
 
-// Returns entry -> drug_id, or null. Exact matching only, on the three columns a brand
-// importer uses (drug_name, alt_names, generic_name; never a brand), tried first as
-// written and then with spacing and hyphens ignored ("Interferon Alfa 2B"). Never a near
-// miss: Somatostatin must not find Somatotropin.
-//
-// Candidates, in order: the salt form ("Lithium Carbonate"), the bare moiety, the vaccine
-// suffix ("Hepatitis A Vaccine"), then the other names the PNDF records. A name that
-// several drugs share goes to one, by the rule import-hsa.js uses: the drug of exactly
-// that name, then an alias match, then the lowest id. So "Dexamethasone" is Dexamethasone,
-// not "Dexamethasone (nasal)", which carries the same generic.
+// Exact only, never a brand, never a near miss (Somatostatin is not Somatotropin). A shared name
+// goes to the exact drug, then an alias, then the lowest id.
 export function matcher(drugs) {
   const exact = new Map();
   const loose = new Map();
@@ -243,9 +203,6 @@ export function matcher(drugs) {
     }
   }
   const drugNames = drugs.map((d) => d.drug_name.toLowerCase());
-  // Another salt form of the moiety held as its own drug: "Isosorbide mononitrate" beside
-  // Isosorbide, the parent nitrate, which DDInter keeps apart. A route variant, "Dexamethasone (nasal)",
-  // is not one.
   const saltForms = (stem) => drugNames.some((n) => n.startsWith(`${stem} `) && !n.startsWith(`${stem} (`));
 
   return (entry) => {
@@ -266,11 +223,8 @@ export function matcher(drugs) {
   };
 }
 
-// The PNDF's ATC codes become classes only for a drug with none: RxClass already classes
-// almost every PNDF drug, and the PNDF's codes are not clean enough to override it
-// (heparin injection is coded C05BA03, the topical vasoprotective). Stored at level 4,
-// the level every other class row is at, under the name the code already carries in
-// drug_classes. A code with no name on file is reported, never given an invented one.
+// Only for a drug with none: the PNDF's codes are not clean (heparin injection is C05BA03). A code
+// with no name is reported.
 export function classesToAdd(matched, classed, classNames) {
   const rows = new Map();
   const unnamed = new Set();

@@ -30,7 +30,7 @@
 </template>
 
 <script>
-// Module scope, so it survives the component: Home's moment plays once per visit.
+// Module scope, so Home's moment plays once per visit.
 let momentPlayed = false
 </script>
 
@@ -45,16 +45,13 @@ import SamplePrescription from '@/components/SamplePrescription.vue'
 const authStore = useAuthStore()
 const router = useRouter()
 
-// Home is kept alive, and a kept-alive page's CSS animations replay when it is shown
-// again, so the class goes as soon as the visitor leaves.
+// Kept alive, and a kept-alive page's animations replay, so the class goes on leave.
 const playMoment = ref(!momentPlayed)
 momentPlayed = true
 onDeactivated(() => {
   playMoment.value = false
 })
 
-// The signed-in tier's own page: Check is for professionals only. Signed out, the search
-// stands alone; the menu has Sign in.
 const cta = computed(() => {
   if (authStore.isPharmacist) return { label: 'Open Check', to: '/check' }
   if (authStore.isAuthenticated) return { label: 'Open My list', to: '/dashboard' }
@@ -64,7 +61,6 @@ const cta = computed(() => {
 
 <style scoped>
 .home { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-8); align-items: start; }
-/* Side by side from an upright tablet up, closer together below the desktop. */
 @media (max-width: 959.98px) { .home { gap: var(--space-6); } }
 @media (max-width: 719.98px) { .home { grid-template-columns: 1fr; gap: var(--space-7); } }
 .home-main { display: grid; gap: var(--space-5); align-content: start; }
@@ -74,8 +70,6 @@ const cta = computed(() => {
 .home-sources a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .home-rx { margin-top: var(--space-7); }
 @media (max-width: 959.98px) { .home-rx { margin-top: 0; } }
-/* A phone: the search, then the two ways in as rows, each sentence above who it is for. The tab
-   bar's first tab is the tier's own page, so the button beside the search goes. */
 @media (max-width: 599.98px) {
   .home { gap: var(--space-5); }
   .home-main { gap: var(--space-4); }

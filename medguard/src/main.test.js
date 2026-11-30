@@ -1,9 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
-// Firebase restores a saved session asynchronously, and until it has, the store says
-// "signed out". The real main.js, router and guard run here; only Firebase, the network,
-// the root component and Vuetify are stubbed.
+// The real main.js, router and guard run here; Firebase restores a session asynchronously.
 let restoreSession
 vi.mock('@/util/firebase', () => ({ auth: {}, googleProvider: {}, POPUP_CANCELLED: new Set() }))
 vi.mock('firebase/auth', () => ({

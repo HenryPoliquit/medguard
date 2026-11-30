@@ -114,7 +114,6 @@ describe('Box photos page', () => {
     expect(first.text()).toContain('500 mg Tablet')
     expect(first.text()).toContain('DR-1')
     expect(first.find('a[href="/brands/5"]').exists()).toBe(true)
-    // A registration that has left the register: the photo still shows, and can be removed.
     expect(gone.text()).toContain('DR-GONE')
     expect(gone.text()).toContain('No longer on the register')
     expect(gone.find('.remove').exists()).toBe(true)
@@ -199,7 +198,6 @@ describe('Box photos page', () => {
     const img = boxOf(w, ODD_REF).find('figure img')
     expect(img.attributes('src')).toBe(urlOf('new'))
     expect(img.attributes('alt')).toBe('Box of Biogesic, 250 mg Syrup')
-    // And in the list below, with its brand, the file cleared for the next one.
     expect(w.find('.photos-count').text()).toBe('1')
     expect(w.find('.photo-row').text()).toContain('Biogesic')
     expect(w.find('.photo-row a[href="/brands/5"]').exists()).toBe(true)
@@ -317,7 +315,6 @@ describe('Box photos page', () => {
     expect(box.find('figure').exists()).toBe(false)
     await box.find('.save').trigger('click')
     await flushPromises()
-    // The choice stays, to try again, and nothing live has changed.
     expect(boxOf(w, 'DR-1').find('.box-preview').exists()).toBe(true)
     expect(w.find('.photo-row figure img').attributes('src')).toBe(urlOf('one'))
   })
@@ -460,7 +457,6 @@ describe('Box photos page', () => {
     expect(w.find('.boxes-count').text()).toBe('1 of 3 with a photo')
   })
 
-  // Unread is not none: "No photo yet" on every box would invite a photo that is already live.
   it('a box does not say it has no photo when the list could not be read', async () => {
     answers()
     const plain = api.get.getMockImplementation()
@@ -509,7 +505,6 @@ describe('Box photos page', () => {
   })
 })
 
-// Sent by a professional with a checked licence, and waiting for the administrator.
 const sent = (over = {}) => ({
   submissionId: 7, ref: 'DR-1', brand: 'Biogesic', productId: 5, presentation: '500 mg Tablet',
   submittedAt: '2026-11-12T08:00:00.000Z', fullName: 'Ana Reyes', profession: 'nurse', licenceNo: '0123456', ...over,
@@ -531,7 +526,6 @@ describe('Waiting for review', () => {
     expect(first.text()).toContain('Ana Reyes, nurse')
     expect(first.text()).toContain('0123456')
     expect(first.text()).toContain('12 Nov 2026')
-    // A registration that has left the register, from a sender whose details are not on file.
     const second = waitingRow(w, 'SIN1')
     expect(second.text()).toContain('No longer on the register')
     expect(second.text()).toContain('SIN1')
@@ -562,8 +556,6 @@ describe('Waiting for review', () => {
     expect(img.attributes('alt')).toBe('Photo of Biogesic, 500 mg Tablet, waiting for review')
   })
 
-  // At 160px a number or a label on the box cannot be read, and reading them is the review.
-  // The button's name replaces the image's alt text, so it says which box the photo is of.
   it('a waiting photo can be shown larger, and smaller again', async () => {
     const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1', brand: null, productId: null, presentation: null })] })
     const zoom = (ref) => waitingRow(w, ref).find('button.waiting-zoom')
@@ -573,14 +565,12 @@ describe('Waiting for review', () => {
     expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded')]).toEqual(['Show the photo of Biogesic, 500 mg Tablet larger', 'false'])
     await zoom('DR-1').trigger('click')
     expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1')]).toEqual(['Show the photo of Biogesic, 500 mg Tablet smaller', 'true', true])
-    // The other photo is its own row's business, so the two can be compared; a box that has left the register is named by its number, as its alt text is.
     expect([zoom('SIN1').attributes('aria-label'), zoom('SIN1').attributes('aria-expanded'), larger('SIN1')]).toEqual(['Show the photo of SIN1 larger', 'false', false])
     expect(zoom('SIN1').find('img').attributes('alt')).toBe('Photo of SIN1, waiting for review')
     await zoom('SIN1').trigger('click')
     expect([larger('DR-1'), larger('SIN1')]).toEqual([true, true])
     await zoom('DR-1').trigger('click')
     expect([zoom('DR-1').attributes('aria-label'), zoom('DR-1').attributes('aria-expanded'), larger('DR-1'), larger('SIN1')]).toEqual(['Show the photo of Biogesic, 500 mg Tablet larger', 'false', false, true])
-    // Looking does not decide anything.
     expect(api.post).not.toHaveBeenCalled()
   })
 
@@ -604,7 +594,6 @@ describe('Waiting for review', () => {
     expect(waitingRow(w).find('.waiting-zoom').attributes('aria-expanded')).toBe('false')
   })
 
-  // A photo still on its way can be rejected unseen; its answer then arrives for a row that is gone.
   it('a photo that fails to arrive after its row has gone is dropped without a fuss', async () => {
     let arrive
     api.post.mockResolvedValue({ success: true })
@@ -632,8 +621,6 @@ describe('Waiting for review', () => {
     expect(row.find('.reject').attributes('disabled')).toBeUndefined()
   })
 
-  // Bytes that download but do not decode leave an image the browser cannot show: Approve stays off
-  // until the image has loaded, so it is off here too.
   it('a photo that arrives but cannot be shown is treated as unread: no enlarging, no approving, still rejectable', async () => {
     const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
     await waitingRow(w).find('.waiting-zoom').trigger('click')
@@ -646,7 +633,6 @@ describe('Waiting for review', () => {
     expect(row.find('.approve').attributes('disabled')).toBeDefined()
     expect(row.find('.reject').attributes('disabled')).toBeUndefined()
     expect(row.classes()).not.toContain('is-large')
-    // Only that row: the other photo still shows and can be approved.
     expect(waitingRow(w, 'SIN1').find('img').exists()).toBe(true)
     expect(waitingRow(w, 'SIN1').find('.approve').attributes('disabled')).toBeUndefined()
     expect(api.post).not.toHaveBeenCalled()
@@ -666,12 +652,10 @@ describe('Waiting for review', () => {
     const w = await open({ waiting: [sent()], photos: [photo({ ref: 'DR-1', url: urlOf('old') }), photo({ ref: 'DR-2', url: urlOf('two') })] })
     await waitingRow(w).find('.approve').trigger('click')
     await flushPromises()
-    // Nothing to send but the decision: an empty object, since the API refuses a JSON post with no body.
     expect(api.post).toHaveBeenCalledWith('/api/admin/photo-submissions/7/approve', {})
     expect(api.post).toHaveBeenCalledOnce()
     expect(w.findAll('.waiting-row')).toHaveLength(0)
     expect(w.find('.waiting-section').text()).toContain('Nothing waiting.')
-    // It took the old photo's place, with its brand, and is credited as the API credited it.
     expect(w.find('.photos-count').text()).toBe('2')
     const row = w.find('.photo-row')
     expect(row.find('img').attributes('src')).toBe(urlOf('contributed'))
@@ -695,7 +679,6 @@ describe('Waiting for review', () => {
     expect(api.post).toHaveBeenCalledWith('/api/admin/photo-submissions/7/reject', { reason: 'A label shows' })
     expect(w.findAll('.waiting-row')).toHaveLength(1)
     expect(waitingRow(w, 'DR-1')).toBeUndefined()
-    // A rejected photo is deleted, never published: the photos so far are as they were.
     expect(w.find('.photos-count').text()).toBe('1')
     expect(w.find('.waiting-count').text()).toBe('1')
   })
@@ -724,7 +707,6 @@ describe('Waiting for review', () => {
     api.post.mockRejectedValue(refusal(409, 'This photo has already been reviewed.'))
     const w = await open({ waiting: [sent(), sent({ submissionId: 8, ref: 'SIN1' })] })
     expect(reads('/api/admin/photo-submissions')).toBe(1)
-    // Another tab decided it first, so the list now holds only the other one.
     answers({ waiting: [sent({ submissionId: 8, ref: 'SIN1' })] })
     await waitingRow(w).find('.approve').trigger('click')
     await flushPromises()
@@ -758,7 +740,6 @@ describe('Waiting for review', () => {
     expect(section.find('.error-strip').text()).toContain('MedGuard could not reach its data.')
     expect(section.text()).not.toContain('Nothing waiting')
     expect(section.find('.waiting-count').exists()).toBe(false)
-    // The rest of the page does not wait for it.
     expect(w.text()).toContain('No photos yet.')
     answers({ waiting: [sent()] })
     await section.find('.error-strip button').trigger('click')
@@ -774,7 +755,6 @@ describe('Waiting for review', () => {
     expect(w.find('.waiting-section').text()).not.toContain('Nothing waiting')
   })
 
-  // The admin pages are kept alive, so a photo sent since, or decided in another tab, shows on the way back.
   it('the lists are read again when the page comes back', async () => {
     const w = await open({ waiting: [sent()], photos: [photo()] })
     expect([reads('/api/admin/photos'), reads('/api/admin/photo-submissions')]).toEqual([1, 1])
@@ -788,7 +768,6 @@ describe('Waiting for review', () => {
     expect(w.find('.photos-count').text()).toBe('2')
   })
 
-  // A re-read must not blank the page: the sheet of photos stays while the new list is on its way.
   it('a re-read keeps what is on screen until the new lists land', async () => {
     const w = await open({ waiting: [sent()], photos: [photo()] })
     api.get.mockImplementation(() => new Promise(() => {}))

@@ -53,7 +53,6 @@ describe('admin Overview', () => {
     expect(w.text()).toContain('What needs you now.')
     expect(w.find('.apps-row .todo-n').text()).toBe('2')
     expect(w.find('.apps-row .todo-what').text()).toBe('applications waiting')
-    // created_at is a person's first application, kept on a re-application, so no age is shown.
     expect(w.find('.apps-row').text()).not.toMatch(/ago|day|sent|applied|oldest/i)
     const primary = w.findAll('.btn-primary')
     expect(primary).toHaveLength(1)
@@ -74,7 +73,6 @@ describe('admin Overview', () => {
     expect(w.find('.photos-row .todo-n').text()).toBe('12')
   })
 
-  // "Nothing needs you" would be false when the applications could not be read.
   it('shows unread applications as a failure, never 0, and the photo row still works', async () => {
     const w = await show({ appsFail: true })
     expect(w.find('.apps-row .error-strip').text()).toContain('MedGuard could not reach its data.')
@@ -106,7 +104,6 @@ describe('admin Overview', () => {
     expect(row.find('.todo-n').text()).toBe(String(n))
     expect(row.find('.todo-what').text()).toBe(what)
     expect(row.text()).toContain(aim)
-    // The bar never says it alone: the number is in words beside it.
     expect(row.find('.todo-bar').attributes('aria-hidden')).toBe('true')
     expect(row.find('.todo-bar i').element.style.width).toBe(width)
     const add = row.find('a.btn-secondary')
@@ -123,7 +120,6 @@ describe('admin Overview', () => {
     expect(review.attributes('href')).toBe('/admin/photos')
     expect(review.text()).toBe('Review')
     expect(api.get).toHaveBeenCalledWith('/api/admin/photo-submissions')
-    // Beside Applications in the panel, and ahead of the aim for photos.
     expect(auth.pendingPhotos).toBe(3)
     expect(w.findAll('.todo-row').map((r) => r.classes().find((c) => c.endsWith('-row') && c !== 'todo-row'))).toEqual(['apps-row', 'sent-row', 'photos-row'])
   })
@@ -140,7 +136,6 @@ describe('admin Overview', () => {
     expect(auth.pendingPhotos).toBe(0)
   })
 
-  // A row that vanished because the list could not be read would say nothing waits.
   it('shows an unread list of waiting photos as a failure, and the other rows still work', async () => {
     const w = await show({ sentFail: true })
     expect(w.find('.sent-row .error-strip').text()).toContain('MedGuard could not reach its data.')
@@ -160,7 +155,6 @@ describe('admin Overview', () => {
     expect(w.find('.sent-row').exists()).toBe(false)
   })
 
-  // A decision on Applications or Box photos, or a photo saved, shows here on the way back.
   it('reads every list again each time it is shown', async () => {
     const w = await show()
     serve({ waiting: 1, sent: 1 })

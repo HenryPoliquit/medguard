@@ -2,9 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 
-// The medicines DOH circulars added to the PNDF since November 2022, read by hand
-// (db/data/pndf-changes.json; docs/audit/2026-10-31-formulary-record.md). Each entry is a
-// dated claim on a medicine's page, so its shape is checked before anything imports it.
+// Each entry is a dated claim on a medicine's page, so its shape is checked before import.
 const { changes } = JSON.parse(fs.readFileSync(new URL('../db/data/pndf-changes.json', import.meta.url), 'utf8'));
 
 test('every recorded circular has a number, a date as printed, a subject, an https link and a medicine', () => {

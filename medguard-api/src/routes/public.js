@@ -5,20 +5,11 @@ import {
   errorResponse, notFound, listResponse, objectResponse, presentations, heldBackRow,
 } from './schemas.js';
 
-// Public, UNAUTHENTICATED endpoints for the general-public "Compare medicines" view.
-// They serve drug IDENTITY only (name / generic / brand / class) by calling the drugs
-// service, which never touches the interactions table. Interaction and severity data
-// stay pharmacist-only. Each route sets its own per-route rate limit, since it is open to the
-// internet: 120 a minute, sized for a demo room behind one address (looser than the code's
-// global default of 100, tighter than the deployed 600).
+// Identity only, never interaction data. 120 a minute, sized for a demo room behind one address.
 export const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
 
-// Response schemas are enforced, which makes them a second, structural guarantee of the
-// public boundary: even if a future service change started returning severity data,
-// fast-json-stringify would strip it before it left the process.
-// A drug row (found by its own names) or a product row (found by its brand). A product's id
-// is the one unambiguous handle on it, since one brand string can be several products; it
-// reveals nothing the row does not already show.
+// The response schema strips anything else a service might return. A product's id is its one
+// unambiguous handle.
 const publicSearchRow = {
   type: 'object',
   properties: {
@@ -187,7 +178,6 @@ const publicErrors = {
   500: { ...errorResponse, description: 'Internal server error' },
 };
 
-// The one answer for both profile lookups: not found, ambiguous, or the profile.
 function sendProfile(reply, profile) {
   if (!profile) return reply.code(404).send({ success: false, error: 'Drug not found' });
   if (profile.kind === 'ambiguous') {
@@ -197,8 +187,6 @@ function sendProfile(reply, profile) {
 }
 
 async function routes(fastify) {
-  // GET /api/public/drugs?q=&limit= — typeahead over drug / generic / brand names.
-  // Returns a minimal shape (no interaction data).
   fastify.get('/api/public/drugs', {
     schema: {
       tags: ['Public'],
@@ -226,10 +214,7 @@ async function routes(fastify) {
     return { success: true, data, count: data.length };
   });
 
-  // GET /api/public/held-back?q=&limit= — registered products MedGuard cannot check, with
-  // what DDInter holds of them and why the rest holds them back. Kept out of search and the
-  // profiles on purpose (spec §6.3): no page shows a row it was not designed for, and none
-  // of these is ever an entry a check can take.
+  // Kept out of search and the profiles: none of these can be checked.
   fastify.get('/api/public/held-back', {
     schema: {
       tags: ['Public'],
@@ -247,8 +232,6 @@ async function routes(fastify) {
     return { success: true, data, count: data.length };
   });
 
-  // GET /api/public/philippine-names — DDInter's name to the Philippine one, so a page can say
-  // Paracetamol where it names an ingredient nobody typed (one inside Biogesic). Names only.
   fastify.get('/api/public/philippine-names', {
     schema: {
       tags: ['Public'],
@@ -261,8 +244,6 @@ async function routes(fastify) {
     config: publicRateLimit,
   }, async () => ({ success: true, data: await philippineNames(fastify.pg) }));
 
-  // GET /api/public/drugs/:name — identity profile: active ingredient, class, and the
-  // other brands the same medicine is sold as. No interaction/severity data.
   fastify.get('/api/public/drugs/:name', {
     schema: {
       tags: ['Public'],
@@ -276,9 +257,7 @@ async function routes(fastify) {
     config: publicRateLimit,
   }, async (request, reply) => sendProfile(reply, await getPublicProfile(fastify.pg, { name: request.params.name })));
 
-  // GET /api/public/products/:id — the same identity profile for the exact product the user
-  // picked from search, which is how the website asks: a brand string can name several
-  // products with different ingredients, and an id cannot.
+  // A brand can name several products; an id cannot.
   fastify.get('/api/public/products/:id', {
     schema: {
       tags: ['Public'],

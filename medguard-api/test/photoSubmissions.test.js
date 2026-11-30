@@ -1,6 +1,4 @@
-// Box photos sent by licensed professionals, and the administrator's review of them
-// (docs/audit/2026-11-14-photo-contributions-plan.md). Storage is stubbed as test/photos.test.js
-// stubs it: one ordered log across the database and the bucket, because the order is the point.
+// One ordered log across the database and the bucket, because the order is the point.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import Fastify from 'fastify';
@@ -18,7 +16,6 @@ const OLD_PATH = 'medicine-photos/old.jpg';
 const STORED = Buffer.from('the stored image');
 const SENDER_WORDS = 'Sending photos needs an approved account with a PRC licence number.';
 
-// A JPEG built by hand: the start marker, segments, then a scan copied as it is.
 const segment = (marker, body) => {
   const data = Buffer.from(body);
   const length = Buffer.alloc(2);
@@ -34,10 +31,7 @@ const SCAN = Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 
 const jpeg = (...segments) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...segments, SCAN]);
 const SENT = jpeg(APP0, EXIF, DQT, COM);
 
-// As getPharmacistApplication reads it: decided_at is stamped only by the administrator's decision.
 const APPROVED = { status: 'approved', licence_no: '0012345', decided_at: new Date('2026-11-10T00:00:00Z') };
-// Approved with a licence nobody decided on: a work-email domain approved an application, or a row
-// was approved before 2026-10-27, when decisions began to be dated, and not decided again.
 const UNDECIDED = { ...APPROVED, decided_at: null };
 const WAITING = { submission_id: '41', ref: 'DR-XY1', user_id: 7, object_path: PRIVATE, status: 'pending' };
 const DATE = new Date('2026-11-14T00:00:00Z');
@@ -73,7 +67,6 @@ function world({
     }
     if (/FOR UPDATE/.test(text)) {
       log.push({ op: 'lock', text, params });
-      // A lock that names an owner finds only that owner's row.
       return rows(submission && (params[1] == null || params[1] === submission.user_id) ? [submission] : []);
     }
     if (/UPDATE medguard\.pharmacists/.test(text)) {
@@ -184,7 +177,6 @@ test('stripJpegMetadata', () => {
   assert.deepEqual(stripped.subarray(stripped.length - SCAN.length), SCAN, 'the scan is copied unchanged');
   assert.equal(stripped.includes('Exif'), false);
   assert.equal(stripped.includes('counter'), false);
-  // XMP and IPTC ride in APP1 and APP13; APP15 is dropped too.
   assert.deepEqual(stripJpegMetadata(jpeg(segment(0xed, 'Photoshop 3.0'), segment(0xef, 'x'), DQT)), jpeg(DQT));
 
   assert.equal(stripJpegMetadata(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), null, 'a PNG');
@@ -193,13 +185,10 @@ test('stripJpegMetadata', () => {
   assert.equal(stripJpegMetadata(Buffer.concat([Buffer.from([0xff, 0xd8]), APP0])), null, 'no scan at all');
 });
 
-// The final review of 2026-11-14: the first version copied everything from the first scan to the end
-// of the data, so EXIF after the end of the image, or between the scans of a progressive JPEG, was kept.
 const SOI = Buffer.from([0xff, 0xd8]);
 const EOI = Buffer.from([0xff, 0xd9]);
 const SOF2 = segment(0xc2, [8, 0, 1, 0, 1, 1, 1, 0x11, 0]);
 const scanOf = (data) => Buffer.concat([segment(0xda, [1, 1, 0, 0, 0x3f, 0]), Buffer.from(data)]);
-// The first scan holds a stuffed FF 00 and a restart marker FF D0, the second FF 00 and FF D7.
 const FIRST = scanOf([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56]);
 const SECOND = scanOf([0x78, 0xff, 0x00, 0xff, 0xd7, 0x9a]);
 const progressive = (...between) => Buffer.concat([SOI, SOF2, DQT, FIRST, ...between, SECOND, EOI]);
@@ -213,10 +202,8 @@ test('stripJpegMetadata drops EXIF placed after the end of the image', () => {
 });
 
 test('stripJpegMetadata drops bytes appended after the end of the image', () => {
-  // A phone "motion photo" is a JPEG with an MP4 after its end marker.
   const video = Buffer.concat([Buffer.from('\0\0\0\x18ftypmp42'), Buffer.alloc(2000, 0xab)]);
   assert.deepEqual(stripJpegMetadata(Buffer.concat([SENT, video])), jpeg(DQT));
-  // A second whole picture with its own metadata goes the same way.
   assert.deepEqual(stripJpegMetadata(Buffer.concat([SENT, SENT])), jpeg(DQT));
 });
 
@@ -227,7 +214,6 @@ test('stripJpegMetadata drops metadata between the scans and keeps every scan by
   assert.equal(stripped.includes('counter'), false);
   assert.ok(stripped.includes(Buffer.from([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56])), 'the first scan: a stuffed byte and a restart marker');
   assert.ok(stripped.includes(Buffer.from([0x78, 0xff, 0x00, 0xff, 0xd7, 0x9a])), 'the second scan');
-  // Tables and the like between scans are kept whole.
   assert.deepEqual(stripJpegMetadata(progressive(EXIF, DQT, COM)), progressive(DQT));
 });
 
@@ -241,9 +227,7 @@ test('stripJpegMetadata drops APP0, thumbnails included, and keeps APP14', () =>
 test('stripJpegMetadata skips fill bytes before a marker', () => {
   const fill = Buffer.from([0xff, 0xff]);
   assert.deepEqual(stripJpegMetadata(Buffer.concat([SOI, fill, DQT, fill, EXIF, fill, SCAN])), jpeg(DQT));
-  // After a scan the fill bytes belong to the scan data and come out as they went in; the marker is read after them.
   assert.deepEqual(stripJpegMetadata(Buffer.concat([SOI, SOF2, DQT, FIRST, fill, EXIF, SECOND, EOI])), Buffer.concat([SOI, SOF2, DQT, FIRST, fill, SECOND, EOI]));
-  // Inside a scan a fill byte is scan data and comes out as it went in.
   const padded = Buffer.concat([SOI, DQT, scanOf([0x12, 0xff, 0x00, 0x34, 0xff, 0xff, 0xff, 0xd9])]);
   assert.deepEqual(stripJpegMetadata(padded), padded);
 });
@@ -285,15 +269,12 @@ test('sending needs a checked licence', async () => {
   }
 });
 
-// Security review, 2026-11-14: a licence typed into an application that a work-email domain then
-// approved was never checked by anyone, so it is not enough to send. Only a decision is proof.
 test('a licence no administrator decided on cannot send', async () => {
   const w = world({ application: UNDECIDED });
   const res = await send(appFor(w), goodBody);
   assert.equal(res.statusCode, 403);
   assert.equal(words(res), SENDER_WORDS);
   assert.deepEqual(w.ops(), ['application']);
-  // The reader selects the decision's date, so an unread column can never pass as decided.
   assert.match(w.log[0].text, /\bdecided_at\b/);
 
   const me = await appFor(world({ application: UNDECIDED })).inject({ url: '/api/auth/me', headers: AUTH });
@@ -364,7 +345,6 @@ test('a sent photo is stored without its metadata, on the private path', async (
   assert.equal(saved.options.resumable, false);
   assert.equal(saved.options.metadata?.cacheControl, undefined, 'no public cache header');
 
-  // The row first, naming the object it will hold, then the object.
   assert.deepEqual(w.ops(), ['application', 'box', 'insert', 'save']);
   assert.deepEqual(w.log.find((e) => e.op === 'insert').params, ['DR-XY1', 1, saved.path, config.photos.dailyMax]);
   assert.equal(w.paths().some((p) => p.startsWith('medicine-photos/')), false);
@@ -405,7 +385,6 @@ test('a failed upload uses no allowance', async () => {
   assert.deepEqual(w.log.find((e) => e.op === 'unsend').params, ['41']);
 });
 
-// The limiter's hook runs before preParsing, so a refused request counts as well.
 test('the burst limit is keyed on the token', async () => {
   const app = Fastify();
   await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
@@ -468,7 +447,6 @@ test('the waiting list has one row per photo', async () => {
     submissionId: 41, ref: 'DR-XY1', brand: 'Biogesic', productId: 7, presentation: '500 mg Tablet',
     submittedAt: DATE.toISOString(), fullName: 'Dr A Reyes', profession: 'pharmacist', licenceNo: '0012345',
   }]);
-  // A registration can be on two products: the box is read with a lateral LIMIT 1, never a plain join.
   const { text } = w.log.find((e) => e.op === 'waiting');
   assert.match(text, /LEFT JOIN LATERAL[\s\S]*LIMIT 1/);
   assert.doesNotMatch(text, /JOIN medguard\.product_registrations [a-z]+ ON/);
@@ -501,7 +479,6 @@ test('approving copies to the public path, publishes and cleans up', async () =>
   assert.equal(copy.options.contentType, 'image/jpeg');
 
   assert.deepEqual(w.log.find((e) => e.op === 'lock').params, [41, null], 'no owner: the administrator decides on any photo');
-  // uploaded_by is the administrator who approved it (test-uid), never the sender (user 7).
   assert.deepEqual(w.log.find((e) => e.op === 'publish').params, ['DR-XY1', copy.dest, 'Photo: MedGuard contributor', 'test-uid']);
   const decided = w.log.find((e) => e.op === 'decide');
   assert.match(decided.text, /status = 'approved'/);
@@ -570,8 +547,6 @@ test('a rejection that cannot delete the image answers 502 and the photo keeps w
   assert.deepEqual(w.ops(), ['begin', 'lock', 'delete', 'rollback']);
 });
 
-// Withdrawing (owner, 2026-11-14): the sender takes back a photo that is still waiting. The fake
-// account is user 1; WAITING is user 7's. 'unsend' is the world's name for deleting a submission row.
 const withdraw = (app, id = 41, headers = AUTH) => app.inject({ method: 'DELETE', url: `/api/me/photo-submissions/${id}`, headers });
 const MINE = { ...WAITING, user_id: 1 };
 
@@ -630,8 +605,6 @@ test('a stranger is refused before the photo number is read', async () => {
   assert.deepEqual(w.ops(), []);
 });
 
-// Owner, 2026-11-14: a waiting photo stands on the strength of a checked licence, so it does not
-// outlive it. The decision is committed first and its answer is the same as ever.
 const DECIDED = {
   user_id: 7, email: 'a@hospital.ph', full_name: 'Dr A', licence_no: '123', profession: 'doctor', institution: null,
   status: 'rejected', created_at: DATE, decided_by: 'test-uid', decided_at: DATE, decision_reason: 'Lapsed',
@@ -650,7 +623,6 @@ test('a rejection or revoke rejects the sender\'s waiting photos with the reason
     assert.equal(res.statusCode, 200, decision);
     assert.equal(JSON.parse(res.payload).data.status, 'rejected', 'the decision answers as before');
 
-    // The decision commits first; then the waiting photos of that account, one transaction each.
     const ops = w.ops();
     assert.deepEqual(ops.slice(0, 5), ['begin', 'decision', 'block', 'commit', 'pending'], decision);
     assert.deepEqual(w.log.find((e) => e.op === 'pending').params, [7]);
@@ -724,7 +696,6 @@ test('rejectWaitingOf counts what it rejected, and one failure does not stop the
   assert.deepEqual(w.log.filter((e) => e.op === 'decide').map((e) => e.params[0]), [42, 43]);
   assert.equal(warnings.some(([, words]) => /could not be rejected/.test(words)), true);
 
-  // It never throws, even when the list of waiting photos cannot be read.
   const broken = await rejectWaitingOf({ query: async () => { throw new Error('database down'); }, pool: w.pool }, bucket, {
     userId: 7, adminUid: 'test-uid', log,
   });
@@ -736,7 +707,6 @@ test('deleting an account deletes its waiting photos', async () => {
   const w = world({ accountObjects: objects });
   const res = await appFor(w).inject({ method: 'DELETE', url: '/api/me', headers: AUTH });
   assert.equal(res.statusCode, 200);
-  // The objects are read before the rows cascade away, and deleted after them.
   assert.deepEqual(w.ops(), ['objects', 'account', 'delete', 'delete']);
   assert.deepEqual(w.log.find((e) => e.op === 'objects').params, [1]);
   assert.deepEqual(w.paths(), objects, 'a published photo stays');
@@ -754,8 +724,6 @@ test('deleting an account deletes its waiting photos', async () => {
   assert.equal(warnings.length, 2);
 });
 
-// Final review, 2026-11-14: the bucket lookup sat outside the quiet path, so a failure there answered
-// 500 after the rows were gone, and the website stopped before it deleted the Firebase sign-in.
 test('deleting an account still succeeds when the bucket cannot be reached, and logs the paths it left', async () => {
   const objects = [PRIVATE, 'photo-submissions/66666666-7777-8888-9999-000000000000.jpg'];
   const w = world({ accountObjects: objects });
@@ -778,11 +746,9 @@ test('deleting an account still succeeds when the bucket cannot be reached, and 
 test('/api/auth/me says whether this account can send', async () => {
   const me = async (w, role, options) => JSON.parse((await appFor(w, { role, ...options }).inject({ url: '/api/auth/me', headers: AUTH })).payload).user;
   assert.equal((await me(world(), 'pharmacist')).canSendPhotos, true);
-  // With no bucket the sending route answers 501, so the website must not offer the form.
   assert.equal((await me(world(), 'pharmacist', { bucketName: null })).canSendPhotos, false);
   assert.equal((await me(world({ application: { ...APPROVED, licence_no: null } }), 'pharmacist')).canSendPhotos, false);
   assert.equal((await me(world({ application: null }), 'patient')).canSendPhotos, false);
-  // An approved licence on an account that is not a professional now (a Google sign-in) cannot send.
   assert.equal((await me(world(), 'patient')).canSendPhotos, false);
 });
 

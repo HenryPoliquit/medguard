@@ -1,9 +1,6 @@
 <template>
   <div ref="root" class="readout" :class="{ 'is-updating': updating }">
-    <!-- Print only. A sheet outlives the screen it came from and is the artefact most
-         likely to be read later as authoritative, so it states when it was produced, what
-         it was produced from, and what it is not. Screen readers see it too — it is
-         hidden by CSS, not by aria-hidden, because none of it is decorative. -->
+    <!-- Hidden by CSS, not aria-hidden: none of it is decorative. -->
     <div class="print-only print-meta">
       <h2 class="print-title"><BrandMark :size="24" />MedGuard interaction check</h2>
       <p class="print-line">
@@ -15,25 +12,20 @@
       <p v-if="disclaimer" class="print-disclaimer">{{ disclaimer }}</p>
     </div>
 
-    <!-- A re-check is running. Always in the DOM so the change is announced; the last
-         result stays on screen, dimmed, until the new one replaces it. -->
+    <!-- Always in the DOM so the change is announced. -->
     <p class="updating-line caption no-print" role="status">{{ updating ? 'Updating…' : '' }}</p>
 
     <div class="readout-body">
-      <!-- A name the reference data doesn't contain was never checked. It comes FIRST, and
-           it never lets the all-clear panel stand in for it: an unrecognised drug is not a
-           compatible one, and the two are opposite clinical answers. -->
+      <!-- An unrecognised drug is not a compatible one: it comes first and keeps the all-clear away. -->
       <div v-if="unresolved.length" class="warn-strip unresolved-strip" role="alert">
         ⚠ {{ words.unresolved(unresolved) }}
       </div>
-      <!-- A name that matches several products was not looked up either, so it sits with
-           the unresolved names, first, and it too keeps the all-clear away. -->
+      <!-- Not looked up either, so it keeps the all-clear away too. -->
       <div v-if="ambiguous.length" class="warn-strip ambiguous-strip" role="alert">
         ⚠ {{ words.ambiguous(ambiguous.map((a) => a.name)) }}
       </div>
 
-      <!-- One ingredient through two of the entered medicines. A classification, never a
-           severity: ink and surface only, no badge and no severity colour. -->
+      <!-- A classification, never a severity. -->
       <div v-if="sameIngredient.length" class="same-strip" role="status">
         <p v-for="s in sameIngredient" :key="s.drug" class="same-line">
           <strong><MedicineLink :name="s.drug" new-tab>{{ nameFor(s.drug) }}</MedicineLink></strong> {{ sameText(s) }}
@@ -41,10 +33,7 @@
       </div>
 
       <template v-if="listed.length">
-        <!-- On a phone the counts stay in view while the findings scroll beneath them. -->
         <div v-if="isPhone" class="counts-pin no-print"><SeverityCounts :interactions="listed" /></div>
-        <!-- The answer first: how many, how bad, and where it comes from, said once here
-             rather than on every row. -->
         <div class="summary-bar" role="status">
           <div class="summary-head">
             <h3 class="summary-title">
@@ -53,8 +42,6 @@
             <span v-if="subjectCount" class="caption">among {{ subjectCount }} medicines</span>
           </div>
           <SeverityCounts :interactions="listed" />
-          <!-- The one badge that is not a severity word: say what it means where it is
-               counted, not only inside a row a reader may never open. -->
           <p v-if="summary.notGraded" class="ungraded-note">
             Not graded: DDInter lists an interaction for the pair but gives it no severity grade.
           </p>
@@ -63,7 +50,6 @@
           </p>
         </div>
 
-        <!-- Criticals are always shown and always first. -->
         <div v-if="critical.length" class="row-group">
           <SeverityBlock
             v-for="it in critical"
@@ -74,9 +60,7 @@
           />
         </div>
 
-        <!-- The rest. Folded only where the caller asks for it, and never folded when they
-             are the only findings — hiding the entire answer behind a disclosure triangle
-             would read as "nothing found". -->
+        <!-- Never folded when they are the only findings: a closed fold reads as nothing found. -->
         <details v-if="caution.length && foldCautions" class="caution-fold" :open="!critical.length">
           <summary class="caution-summary">
             <span class="fold-mark" aria-hidden="true">▸</span>
@@ -103,11 +87,7 @@
         </div>
       </template>
 
-      <!-- All-clear ONLY when every name resolved AND every pair could actually be looked
-           up. An unresolved name and an unpublishable pair are different reasons for the
-           same thing: part of this set was never checked, so a green panel beside either
-           would contradict it. Nor beside one ingredient taken twice, or a row inside a
-           product: something came back, and a green panel would read as nothing did. -->
+      <!-- All-clear ONLY when every name resolved, every pair was checkable, and nothing else came back. -->
       <div
         v-else-if="allClear"
         class="cleared-panel"
@@ -120,12 +100,7 @@
         </div>
       </div>
 
-      <!-- Not checkable. DDInter holds nothing for these drugs, neither in its files (which
-           omit six ATC categories, C G J M N S) nor on its website, so the absence of a row
-           is evidence of nothing. It sits outside the chain above for the same reason the duplication
-           panel does: it is not an interaction and carries NO severity. Hatched, never a
-           severity colour, and never worded as an all-clear — this is the one finding a
-           reader is most likely to mistake for one. -->
+      <!-- Not checkable: no row is evidence of nothing. No severity, never an all-clear. -->
       <div v-if="gaps.length" class="gap-panel" role="status">
         <h3 class="panel-title">{{ words.gapTitle }}</h3>
         <p class="panel-lede">{{ words.gap }}</p>
@@ -135,9 +110,7 @@
         </div>
       </div>
 
-      <!-- Shared drug class. Deliberately outside the chain above: a different kind of
-           finding, it carries NO severity, and it shows whether or not any interaction was
-           found. A plain rule, never a severity colour, and never worded as a warning. -->
+      <!-- Shared class: a different kind of finding, no severity, never worded as a warning. -->
       <div v-if="duplications.length" class="dup-panel" role="status">
         <h3 class="panel-title">Same drug class</h3>
         <p class="panel-lede">{{ words.duplication }}</p>
@@ -147,10 +120,7 @@
         </div>
       </div>
 
-      <!-- Pairs only inside one combination (a combination brand, or a combination name such
-           as Co-amoxiclav): its maker combined them, so they are shown, by combination, but
-           never mixed into or counted with what the reader combined. Last,
-           below everything that was not looked up, and open when nothing else leads. -->
+      <!-- Pairs only inside one combination: its maker's, never counted with what the reader combined. -->
       <details v-if="groups.length" class="inside-fold" :open="!listed.length">
         <summary class="caution-summary">
           <span class="fold-mark" aria-hidden="true">▸</span>
@@ -191,15 +161,8 @@ import {
   freshPairs, insideGroups, insideOnly, joinAnd, levelRank, loneCombination, pairKey, severityDisplay, severityRank, severitySummary,
 } from '@/config/severity'
 
-// One readout for both surfaces that show interaction findings: the pharmacist's /check
-// and the patient's /dashboard. They render the SAME envelope — { interactions,
-// unresolved, duplications } — and used to do it through separately written markup, which
-// had already drifted twice: the count chips lost their severity colour on one side, and
-// the ranking was inverted on the other.
-//
-// What differs between the two is WORDING, not rules. So the wording is data and the
-// rules are code.
-// The source's own caution, quoted from its terms page (ddinter2.scbdd.com/terms/, read 2026-11-25).
+// One readout for /check and the shelf: the wording is data, the rules are code.
+// DDInter's own caution, quoted from ddinter2.scbdd.com/terms/ (read 2026-11-25).
 const DDINTER_CAUTION = 'As DDInter puts it, "the absence of an interaction does not necessarily mean no interactions exist."'
 const TONE = {
   pharmacist: {
@@ -254,77 +217,52 @@ const props = defineProps({
   interactions: { type: Array, default: () => [] },
   unresolved: { type: Array, default: () => [] },
   duplications: { type: Array, default: () => [] },
-  // Pairs whose absence carries no information, because the source holds nothing that
-  // could have held them, in its files or on its website. Held apart from `interactions`
-  // for the same reason `unresolved` is: it is the absence of a lookup, not the result of one.
+  // The absence of a lookup, not the result of one.
   unpublished: { type: Array, default: () => [] },
-  // Wording only. Never let this switch a RULE — that is the whole point of the split.
+  // Wording only; never let it switch a rule.
   tone: { type: String, default: 'pharmacist' },
-  // How many medicines were checked, for "among N medicines". Omit to leave it out.
   subjectCount: { type: Number, default: 0 },
-  // The checker folds cautions away so criticals dominate a triage glance; the patient
-  // shelf is short enough to show whole.
   foldCautions: { type: Boolean, default: false },
-  // Printed at the top of the sheet. The screen shows this through ReferenceNote; on
-  // paper it has to travel with the findings, because the sheet is what gets kept.
+  // It travels with the findings on paper, because the sheet is what gets kept.
   disclaimer: { type: String, default: '' },
-  // A re-check is running. The last result stays on screen, dimmed, rather than being
-  // swapped for a spinner, so the page does not collapse and regrow under the reader.
+  // The last result stays, dimmed, so the page does not collapse under the reader.
   updating: { type: Boolean, default: false },
-  // Canonical name -> the name the reader picked it by. The answer echoes the name they
-  // used; each row still shows the reference name beneath it.
   labels: { type: Object, default: () => ({}) },
-  // The product parts of the envelope (docs/audit/2026-10-21-combination-products-spec.md):
-  // one drug reached through two entries, names matching several products, and what was
-  // entered, which says what each product contains.
   sameIngredient: { type: Array, default: () => [] },
   ambiguous: { type: Array, default: () => [] },
   entries: { type: Array, default: () => [] },
 })
 
-// The name it was picked by, else the Philippine name: the paracetamol inside Biogesic was not
-// picked by any name.
 const nameFor = (n) => props.labels[n] || phName(n)
 const compatible = severityDisplay.compatible
 
-// "is in Biogesic and Neozep." — or "is also in Neozep." when the drug was entered as
-// itself too, which the list would otherwise name as one of its own sources.
 function sameText(s) {
   const others = s.entries.filter((e) => e !== s.drug)
   return others.length < s.entries.length ? `is also in ${joinAnd(others)}.` : `is in ${joinAnd(s.entries)}.`
 }
 
-// What the reader combined: every row two entries bring together. A row only inside one
-// product goes to the fold instead, and so does a pair there that no lookup could reach.
 const listed = computed(() => props.interactions.filter((r) => !insideOnly(r)))
 const gaps = computed(() => props.unpublished.filter((p) => !insideOnly(p)))
 const groups = computed(() => insideGroups(props.entries, props.interactions, props.unpublished))
 const allClear = computed(() => !props.interactions.length && !props.unresolved.length
   && !props.ambiguous.length && !props.unpublished.length && !props.sameIngredient.length)
 
-// Captured once per render rather than reactively: a sheet records when it was produced,
-// and a clock that ticks after printing would date the paper wrongly.
+// Captured once: a clock that ticks after printing would date the paper wrongly.
 const printedAt = new Date().toLocaleString('en-GB', {
   day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })
 
 const words = computed(() => TONE[props.tone] || TONE.pharmacist)
-// One combination checked on its own: the all-clear speaks of its ingredients.
 const lone = computed(() => loneCombination(props.entries))
 const summary = computed(() => severitySummary(listed.value))
-// The fold's label in the badges' own words. Never "non-critical": an ungraded pair is not
-// known to be (owner, 2026-10-26).
+// Never "non-critical": an ungraded pair is not known to be.
 const cautionLabel = computed(() => {
   const c = severitySummary(caution.value)
   return [c.caution && `${c.caution} Caution`, c.notGraded && `${c.notGraded} Not graded`]
     .filter(Boolean).join(', ')
 })
 
-// Most severe FIRST, in one place. rank is 0 = critical, 1 = caution, so the comparator
-// ascends. Getting this backwards is the same trap the backend documents for
-// `ORDER BY i.severity`, and the patient dashboard had it inverted — sorting descending
-// under a comment that said "Criticals first", so a non-clinician saw cautions above
-// criticals. Within a severity, DDInter's own level: Moderate, Minor, then ungraded.
+// Most severe first (rank 0 = critical); the shelf once had this inverted.
 const ranked = computed(() =>
   [...listed.value].sort((a, b) =>
     severityRank(a.severity) - severityRank(b.severity) || levelRank(a.level) - levelRank(b.level)),
@@ -332,16 +270,12 @@ const ranked = computed(() =>
 const critical = computed(() => ranked.value.filter((i) => i.severity === 'critical'))
 const caution = computed(() => ranked.value.filter((i) => i.severity !== 'critical'))
 
-// Pairs the last re-check added. The first result this readout shows marks nothing: "new"
-// only means something against a result the reader has already seen.
+// "New" only means something against a result already seen.
 const fresh = ref(new Set())
 watch(listed, (next, prev) => {
   fresh.value = freshPairs(prev, next)
 })
 
-// A closed <details> prints closed in every browser: a folded caution or a collapsed row
-// would be missing from the sheet with nothing to say so. Open them for printing, then
-// close exactly the ones that were closed.
 const root = ref(null)
 let reopened = []
 function openForPrint() {
@@ -366,7 +300,6 @@ const isPhone = useIsPhone()
 
 <style scoped>
 .readout { position: relative; }
-/* Sits in the space above the readout, so announcing an update moves nothing. */
 .updating-line { position: absolute; top: -1.75rem; right: 0; margin: 0; color: var(--ink-muted); }
 .readout-body {
   display: flex;
@@ -376,7 +309,6 @@ const isPhone = useIsPhone()
 }
 .readout.is-updating .readout-body { opacity: 0.55; }
 
-/* Shown only by the @media print block in medguard.css. */
 .ungraded-note { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
 .print-meta { border-bottom: 1px solid var(--ink); padding-bottom: var(--space-3); margin-bottom: var(--space-2); }
 .print-title {
@@ -434,8 +366,6 @@ const isPhone = useIsPhone()
 .caution-fold[open] > .caution-summary .fold-mark,
 .inside-fold[open] > .caution-summary .fold-mark { transform: rotate(90deg); }
 
-/* One ingredient taken twice: ink on the card surface, set apart by an ink rule. Never a
-   severity colour, because it is not a severity. */
 .same-strip {
   padding: var(--space-3) var(--space-4);
   background: var(--surface-card);
@@ -478,7 +408,6 @@ const isPhone = useIsPhone()
 }
 .panel-drugs { font-weight: 600; overflow-wrap: anywhere; }
 .panel-class { color: var(--ink-muted); font-size: var(--step-caption); margin-left: auto; }
-/* A phone: findings are rows to the edges, not cards, and the words around them lose their boxes. */
 @media (max-width: 599.98px) {
   .readout-body { gap: var(--space-3); }
   .counts-pin {

@@ -1,21 +1,12 @@
-// DDInter's website, read as data: one drug's answer, both sides of a pair merged, and the
-// site's numeric levels mapped to DDInter's words only as far as the shared pairs prove it.
-// Pure; db/ddinter-site-harvest.js does the fetching and the writing.
-//
-// The bulk files DDInter publishes cover eight ATC categories; its website answers for every
-// drug. The site gives each interaction a number (its own page renders 3 Major, 2 Moderate,
-// 1 Minor, anything else Unknown). That rendering is not trusted: the mapping is derived from
-// the pairs both sources hold, and a mapping the data does not support stops the run.
+// The site's numeric levels are mapped to DDInter's words only as far as the pairs both sources
+// hold prove it.
 
 const SITE = 'https://ddinter2.scbdd.com';
 
-// The site's mechanism flags, in the order MedGuard records them.
 const MECHANISMS = ['absorption', 'distribution', 'metabolism', 'excretion', 'synergistic_effect', 'antagonistic_effect', 'others'];
 
-// The share of a site level's shared pairs its word must cover.
 const MAPPING_FLOOR = 0.98;
 
-/** One /server/interact-with/<id>/ answer, reduced to partners, levels and mechanisms. */
 function parseInteractResponse(json) {
   if (!Array.isArray(json?.data) || !Number.isInteger(json.recordsTotal)) {
     throw new Error('DDInter answer changed shape (no data array or recordsTotal)');
@@ -33,11 +24,7 @@ function parseInteractResponse(json) {
 
 const idNumber = (id) => Number(String(id).replace(/^DDInter/, ''));
 
-/**
- * Every drug's answer merged into one row per unordered pair, a the lower id. A pair whose
- * two sides (or two rows of one side) give different levels is a conflict: listed, never
- * stored, since neither level can be said to be DDInter's. Mechanisms are the union.
- */
+// A pair whose sides disagree on the level is a conflict: listed, not stored as either level.
 function mergeSitePairs(byDrug) {
   const seen = new Map();
   const names = new Map();
@@ -66,11 +53,7 @@ function mergeSitePairs(byDrug) {
   return { pairs: pairs.sort(order), conflicts: conflicts.sort(order), names };
 }
 
-/**
- * Site number -> DDInter word, from the pairs both sources hold ([{ siteLevel, fileLevel,
- * pairs }]). Throws unless each site level's most common word covers MAPPING_FLOOR of its
- * shared pairs, no two site levels share a word, and every level in siteLevels was seen.
- */
+// Throws unless each level's commonest word covers MAPPING_FLOOR and no two share a word.
 function provenSiteLevels(overlap, siteLevels = []) {
   const bySite = new Map();
   for (const { siteLevel, fileLevel, pairs } of overlap) {
@@ -95,15 +78,9 @@ function provenSiteLevels(overlap, siteLevels = []) {
   return mapping;
 }
 
-// DDInter's words, worst first: the rank the file import's tie-break uses.
 const WORST_FIRST = ['Major', 'Moderate', 'Minor', 'Unknown'];
 
-/**
- * The pairs mergeSitePairs set aside, each kept at the worse of the two levels its sides
- * gave: [{ a, b, level, levels }], levels the mapped words joined with ';'. Dropping such a
- * pair would read as "no known interaction" for a pair DDInter lists at Moderate and Major;
- * both levels are DDInter's own, and keeping the worse is the files' tie-break.
- */
+// Kept at the worse level: dropping them would read as no known interaction.
 function conflictRows(conflicts, mapping) {
   return conflicts.map(({ a, b, levels }) => {
     const words = levels.map((l) => mapping.get(l));

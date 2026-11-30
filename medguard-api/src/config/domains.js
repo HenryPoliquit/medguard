@@ -1,8 +1,5 @@
-// The work-email domains the administrator manages (docs/audit/2026-11-06-email-domains-spec.md). A
-// published domain gives professional access to every verified email on it, so two kinds of name
-// can never be listed: public mail, where anyone can get an address, and anything that is not a
-// domain. db/schema.sql refuses both in the table itself (the wall); these give the reason in words.
-// test/domains.test.js holds the two lists equal.
+// Public mail and non-domains can never be listed; schema.sql refuses both too, and
+// test/domains.test.js keeps the lists equal.
 
 export const PUBLIC_MAIL_DOMAINS = [
   'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.com.ph', 'ymail.com', 'outlook.com', 'hotmail.com',
@@ -12,7 +9,6 @@ export const PUBLIC_MAIL_DOMAINS = [
   '163.com',
 ];
 
-// Lower-case labels of letters, digits and hyphens, no hyphen at either end, at least two of them.
 export const DOMAIN_SHAPE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
 
 export const DOMAIN_WORDS = {
@@ -21,7 +17,6 @@ export const DOMAIN_WORDS = {
   duplicate: 'This domain is already on the list.',
 };
 
-// What the administrator typed, in the one form the table holds: " @PGH.gov.ph " is pgh.gov.ph.
 export const normaliseDomain = (raw) => String(raw ?? '').trim().toLowerCase().replace(/^@/, '');
 
 export function domainProblem(domain) {

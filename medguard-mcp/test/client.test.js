@@ -1,6 +1,3 @@
-// The REST client's reading of an answer. Only the API's own envelope counts as an answer:
-// anything else (a proxy's HTML page, an empty body, a wrong base URL) is a failure, so it can
-// never read as "not in the reference data" or as no interaction at all.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { createClient, NotFoundError, AmbiguousError } from '../src/client.js';
@@ -23,7 +20,6 @@ test('a 200 without the success envelope is a failure', async () => {
 test("a 404 that is not the API's own answer is a failure, not a drug missing from the data", async () => {
   await assert.rejects(answering(404, 'Not Found').getDrug('Warfarin'),
     (err) => !(err instanceof NotFoundError) && /404/.test(err.message));
-  // Fastify's reply for a route that does not exist: a wrong base URL, not a finding.
   await assert.rejects(answering(404, { message: 'Route GET:/x not found', error: 'Not Found', statusCode: 404 }).getDrug('Warfarin'),
     (err) => !(err instanceof NotFoundError));
 });

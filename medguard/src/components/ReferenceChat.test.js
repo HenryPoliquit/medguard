@@ -65,7 +65,6 @@ describe('Opening Reference chat', () => {
   })
 })
 
-// Owner, 2026-11-03: it should look the same as a chatbot, the UI most people already know.
 describe('Looking like a chat', () => {
   it('opens with a greeting that says what to type, and Clear leaves it', async () => {
     const w = await open()
@@ -77,7 +76,6 @@ describe('Looking like a chat', () => {
     expect(w.find('.chat-greeting').exists()).toBe(true)
   })
 
-  // A question goes to Google's model, and it could describe the person at the counter.
   it('asks for nobody\'s name', async () => {
     const w = await open()
     expect(w.find('.chat-greeting').text()).toContain('Leave out anyone’s name.')
@@ -120,7 +118,6 @@ describe('Looking like a chat', () => {
 })
 
 describe('The conversation', () => {
-  // Found on live, 2026-11-05: 22 of the last evaluation's 34 answers held **bold**, shown as written.
   it('shows the model\'s bold as bold, and sends the answer back as it was written', async () => {
     const w = await open()
     await ask(w, 'First?', answered('A **critical** pair.'))
@@ -150,7 +147,6 @@ describe('The conversation', () => {
     expect(w.find('#enquiry').element.value).toBe('')
   })
 
-  // An answer with no lookup behind it must stay marked when later answers arrive beneath it.
   it('keeps each warning with its own answer', async () => {
     const w = await open()
     await ask(w, 'First?', answered('Probably fine.', false))
@@ -177,7 +173,6 @@ describe('The conversation', () => {
     expect(w.findAll('.chat-turn')).toHaveLength(1)
   })
 
-  // A question describes the person at the counter (CLAUDE.md, chat_usage), so nothing keeps it.
   it('writes nothing to the browser', async () => {
     localStorage.clear()
     sessionStorage.clear()
@@ -238,7 +233,6 @@ describe('When a question gets no answer', () => {
     expect(w.find('.error-strip').text()).toContain('Too many lookups from this network in the last minute.')
   })
 
-  // The shared words would be false here: waiting a moment does not bring back today's questions.
   it("keeps the API's words when the day's questions are spent", async () => {
     const spent = 'Daily chat limit reached (30 questions). Try again tomorrow.'
     const w = await open()
@@ -292,7 +286,6 @@ describe('When a question gets no answer', () => {
       expect(apiPost).toHaveBeenLastCalledWith('/api/chat', { message: 'Second?' })
     })
 
-    // It had no lookup behind it, so it must not become what the next answer builds on.
     it('keeps the question of an unverified answer, and never the answer', async () => {
       const w = await open()
       await ask(w, 'First?', answered('Probably fine.', false))
@@ -316,7 +309,6 @@ describe('When a question gets no answer', () => {
     })
   })
 
-  // Owner, 2026-11-04: "what is good for fever?" is refused, rightly, with no lookup behind it.
   it('does not call the fixed refusal unverified', async () => {
     const w = await open()
     await ask(w, 'Good for fever?', { data: { answer: 'MedGuard does not record that.', grounded: false, refused: true, remaining: 4 } })

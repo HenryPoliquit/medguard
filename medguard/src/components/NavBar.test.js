@@ -48,7 +48,6 @@ describe('the menu and the admin link', () => {
     for (const a of links) expect(a.attributes('data-active')).toBe('is-here')
   })
 
-  // Owner, 2026-11-02: one medicine's page, or one brand's, is still in Medicines.
   it('keeps Medicines marked on a page within it, and nothing else', () => {
     route.meta = { section: '/medicines' }
     const w = mount(NavBar, { global: { stubs } })
@@ -74,8 +73,6 @@ describe('the menu and the admin link', () => {
     expect(menu.text()).toContain('Sign out')
   })
 
-  // Owner, 2026-11-04: on a phone the tab bar is the menu, so the top bar is slim, with the logo
-  // or the way back.
   describe('on a phone', () => {
     afterEach(() => {
       delete window.matchMedia

@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { decide } from '../src/services/admin.js';
 
-// Security review, 2026-10-27: a decision and its domain block were two statements, so a failed
-// block left a revoke committed without it. They are one transaction: all or nothing.
+// A decision and its domain block are one transaction: all or nothing.
 function recordingPg({ failOn = null } = {}) {
   const sent = [];
   const client = {

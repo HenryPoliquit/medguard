@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { rxnormIdentity, searchNames, misdirected } from '../db/pndf-names.js';
 
-// MedGuard drugs as db/pndf-aliases.js builds them: the rxcui from rxnorm-cache.json and
-// the level-4 classes from drug_classes. RxNorm ids are real (spec §3) except 5493.
+// RxNorm ids are real except 5493.
 const drugs = [
   { drug_id: 1, drug_name: 'Acyclovir', rxcui: '281', classes: ['J05AB'] },
   { drug_id: 2, drug_name: 'Leucovorin', rxcui: '6313', classes: ['V03AF'] },
@@ -20,7 +19,6 @@ const drugs = [
   { drug_id: 12, drug_name: 'Isosorbide mononitrate', rxcui: '28004', classes: ['C01DA'] },
   { drug_id: 13, drug_name: 'Edetate calcium disodium anhydrous', rxcui: '1368950', classes: [] },
 ];
-// What RxNorm's exact match returns for each lower-cased name.
 const concepts = new Map([
   ['aciclovir', [{ rxcui: '281', tty: 'IN', ingredient: null }]],
   ['calcium folinate', [{ rxcui: '225852', tty: 'PIN', ingredient: '6313' }]],
@@ -32,7 +30,6 @@ const concepts = new Map([
   ['isosorbide 5-mononitrate', [{ rxcui: '28004', tty: 'PIN', ingredient: '6057' }]],
   ['sodium calcium edetate', [{ rxcui: '1903', tty: 'PIN', ingredient: '1368950' }]],
 ]);
-// Each ingredient (IN) with its precise ingredients (PINs).
 const families = new Map([
   ['6313', new Set(['6313', '225852'])],
   ['5492', new Set(['5492', '103468', '5493'])],
@@ -55,7 +52,6 @@ test('a salt is its moiety\'s drug when MedGuard holds only one', () => {
 });
 
 test('among a moiety\'s drugs, the one holding the ingredient itself', () => {
-  // Hydrocortisone sodium succinate is hydrocortisone; the butyrate is a separate drug.
   assert.equal(rx.identify(entry('Hydrocortisone', { salt: 'Sodium Succinate', atc: ['H02AB09'] })).drugId, 3);
 });
 
@@ -64,11 +60,7 @@ test('route variants sharing a concept go to the base drug', () => {
 });
 
 test('the bare name of a salted generic is never tried', () => {
-  // RxNorm knows "medroxyprogesterone", and its family holds the acetate; the enanthate is
-  // a different product.
   assert.equal(rx.identify(entry('Medroxyprogesterone', { salt: 'Enanthate', atc: ['G03AC06'] })).drugId, null);
-  // Here no other rule would stop it: Isosorbide is a drug in its own right, so it is not
-  // a family name, and MedGuard currently files it under the nitrates, so the class agrees.
   const alone = rxnormIdentity({
     drugs: [{ drug_id: 1, drug_name: 'Isosorbide', rxcui: '6057', classes: ['C01DA'] }],
     concepts: new Map([['isosorbide', [{ rxcui: '6057', tty: 'IN', ingredient: null }]]]),
@@ -78,15 +70,12 @@ test('the bare name of a salted generic is never tried', () => {
 });
 
 test('a name that begins other drugs\' names is a family, not a drug', () => {
-  // Without this rule the moiety step would pick the Erwinia product, the only one of the
-  // two with an RxNorm identity.
   const found = rx.identify(entry('Asparaginase', { atc: ['L01XX02'] }));
   assert.equal(found.drugId, null);
   assert.match(found.reason, /family name/);
 });
 
 test('the PNDF\'s own class must agree', () => {
-  // Hyoscine butylbromide is butylscopolamine (A03BB01), not scopolamine.
   assert.deepEqual(rx.resolves('Hyoscine', entry('Hyoscine', { atc: ['A03BB01'] })), { reason: 'class disagrees' });
 });
 
@@ -102,9 +91,7 @@ test('no class on the drug means no confirmation', () => {
   assert.match(found.reason, /class disagrees/);
 });
 
-// ---------- search names ----------
 
-// resolves() stubbed: RxNorm (with the class check) confirms exactly these names.
 const confirms = (table) => (name) => (name in table ? { drugId: table[name] } : { reason: 'no RxNorm route' });
 
 test('a salt form and an other name RxNorm confirms are added, sorted', () => {

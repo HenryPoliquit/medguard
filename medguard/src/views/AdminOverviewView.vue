@@ -2,8 +2,7 @@
   <div class="page-wide">
     <PageHeader title="Admin" description="What needs you now." />
 
-    <!-- What needs the administrator, each with the button that deals with it, and nothing else.
-         Each row loads and fails on its own, and a list that could not be read is never a 0. -->
+    <!-- Each row loads and fails on its own; an unreadable list is never a 0. -->
     <ul class="todo">
       <li class="todo-row apps-row">
         <FailedState v-if="apps.failure" :error="apps.failure" @retry="loadApps" />
@@ -16,8 +15,6 @@
         </template>
       </li>
 
-      <!-- Sent for review: a row only while some wait, or while the list cannot be read, which is
-           not the same as none waiting. -->
       <li v-if="sent.failure || sent.count" class="todo-row sent-row">
         <FailedState v-if="sent.failure" :error="sent.failure" @retry="loadSent" />
         <template v-else>
@@ -53,10 +50,7 @@ import FailedState from '@/components/FailedState.vue'
 import LoadingLine from '@/components/LoadingLine.vue'
 import PageHeader from '@/components/PageHeader.vue'
 
-// The admin area's first page (docs/audit/2026-11-06-admin-area-spec.md): applications waiting, the
-// box photos sent for review, then box photos toward the owner's target. The count has no age:
-// created_at is a person's first application, and a re-application keeps it. The route guard is a
-// courtesy; the API's 403 is the control.
+// The route guard is a courtesy; the API's 403 is the control.
 const auth = useAuthStore()
 const apps = reactive({ count: null, failure: null })
 const photos = reactive({ count: null, failure: null })
@@ -66,7 +60,6 @@ const aim = computed(() => (photos.count >= PHOTO_TARGET.most
   ? `Aim met: ${PHOTO_TARGET.most} or more`
   : `Aim: at least ${PHOTO_TARGET.least}, up to ${PHOTO_TARGET.most}`))
 
-// A re-read keeps the last count on screen until the new one lands; a failed read clears it.
 async function loadApps() {
   apps.failure = null
   try {
@@ -99,8 +92,7 @@ async function loadSent() {
   }
 }
 
-// The admin area keeps its pages alive, so this runs each time the Overview is shown, the first
-// time included: a decision on Applications or Box photos, or a photo saved, shows on the way back.
+// Kept alive, so this runs each time the page is shown.
 onActivated(() => {
   void loadApps()
   void loadSent()
@@ -122,7 +114,6 @@ onActivated(() => {
 .todo-none { margin: 0; font-size: var(--step-body); color: var(--ink); }
 .todo-bar { height: 6px; margin-top: var(--space-1); background: var(--surface-panel); border-radius: var(--radius-full); overflow: hidden; }
 .todo-bar i { display: block; height: 100%; background: var(--brand); }
-/* A phone: each row runs to the edges, as a waiting application does. */
 @media (max-width: 599.98px) {
   .todo { gap: 0; margin-top: var(--space-4); }
   .todo-row { margin-inline: calc(-1*var(--space-4)); padding: var(--space-3) var(--space-4); border-radius: 0; border-width: 1px 0; }

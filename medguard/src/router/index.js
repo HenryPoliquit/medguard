@@ -8,8 +8,6 @@ import { site } from '../config/site'
 import { productToken } from '../util/selection'
 import { setPageMeta } from '../util/pageMeta'
 
-// A phone's top bar shows the way back in place of the logo (meta.back), and a page's own action at
-// its other end (meta.action, worked out from the route). A wider screen keeps the logo and the menu.
 const backHome = { to: '/', label: 'Home' }
 const backToMedicines = { to: '/medicines', label: 'Medicines' }
 
@@ -34,14 +32,12 @@ const router = createRouter({
       component: () => import('../views/ForgotPasswordView.vue'),
       meta: { requiresGuest: true, section: '/login', back: { to: '/login', label: 'Sign in' }, title: `Reset your password · ${site.name}` },
     },
-    // Patient dashboard: any signed-in account. Lazy — a pharmacist never opens it.
     {
       path: '/dashboard',
       name: 'dashboard',
       component: () => import('../views/DashboardView.vue'),
       meta: { requiresAuth: true, title: `My list · ${site.name}` },
     },
-    // Any signed-in account: professional access and deleting the account.
     {
       path: '/account',
       name: 'account',
@@ -60,10 +56,7 @@ const router = createRouter({
       component: InteractionsView,
       meta: { requiresAuth: true, requiresPharmacist: true, title: `Interaction check · ${site.name}` },
     },
-    // Reference chat replaced this page (owner, 2026-11-03), and opens from any page; keeps a
-    // bookmark from a 404.
     { path: '/ask', redirect: '/check' },
-    // Public general-public "Compare medicines" view (no auth).
     {
       path: '/compare',
       name: 'compare',
@@ -73,7 +66,6 @@ const router = createRouter({
         description: 'Different brands can hold the same medicine. Enter two to see whether they are the same, and what each one contains.',
       },
     },
-    // Every medicine MedGuard holds, to browse or search (no auth).
     {
       path: '/medicines',
       name: 'medicines',
@@ -83,15 +75,12 @@ const router = createRouter({
         description: 'Every medicine MedGuard holds, with the forms it comes in, its brands in each country, and its supply class.',
       },
     },
-    // One medicine's page (no auth). The key is a slug or a DDInter drug name; the page
-    // replaces a route entry's address with its base medicine's, at the route's section.
     {
       path: '/medicines/:key',
       name: 'medicine',
       component: () => import('../views/MedicineView.vue'),
       meta: { section: '/medicines', back: backToMedicines, title: `Medicine · ${site.name}` },
     },
-    // The Philippine National Drug Formulary (no auth): its editions, changes and names.
     {
       path: '/formulary',
       name: 'formulary',
@@ -101,7 +90,6 @@ const router = createRouter({
         description: 'Every name in the Philippine National Drug Formulary, by edition, and the medicines Department of Health circulars added.',
       },
     },
-    // One product's page (no auth): what that box is, and each register's record of it.
     {
       path: '/brands/:id',
       name: 'brand',
@@ -113,10 +101,7 @@ const router = createRouter({
         title: `Brand · ${site.name}`,
       },
     },
-    // The administrator's area (docs/audit/2026-11-06-admin-area-spec.md): a side panel and four
-    // pages, in no menu but the account menu's Admin link. The API refuses its routes to everyone
-    // else, so this guard is a courtesy. Each child reads the parent's meta merged with its own, and
-    // on a phone every page goes back to Account.
+    // The API refuses its routes to everyone else, so this guard is a courtesy.
     {
       path: '/admin',
       component: () => import('../views/AdminLayout.vue'),
@@ -128,7 +113,6 @@ const router = createRouter({
         { path: 'photos', name: 'admin-photos', component: () => import('../views/AdminPhotosView.vue'), meta: { title: `Box photos · ${site.name}` } },
       ],
     },
-    // Public content pages — lazy-loaded (low traffic, keeps the initial bundle small).
     {
       path: '/about',
       name: 'about',
@@ -179,7 +163,6 @@ const router = createRouter({
         description: 'What MedGuard is for, and what it is not for.',
       },
     },
-    // An unknown address says so, with the search (it used to redirect to Home silently).
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
@@ -189,16 +172,13 @@ const router = createRouter({
   ],
 })
 
-// Navigation guard
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'login' })
   } else if (to.meta.requiresPharmacist && !authStore.isPharmacist) {
-    // Signed in, wrong tier. Send them somewhere useful rather than to a login page
-    // they are already past. This is a courtesy, not the control: the API refuses
-    // the same request with 403 whatever the client does.
+    // A courtesy, not the control: the API refuses the same request with 403.
     next({ name: 'dashboard' })
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
     next({ path: '/' })
@@ -209,10 +189,8 @@ router.beforeEach((to, from, next) => {
   }
 })
 
-// A page of a build that a release has replaced.
 router.onError((error, to) => { openNewBuild(error, to) })
 
-// Keep the browser tab title, and what a search engine reads, in step with the route.
 router.afterEach((to) => {
   document.title = to.meta.title || `${site.name} · ${site.tagline}`
   setPageMeta(to.path, to.meta)

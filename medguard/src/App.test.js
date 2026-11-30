@@ -32,7 +32,6 @@ describe('Reference chat, across the site', () => {
     expect(mountAs(false).find('.chat-launcher').exists()).toBe(false)
   })
 
-  // The next person to sign in at this screen must not read the last one's questions.
   it('goes with the session: signing out forgets the conversation', async () => {
     apiPost.mockResolvedValue({ data: { answer: 'Critical: A + B.', grounded: true, remaining: 4 } })
     const w = mountAs(true)

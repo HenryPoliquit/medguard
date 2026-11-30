@@ -1,30 +1,7 @@
 #!/usr/bin/env node
-// Philippine brands and supply classes, from the Food and Drug Administration's register.
-//
-// Source:  FDA Verification Portal (https://verification.fda.gov.ph), drug (cdrr) results of
-//          its search feed, harvested by db/phfda-harvest.js into db/data/phfda-products.json.
-// Basis:   no copyright subsists in a work of the Government of the Philippines (RA 8293
-//          §176.1); prior approval is needed only to exploit one for profit, and MedGuard is
-//          non-commercial. Attributed on the SPA About page, which links the portal.
-//
-// OFFLINE: it reads only the committed file, never the portal, so db:rebuild reproduces the
-// same products from one harvest. Expiry is judged against the file's harvest date.
-//
-// Each registration becomes a product of the Philippines (db/products.js syncProducts),
-// combinations included; one with an ingredient DDInter lacks is held back whole and listed
-// in ingredients-not-in-ddinter.json. Supply classes come from single-ingredient
-// registrations only (db/phfda-normalise.js says why).
-//
-// Usage:
-//   node db/import-phfda.js              store products and supply classes (npm run db:phfda)
-//   node db/import-phfda.js --dry-run    report what would be stored, write nothing
-//   node db/import-phfda.js --dry-run --suggest
-//                                        also ask RxNorm about every unmatched key: its exact
-//                                        concept, spelling suggestions, and the DDInter drug
-//                                        each would land on. The only path that touches the
-//                                        network; it writes nothing and never runs in db:rebuild.
-//
-// Requires: DB_* and DB_ADMIN_* in .env.
+// Philippine brands and supply classes from the committed FDA harvest; offline. No copyright in PH
+// government works (RA 8293 §176.1).
+// node db/import-phfda.js [--dry-run [--suggest]]; --suggest asks RxNorm and writes nothing.
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -46,8 +23,7 @@ const FILE = path.join(here, 'data', PHFDA_FILE);
 const SUGGEST = process.argv.includes('--suggest');
 const DRY_RUN = process.argv.includes('--dry-run') || SUGGEST;
 
-// Candidates for CORRECTIONS (db/phfda-normalise.js), never applied here: each one is
-// checked against RxNorm and WHO's ATC index by hand before it goes in.
+// Candidates only: each correction is checked by hand before it goes in.
 async function suggest(pool, keys) {
   const { get, each } = await import('./rxnav.js');
   const q = encodeURIComponent;
@@ -80,7 +56,6 @@ async function main() {
   const pool = new Pool(adminPoolConfig());
   try {
     const { rows: drugs } = await pool.query('SELECT drug_id, drug_name, generic_name, alt_names FROM medguard.drugs');
-    // Every DDInter drug a name reaches, on a drug's own three names (the matcher's columns).
     const named = new Map();
     for (const d of drugs) {
       for (const n of [d.drug_name, d.generic_name, ...(d.alt_names ?? [])]) {
@@ -97,14 +72,11 @@ async function main() {
     const products = productCandidates(rows, harvested, opts);
     const { statuses, unknown } = supplyStatuses(rows, harvested, opts);
 
-    // A brand that is a drug's own name is a generic, not a trade name: an INN is not a
-    // brand, and storing it as one would make the drug's name resolve to a product.
+    // A brand that is a drug's own name is a generic.
     const brandHits = await ingredientMatches(pool, [...new Set(products.candidates.map((c) => c.brand.toLowerCase()))]);
     const candidates = products.candidates.filter((c) => !brandHits.has(c.brand.toLowerCase()));
     const brandIsDrug = products.candidates.length - candidates.length;
 
-    // Every key, through the shared matcher: a plain drug before any variant, and several
-    // variants never guessed between.
     const keys = [...new Set([...candidates.flatMap((c) => c.ingredients), ...statuses.keys()])];
     const matches = await ingredientMatches(pool, keys);
     const drugFor = new Map();
@@ -117,9 +89,8 @@ async function main() {
 
     const partition = partitionProducts(candidates, drugFor,
       withRouteVariants(matches, drugs.map((d) => ({ id: d.drug_id, name: d.drug_name }))));
-    // A combination's positional pairing stands only where confirmed (confirmPairings): by a
-    // Singapore or US product of the same ingredients, which db:rebuild imports first, or by
-    // all-equal strengths. The rest show their label as written.
+    // Positional pairing stands only where a Singapore or US product, or all-equal strengths,
+    // confirm it.
     const { rows: others } = await pool.query(
       `SELECT pp.strengths FROM medguard.product_presentations pp
          JOIN medguard.products p USING (product_id)
@@ -127,14 +98,12 @@ async function main() {
           AND pp.strengths IS NOT NULL AND jsonb_array_length(pp.strengths) > 1`);
     const confirmation = confirmPairings(partition.complete, new Set(others.map((o) => pairingKey(o.strengths))));
     const complete = confirmation.products;
-    // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();
     const heldBack = partition.heldBack.map((h) => ({
       brand: h.brand,
       presentDrugIds: h.presentDrugIds,
       missing: h.missingKeys.map((k) => classifyMissing(k, { reviewedAbsent, variants: variants })),
     }));
-    // Listed with the reason, so an ingredient DDInter does hold is not read as one it lacks.
     const missing = partition.missing.map((m) => (variants.has(m.ingredient)
       ? { ...m, ingredient: `${m.ingredient}, held back: DDInter holds it only as route or form variants (${variants.get(m.ingredient).join('; ')}), and the ingredient does not say which` }
       : m));
@@ -161,8 +130,6 @@ async function main() {
     const stale = staleCorrections(rows, opts);
     console.log(`  stale corrections (no row needs them any more): ${stale.length ? stale.join(', ') : 'none'}`);
 
-    // One row per DISTINCT class: an ingredient over the counter as a tablet and on
-    // prescription as an infusion reads as "varies by preparation".
     const statusRows = new Map();
     for (const [key, set] of statuses) {
       const drugId = drugFor.get(key);

@@ -1,6 +1,3 @@
-// The lists and records: everything MedGuard holds about a medicine beyond its interactions.
-// A model relays whichever words it is handed, so these pin the words as well as the facts:
-// a list says it is no ranking and no list of alternatives, and nothing here reads as a choice.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -51,7 +48,6 @@ const MEDICINE = {
   sections: [section()],
 };
 
-// ---------- a class ----------
 
 const CLASS = {
   atc_code: 'M01AE',
@@ -106,7 +102,6 @@ test('a class not on file says so', async () => {
   assert.ok(!res.isError);
 });
 
-// ---------- a body system ----------
 
 const LIST = {
   data: [
@@ -133,14 +128,12 @@ test('a body system says one medicine is filed once, and is no ranking', async (
   assert.match(text, /not a ranking/i);
 });
 
-// Counted products would read as popularity, which is exactly the ranking this must not imply.
 test('a medicine list never hands the model product counts', async () => {
   const { text, res } = await ask(stubClient({ medicineList: LIST }), 'listMedicines', { bodySystem: 'N' });
   assert.doesNotMatch(text, /414/);
   assert.doesNotMatch(JSON.stringify(res.structuredContent), /414|singles/);
 });
 
-// ---------- one medicine's record ----------
 
 test('a record reads each form once, however the register spelt it', async () => {
   const { text } = await ask(stubClient({ medicine: MEDICINE }), 'getMedicineRecord', { name: 'paracetamol' });
@@ -248,7 +241,6 @@ test('a brand is not a medicine: the answer says how to find its record', async 
   assert.ok(!res.isError);
 });
 
-// ---------- brands ----------
 
 test('brands come whole, alphabetically, with their products and country', async () => {
   const { text } = await ask(stubClient({ medicine: MEDICINE }), 'listBrands', { name: 'paracetamol', country: 'PH' });
@@ -298,7 +290,6 @@ test('none on file reads as none on file', async () => {
   assert.match(text, /no products with it alone on file in Singapore/);
 });
 
-// ---------- one product's record ----------
 
 const PRODUCT = {
   kind: 'drug',
@@ -399,7 +390,6 @@ test('the server says it records no uses, and that a list is no choice', async (
   assert.match(instructions, /not alternatives/);
 });
 
-// ---------- failures read as failures ----------
 
 for (const [name, args] of [
   ['listClassMembers', { atc: 'M01AE' }],

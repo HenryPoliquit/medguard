@@ -7,13 +7,11 @@
       />
 
       <LoadingLine v-if="!loaded && !failure" what="the applications" class="admin-state" />
-      <!-- Applications that could not be read are never an empty list. -->
       <FailedState v-else-if="failure" :error="failure" class="admin-state" @retry="load" />
 
       <template v-else>
         <p v-if="error" class="error-strip admin-state" role="alert">{{ error }}</p>
 
-        <!-- Each waiting application is a decision to make, so it gets a card of its own. -->
         <section class="admin-section">
           <h2 class="section-title">Waiting <span class="count">{{ data.pending.length }}</span></h2>
           <p v-if="!data.pending.length" class="admin-none">Nothing waiting.</p>
@@ -48,9 +46,7 @@
           </ul>
         </section>
 
-        <!-- Decided people are a list to scan: one table, one row a person. Its roles are explicit,
-             since its CSS stacks it on a phone. A person's row and their reason share a tbody, so
-             they stay together. -->
+        <!-- A person's row and reason share a tbody so they stay together when stacked. -->
         <section class="admin-section">
           <h2 class="section-title">Approved <span class="count">{{ data.approved.length }}</span></h2>
           <p v-if="!data.approved.length" class="admin-none">No approved professionals yet.</p>
@@ -115,7 +111,6 @@
                   <template v-if="a.decided_at">{{ dateOf(a.decided_at) }}</template>
                   <span v-if="a.decision_reason" class="app-prof">{{ a.decision_reason }}</span>
                 </td>
-                <!-- A mistaken rejection is undone here, without the person applying again. -->
                 <td role="cell" class="app-action">
                   <a :href="PRC_LOOKUP" target="_blank" rel="noopener" class="prc-link">Look up</a>
                   <button type="button" class="btn-secondary btn-small approve" :disabled="busy === a.user_id" @click="act(a, 'approve')"><v-icon :icon="mdiCheck" size="18" aria-hidden="true" />Approve</button>
@@ -139,19 +134,16 @@ import FailedState from '@/components/FailedState.vue'
 import LoadingLine from '@/components/LoadingLine.vue'
 import PageHeader from '@/components/PageHeader.vue'
 
-// The site administrator's Applications page (docs/audit/2026-10-27-professional-access-spec.md §6):
-// the professional applications, decided here. The work-email domains have a page of their own
-// (AdminDomainsView). The route guard keeps everyone else away as a courtesy; the API's 403 is the
-// control.
+// The route guard is a courtesy; the API's 403 is the control.
 const PRC_LOOKUP = 'https://verification.prc.gov.ph/'
 const PROFESSIONS = { doctor: 'Doctor', nurse: 'Nurse', pharmacist: 'Pharmacist' }
 const NO_NAME = '(no name given)'
 
 const auth = useAuthStore()
 const data = reactive({ pending: [], approved: [], rejected: [] })
-const loaded = ref(false) // the lists have been read at least once
-const failure = ref(null) // the lists could not be read
-const error = ref('') // a decision could not be recorded
+const loaded = ref(false)
+const failure = ref(null)
+const error = ref('')
 const busy = ref(null)
 const asking = ref(null)
 const reason = ref('')
@@ -170,9 +162,7 @@ async function load() {
     failure.value = e
   }
 }
-// The admin area keeps this page alive, so it reads the lists each time it is shown, the first time
-// included: the Overview does too, and a decision here must count from the list as it is now. A
-// re-read leaves the lists on screen until the new ones land.
+// Kept alive, so it re-reads each time it is shown.
 onActivated(load)
 
 function open(a, kind) {
@@ -180,12 +170,11 @@ function open(a, kind) {
   reason.value = ''
 }
 
-// One decision; the row moves to the list its new status belongs to.
 async function act(a, decision) {
   busy.value = a.user_id
   error.value = ''
   try {
-    // What the page showed, so the decision lands only on that (409 if the applicant has re-applied since).
+    // The decision lands only on what the page showed (409 if the applicant re-applied).
     const seen = { status: a.status, licenceNo: a.licence_no ?? null, fullName: a.full_name ?? null, profession: a.profession ?? null }
     const body = decision === 'approve' ? { seen } : { reason: reason.value.trim() || undefined, seen }
     const { data: row } = await api.post(`/api/admin/applications/${a.user_id}/${decision}`, body)
@@ -195,7 +184,7 @@ async function act(a, decision) {
     asking.value = null
   } catch (e) {
     error.value = failureWords(e)
-    // A refusal means the list is out of date (gone, or changed since it was read): read it again.
+    // A refusal means the list is out of date: read it again.
     if (e.status === 404 || e.status === 409) await load()
   } finally {
     busy.value = null
@@ -214,7 +203,6 @@ async function act(a, decision) {
 .app-prof { font-size: var(--step-small); color: var(--ink-muted); }
 .prc-link { font-size: var(--step-small); font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 
-/* A waiting application: who, what to check, then the decision. */
 .app-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
 .app-card { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg); }
 .app-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); }
@@ -230,7 +218,6 @@ async function act(a, decision) {
 .reason-note { font-size: var(--step-small); color: var(--ink); }
 .reason-input { flex: 1 1 260px; width: auto; }
 
-/* The decided: a table to scan. */
 .app-table { width: 100%; border-collapse: collapse; font-size: var(--step-small); }
 .app-table th { padding: 0 var(--space-4) var(--space-2) 0; border-bottom: 1px solid var(--rule-strong); text-align: left; font-weight: 500; color: var(--ink-muted); }
 .app-table td { padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: 1px solid var(--rule); vertical-align: middle; color: var(--ink); overflow-wrap: anywhere; }
@@ -238,8 +225,6 @@ async function act(a, decision) {
 .app-action { width: 1%; padding-right: 0 !important; text-align: right; white-space: nowrap; }
 .app-action .prc-link { margin-right: var(--space-3); }
 
-/* In a narrow column (a phone, or a tablet beside the open admin panel) each person is a block,
-   each value under its name. */
 @container (max-width: 720px) {
   .app-table, .app-table tbody, .app-table tr, .app-table td { display: block; }
   .app-table thead { display: none; }
@@ -248,11 +233,9 @@ async function act(a, decision) {
   .app-table td:empty { display: none; }
   .app-table td[data-label]::before { content: attr(data-label); display: block; font-family: var(--font-body); font-size: var(--step-caption); color: var(--ink-muted); }
   .app-action { width: auto; padding-top: var(--space-2) !important; text-align: left; }
-  /* The decision's two buttons stay side by side, with the look-up above them. */
   .app-actions .prc-link { flex-basis: 100%; }
 }
 @media (max-width: 959.98px) { .prc-link { display: inline-flex; align-items: center; min-height: var(--control-height); } }
-/* A phone: a waiting application runs to the edges, its two decisions side by side and equal. */
 @media (max-width: 599.98px) {
   .admin-section { margin-top: var(--space-5); }
   .app-card { margin-inline: calc(-1*var(--space-4)); padding: var(--space-3) var(--space-4); border-radius: 0; border-width: 1px 0; box-shadow: none; gap: var(--space-3); }

@@ -2,9 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-// The palette's accessibility promise, checked against the file that ships it. A token
-// edit that drops a text role below WCAG AA (4.5:1), or the focus ring or a control
-// border below 3:1, fails here rather than in front of a pharmacist.
+// The palette's WCAG AA promise, checked against the file that ships it.
 const css = readFileSync(new URL('./medguard.css', import.meta.url), 'utf8')
 const root = css.match(/:root\s*{([^}]*)}/)[1]
 const tokens = Object.fromEntries(
@@ -24,7 +22,6 @@ function ratio(a, b) {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-// [foreground, background]: every text role on every surface it is set on.
 const TEXT = [
   ['ink', 'surface-page'], ['ink', 'surface-panel'], ['ink', 'surface-card'],
   ['ink-muted', 'surface-page'], ['ink-muted', 'surface-panel'], ['ink-muted', 'surface-card'],
@@ -40,16 +37,13 @@ const TEXT = [
   ['error', 'surface-card'], ['error', 'surface-page'], ['error', 'error-tint'],
   ['surface-card', 'error'], ['surface-card', 'error-strong'],
   ['surface-page', 'ink'], ['on-ink-muted', 'ink'],
-  // The accent: ink on the pink button, ink on the highlighter's swash.
   ['ink', 'mark'], ['ink', 'mark-tint'], ['ink', 'mark-soft'], ['ink', 'mark-hover'], ['ink', 'mark-light'],
 ]
 
-// Not text: the focus ring, and borders that outline a control (WCAG 1.4.11).
 const UI = [
   ['focus', 'surface-page'], ['focus', 'surface-card'],
   ['rule-strong', 'surface-page'], ['rule-strong', 'surface-card'],
   ['sev-gap', 'surface-card'],
-  // The edge that says a filter or a letter is the one selected.
   ['mark', 'surface-card'],
 ]
 

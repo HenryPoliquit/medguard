@@ -5,8 +5,6 @@ import routes from '@/router/index.js?raw'
 import sitemap from '../../public/sitemap.xml?raw'
 import { footerLinks } from '@/config/site'
 
-// Owner, 2026-11-04. A public page, so these hold it to the rules every public page keeps, and to
-// the one question that started it.
 const view = () => mount(FaqView, {
   global: {
     stubs: {
@@ -90,7 +88,6 @@ describe('FAQ', () => {
   })
 })
 
-// Owner, 2026-11-04: a phone folds each answer under its question.
 describe('FAQ on a phone', () => {
   afterEach(() => { delete window.matchMedia })
 

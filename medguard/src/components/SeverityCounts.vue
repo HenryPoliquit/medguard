@@ -7,8 +7,7 @@
 </template>
 
 <script setup>
-// The counts line: at the top of the readout and, on a phone, under the medicine list on
-// /check. One component, so the two cannot disagree.
+// One component for both places, so they cannot disagree.
 import { computed } from 'vue'
 import { severitySummary } from '@/config/severity'
 

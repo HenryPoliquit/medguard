@@ -4,9 +4,6 @@ vi.mock('@/util/firebase', () => ({ auth: { currentUser: null } }))
 
 import { api } from './api'
 
-// Fastify refuses a request that declares a JSON body and sends none (400, "Body cannot
-// be empty when content-type is set to 'application/json'"). Every DELETE did exactly
-// that, so "Delete my account" and removing a medicine never reached their handlers.
 describe('api requests', () => {
   let sent
   beforeEach(() => {
@@ -45,7 +42,6 @@ describe('api requests', () => {
     await expect(api.get('/api/public/drugs/Excedrin')).rejects.toMatchObject({ status: 409, message: 'ambiguous' })
   })
 
-  // Every page words a failure the same way from the kind (docs/audit/2026-11-02-ui-redesign-spec.md).
   it.each([
     [429, 'rate-limited'], [401, 'denied'], [403, 'denied'], [404, 'not-found'], [409, 'ambiguous'],
     [400, 'invalid'], [500, 'failed'], [503, 'failed'],
@@ -67,8 +63,6 @@ describe('api requests', () => {
     }
   })
 
-  // The API answers 400 to a POST that declares JSON and sends nothing, which a decision on a sent
-  // photo would be if it carried no body. Approving sends {}; rejecting sends {} or its reason.
   it('a decision sends an empty object as JSON, and a post with nothing sends no content type', async () => {
     await api.post('/api/admin/photo-submissions/7/approve', {})
     expect(sent[0].headers['Content-Type']).toBe('application/json')
@@ -80,8 +74,6 @@ describe('api requests', () => {
     expect(sent[2].body).toBeUndefined()
   })
 
-  // Only the API's own envelope is an answer: anything else read as {} made a 200 an empty
-  // result and a 404 "not found", a failure shown as a finding.
   it('a 200 whose body cannot be read, or lacks the envelope, is a failure', async () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad') } }))
     await expect(api.get('/api/me/medications')).rejects.toMatchObject({ kind: 'failed', status: 200 })

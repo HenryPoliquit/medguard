@@ -4,7 +4,6 @@ import BrandMark from './BrandMark.vue'
 
 describe('BrandMark', () => {
   it('draws the two halves of the shield, hidden from assistive technology', () => {
-    // Decorative: everywhere it appears, "MedGuard" is also written in text.
     const svg = mount(BrandMark).find('svg')
     expect(svg.findAll('path')).toHaveLength(2)
     expect(svg.attributes('aria-hidden')).toBe('true')

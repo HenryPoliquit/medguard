@@ -30,9 +30,6 @@ describe('Sign in', () => {
     expect(w.text()).not.toContain('reveal')
   })
 
-  // The button left on 2026-10-26, when the provider was off and a Google-branded button that
-  // could not work got the page flagged as phishing. The provider is on, so it is back (owner,
-  // 2026-11-07), after the email and password.
   it('offers Google after email and password', () => {
     const w = mount(LoginView, { global: { stubs } })
     expect(w.findComponent({ name: 'GoogleSignIn' }).exists()).toBe(true)
@@ -41,8 +38,6 @@ describe('Sign in', () => {
 })
 
 describe('Sign in, for someone without an account', () => {
-  // Owner, 2026-10-27: patients create their own account. A new account is always a patient;
-  // the pharmacist tier still needs an approved PRC licence.
   it('offers to create an account, not to request access', () => {
     const w = mount(LoginView, { global: { stubs } })
     const link = w.findAll('a').find((a) => a.attributes('href') === '/signup')
@@ -52,16 +47,13 @@ describe('Sign in, for someone without an account', () => {
 })
 
 describe('Sign in, for everyone', () => {
-  // Patients and doctors, nurses and pharmacists all sign in here (professional-access spec §9).
   it('greets no one as a pharmacist', () => {
     const w = mount(LoginView, { global: { stubs } })
-    // The panel beside the form says who gets what; the greeting itself names no one.
     expect(w.find('.page-header').text()).not.toMatch(/pharmacist/i)
   })
 })
 
 describe('Sign in, for someone who has forgotten', () => {
-  // web.dev and Baymard: the reset is beside the password, where it is wanted.
   it('offers a reset beside the password label, carrying the address typed', async () => {
     const w = mount(LoginView, { global: { stubs: { ...stubs, 'v-text-field': { name: 'FieldStub', props: ['modelValue'], emits: ['update:modelValue'], template: '<input />' } } } })
     const link = () => w.findAll('a').find((a) => a.text() === 'Forgot password?')
@@ -72,7 +64,6 @@ describe('Sign in, for someone who has forgotten', () => {
     expect(link().attributes('href')).toBe('/forgot-password?email=ana%2B1%40example.com')
   })
 
-  // Password managers pair the address with the password only when it is named a username.
   it('names the address a username for password managers', () => {
     const w = mount(LoginView, { global: { stubs: { ...stubs, 'v-text-field': { template: '<input />' } } } })
     expect(w.find('#login-email').attributes('autocomplete')).toBe('username')

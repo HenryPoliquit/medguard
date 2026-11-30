@@ -5,19 +5,16 @@
       The formulary is “{{ PURPOSE.text }}”, in the words of
       <a :href="PURPOSE.url" target="_blank" rel="noopener noreferrer">DOH Department Circular {{ PURPOSE.circular }}</a>.
     </p>
-    <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
     <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
     <LoadingLine v-if="loading && !data" what="the formulary" class="frm-state" />
 
-    <!-- A failed switch keeps the edition already shown; Try again repeats the last request. -->
     <FailedState
       v-if="failure" :error="failure" class="frm-state"
       :kept="data ? 'The edition below is still the one shown.' : ''" @retry="load(asked)"
     />
 
     <div v-if="data" class="frm-body">
-      <!-- Toggles, not a tab list: one list beneath them, re-read for the edition. -->
       <div class="seg frm-tabs is-wide-on-phone" role="group" aria-label="Edition">
         <button
           v-for="e in data.editions" :key="e.source"
@@ -25,7 +22,6 @@
           @click="pick(e.source)"
         >{{ e.label }}</button>
       </div>
-      <!-- A phone folds what the list is, and reaches the names sooner. -->
       <div v-if="isPhone" class="frm-about">
         <PhoneFold title="What this list is" :sub="`Source: ${edition.title}`">
           <p class="frm-purpose">
@@ -41,7 +37,6 @@
         Source: <a v-if="edition.url" :href="edition.url" target="_blank" rel="noopener noreferrer">{{ edition.title }}</a><span v-else>{{ edition.title }}</span>
       </p>
 
-      <!-- The same whichever edition is picked: what came on between the editions. -->
       <section class="frm-section frm-changes-section">
         <PhoneFold heading="h2" heading-class="frm-title" :title="`Changes since ${oldest.label}`" :sub="changesLine">
         <ul class="frm-changes">
@@ -57,11 +52,8 @@
         </PhoneFold>
       </section>
 
-      <!-- Every name the edition lists, as written, one letter at a time; a filter searches them
-           all. Only a name MedGuard matched links. -->
       <section class="frm-section frm-names-section" :aria-busy="loading">
         <h2 class="frm-title">Names in the {{ edition.label }} edition</h2>
-        <!-- Says which edition is coming while it loads; the list it replaces stays, dimmed. -->
         <p class="frm-count" role="status">{{ loading ? `Loading the ${askedLabel} edition…` : countLine }}</p>
         <input v-model="q" type="search" class="search-input frm-filter" aria-label="Filter names" placeholder="Filter names">
         <div class="az-jump frm-jump" role="group" aria-label="First letter">
@@ -100,22 +92,16 @@ import PhoneFold from '@/components/PhoneFold.vue'
 import { useIsPhone } from '@/composables/useMedia'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 
-// The Formulary page (docs/audit/2026-10-31-formulary-record-spec.md §2): the PNDF's editions,
-// the medicines DOH circulars added since November 2022, and every name the chosen edition
-// lists. Identity only, from the public formulary endpoint. Never "removed" or
-// "discontinued": a name missing from an edition is simply not in its list.
+// Never "removed" or "discontinued": a name missing from an edition is simply not in its list.
 
-// What the formulary is, quoted word for word from the circular it names, read from its scan
-// (docs/audit/2026-10-31-formulary-record.md §6).
+// Quoted word for word from the circular (docs/audit/2026-10-31-formulary-record.md §6).
 const PURPOSE = {
   text: 'the mandatory basis for the procurement of drug products by the Department of Health (DOH) and all government entities',
   circular: '2025-0341',
   url: 'https://hta.dost.gov.ph/wp-content/uploads/2025/08/dc2025-0341_250815_085305_1.pdf',
 }
 
-// A break opportunity after a "/" between two letters, so "Immunonutrition/Immunoenhancement"
-// wraps at the slash rather than inside a word, while a ratio such as 70/30 stays whole.
-// <wbr> adds no character, so copied text is unchanged.
+// Breaks after a "/" between letters, not inside a ratio; <wbr> leaves copied text unchanged.
 const Breakable = (props) => props.text.split(/(?<=[a-z]\/)(?=[a-z])/i).flatMap((s, i) => (i ? [h('wbr'), s] : [s]))
 Breakable.props = ['text']
 
@@ -123,11 +109,11 @@ const isPhone = useIsPhone()
 const data = ref(null)
 const loading = ref(false)
 const failure = ref(null)
-const asked = ref(undefined) // the edition last asked for; undefined is the latest
+const asked = ref(undefined)
 const q = ref('')
 let seq = 0
 
-// The newest pick wins: an earlier edition's answer that arrives last is dropped.
+// The newest pick wins.
 async function load(edition) {
   const mine = ++seq
   asked.value = edition
@@ -146,13 +132,11 @@ async function load(edition) {
 }
 void load()
 
-// The shown edition is asked for again only while another is loading, which cancels that one.
 const pick = (source) => { if (source !== data.value.edition || loading.value) void load(source) }
 const askedLabel = computed(() => data.value.editions.find((e) => e.source === asked.value)?.label)
 const edition = computed(() => data.value.editions.find((e) => e.source === data.value.edition))
 const oldest = computed(() => data.value.editions.at(-1))
 const numberOf = (circular) => circular.replace(/^DC /, '')
-// What a phone's fold holds, said on it.
 const changesLine = computed(() => {
   const circulars = data.value.changes.length
   const medicines = data.value.changes.reduce((n, c) => n + c.added.length, 0)
@@ -163,8 +147,6 @@ const countLine = computed(() => {
   return `${n} ${n === 1 ? 'name' : 'names'} in this edition`
 })
 
-// A name files under its first letter; one starting otherwise gets its own button, so no name is
-// ever out of reach. The chosen letter holds across editions while the new one has it.
 const letterOf = (n) => (/^[a-z]/i.test(n.name) ? n.name[0].toUpperCase() : '#')
 const present = computed(() => new Set(data.value.names.map(letterOf)))
 const jumpLetters = computed(() => (present.value.has('#') ? [...LETTERS, '#'] : LETTERS))
@@ -173,8 +155,7 @@ const letter = computed(() => (present.value.has(chosen.value) ? chosen.value : 
 const chooseLetter = (l) => { chosen.value = l; q.value = '' }
 
 const filtering = computed(() => Boolean(q.value.trim()))
-// One letter's names, or, typing, every letter's. Plain text, never a pattern: "(as", "0.9%" and
-// "+" are what people type.
+// Plain text, never a pattern: "(as", "0.9%" and "+" are what people type.
 const shownNames = computed(() => {
   const needle = q.value.trim().toLowerCase()
   return data.value.names.filter((n) => (needle ? n.name.toLowerCase().includes(needle) : letterOf(n) === letter.value))
@@ -210,7 +191,6 @@ const shownNames = computed(() => {
   display: grid; gap: var(--space-1) var(--space-5); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   transition: opacity var(--dur-fast) var(--ease-out);
 }
-/* As Check's re-check: the list being replaced stays readable but reads as old. */
 .frm-names.is-updating { opacity: 0.55; }
 .frm-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--step-small); color: var(--ink); overflow-wrap: anywhere; }
 .frm-added { font-size: var(--step-caption); color: var(--ink-muted); }
@@ -218,7 +198,6 @@ const shownNames = computed(() => {
   .frm-date { display: block; }
   .frm-comma { display: none; }
 }
-/* An upright tablet: the names beside the changes, so neither waits below the other. */
 @media (min-width: 720px) and (max-width: 959.98px) {
   .frm-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: var(--space-6); align-items: start; }
   .frm-tabs { grid-column: 1 / -1; justify-self: start; }
@@ -227,8 +206,6 @@ const shownNames = computed(() => {
   .frm-changes-section { grid-column: 2; grid-row: 3; }
   .frm-filter { max-width: none; }
 }
-/* A phone: the edition, the filter, what is folded, then the letters and the names, whose section
-   gives way so its parts can take those places. The rows run to the edges. */
 @media (max-width: 599.98px) {
   .frm-body { display: flex; flex-direction: column; margin-top: var(--space-3); }
   .frm-names-section { display: contents; }

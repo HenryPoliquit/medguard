@@ -12,42 +12,29 @@ import { combinationNameOf, productIdOf, splitSelection } from '@/util/selection
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
   const isAuthenticated = ref(false)
-  // The account tier, from GET /api/auth/me. Deliberately NOT read from a Firebase
-  // custom claim: the API decides the tier from the account row, and a claim would be
-  // a second copy that can disagree with what the server actually enforces. Null
-  // until the profile call resolves, so guards must treat null as "not a pharmacist".
+  // From /api/auth/me, never a Firebase claim that could disagree with what the API enforces. Null
+  // until loaded: not a pharmacist.
   const role = ref(null)
-  // null = never applied, 'pending' = waiting on a human, 'approved' = tier granted.
   const pharmacistStatus = ref(null)
   const isPharmacist = computed(() => role.value === 'pharmacist')
-  // The site administrator, and the applications waiting for them, from /api/auth/me. Only
-  // decides what the website offers; the API refuses the admin routes to anyone else.
-  // The administrator's reason, when an application was not approved.
+  // Only decides what the website offers; the API refuses the admin routes to anyone else.
   const decisionReason = ref(null)
-  // doctor, nurse or pharmacist, once approved; null for access by work-email domain.
   const profession = ref(null)
   const isAdmin = ref(false)
-  // The profile could not be read, so the account is shown as the lesser tier for now. Said on
-  // every page (App.vue), or a professional would find their tools gone with no reason given.
+  // Said on every page, or a professional would find their tools gone with no reason.
   const profileFailed = ref(false)
   const pendingApplications = ref(0)
-  // Box photos waiting for the administrator: the admin pages set it as they read the list, since
-  // /api/auth/me does not carry it. Shown beside Box photos in the admin panel.
+  // /api/auth/me does not carry it, so the admin pages set it.
   const pendingPhotos = ref(0)
-  // May send a box photo for review (an approved professional with a licence number). Only decides
-  // whether the Brand page offers it; the API refuses anyone else.
   const canSendPhotos = ref(false)
-  // The pharmacist tier requires an email/password account; Google sign-in is the
-  // general-public route. Read from Firebase rather than the API because the client
-  // already has it, and it only decides what the dashboard offers — the API enforces.
+  // Only decides what the dashboard offers; the API enforces.
   const isPasswordAccount = computed(
     () => user.value?.providerData?.some((p) => p.providerId === 'password') ?? false,
   )
 
   function setSession(u) {
-    // A session that ends or changes hands takes its medicine list and its last check with it:
-    // on a shared counter tab the next person would read them (logout, account deletion, an
-    // expiry or a sign-out in another tab all arrive here).
+    // A session ending or changing hands clears the list and last check, or the next person on a
+    // shared tab reads them.
     if ((user.value?.uid ?? null) !== (u?.uid ?? null)) {
       useMedicationsStore().clear()
       useInteractionsStore().clear()
@@ -67,15 +54,9 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // Ask the API who this token belongs to. The tier gates routes, so a failure here
-  // must not leave a stale pharmacist role behind — it falls back to null, which
-  // every guard treats as the lesser tier.
+  // A failure falls back to null, the lesser tier, never a stale pharmacist role.
   async function loadProfile() {
-    // Keyed on the store's own session, not auth.currentUser: setSession() has
-    // already run by every call site, and depending on the Firebase singleton here
-    // made the tier unresolvable without a live SDK. api.js still takes the token
-    // from Firebase, and a request with no token comes back 401 and lands in the
-    // catch below.
+    // The store's own session, not auth.currentUser, so the tier resolves without a live SDK.
     if (!isAuthenticated.value) {
       role.value = null
       pharmacistStatus.value = null
@@ -113,9 +94,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // Called once at startup (main.js). Resolves after Firebase reports the initial
-  // auth state AND the tier is known, so the router guard sees a fully hydrated
-  // session before the app mounts rather than bouncing a pharmacist to the dashboard.
+  // Resolves once Firebase reports the initial state AND the tier is known, so the guard sees a
+  // hydrated session.
   function init() {
     return new Promise((resolve) => {
       // Firebase ignores a promise its callback returns, so the app mounts whatever the profile does.
@@ -135,8 +115,6 @@ export const useAuthStore = defineStore('auth', () => {
     return cred.user
   }
 
-  // Google sign-in. The API verifies whatever Firebase ID token arrives and does not
-  // care which provider minted it, so nothing changes server-side.
   async function loginWithGoogle() {
     const cred = await signInWithPopup(auth, googleProvider)
     setSession(cred.user)
@@ -144,9 +122,7 @@ export const useAuthStore = defineStore('auth', () => {
     return cred.user
   }
 
-  // Apply for the pharmacist tier. This can only ever produce a PENDING application —
-  // approval is a human checking the PRC licence number, and no client call can grant
-  // it. Reloads the profile so the UI reflects the new status.
+  // Only ever produces a PENDING application.
   async function applyForPharmacist({ fullName, licenceNo, institution, profession }) {
     const res = await api.post('/api/me/pharmacist-application', { fullName, licenceNo, institution, profession })
     await loadProfile()
@@ -158,14 +134,8 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(null)
   }
 
-  // Erase the account: the API's rows (the medicine list cascades), then the Firebase
-  // sign-in, so the email does not survive and the next sign-in cannot quietly re-create
-  // an empty account. Identity is confirmed BEFORE either, because Firebase refuses
-  // deleteUser without a recent sign-in, and asking first means a cancelled popup or a
-  // wrong password erases nothing. The rows go first because the reverse failure is the
-  // bad one: a sign-in left behind can be deleted on a retry, health data left behind a
-  // deleted sign-in cannot. `password` is unused for a Google account, which confirms in
-  // a popup instead.
+  // Identity is confirmed first, so a cancelled popup erases nothing; rows before the sign-in,
+  // since orphaned health data could not be deleted later.
   async function deleteAccount(password) {
     const u = user.value
     if (isPasswordAccount.value) {
@@ -175,7 +145,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
     await api.del('/api/me')
     try {
-      await deleteUser(u) // also signs out
+      await deleteUser(u)
     } catch (e) {
       e.dataDeleted = true
       throw e
@@ -190,41 +160,24 @@ export const useAuthStore = defineStore('auth', () => {
 })
 
 export const useInteractionsStore = defineStore('interactions', () => {
-  const interactions = ref([]) // result of the last check
-  // Names the backend could not resolve to a drug. Held separately because an
-  // empty `interactions` only means "no interaction found" when this is empty too —
-  // otherwise part of the input was never looked up, and showing an all-clear
-  // would turn a typo into false reassurance.
+  const interactions = ref([])
+  // An empty `interactions` means no interaction only when this is empty too.
   const unresolved = ref([])
-  // Drugs in the set that share an ATC class. A separate kind of finding from an
-  // interaction: no severity attaches to it, so it is never mixed into `interactions`.
+  // No severity attaches, so it is never mixed into `interactions`.
   const duplications = ref([])
-  // Pairs the source could not have carried at all — DDInter holds nothing for the drugs,
-  // in its files or on its website. Held apart from `interactions` like `unresolved`,
-  // because it is the absence of a lookup rather than the result of one.
+  // The absence of a lookup, not the result of one.
   const unpublished = ref([])
-  // One drug reached through two of the entered medicines: a classification, never a
-  // severity. Names that match several products, which were not looked up either. And
-  // what was entered, as resolved, which says what each product contains.
   const sameIngredient = ref([])
   const ambiguous = ref([])
   const entries = ref([])
-  // A check has completed since the last clear, so its rows are on screen. A re-check keeps
-  // them there, dimmed, instead of swapping in a spinner.
+  // A re-check keeps the rows, dimmed, instead of a spinner.
   const hasResult = ref(false)
   const loading = ref(false)
   const error = ref(null)
-  // The whole error, so a page can word the failure by its kind (util/states.js).
   const failure = ref(null)
 
-  // Drug search/browse for the selector lives in useDrugSearch (per-instance so
-  // several slot dropdowns don't share results); this store owns the check itself.
 
-  // Interactions among the chosen medicines (drug names, and `product:<id>` for a product
-  // picked from the list), each already tagged with a fixed-lookup severity by the
-  // backend. Pairs with no interaction aren't returned (the UI treats their absence as
-  // compatible).
-  // Raised by clear(), so an answer asked for before it (before a sign-out) is dropped.
+  // Raised by clear(), so an answer asked for before a sign-out is dropped.
   let generation = 0
 
   async function checkInteractions(values) {
@@ -259,8 +212,6 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
   }
 
-  // Reset the last check — the store owns its state, so views ask for a clear
-  // rather than mutating `interactions` directly.
   function clear() {
     generation++
     loading.value = false
@@ -282,32 +233,21 @@ export const useInteractionsStore = defineStore('interactions', () => {
   }
 })
 
-// The signed-in patient's own medicine shelf, and what those medicines do to each
-// other. Everything is scoped server-side to the authenticated account — no route
-// here takes a patient id — so there is nothing for this store to pass or leak.
+// Scoped server-side to the account; no route here takes a patient id.
 export const useMedicationsStore = defineStore('medications', () => {
   const medications = ref([])
   const interactions = ref([])
-  // Same discipline as the pharmacist checker: an empty `interactions` only means
-  // "nothing found" when `unresolved` is empty too. A shelf cannot normally hold an
-  // unresolvable drug (the API refuses to store one), but the field is carried
-  // anyway so this surface can never quietly become the one that drops it.
+  // Carried even though the API refuses to store an unresolvable drug, so this surface never drops
+  // it.
   const unresolved = ref([])
   const duplications = ref([])
-  // Same reasoning again: a pair in an unpublished ATC category was never looked up,
-  // and on the one surface a non-clinician reads, that must not render as an all-clear.
   const unpublished = ref([])
-  // The product parts, as on the pharmacist checker: one ingredient through two of the
-  // shelf's medicines (which matters most to someone choosing their own), and what each
-  // product contains. A shelf saves products by id, so it is never ambiguous; the field is
-  // carried anyway, so this surface cannot be the one that drops it.
   const sameIngredient = ref([])
   const ambiguous = ref([])
   const entries = ref([])
   const loading = ref(false)
   const error = ref(null)
 
-  // Raised by clear(), so an answer asked for before it (before a sign-out) is dropped.
   let generation = 0
 
   async function load() {
@@ -318,8 +258,7 @@ export const useMedicationsStore = defineStore('medications', () => {
       const res = await api.get('/api/me/medications')
       if (mine !== generation) return []
       const next = res.data || []
-      // Findings first, then the list: the other order shows the new list beside the old
-      // list's findings for the length of one request.
+      // Findings first: the other order shows the new list beside the old findings.
       if (!(await check(mine))) return []
       medications.value = next
       return medications.value
@@ -345,11 +284,7 @@ export const useMedicationsStore = defineStore('medications', () => {
     return true
   }
 
-  // Returns the error message rather than throwing, because "that medicine is not in
-  // the reference data" is an ordinary answer the form shows inline, not a failure.
-  // `value` is what was picked: a drug name, product:<id> for a product, which is saved
-  // by its id, or combination:<name> for a combination name, saved by its name. `label` is the
-  // name it was picked by (Panadol), the shelf's headline.
+  // Returns the message: not in the reference data is an answer the form shows, not a failure.
   async function add(value, label) {
     error.value = null
     const productId = productIdOf(value)
@@ -366,7 +301,6 @@ export const useMedicationsStore = defineStore('medications', () => {
     }
   }
 
-  // A shelf row: a product and a combination name go by their own routes, a drug by its id.
   async function remove(m) {
     error.value = null
     try {

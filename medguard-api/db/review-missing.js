@@ -1,21 +1,7 @@
 #!/usr/bin/env node
-// Which held-back ingredient keys are genuinely absent from DDInter: writes
-// db/data/ingredients-reviewed-absent.json, which the product importers read so a held-back
-// product may say "contains carbocisteine, which DDInter has no data for". Every key not in
-// that file says only that MedGuard could not match the register's text, because most are
-// parse failures and calling losartan "not in DDInter" would be false (spec §6.3).
-//
-// A key is reviewed absent when RxNorm's exact match (search=0) finds a concept for it, and
-// neither that concept nor its ingredient (for a salt or precise form) is a DDInter drug:
-// not by the rxcui any drug was enriched as (rxnorm-cache.json), and not by name. A key
-// RxNorm does not know stays unreviewed. Keys DDInter holds only as variants are skipped:
-// they have their own reason.
-//
-// It calls RxNav (about two requests a key), so it is NOT part of db:rebuild. Run it after
-// the importers, and again whenever the drug list or the held-back list changes; read the
-// diff before committing. It writes only when every lookup answered.
-//
-// Usage: node db/review-missing.js     (npm run db:review-missing)
+// Writes db/data/ingredients-reviewed-absent.json: keys RxNorm knows whose concept is no DDInter
+// drug. Not in db:rebuild.
+// npm run db:review-missing
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,9 +26,6 @@ await pool.end();
 const drugNames = drugs.map((d) => d.drug_name.toLowerCase());
 const names = new Set(drugs.flatMap((d) => [d.drug_name, d.generic_name, ...(d.alt_names ?? [])])
   .filter(Boolean).map((n) => n.toLowerCase()));
-// Every concept a drug was enriched as, and the ingredient each belongs to: Megestrol acetate
-// is cached as its precise form, so "megestrol" reaches it only through the ingredient
-// (rxnorm-ingredient-of.json, as db/import-rxnorm-products.js reads it).
 const read = (file) => JSON.parse(fs.readFileSync(path.join(here, 'data', file), 'utf8'));
 const cache = read('rxnorm-cache.json');
 const ingredientOf = read('rxnorm-ingredient-of.json');
@@ -53,7 +36,6 @@ console.log(`${keys.length} held-back keys to review, against ${names.size} drug
 const absent = [];
 let done = 0;
 await each(keys, async (key) => {
-  // RxNorm keys carry their precise form: "lactate (precise form 28393)".
   const name = key.replace(/ \(precise form \d+\)$/, '');
   const ids = (await get(`/rxcui.json?name=${encodeURIComponent(name)}&search=0`))?.idGroup?.rxnormId ?? [];
   if (ids.length) {

@@ -48,7 +48,6 @@ describe('Create an account', () => {
     expect(choices.map((c) => c.attributes('aria-pressed'))).toEqual(['false', 'false'])
   })
 
-  // A Google account can never hold professional access, so it is offered to patients only.
   it('offers Google only once Patient or carer is picked', async () => {
     const w = open()
     expect(w.findComponent({ name: 'GoogleSignIn' }).exists()).toBe(false)

@@ -1,33 +1,24 @@
 #!/usr/bin/env node
-// The whole database from committed inputs, in the one order that is safe.
-//
-// A fresh environment needs three things first: the database, the medguard_app login
-// (db/grants.sql says how), and DB_ADMIN_* pointing at the login that owns the schema.
-// Then: npm run db:rebuild
-//
-// The order is the point. Each step reads what the one before wrote: the aliases need the
-// drugs, enrichment the aliases, every product importer the enriched names it matches
-// ingredients on, and the PNDF the classes enrichment stored.
-//
-// Safe on a database that already holds accounts: drugs are inserted ON CONFLICT DO
-// NOTHING, so drug ids and saved medicines survive; only interactions are rebuilt.
-// Network is needed only for enrichment cache misses (RxNav).
+// The whole database from committed inputs; each step reads what the one before wrote. npm run
+// db:rebuild
+// Needs the database, the medguard_app login and DB_ADMIN_*. Keeps accounts: drugs insert ON
+// CONFLICT DO NOTHING.
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const steps = [
-  'schema.js',          // tables, then grants for the API login
-  'import-ddinter.js',  // drugs and interactions
-  'seed-aliases.js',    // INN/BAN names
-  'enrich-rxnorm.js',   // generic names and ATC classes (cache first)
-  'import-rxnorm-products.js', // US products from RxNorm's own records (committed file)
-  'import-openfda.js',  // their US labels' boxed warnings and storage (committed openFDA harvest)
-  'import-hsa.js',      // Singapore products and legal status, from the cached CSV
-  'import-phfda.js',    // Philippine products and supply classes, from the committed FDA harvest
-  'import-pndf.js',     // Philippine formulary listings; after enrich, which it reads classes from
-  'pipeline-stats.js',  // the funnel, to compare with docs/report/appendices/data-provenance.md
+  'schema.js',
+  'import-ddinter.js',
+  'seed-aliases.js',
+  'enrich-rxnorm.js',
+  'import-rxnorm-products.js',
+  'import-openfda.js',
+  'import-hsa.js',
+  'import-phfda.js',
+  'import-pndf.js',
+  'pipeline-stats.js',
 ];
 
 for (const step of steps) {
