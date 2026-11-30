@@ -3,8 +3,8 @@
 **Date:** 2026-10-23 · **Type:** build record and measurement · **Status:** built and committed
 on branch `feature/ph-fda-brands`, since merged into `main` and `develop` (2026-10-24), imported locally, then on Cloud SQL and deployed on
 2026-10-23 (§11).
-Design: [`2026-10-22-ph-fda-brands-spec.md`](./2026-10-22-ph-fda-brands-spec.md). Plan:
-[`2026-10-22-ph-fda-brands-plan.md`](./2026-10-22-ph-fda-brands-plan.md). Every number below
+Design: `2026-10-22-ph-fda-brands-spec.md`. Plan:
+`2026-10-22-ph-fda-brands-plan.md`. Every number below
 comes from the runs named beside it, on the local `medguard` database.
 
 ## 1. What was harvested, and how

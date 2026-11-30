@@ -26,7 +26,7 @@ SPA's About page carries the attributions these terms require.
 
 The PNDF workbook is read as DOH released it. Its names include ten misspellings, which
 `CORRECTIONS` in `db/pndf-normalise.js` corrects as the workbook is read. Only the correct
-spelling is matched, stored or made searchable (see `docs/audit/2026-10-21-pndf-names-spec.md`).
+spelling is matched, stored or made searchable.
 
 The November 2022 list is a PDF with an OCR text layer, so its names are read by rule
 (`db/pndf-pdf.js`): where a name wraps, where a footnote ends it, which rows are

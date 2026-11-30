@@ -1,7 +1,7 @@
 # Data completion: the measured record
 
-**Date:** 2026-10-24 and 25 · **Spec:** [`2026-10-24-data-completion-spec.md`](./2026-10-24-data-completion-spec.md)
-· **Plan:** [`2026-10-24-data-completion-plan.md`](./2026-10-24-data-completion-plan.md)
+**Date:** 2026-10-24 and 25 · **Spec:** `2026-10-24-data-completion-spec.md`
+· **Plan:** `2026-10-24-data-completion-plan.md`
 · **Branch:** `feature/data-completion`
 
 Every figure was measured on the local database after the final two rebuilds (2026-10-25, which

@@ -5,7 +5,7 @@
 **Revision 3** (2026-08-30) — **F8 moved to last priority**; sequencing re-checked against a login
 rework that may land, and confirmed unaffected. See [Sequencing](#sequencing).
 
-Companion to [`2026-08-30-audit-and-roadmap.md`](./2026-08-30-audit-and-roadmap.md), which covers
+Companion to `2026-08-30-audit-and-roadmap.md`, which covers
 removals and fixes. This document proposes **new capability**, and every proposal answers the same
 four questions: **why**, **who**, **where**, **how** — with the data-source research behind it
 rather than an assertion that a source exists.
