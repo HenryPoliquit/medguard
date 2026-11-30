@@ -101,7 +101,7 @@ def main() -> None:
             # the region.
             "GOOGLE_CLOUD_LOCATION": MODEL_LOCATION,
             "MEDGUARD_AGENT_MODEL": os.environ.get(
-                "MEDGUARD_AGENT_MODEL", "gemini-3.6-flash"
+                "MEDGUARD_AGENT_MODEL", "gemini-3.5-flash"
             ),
         },
         display_name="MedGuard reference agent",

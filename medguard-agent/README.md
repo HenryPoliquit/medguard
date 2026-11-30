@@ -57,7 +57,7 @@ resource uses, so local and deployed runs hit the same backend and there is no k
 leak or rotate.
 
 `GOOGLE_CLOUD_LOCATION=global` is a requirement rather than a default. The shipping
-model, `gemini-3.6-flash`, is called through `global` (verified on the Cloud Run
+model, `gemini-3.5-flash`, is called through `global` (verified on the Cloud Run
 deployment); `gemini-3.1-flash-lite` is not served in `asia-southeast1` or `us-central1`
 at all, and a region miss returns a 404 naming the publisher model rather than saying
 anything about regions.
