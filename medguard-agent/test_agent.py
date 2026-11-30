@@ -60,7 +60,6 @@ def test_mcp_tools_are_curated(agent_module):
     assert agent_module.build_toolset().tool_filter == agent_module.CURATED_TOOLS
 
 
-# ---------- the skill loaders ----------
 
 
 def test_every_declared_skill_loads():
@@ -99,11 +98,7 @@ def test_no_skill_file_states_a_severity_for_a_named_pair():
     files = list(skills_dir.rglob("*.md"))
     assert files, "no skill files found — the guard would pass vacuously"
 
-    # "<Drug> + <Drug>" or "<Drug> and <Drug>" anywhere near a severity word.
-    # Case-SENSITIVE deliberately: drug names are proper nouns, and IGNORECASE here
-    # would turn [A-Z][a-z]{3,} into "any four-letter word" and match ordinary prose.
-    # The severity and level vocabulary is not a drug name: "Moderate, Minor and
-    # Unknown" is the mapping table doing its job, not a pair verdict.
+    # Case-sensitive: drug names are proper nouns, and IGNORECASE would match ordinary prose.
     not_a_verdict = r"(?!(?:Major|Moderate|Minor|Unknown|Critical|Caution|Compatible)\b)"
     name = rf"{not_a_verdict}[A-Z][a-z]{{3,}}"
     pair = rf"{name}\s*(?:\+|and)\s*{name}"
@@ -141,7 +136,6 @@ def test_instruction_forbids_generating_severity(agent_module):
 
 
 def test_instruction_keeps_the_three_negatives_distinct(agent_module):
-    # Collapsed, because the instruction is hard-wrapped and the phrases straddle lines.
     text = " ".join(agent_module.INSTRUCTION.lower().split())
     assert "no known interaction" in text
     assert "not in the reference data" in text
@@ -202,8 +196,6 @@ def test_medicine_records_skill_keeps_each_source_in_its_own_words():
     assert "rxnorm product" in text
     assert "filed under one body system" in text
     assert "which class you listed" in text
-    # The 2026-11-04 evaluation: asked about respiratory medicines, the model explained the filing
-    # as "secondary respiratory indications", which MedGuard does not record.
     assert "never in terms of indications, uses or what a medicine treats" in text
 
 
@@ -255,7 +247,6 @@ def test_instruction_prefers_the_regimen_tool(agent_module):
     assert "checkInteractions for a regimen" in agent_module.INSTRUCTION
 
 
-# ---------- the HTTP front ----------
 
 
 class _StubEvent:
@@ -461,15 +452,12 @@ class _QuotaRunner(_StubRunner):
 
 
 def test_a_quota_error_mid_answer_is_a_failure_not_a_grounded_answer(agent_module, monkeypatch):
-    # A lookup has already run when the model is refused. Answering with what was gathered
-    # would flag a half-finished answer as grounded; it must be a plain failure instead.
     import server
 
     events = [_StubEvent(_Content([_Part(function_call=_Call("checkInteraction", {"drugA": "Digoxin", "drugB": "Amiodarone"}))]))]
     monkeypatch.setattr(server, "runner", lambda: _QuotaRunner(events))
     res = TestClient(server.app).post("/ask", json={"message": "digoxin and amiodarone?"})
     assert res.status_code == 503
-    # A model call had already answered, so the turn was billed and must stay counted.
     assert res.json() == {"error": "model_busy", "billed": True}
 
 
@@ -501,8 +489,7 @@ def test_another_model_error_is_not_dressed_as_busy(agent_module, monkeypatch):
 
 @pytest.mark.parametrize("failure", [None, 429, 400], ids=["answered", "quota", "broken"])
 def test_a_turn_leaves_nothing_in_memory(agent_module, monkeypatch, failure):
-    # The real runner and session store, whose session holds the question, the earlier turns and
-    # every tool result; only the model is stood in for, so nothing here is billed.
+    # Only the model is stood in for, so nothing here is billed.
     import asyncio
 
     import server

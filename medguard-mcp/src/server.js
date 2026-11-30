@@ -2,25 +2,12 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { NotFoundError, AmbiguousError } from './client.js';
 
-// Builds an MCP server over a MedGuard REST client. Every tool is a projection of a
-// REST endpoint — this package holds no database handle and writes no SQL, so it can
-// only relay a severity, never produce one. That makes "severity is a fixed lookup,
-// never model-generated" a property of the deployment topology rather than a rule
-// somebody has to remember.
-//
-// NOTHING in this file may compute, default, or re-map a severity value. If that
-// ever becomes tempting, the change belongs in the API's service layer instead.
-//
-// A fresh server is built per request (stateless transport), closing over a client
-// bound to that request's credential.
+// No database or SQL here, so a tool can only relay a severity. NOTHING in this file may compute,
+// default or re-map one.
 
-// Every MedGuard tool is a read-only reference lookup — nothing here writes. Saying
-// so lets a client treat them as safe without inferring it from the description.
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
-// One place that phrases the "we never looked this up" answer, so all four
-// interaction-aware tools refuse identically. The word "compatible" must not appear:
-// the caller is a model, and it relays whichever word it is handed.
+// The word "compatible" must not appear: a model relays whichever word it is handed.
 function unresolvedText(allNames, heldBack = []) {
   const held = heldBack.filter((h) => allNames.includes(h.name) && (h.products || []).length);
   const names = allNames.filter((n) => !held.some((h) => h.name === n));
@@ -29,9 +16,7 @@ function unresolvedText(allNames, heldBack = []) {
   return parts.join(' ');
 }
 
-// A registered product MedGuard holds back: still not in the reference data, but saying why,
-// each reason in words that are true of it. Only a reviewed key may say DDInter has no data;
-// an unreviewed one says MedGuard could not match the register's text (spec §6.3).
+// Only a reviewed key may say DDInter has no data.
 const IN_COUNTRY = { PH: 'registered in the Philippines', SG: 'registered in Singapore', US: 'sold in the United States' };
 function heldBackText({ name, products }) {
   const why = [...new Set(products.map((p) => {
@@ -57,12 +42,8 @@ function notFoundText(names) {
     + 'covered by DDInter 2.0.';
 }
 
-// The THIRD negative, phrased once for the same reason as the second: a model relays
-// whichever word it is handed, and this one looks exactly like a clean result. DDInter
-// publishes no bulk file for ATC C, G, J, M, N or S; its website covers those drugs, and the
-// API reports a pair only when DDInter holds nothing for either drug, in its files or on its
-// website. The absence is evidence of nothing. Neither "compatible" nor "no known interaction" may
-// appear here: both are findings, and this is the absence of one.
+// The third negative looks exactly like a clean result. Neither "compatible" nor "no known
+// interaction" may appear here.
 function unpublishedText(pairs) {
   const listed = pairs.map((p) => `${p.drug_1} + ${p.drug_2}${insideOnly(p) ? ` (only inside ${joinAnd(p.inside)})` : ''}`).join('; ');
   return `NOT CHECKABLE (${listed}): DDInter holds no interaction data for these drugs, neither in its files `
@@ -73,16 +54,11 @@ function unpublishedText(pairs) {
     + 'another reference for this pair.';
 }
 
-// ---------- products (docs/audit/2026-10-21-combination-products-spec.md) ----------
-// A brand is a product that may hold several drugs. The API says which entered medicines
-// brought each pair together (`between`) and which product holds it itself (`inside`); it
-// reports one drug reached through two products (`sameIngredient`) and names that match
-// several products (`ambiguous`). Each is phrased once, here, so no tool can let a model
-// read a same-ingredient finding as an interaction, or an ambiguity as an all-clear.
+// Each product finding is phrased once here, so no tool lets a same-ingredient finding read as an
+// interaction or an ambiguity as an all-clear.
 
 const joinAnd = (xs) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-// A pair only the maker combined: no two different entries bring it together.
 const insideOnly = (r) => !(r.between || []).length && (r.inside || []).length > 0;
 
 function via(r) {
@@ -92,38 +68,28 @@ function via(r) {
   return ` — via ${between.map(([a, b]) => `${a} + ${b}`).join(', ')}${also}`;
 }
 
-// A classification, never a severity: the same drug entered twice. It must not read as
-// an interaction, and it must never be graded.
+// A classification, never a severity, and never graded.
 function sameIngredientText(list) {
   return `SAME INGREDIENT (not an interaction, and not graded): ${
     list.map((s) => `${s.drug} is in ${joinAnd(s.entries)}`).join('; ')
   }. Report this as two products containing one ingredient.`;
 }
 
-// DDInter's level as it wrote it. Its Unknown is a pair it lists without a grade, so it says
-// "not graded", as the website does: "Unknown" alone could read as "unknown whether they interact".
+// "Unknown" alone could read as unknown whether they interact.
 const levelText = (level) => (level === 'Unknown' ? 'Unknown, not graded' : level);
 
-// The DDInter level is DDInter's own record, relayed; MedGuard's labels are not applied,
-// because these pairs are not something the pharmacist combined.
 function insideOnlyText(rows) {
   return 'ONLY INSIDE ONE COMBINATION (the maker combined these; not something to change at the counter): '
     + `${rows.map((r) => `${r.drug_1} + ${r.drug_2} in ${joinAnd(r.inside)} (DDInter level: ${levelText(r.level)})`).join('; ')}.`;
 }
 
-// A product's tag: the countries that registered it, then its id. One brand string can be a
-// different medicine in each country (Philippine Levitra is levetiracetam), so the country
-// travels with every product a tool names.
+// One brand string can be a different medicine in each country (Philippine Levitra is
+// levetiracetam).
 const productTag = (countries, id) => `[${(countries || []).length ? `${countries.join(', ')}; ` : ''}product ${id}]`;
-// A combination name (co-amoxiclav) is its ingredients, whoever makes them: no product id, and
-// the countries are those with any product of the set.
 const combinationTag = (countries) => `[combination name; ${(countries || []).length ? countries.join(', ') : 'no product on file'}]`;
 
-// ---------- countries (docs/audit/2026-10-22-ph-fda-brands-spec.md) ----------
-// The Philippine and Singapore lists are registers, so a brand there is registered, which
-// does not mean it is on a shelf; the US list is RxNorm's record of products sold. Supply
-// classes are each regulator's own words, never translated between countries: a code that is
-// not the country's own is relayed as the API sent it rather than relabelled.
+// Register brands are registered, not necessarily on a shelf; supply classes are never translated
+// between countries.
 const COUNTRY_NAMES = { PH: 'Philippines', SG: 'Singapore', US: 'United States' };
 const SUPPLY_LABELS = {
   PH: { rx: 'Prescription drug', otc: 'Over-the-counter', hr: 'Household remedy' },
@@ -143,7 +109,6 @@ function marketText({ country, brands = [], brand_count: count = brands.length, 
   return `${name}: ${listed}; ${supply}.`;
 }
 
-// A non-lookup, like "not in the reference data": nothing was checked for the name.
 function ambiguousText(list, retry = 'call again with its product id') {
   const each = list.map((a) => `AMBIGUOUS: "${a.name}" matches several products (${
     a.candidates.map((c) => `${c.brand}: ${(c.ingredients || []).join(' + ')} ${productTag(c.countryCodes, c.productId)}`).join('; ')
@@ -151,9 +116,7 @@ function ambiguousText(list, retry = 'call again with its product id') {
   return `${each.join(' ')} Nothing was checked for ${list.length === 1 ? 'it' : 'them'}; ${retry}.`;
 }
 
-// The answer for a set of medicines, shared by checkInteractions and by checkInteraction
-// when a combination is involved, so the two can never phrase one result differently.
-// `asked` is how many medicines were given, names and product ids together.
+// Shared so the two tools can never phrase one result differently.
 function regimenAnswer(res, asked) {
   const rows = res.data || [];
   const unresolved = res.unresolved || [];
@@ -167,8 +130,6 @@ function regimenAnswer(res, asked) {
   const caution = interactions.filter((r) => r.severity !== 'critical');
   const pair = (r) => `${r.drug_1} + ${r.drug_2} (DDInter level: ${levelText(r.level)})${via(r)}`;
 
-  // Criticals first and named explicitly — a model summarising a long list should
-  // not have to infer which findings matter most.
   const lines = [
     `Checked ${asked - unresolved.length - ambiguous.length} of ${asked} drugs: `
       + `${interactions.length} known interaction(s) — ${critical.length} critical, ${caution.length} caution.`,
@@ -177,16 +138,10 @@ function regimenAnswer(res, asked) {
   if (caution.length) lines.push(`CAUTION: ${caution.map(pair).join('; ')}.`);
   if (sameIngredient.length) lines.push(sameIngredientText(sameIngredient));
   if (inside.length) lines.push(insideOnlyText(inside));
-  // An all-clear only when nothing at all came back: no pair, no gap, nothing taken twice,
-  // and nothing left unlooked-up.
   if (!rows.length && !unresolved.length && !ambiguous.length && !unpublished.length && !sameIngredient.length) {
     lines.push('No recorded interaction among these drugs (compatible).');
   }
-  // Before the shared-class and unresolved notes: this is the one a reader is most
-  // likely to mistake for an all-clear.
   if (unpublished.length) lines.push(unpublishedText(unpublished));
-  // A separate kind of finding, so it is phrased so a model cannot fold it into the
-  // interaction list or attach a severity to it. Sharing a class is not an interaction.
   if (duplications.length) {
     lines.push(
       `SAME CLASS (not an interaction, and not graded): ${
@@ -195,7 +150,7 @@ function regimenAnswer(res, asked) {
     );
   }
   if (ambiguous.length) lines.push(ambiguousText(ambiguous));
-  // Always last, so it is the note the model ends on.
+  // Last, so it is the note the model ends on.
   if (unresolved.length) lines.push(unresolvedText(unresolved, res.heldBack || []));
 
   return {
@@ -216,17 +171,14 @@ function regimenAnswer(res, asked) {
   };
 }
 
-// ---------- lists and records: what a medicine is, never which to use ----------
-// MedGuard records no uses of a medicine, so nothing here may read as a choice. A list says it
-// is alphabetical and carries no product counts, which would read as popularity. A model relays
-// whichever words it is handed, so the words travel with the list.
+// MedGuard records no uses of a medicine, so nothing here may read as a choice; no product counts,
+// which read as popularity.
 const NOT_A_CHOICE = 'Alphabetical, not a ranking. Sharing a class or body system does not make medicines '
   + 'interchangeable, and says nothing about what to use them for.';
 const US_LABEL_NOTE = 'From the US prescribing label (FDA). Labels in the Philippines and Singapore may differ.';
 const STRENGTHS_BY_POSITION = 'A strength that names no ingredient is as the register writes it. Its order may not match the ingredients here.';
 const THE_COUNTRY = { PH: 'the Philippines', SG: 'Singapore', US: 'the United States' };
 const COUNTRY = z.enum(['PH', 'SG', 'US']);
-// The ATC's first-level groups in the website's words (config/atcGroups.js).
 const BODY_SYSTEMS = {
   A: 'Alimentary tract and metabolism',
   B: 'Blood',
@@ -248,15 +200,13 @@ const WRITTEN_CAP = 10;
 const FORMS_CAP = 20;
 const RECORD_PAGE = 10;
 
-// The website's own list (util/presentation.js), which a test holds equal: a 650 mg
-// extended-release tablet is not a 650 mg tablet, so its strength is never filed as a plain one.
+// A test holds this equal to the website's list.
 const MODIFIED_RELEASE = /\b(?:sustained|prolong(?:ed)?|controlled|modified|delayed|slow)[\s-]+released?\b|\bextended\b|\b(?:ER|SR|XR|CR|MR|XL|LA|EC|TR)\b|\bSA\b(?!-)|\b(?:enteric|gastro[\s-]*resistant|long[\s-]+acting|depot|retard|mups|continus|repetabs|liposom(?:e|al))\b/i;
 
-// HSA's delimiter between a label's amounts is its data file's, never the reader's.
 const asWritten = (label) => label.replace(/\s*&&\s*/g, ' + ');
 const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
-// A capped result must say it is capped: a silent page reads to a model as the whole set.
+// A silent page reads to a model as the whole set.
 const pageText = (total, shown, offset, noun = '') => `Showing ${shown} of ${total}${noun && ` ${noun}`}`
   + `${offset ? `, from offset ${offset}` : ''}${offset + shown < total ? `; use offset ${offset + shown} for more` : ''}.`;
 
@@ -271,8 +221,7 @@ const noMedicine = (name) => ({
 });
 const NO_FORMULARY_MATCH = 'Formulary: no listing in the Philippine National Drug Formulary was matched, which does not mean it is unlisted.';
 
-// What the published documents show. Nothing here says removed or discontinued, and a medicine
-// by route alone has its listing on each section's heading instead.
+// Never "removed" or "discontinued".
 function formularyText(m) {
   if (m.sections[0]?.section !== null) return null;
   if (!m.formulary) return NO_FORMULARY_MATCH;
@@ -285,8 +234,7 @@ function formularyText(m) {
   return 'Formulary: Listed in the Philippine National Drug Formulary.';
 }
 
-// One supply class per country for the whole medicine, since the importers file a route's class
-// under the plain drug: a line per section would put a gel's class beside a tablet.
+// Per section, a gel's class would sit beside a tablet.
 function supplyText(m, countries) {
   const each = countries.map((c) => {
     const codes = [...new Set(m.sections.flatMap((s) => s.countries.find((x) => x.country === c)?.supply ?? []))];
@@ -298,9 +246,7 @@ function supplyText(m, countries) {
   return `Supply class, for the whole medicine: ${each.join('; ')}.`;
 }
 
-// A brand's presentations as forms and strengths, comparing the API's paired strengths as text
-// and never parsing one. What is unpaired, has no form, or is a modified release stays as the
-// register wrote it. A form with no route in brackets has none stated: none is ever guessed.
+// Paired strengths are compared as text, never parsed; nothing is guessed.
 function formsOf(brands, country) {
   const forms = new Map();
   const written = new Set();
@@ -379,8 +325,6 @@ const ingredientText = (i) => {
   return i.phName ? `${i.phName} (${i.drugName}; ${cls})` : `${i.drugName} (${cls})`;
 };
 
-// One register's record, in its own words. A field it does not state is left out, and a US
-// product is an RxNorm product, never a registration.
 function registrationText(r, registerDate) {
   const head = { 'fda-ph': `Philippine FDA registration ${r.ref}${registerDate ? ` (as of ${registerDate})` : ''}`, hsa: `Singapore licence ${r.ref}`, rxnorm: `RxNorm product ${r.ref}` }[r.kind] ?? r.ref;
   const leaflets = (r.leaflets ?? []).filter((l) => /^https:\/\//.test(l.link ?? ''));
@@ -446,9 +390,7 @@ function productRecord(p, offset) {
   };
 }
 
-// An upstream failure must read as a failure, never as an absence of findings. A
-// model handed a bare empty result will summarise it as "nothing found", which for
-// an interaction checker is the dangerous direction.
+// A bare empty result would read as "nothing found", the dangerous direction.
 function upstreamError(err) {
   return {
     isError: true,
@@ -464,10 +406,7 @@ function buildMcpServer(client) {
   const server = new McpServer(
     { name: 'medguard', version: '1.0.0' },
     {
-      // Every rule that applies to more than one tool lives HERE, once. The tool
-      // descriptions used to repeat this paragraph four times, which is paid on every
-      // single turn; instructions are sent once per session. Tools keep only a short
-      // pointer plus whatever is specific to them.
+      // Shared rules live here, sent once per session, not repeated in every tool description.
       instructions:
         'MedGuard is a professional drug-interaction reference for pharmacists. Results are ' +
         'fixed lookups against published data (DDInter 2.0), not generated clinical advice: ' +
@@ -526,13 +465,11 @@ function buildMcpServer(client) {
       if (ambiguous.length) {
         return { content: [{ type: 'text', text: ambiguousText(ambiguous, retry) }], structuredContent: { ambiguous } };
       }
-      // A combination brings several pairs, so the one-row answer below would drop all but
-      // the first: answer as a regimen instead.
+      // A combination brings several pairs: answer as a regimen.
       if ((res.entries || []).some((e) => (e.ingredients || []).length > 1)) return regimenAnswer(res, 2);
       const row = (res.data || [])[0];
       if (!row) {
-        // Order matters: an unpublishable pair, and two products holding the same drug,
-        // both reach this branch looking identical to a genuine all-clear, so they are
+        // An unpublishable pair and a same-ingredient pair look like an all-clear, so they are
         // checked first.
         const unpublished = res.unpublished || [];
         if (unpublished.length) {
@@ -552,7 +489,6 @@ function buildMcpServer(client) {
           content: [{ type: 'text', text: `No known interaction between ${drugA} and ${drugB} (compatible).` }],
         };
       }
-      // No mechanism: the client drops it before any tool sees a row.
       const text = `${row.drug_1} + ${row.drug_2}: ${row.severity.toUpperCase()} (DDInter level: ${levelText(row.level)}).`;
       return { content: [{ type: 'text', text }], structuredContent: row };
     }
@@ -624,9 +560,6 @@ function buildMcpServer(client) {
       }
       const rows = res.data || [];
       if (!rows.length) {
-        // A registered product MedGuard holds back finds nothing here too; say so, with why,
-        // or the recovery path ends at "no match" and the reason is lost. Best effort: if
-        // that lookup fails, the answer is still that nothing matched.
         const held = await client.searchHeldBack(q).then((r) => r.data || [], () => []);
         const byBrand = new Map();
         for (const p of held) byBrand.set(p.brand, [...(byBrand.get(p.brand) ?? []), p]);
@@ -670,8 +603,6 @@ function buildMcpServer(client) {
       try {
         res = await client.getDrug(name);
       } catch (err) {
-        // A 404 here is an answer, not a failure: the drug simply isn't on file. So is a
-        // 409: the name matches several products, and the caller must say which.
         if (err instanceof NotFoundError) {
           const text = err.heldBack.length
             ? heldBackText({ name, products: err.heldBack })
@@ -707,7 +638,6 @@ function buildMcpServer(client) {
         const text = `${generic} By country: ${countries} listBrands gives every brand; searchDrugs finds one by name.`;
         return { content: [{ type: 'text', text }], structuredContent: drug };
       }
-      // An API that predates `markets` sends the pooled list, capped, and maybe its count.
       const shown = drug.brand_names || [];
       const more = drug.brand_count > shown.length ? ` (${shown.length} of ${drug.brand_count}; searchDrugs finds any one)` : '';
       const brands = (shown.join(', ') || 'none on file') + more;
@@ -740,16 +670,14 @@ function buildMcpServer(client) {
       try {
         res = await client.listForDrug(drug, { severity: level, limit, offset });
       } catch (err) {
-        // The API answers 404 for a drug absent from the dataset. That is precisely
-        // the not-in-reference-data case, and it must NOT surface as an error — an
-        // error would invite the model to retry or to hedge, rather than report it.
+        // The 404 is the finding; as an error the model would retry or hedge instead of reporting
+        // it.
         if (err instanceof NotFoundError) {
           return {
             content: [{ type: 'text', text: unresolvedText([drug], [{ name: drug, products: err.heldBack }]) }],
             structuredContent: { unresolved: [drug] },
           };
         }
-        // A 409 is the other non-lookup: the brand is on file, as several products.
         if (err instanceof AmbiguousError) {
           const ambiguous = [{ name: drug, candidates: err.candidates }];
           return {
@@ -760,7 +688,6 @@ function buildMcpServer(client) {
         return upstreamError(err);
       }
 
-      // A combination is not one drug, so it has no list: name its ingredients instead.
       if (res.combination) {
         return {
           content: [{
@@ -784,13 +711,10 @@ function buildMcpServer(client) {
         };
       }
 
-      // Lead with the totals — for most questions ("does Warfarin interact with much?")
-      // that IS the answer, and it costs a line instead of hundreds of rows.
       const head = `${drug}: ${total} interaction(s) on record`
         + `${level ? ` at severity ${level}` : ` — ${counts.critical} critical, ${counts.caution} caution`}.`;
 
-      // State the cap explicitly. A silently truncated list is worse than a long one:
-      // the model would treat 20 of 864 as exhaustive and reason from it.
+      // A silently truncated list would be treated as exhaustive.
       const range = `Showing ${rows.length} of ${total}, most severe first`
         + `${from ? `, from offset ${from}` : ''}`
         + `${from + rows.length < total ? ` — use offset ${from + rows.length} for more` : ''}.`;
@@ -801,8 +725,8 @@ function buildMcpServer(client) {
 
       return {
         content: [{ type: 'text', text: `${head} ${range} ${list}.` }],
-        // Mirrors the text and nothing more. Clients disagree about which field
-        // reaches the model, so both must carry the answer and both must stay small.
+        // Clients disagree about which field reaches the model, so both carry the answer and stay
+        // small.
         structuredContent: { total, counts, offset: from, shown: rows },
       };
     }

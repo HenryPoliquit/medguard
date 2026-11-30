@@ -3,31 +3,14 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { buildMcpServer } from '../src/server.js';
 import { NotFoundError, AmbiguousError } from '../src/client.js';
 
-// A stub MedGuard REST client. Tests declare what the API would answer, so the tool
-// layer is exercised without a network or a database — the same role test/helper.js
-// played with a mocked `pg` back when the tools lived inside the API.
-//
-// `known` is the set of drug names the fake dataset contains (lower-cased), which is
-// what lets a test express "this drug exists, that one doesn't" — the distinction the
-// whole grounding invariant rests on.
+// A stub REST client: `known` is the set of drug names the fake dataset contains (lower-cased).
 function stubClient({
   rows = [], known = [], drug = null, searchRows = null,
-  // listForDrug is paged, so it gets its own knobs: the rows a page can draw from,
-  // and optional overrides to simulate a set far larger than the fixtures.
   listRows = null, listTotal = null, listCounts = null,
-  // Shared-class findings the API returns alongside the interactions.
   duplications = [],
-  // Pairs whose absence carries no information, because DDInter publishes no file
-  // that could have held them. See the third-negative tests.
   unpublished = [],
-  // The product model (docs/audit/2026-10-21-combination-products-spec.md): one drug
-  // through two entries, names that match several products, what was entered, a
-  // combination asked about as one drug, and a profile lookup that is ambiguous.
   sameIngredient = [], ambiguous = [], entries = [], combination = null, ambiguousDrug = null,
-  // Registered products MedGuard holds back ({ name, products }), beside unresolved names.
   heldBack = [],
-  // The lists and records: what GET /api/classes/:atc, /api/public/medicines, one medicine's
-  // page and one product's profile answer. Null is the API's 404.
   classList = null, medicineList = null, medicine = null, product = null,
 } = {}) {
   listRows = listRows || rows;
@@ -38,10 +21,8 @@ function stubClient({
     calls,
     async checkInteractions(drugs, products = []) {
       calls.push(['checkInteractions', drugs, ...(products.length ? [products] : [])]);
-      // An ambiguous name is reported as ambiguous, not as unresolved, as the API does.
       const vague = ambiguous.map((a) => a.name.toLowerCase());
       const unresolved = missing(drugs).filter((n) => !vague.includes(String(n).toLowerCase()));
-      // Mirror the real API: fewer than two resolved entries means nothing was compared.
       const resolved = drugs.length - unresolved.length - vague.length + products.length;
       const data = resolved >= 2 ? rows : [];
       return {
@@ -84,8 +65,6 @@ function stubClient({
       if (!product) throw new NotFoundError('Drug not found');
       return { success: true, data: product };
     },
-    // Mirrors the paged REST shape: a page of rows plus totals for the WHOLE set, so a
-    // test can tell "showing 2 of 800" apart from "there are only 2".
     async listForDrug(name, { severity, limit = 20, offset = 0 } = {}) {
       calls.push(['listForDrug', name, { severity, limit, offset }]);
       if (ambiguousDrug) throw new AmbiguousError('ambiguous', ambiguousDrug);
@@ -106,8 +85,7 @@ function stubClient({
         success: true,
         data: page,
         count: page.length,
-        // `total` can be forced higher than the rows supplied, to simulate a big set
-        // without inventing hundreds of fixtures.
+        // Forced higher than the rows, to simulate a big set.
         total: listTotal ?? all.length,
         counts: listCounts ?? counts,
         limit,
@@ -117,7 +95,6 @@ function stubClient({
   };
 }
 
-// A client whose every call fails, for the upstream-unreachable path.
 function failingClient(message = 'connect ECONNREFUSED') {
   const fail = async () => { throw new Error(message); };
   return {

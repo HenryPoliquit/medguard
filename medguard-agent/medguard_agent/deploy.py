@@ -36,20 +36,14 @@ import sys
 
 PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "medguard-501507")
 LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "asia-southeast1")
-# Where the MODEL is served, which is not where the resource lives. Agent Engine is
-# region-scoped; the model is called through `global` (gemini-3.1-flash-lite is served
-# nowhere else, and gemini-3.6-flash is verified there on the Cloud Run deployment).
+# Where the MODEL is served (global), not where the resource lives.
 MODEL_LOCATION = os.environ.get("MEDGUARD_MODEL_LOCATION", "global")
 STAGING_BUCKET = os.environ.get(
     "MEDGUARD_STAGING_BUCKET", f"gs://{PROJECT}-agent-staging"
 )
 
-# The pickle is built here and unpickled in the runtime, so the runtime's dependency set
-# has to be the one this interpreter actually has. Parsing the single requirements.txt
-# rather than restating it is what makes drift between the two impossible: two lists that
-# must agree eventually do not.
+# Parsed from requirements.txt so the pickled runtime cannot drift from it.
 _REQUIREMENTS_FILE = pathlib.Path(__file__).parent.parent / "requirements.txt"
-# Test-only deps have no business in the deployed runtime.
 _EXCLUDE_PREFIXES = ("pytest", "httpx")
 
 
@@ -81,8 +75,7 @@ def main() -> None:
             "lookup at runtime, which is a slow and confusing way to find out."
         )
 
-    # Import from the package PARENT so `extra_packages=["medguard_agent"]` resolves as a
-    # bare relative name — an absolute path breaks the tarball.
+    # So extra_packages=["medguard_agent"] resolves as a bare relative name.
     os.chdir(pathlib.Path(__file__).parent.parent)
     sys.path.insert(0, ".")
 
@@ -98,17 +91,14 @@ def main() -> None:
         agent_engine=AdkApp(agent=root_agent),
         requirements=pinned_requirements(),
         extra_packages=["medguard_agent"],
-        # Its own directory: the default staging path is shared, and agents overwrite
-        # each other's artifacts there silently.
+        # The default staging path is shared, and agents overwrite each other there silently.
         gcs_dir_name="medguard_agent",
         env_vars={
             "GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY": "true",
             "MEDGUARD_MCP_URL": mcp_url,
             "MEDGUARD_SERVICE_KEY": service_key,
-            # The runtime would otherwise resolve models against the region the resource
-            # lives in, and the model is called through `global`. Without this the deploy
-            # can succeed and every model call 404 on the publisher model, naming the
-            # model rather than the region.
+            # Otherwise every model call 404s on the publisher model, naming the model rather than
+            # the region.
             "GOOGLE_CLOUD_LOCATION": MODEL_LOCATION,
             "MEDGUARD_AGENT_MODEL": os.environ.get(
                 "MEDGUARD_AGENT_MODEL", "gemini-3.6-flash"

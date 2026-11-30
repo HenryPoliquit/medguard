@@ -20,7 +20,6 @@ from pathlib import Path
 
 SKILLS_DIR = Path(__file__).parent / "skills"
 
-# Skill and reference names are ours, not the model's, so they can be strict.
 _SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 

@@ -76,11 +76,8 @@ async def ask(body: Ask):
     )
 
     answer_parts: list[str] = []
-    # Every tool call is returned with the answer. The evaluation needs to show that a
-    # claim in the answer traces to a lookup, and an answer with no tool calls behind
-    # it is exactly the failure this whole architecture exists to prevent.
+    # An answer with no tool calls behind it is the failure this architecture exists to prevent.
     tool_calls: list[dict] = []
-    # Whether any model call has answered: a turn refused after one has been billed.
     billed = False
 
     try:
@@ -100,15 +97,14 @@ async def ask(body: Ask):
                 elif getattr(part, "text", None):
                     answer_parts.append(part.text)
     except ClientError as err:
-        # Vertex refusing for quota (429 RESOURCE_EXHAUSTED; ADK re-raises it as its own
-        # subclass) is a failure, wherever in the turn it lands. What was gathered before it
-        # is dropped: a half-finished answer flagged grounded would read as reference data.
+        # What was gathered before is dropped: a half-finished answer flagged grounded would read as
+        # reference data.
         if err.code != 429:
             raise
         return JSONResponse(status_code=503, content={"error": "model_busy", "billed": billed})
     finally:
-        # The session holds the question, the earlier turns and every tool result, and the store
-        # never drops one by itself: left there, each stays in memory until the instance stops.
+        # The store never drops a session by itself, so each would stay in memory until the instance
+        # stops.
         await run.session_service.delete_session(
             app_name=APP_NAME, user_id=body.user_id, session_id=session.id
         )
@@ -117,14 +113,8 @@ async def ask(body: Ask):
     return {
         "answer": answer,
         "tool_calls": tool_calls,
-        # Grounded means a LOOKUP happened, not that some tool ran. The agent also has
-        # local skill loaders, which read Markdown shipped in the package and by design
-        # cannot reach drug data — so counting them here would mark an answer that
-        # loaded a skill and then recited a severity from training data as reference
-        # data, which is the exact failure this topology exists to prevent.
+        # A LOOKUP, not any tool: skill loaders cannot reach drug data.
         "grounded": any(c["tool"] in CURATED_TOOLS for c in tool_calls),
-        # The refusal has no lookup behind it, rightly, and states nothing about a medicine, so
-        # the website does not call it unverified. Only the exact sentence: an answer that merely
-        # opens with it could say anything after it, and stays flagged.
+        # Only the exact sentence: an answer that merely opens with it stays flagged.
         "refused": answer == DECLINE,
     }

@@ -30,9 +30,8 @@ MCP_URL = os.environ.get("MEDGUARD_MCP_URL", "http://localhost:3001/mcp")
 SERVICE_KEY = os.environ.get("MEDGUARD_SERVICE_KEY", "")
 MODEL = os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.6-flash")
 
-# Every tool's schema is re-sent on every model call, so the set is declared rather than
-# inherited. medguard-mcp exposes exactly these ten today; naming them means a tool
-# added there later cannot appear in this agent without someone deciding it should.
+# Declared, not inherited: every schema is re-sent per model call, and a new MCP tool needs a
+# decision.
 CURATED_TOOLS = [
     "checkInteraction",
     "checkInteractions",
@@ -51,9 +50,7 @@ DECLINE = (
     "choose between them. Name a medicine, drug class or body system and I can look it up."
 )
 
-# Only what is true on EVERY turn belongs here — this text is billed per turn. Severity
-# vocabulary, the regimen procedure and the name-recovery path live in skills/ and are
-# paid for only when loaded.
+# Billed per turn, so only what is true on every turn; the rest lives in skills/.
 INSTRUCTION = f"""\
 <role>
 You are MedGuard's reference assistant for practising pharmacists. You are not a
@@ -202,7 +199,6 @@ def build_toolset() -> McpToolset:
     )
 
 
-# `adk run .`, `adk web`, server.py and deploy.py all look for `root_agent`.
 root_agent = Agent(
     model=MODEL,
     name="medguard_agent",
