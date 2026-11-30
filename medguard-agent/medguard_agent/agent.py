@@ -28,7 +28,7 @@ from .local_skills import load_skill, load_skill_resource
 
 MCP_URL = os.environ.get("MEDGUARD_MCP_URL", "http://localhost:3001/mcp")
 SERVICE_KEY = os.environ.get("MEDGUARD_SERVICE_KEY", "")
-MODEL = os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.6-flash")
+MODEL = os.environ.get("MEDGUARD_AGENT_MODEL", "gemini-3.5-flash")
 
 # Declared, not inherited: every schema is re-sent per model call, and a new MCP tool needs a
 # decision.
