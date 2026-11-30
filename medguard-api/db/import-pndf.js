@@ -1,35 +1,7 @@
 #!/usr/bin/env node
-// Philippine National Drug Formulary (PNDF) listings, from the Department of Health.
-//
-// Source:  "PNDF Data Release (September 2026)", Pharmaceutical Division, Department of
-//          Health, Manila, kept as db/data/pndf-2026-09.xlsx. DOH publishes superseding
-//          releases through pnf.doh.gov.ph.
-// Licence: the workbook states none. Attributed on the SPA About page.
-//
-// What it writes:
-//   drug_formulary  one row per drug the PNDF lists on its own (PH, pndf), replaced
-//                   wholesale on every run, so a drug a new release drops loses its row.
-//   drug_classes    the PNDF's ATC code, only for a drug that has no class at all.
-//   The November 2022 list (db/data/pndf-2022-11.json, read from its PDF once by
-//   db/pndf-2022-extract.js) as a second source, pndf-2022-11: its drugs and combination
-//   sets, by the same matcher and corrections, replaced wholesale too. Names only, so no
-//   route variant and no class. Everything that means "listed now" asks for 'pndf'.
-// What it does not: write names or brands. The release's misspellings are corrected as it
-// is read (CORRECTIONS in pndf-normalise.js), so only the right spelling is ever matched.
-// The PNDF's names reach search through db/data/pndf-aliases.json, which
-// db/pndf-aliases.js generates once per release and db/seed-aliases.js loads; this import
-// then matches through them like any other alias, with no network call.
-//
-// Unmatched generics are REPORTED, never dropped silently. Most are things DDInter does
-// not hold (IV fluids, nutrition, herbal medicines, many vaccines); the reasons for the
-// rest are printed by db/pndf-aliases.js.
-//
-// Usage:
-//   node db/import-pndf.js            store
-//   node db/import-pndf.js --dry-run  report what would be stored, write nothing
-//
-// Requires: DB_* in .env. Run after db:enrich, which it relies on to know which drugs
-// already have a class.
+// PNDF listings from db/data/pndf-2026-09.xlsx, plus the November 2022 list as pndf-2022-11.
+// Writes drug_formulary (replaced wholesale) and drug_classes only where a drug has none. Run after
+// db:enrich. [--dry-run]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,9 +27,7 @@ const FILE_2022 = path.join(__dirname, 'data', 'pndf-2022-11.json');
 const SOURCE_2022 = 'pndf-2022-11';
 const FILE_CHANGES = path.join(__dirname, 'data', 'pndf-changes.json');
 const DRY_RUN = process.argv.includes('--dry-run');
-// The editions the Formulary page offers, each with its source document. The 2026 release
-// gives a month, so its first day orders it and is never shown; DOH sent it as a file and no
-// public copy is known, so it has no link (docs/audit/2026-10-31-formulary-record-spec.md §2).
+// The 2026 release has no public copy, so no link.
 const EDITIONS = (list2022) => [
   { source: 'pndf', label: 'September 2026', title: 'PNDF Data Release (September 2026)', url: null, asOf: '2026-09-01' },
   {
@@ -101,9 +71,8 @@ async function main() {
     const listed = [...new Set(matched.map((m) => m.drugId))];
     console.log(`  matched ${matched.length}/${singles.length} single-ingredient generics, to ${listed.length} drugs`);
 
-    // A listed preparation's route (routeOfPreparation: betamethasone cream is D07AC01, so
-    // topical) also lists DDInter's variant for that route, the drug a product of that route
-    // is matched to (db/products.js routeVariant). Otherwise the cream would lose its listing.
+    // A preparation's route also lists DDInter's variant for that route, or the cream would lose
+    // its listing.
     const idByName = new Map(drugs.map((d) => [d.drug_name.toLowerCase(), d.drug_id]));
     const variantOf = (id, route) => idByName.get(`${nameOf.get(id).toLowerCase()} (${route})`);
     const variants = new Set();
@@ -118,9 +87,7 @@ async function main() {
     const names = [...new Set(unresolved.map((e) => (e.salt ? `${e.name} (as ${e.salt})` : e.name)))].sort();
     console.log(`  unmatched (${names.length}): ${names.join('; ')}`);
 
-    // Combination generics, matched as whole sets: every part must be a DDInter drug, each
-    // part matched exactly as a single generic is. A set two salts collapse into one drug
-    // is not a combination, and is left out.
+    // A set two salts collapse into one drug is not a combination.
     const label = (p) => (p.salt ? `${p.name} (as ${p.salt})` : p.name);
     const matchSets = (combos) => {
       const partDrug = new Map();
@@ -133,7 +100,7 @@ async function main() {
       const { complete, missing } = partitionProducts(
         combos.map((c) => ({ brand: c.name, ingredients: c.parts.map(label) })), partDrug
       );
-      const sets = new Map(); // ingredient_key -> name; the first generic of a set names it
+      const sets = new Map();
       for (const s of complete) {
         const key = ingredientKey(s.drugIds);
         if (s.drugIds.length > 1 && !sets.has(key)) sets.set(key, s.brand);
@@ -142,8 +109,6 @@ async function main() {
     };
     const combos = combinationGenerics(tables);
     const { partDrug, complete: comboSets, missing: comboMissing, sets } = matchSets(combos);
-    // The same for a combination: eye drops of latanoprost + timolol (S01ED51) also list the
-    // set with "Timolol (ophthalmic)", which is what those products contain.
     const plainSets = sets.size;
     for (const c of combos) {
       const ids = c.parts.map((p) => partDrug.get(label(p)));
@@ -165,8 +130,7 @@ async function main() {
       + `${newClasses.map((c) => `${nameOf.get(c.drugId)} ${c.code}`).join(', ') || 'none'}`);
     if (unnamed.length) console.log(`  ATC codes with no class name on file, skipped: ${unnamed.join(', ')}`);
 
-    // Reported for review, never applied: where the PNDF's class is none of the classes
-    // the drug already has. Either source can be the wrong one.
+    // Reported, never applied: either source can be wrong.
     const pndfCodes = new Map();
     for (const m of matched) {
       if (!pndfCodes.has(m.drugId)) pndfCodes.set(m.drugId, new Set());
@@ -182,9 +146,6 @@ async function main() {
       .map(([id, codes]) => `${nameOf.get(id)} (PNDF ${[...codes].join('/')}, on file ${[...own.get(id)].join('/')})`);
     console.log(`  ATC disagrees with every class on file for ${disagree.length}: ${disagree.join('; ') || 'none'}`);
 
-    // The November 2022 list, a second source with names only: matched by the same matcher
-    // and corrections, single generics per drug and combinations by their whole set, with no
-    // route variants (its preparations are not read) and no classes.
     const corrected =(e) => ({ ...e, name: correct(e.name), salt: e.salt && correct(e.salt), otherNames: e.otherNames.map(correct) });
     const singles2022 = list2022.entries.filter((e) => !e.parts).map(corrected);
     const listed2022 = [...new Set(singles2022.map(match).filter(Boolean))];
@@ -198,7 +159,6 @@ async function main() {
     console.log(`November 2022: ${listed2022.length} drugs, ${sets2022.size} combination sets, ${unmatched2022.length} unmatched`);
     console.log(`  unmatched: ${unmatched2022.join('; ')}`);
 
-    // Every name each edition lists, as written, with the drug each matched or none.
     const editionLists = {
       pndf: editionNames([...singles, ...combos], match),
       [SOURCE_2022]: editionNames(list2022.entries.map((e) => (e.parts ? { ...e, parts: e.parts.map(corrected) } : corrected(e))), match),
@@ -207,9 +167,7 @@ async function main() {
     console.log(`  names: ${editions.map((e) => `${e.label} ${editionLists[e.source].length} `
       + `(${editionLists[e.source].filter((n) => n.drugId || n.parts?.some((p) => p.drugId)).length} matched)`).join(', ')}`);
 
-    // The medicines DOH circulars added, read by hand (db/data/pndf-changes.json). Checked
-    // before anything is written: each must be a September 2026 name, matched to the drug the
-    // curator expected, or the run fails.
+    // Checked before anything is written, or the run fails.
     const recorded = JSON.parse(fs.readFileSync(FILE_CHANGES, 'utf8'));
     if (recorded.edition !== 'pndf') throw new Error(`${FILE_CHANGES} records an edition this import does not hold: ${recorded.edition}`);
     const latest = editions.find((e) => e.source === 'pndf');
@@ -227,7 +185,6 @@ async function main() {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      // Editions first: their names go with them (ON DELETE CASCADE).
       await client.query("DELETE FROM medguard.formulary_editions WHERE country_code = 'PH'");
       await client.query(
         `INSERT INTO medguard.formulary_editions (country_code, source, label, title, url, as_of)

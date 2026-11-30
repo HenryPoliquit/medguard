@@ -1,8 +1,3 @@
-// Tool-level tests against a stubbed MedGuard REST client.
-//
-// These are the assertions that moved out of medguard-api when the MCP server became
-// its own package. They matter more here, not less: the tools now reach their data
-// across a network boundary, so every grounding rule has one more layer to survive.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
@@ -33,8 +28,6 @@ test('every tool is annotated read-only with a title', async () => {
 });
 
 test('server instructions carry the grounding rule', async () => {
-  // Read them the way a real client does — off the initialize result. This is the
-  // text an agent's system prompt actually receives.
   const client = await connect(stubClient({}));
   const instructions = client.getInstructions();
   assert.match(instructions, /not generated clinical advice/);
@@ -42,7 +35,6 @@ test('server instructions carry the grounding rule', async () => {
   await client.close();
 });
 
-// ---------- checkInteraction (pair) ----------
 
 test('checkInteraction reports the looked-up severity', async () => {
   const client = await connect(stubClient({ rows: [CRITICAL_ROW], known: KNOWN }));
@@ -78,7 +70,6 @@ test('checkInteraction never calls an unrecognised drug compatible', async () =>
 });
 
 test('checkInteraction asks the API for exactly the two drugs given', async () => {
-  // There is no pairwise REST endpoint; the pair tool rides on the regimen one.
   const stub = stubClient({ rows: [CRITICAL_ROW], known: KNOWN });
   const client = await connect(stub);
   await client.callTool({
@@ -89,7 +80,6 @@ test('checkInteraction asks the API for exactly the two drugs given', async () =
   await client.close();
 });
 
-// ---------- checkInteractions (regimen) ----------
 
 test('checkInteractions summarises a regimen with criticals called out first', async () => {
   const client = await connect(stubClient({ rows: [CRITICAL_ROW, CAUTION_ROW], known: KNOWN }));
@@ -143,7 +133,6 @@ test('checkInteractions rejects a single drug and an over-long list', async () =
   await client.close();
 });
 
-// ---------- searchDrugs ----------
 
 test('searchDrugs maps a brand hit back to its canonical name', async () => {
   const client = await connect(stubClient({
@@ -170,7 +159,6 @@ test('searchDrugs defaults the limit rather than pulling the whole table', async
   await client.close();
 });
 
-// ---------- getDrugInfo ----------
 
 test('getDrugInfo renders identity and class tags', async () => {
   const client = await connect(stubClient({
@@ -211,9 +199,7 @@ test('getDrugInfo turns the API 404 into a plain not-found answer, not an error'
   await client.close();
 });
 
-// ---------- listInteractionsBySeverity ----------
 
-// Rows as the paged endpoint returns them: the OTHER drug only, the queried one implicit.
 const LIST_ROWS = [
   { drug: 'Amiodarone', class_atc: 'C01BD', class_name: 'Antiarrhythmics', severity: 'critical', level: 'Major' },
   { drug: 'Simvastatin', class_atc: 'C10AA', class_name: 'Statins', severity: 'caution', level: 'Minor' },
@@ -232,7 +218,6 @@ test('listInteractionsBySeverity leads with totals and the severity split', asyn
   await client.close();
 });
 
-// DDInter's Unknown is a pair listed without a grade; the website says Not graded, so the tool does too.
 test('listInteractionsBySeverity says an Unknown level is not graded', async () => {
   const rows = [{ drug: 'Omeprazole', class_atc: 'A02BC', class_name: 'Proton pump inhibitors', severity: 'caution', level: 'Unknown' }];
   const client = await connect(stubClient({ listRows: rows, known: KNOWN }));
@@ -252,8 +237,6 @@ test('listInteractionsBySeverity filters by severity', async () => {
   await client.close();
 });
 
-// The load-bearing one. A capped page that doesn't say it is capped reads as the
-// complete list, and a model will reason from 20 rows as if they were all 864.
 test('a capped page announces the cap and how to get more', async () => {
   const client = await connect(stubClient({
     listRows: LIST_ROWS, known: KNOWN,
@@ -281,8 +264,6 @@ test('structuredContent carries only the shown page, never the whole set', async
   });
   assert.equal(res.structuredContent.shown.length, 1);
   assert.equal(res.structuredContent.total, 864);
-  // Both result fields are billable and clients disagree about which they read, so
-  // neither may balloon: the mirror must not grow past the page.
   assert.ok(JSON.stringify(res.structuredContent).length < 500);
   await client.close();
 });
@@ -308,9 +289,6 @@ test('the last page does not invite further paging', async () => {
   await client.close();
 });
 
-// The API answers 404 for an absent drug. That 404 IS the finding, so it must become
-// the not-in-reference-data message — surfacing it as an error would invite a model
-// to retry or hedge instead of reporting it.
 test('listInteractionsBySeverity turns the API 404 into the not-in-data answer', async () => {
   const client = await connect(stubClient({ rows: [], known: ['warfarin'] }));
   const res = await client.callTool({
@@ -336,11 +314,7 @@ test('a known drug with nothing on record reads as none, not as unknown', async 
   await client.close();
 });
 
-// ---------- upstream failure ----------
 
-// The new failure mode this package introduces: the API is unreachable. A model handed
-// a bare empty result would summarise it as "nothing found" — for an interaction
-// checker that is the dangerous direction, so it has to read as a failure.
 test('an unreachable API is an error, never an absence of findings', async () => {
   const client = await connect(failingClient());
   for (const [name, args] of [
@@ -360,9 +334,6 @@ test('an unreachable API is an error, never an absence of findings', async () =>
 });
 
 test('checkInteractions reports a shared class without grading it', async () => {
-  // A duplication is a classification, not an interaction. The tool text has to make
-  // that unmistakable, because the consumer is a model that will otherwise attach a
-  // severity to anything sitting next to one.
   const client = await connect(stubClient({
     rows: [], known: ['simvastatin', 'atorvastatin'],
     duplications: [{
@@ -393,12 +364,6 @@ test('a shared class never suppresses the compatible finding it sits beside', as
   await client.close();
 });
 
-// ---------- the third negative: absence that carries no information ----------
-//
-// DDInter publishes no bulk file for ATC C, G, J, M, N or S. Its website covers them, so
-// the API reports a pair in `unpublished` only when DDInter holds nothing for either drug,
-// in its files or on its website; the tools must never let a model turn one
-// into an all-clear, because a model relays whichever word it is handed.
 
 const DIGOXIN_AMIODARONE = [{ drug_1: 'Digoxin', drug_2: 'Amiodarone' }];
 
@@ -432,7 +397,6 @@ test('checkInteractions reports the gap without grading it', async () => {
 });
 
 test('a pair the source could have published is still reported as compatible', async () => {
-  // The caveat must not leak onto ordinary empty results, or it stops meaning anything.
   const client = await connect(stubClient({ rows: [], known: ['a', 'b'], unpublished: [] }));
   const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['A', 'B'] } });
   assert.match(res.content[0].text, /compatible/i);
@@ -447,16 +411,13 @@ test('the server instructions name all four negatives', async () => {
   await client.close();
 });
 
-// ---------- products (docs/audit/2026-10-21-combination-products-spec.md) ----------
 
 const unknownRow = (drug1, drug2, between, inside) => ({
   drug_1: drug1, drug_2: drug2, severity: 'caution', level: 'Unknown', mechanism: null, between, inside,
 });
-// The spec's worked example: Biogesic + Neozep + Medicol.
 const VIA_ROW = unknownRow('Acetaminophen', 'Ibuprofen', [['Biogesic', 'Medicol'], ['Medicol', 'Neozep']], []);
 const ALSO_INSIDE_ROW = unknownRow('Acetaminophen', 'Chlorpheniramine', [['Biogesic', 'Neozep']], ['Neozep']);
 const INSIDE_ROW = unknownRow('Phenylephrine', 'Chlorpheniramine', [], ['Neozep']);
-// The sentence of `text` that starts at `head`.
 const sentence = (text, head) => text.slice(text.indexOf(head)).split(/(?<=\.) /)[0];
 
 test('checkInteractions passes product ids through to the API', async () => {
@@ -509,7 +470,6 @@ test('an ambiguous name is reported with its candidates, and nothing is called c
   const client = await connect(stubClient({ rows: [], known: ['warfarin'], ambiguous }));
   const res = await client.callTool({ name: 'checkInteractions', arguments: { drugs: ['Zz', 'Warfarin'] } });
   const text = res.content[0].text;
-  // Each candidate names its country: one brand string can be a different medicine in each.
   assert.match(text, /AMBIGUOUS: "Zz" matches several products \(Zz: Acetaminophen \[US; product 3\]; Zz: Acetaminophen \+ Ibuprofen \[SG; product 4\]\)\. Nothing was checked for it; call again with its product id\./);
   assert.doesNotMatch(text, /compatible/i);
   await client.close();
@@ -610,8 +570,6 @@ test('getDrugInfo reports an ambiguous name with its candidates', async () => {
 });
 
 test('listInteractionsBySeverity reports an ambiguous brand as ambiguous, never as missing', async () => {
-  // The brand is on file twice. "Not in the reference data" would be false, and so would
-  // any list: nothing was looked up for it.
   const ambiguousDrug = [
     { productId: 11, brand: 'Norgesic', countryCodes: ['US'], ingredients: ['Acetylsalicylic acid', 'Caffeine', 'Orphenadrine'] },
     { productId: 12, brand: 'Norgesic', countryCodes: ['SG'], ingredients: ['Acetaminophen', 'Orphenadrine'] },
@@ -635,7 +593,6 @@ test('listInteractionsBySeverity answers a combination with its ingredients', as
   await client.close();
 });
 
-// ---------- held-back products (data-completion spec §6.3) ----------
 
 const SOLMUX = {
   name: 'Solmux',
@@ -659,7 +616,6 @@ test('a held-back name says why it was not checked', async () => {
 });
 
 test('a search that finds nothing says when the name is a held-back product, and why', async () => {
-  // searchDrugs is the recovery path the agent is told to take, so it must reach the reason.
   const client = await connect(stubClient({ searchRows: [], heldBack: [{ ...SOLMUX, name: 'Solmux Broncho', products: SOLMUX.products.map((p) => ({ ...p, brand: 'Solmux Broncho' })) }] }));
   const res = await client.callTool({ name: 'searchDrugs', arguments: { q: 'Solmux Broncho' } });
   const text = res.content[0].text;
@@ -681,8 +637,6 @@ test('an unmatched register text never claims the drug is missing from DDInter',
   await client.close();
 });
 
-// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): a generic name for a
-// fixed set of ingredients, named as one, with the countries that have products of the set.
 test('searchDrugs names a combination name as one, with its ingredients and countries', async () => {
   const searchRows = [
     { kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'], country_codes: ['PH', 'US'] },

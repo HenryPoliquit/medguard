@@ -8,9 +8,6 @@
         <dd>{{ authStore.user.email }}</dd>
       </div>
 
-      <!-- Professional access, for doctors, nurses and pharmacists. Most have no
-           institutional email, so the PRC licence number and the administrator's check
-           are the route in; an allowlisted domain grants the tier without an application. -->
       <div class="access-block">
         <dt>Professional access</dt>
         <dd>
@@ -90,11 +87,9 @@
         </dd>
       </div>
 
-      <!-- Box photos this account has sent, and what became of each. Only for someone who has sent one. -->
       <div v-if="sentPhotos.length || withdrawn" class="sent-block">
         <dt>Photos you have sent</dt>
         <dd>
-          <!-- Kept after the last photo goes, so what it says is still there to be read. -->
           <p ref="noteEl" class="sent-note" role="status" aria-live="polite" tabindex="-1">{{ withdrawn }}</p>
           <ul v-if="sentPhotos.length" class="sent-list">
             <li v-for="p in sentPhotos" :key="p.submissionId" class="sent-photo">
@@ -118,7 +113,6 @@
         </dd>
       </div>
 
-      <!-- A phone has no account menu and a short footer, so what they hold is here. -->
       <div v-if="isPhone" class="account-more">
         <dt class="d-sr-only">More</dt>
         <dd>
@@ -190,16 +184,13 @@ const meds = useMedicationsStore()
 const router = useRouter()
 const isPhone = useIsPhone()
 
-// The box photos this account has sent, newest first. An extra: if the list cannot be read the
-// section is simply not there, which claims nothing. The page is kept alive, so it reads the list
-// each time it is shown, and lets go of it at sign-out, so the next account never sees it.
+// If the list cannot be read the section is simply absent. Let go at sign-out, so the next account
+// never sees it.
 const SENT_STATUS = { pending: 'Waiting for review', approved: 'Approved', rejected: 'Not approved' }
 const sentPhotos = ref([])
 const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const boxName = (p) => [p.brand, asWritten(p.presentation)].filter(Boolean).join(', ')
 
-// A photo still waiting can be withdrawn. It asks first, in place, as Remove does on Box photos, one
-// question at a time; the API's own words are shown when it refuses, and the row stays.
 const asking = ref(null)
 const withdrawing = ref(null)
 const withdrawError = ref('')
@@ -228,11 +219,9 @@ async function withdraw(p) {
     sentPhotos.value = sentPhotos.value.filter((s) => s.submissionId !== p.submissionId)
     asking.value = null
     withdrawn.value = 'Photo withdrawn.'
-    // The button it was pressed on is gone, so the focus goes to what says it worked.
     await nextTick()
     noteEl.value?.focus()
   } catch (e) {
-    // failureWords shows the API's words for a refusal but not for a 502, which here says to try again.
     withdrawError.value = e.status === 502 ? e.message : failureWords(e)
   } finally {
     withdrawing.value = null
@@ -243,8 +232,7 @@ onActivated(async () => {
   asking.value = null
   withdrawError.value = ''
   withdrawn.value = ''
-  // An answer that lands after sign-out is not for whoever is here now, so it is written only for the
-  // account the read began for.
+  // An answer landing after sign-out is written only for the account the read began for.
   const uid = authStore.user?.uid
   try {
     const { data } = await api.get('/api/me/photo-submissions')
@@ -277,14 +265,12 @@ const applyInstitution = ref('')
 const applyProfession = ref('')
 const applying = ref(false)
 const applyError = ref('')
-// Said once the form has been sent, and gone as soon as the field is filled. The workplace is optional.
 const applyTried = ref(false)
 const applyMissing = computed(() => (applyTried.value ? {
   profession: applyProfession.value ? undefined : 'Choose your profession.',
   name: applyName.value.trim() ? undefined : 'Enter your name as it is on your licence.',
   licence: applyLicence.value.trim() ? undefined : 'Enter your PRC licence number.',
 } : {}))
-// What the API refused, by its field, and gone once the form changes.
 const applyRefused = ref({})
 watch([applyProfession, applyName, applyLicence, applyInstitution], () => { applyRefused.value = {} })
 const applySaid = computed(() => ({
@@ -328,8 +314,7 @@ const DELETE_ERRORS = {
   'auth/popup-blocked': 'Your browser blocked the confirmation popup. Allow popups for this site and try again.',
 }
 
-// The message must say whether anything was erased: "it failed" alone leaves someone
-// who asked for their health data to be deleted not knowing whether it was.
+// Says whether anything was erased: "it failed" alone leaves the reader not knowing.
 async function deleteAccount() {
   deleting.value = true
   deleteError.value = ''

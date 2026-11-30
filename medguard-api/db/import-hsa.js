@@ -1,24 +1,6 @@
 #!/usr/bin/env node
-// Singapore brand names, from HSA's "Listing of Registered Therapeutic Products".
-//
-// Source:  https://data.gov.sg/datasets/d_767279312753558cbf19d48344577084/view
-// Licence: open, via data.gov.sg. Attributed on the SPA About page — that is a licence
-//          obligation, not a courtesy.
-//
-// Why this exists: RxNorm's brands are American. A Singaporean searching "Panadol" got
-// nothing and was offered "Tylenol". Brand identity is jurisdictional, so each brand is
-// stored as a product of the country that registered it (db/products.js).
-//
-// Like db/enrich-rxnorm.js this is BEST-EFFORT and non-blocking: the interaction data is
-// fully usable without it, unmatched products are reported rather than guessed, and the
-// download is cached so a re-run needs no network.
-//
-// Usage:
-//   node db/import-hsa.js              download (or reuse cache), normalise, store
-//   node db/import-hsa.js --refresh    ignore the cache and re-download
-//   node db/import-hsa.js --dry-run    report what would be stored, write nothing
-//
-// Requires: DB_* in .env. Network only on the first run or with --refresh.
+// Singapore brands, from data.gov.sg (attribution on the About page is a licence obligation).
+// node db/import-hsa.js [--refresh] [--dry-run]
 
 import path from 'node:path';
 import fs from 'node:fs';
@@ -46,7 +28,6 @@ const POLL_URL = `https://api-open.data.gov.sg/v1/public/api/datasets/${DATASET_
 const REFRESH = process.argv.includes('--refresh');
 const DRY_RUN = process.argv.includes('--dry-run');
 
-// data.gov.sg hands back a short-lived signed URL rather than the file itself.
 async function download() {
   const poll = await fetch(POLL_URL);
   if (!poll.ok) throw new Error(`data.gov.sg poll failed: HTTP ${poll.status}`);
@@ -66,13 +47,10 @@ async function loadCsv() {
   fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
   const tmp = `${CACHE_FILE}.tmp`;
   fs.writeFileSync(tmp, text, 'utf8');
-  fs.renameSync(tmp, CACHE_FILE); // write-then-rename: a crash can't truncate the cache
+  fs.renameSync(tmp, CACHE_FILE);
   return text;
 }
 
-// RFC 4180 enough for this file: quoted fields, doubled quotes, embedded newlines.
-// A dependency for this would be a dependency for 20 lines — the same reasoning that
-// keeps db/import-ddinter.js on Postgres \copy rather than a CSV library.
 function parseCsv(text) {
   const rows = [];
   let field = '';
@@ -102,13 +80,10 @@ async function main() {
   const rows = parseCsv(csv);
   console.log(`HSA register: ${rows.length} products`);
 
-  // Resolve every candidate ingredient in ONE query rather than per row. The four name
-  // columns are matched by the shared fragment, so this cannot disagree with how the
-  // rest of MedGuard resolves a name.
-  const candidates = new Map(); // normalised ingredient -> [{ brand, raw }]
-  // Legal status is collected for EVERY resolvable product, including the ones with no
-  // recoverable brand: an unbranded generic still needs a prescription or does not.
-  const statuses = new Map(); // normalised ingredient -> Set<status>
+  // One query, through the shared name fragment, so it cannot disagree with the API.
+  const candidates = new Map();
+  // An unbranded generic still has a legal status.
+  const statuses = new Map();
   const counts = {
     veterinary: 0, combination: 0, noBrand: 0, noIngredient: 0, candidate: 0, noStatus: 0,
   };
@@ -125,13 +100,10 @@ async function main() {
       if (!statuses.has(ingredient)) statuses.set(ingredient, new Set());
       statuses.get(ingredient).add(status);
     } else {
-      // An unmapped classification is REPORTED, never defaulted. Guessing "general"
-      // would tell the public a prescription medicine is off-the-shelf.
+      // Never default to "general".
       counts.noStatus++;
     }
 
-    // House casing applied here, where the brand string is created. The register is
-    // 88% ALL CAPS and RxNorm is title case; one convention downstream.
     const brand = titleCaseBrand(brandFrom(row));
     if (!brand) { counts.noBrand++; continue; }
     counts.candidate++;
@@ -150,32 +122,23 @@ async function main() {
     + `brand candidates ${counts.candidate} across ${candidates.size} ingredients`
   );
 
-  // Every row as a product, combinations included (spec: one product model).
   const products = productCandidates(rows);
 
   const pool = new Pool(adminPoolConfig());
   try {
-    // Union: an ingredient can carry a legal status with no brand recovered.
     const names = [...new Set([...candidates.keys(), ...statuses.keys()])];
-    // Resolved in the same one query: the ingredients of every product, combinations too.
     const allNames = [...new Set([...names, ...products.candidates.flatMap((c) => c.ingredients)])];
-    // On a drug's own three names, never a brand (ingredientMatches in db/products.js says
-    // why). Singapore takes each list's first drug: the drug of exactly that name, then an
-    // alias match, then the lowest id.
+    // A drug's own names, never a brand. Each list's first drug: exact name, then alias, then
+    // lowest id.
     const drugFor = new Map();
     const matches = await ingredientMatches(pool, allNames);
     for (const [ingredient, list] of matches) drugFor.set(ingredient, list[0].id);
 
-    // Unresolved ingredients are REPORTED, never dropped silently: a substance DDInter does
-    // not hold, or a register text the normaliser could not read (db/review-missing.js
-    // tells the two apart).
     const unresolved = names
       .filter((n) => !drugFor.has(n))
       .map((n) => [n, (candidates.get(n) || []).length])
       .sort((a, b) => b[1] - a[1]);
 
-    // Over the single-ingredient names, so the figure stays comparable with earlier runs;
-    // combination-only ingredients are counted on their own line.
     const resolvedSingles = names.filter((n) => drugFor.has(n)).length;
     const pct = names.length ? ((100 * resolvedSingles) / names.length).toFixed(1) : '0.0';
     console.log(`  resolved ${resolvedSingles}/${names.length} ingredients (${pct}%)`);
@@ -184,16 +147,13 @@ async function main() {
     console.log(`  unresolved (top 10, by product count):`);
     for (const [n, c] of unresolved.slice(0, 10)) console.log(`    ${String(c).padStart(4)}  ${n}`);
 
-    // A brand that is a drug's own name is not a trade name, and no lookup of it could ever
-    // reach the product: "Cortisone" cream is hydrocortisone, and Cortisone is a drug. The
-    // same rule as the Philippine importer.
+    // A brand that is a drug's own name is not a trade name.
     const brandHits = await ingredientMatches(pool, [...new Set(products.candidates.map((c) => c.brand.toLowerCase()))]);
     const branded = products.candidates.filter((c) => !brandHits.has(c.brand.toLowerCase()));
     console.log(`  brand is a drug name: ${products.candidates.length - branded.length} skipped`);
     const { rows: drugs } = await pool.query('SELECT drug_id AS id, drug_name AS name FROM medguard.drugs');
     const partition = partitionProducts(branded, drugFor, withRouteVariants(matches, drugs));
     const { complete, missing } = partition;
-    // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();
     const heldBack = partition.heldBack.map((h) => ({
       brand: h.brand,
@@ -210,22 +170,16 @@ async function main() {
       return;
     }
 
-    // One row per DISTINCT status: an ingredient sold both on prescription and over the
-    // counter, in different preparations, produces two rows and the UI reports that it
-    // varies rather than picking one and being wrong about the other.
     const statusRows = [];
     for (const [ingredient, set] of statuses) {
       const drugId = drugFor.get(ingredient);
       if (!drugId) continue;
       for (const s of set) statusRows.push([drugId, s]);
     }
-    // The brands, as products, combinations included, and the statuses, written in one
-    // transaction through the shared writer, which touches no other source's rows.
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      // Replaced, never added to: a status a rule change moved to another drug must leave the
-      // old one (local kept two that way, found by fingerprinting against Cloud SQL, 2026-10-25).
+      // Replaced, never added to: a moved status must leave the old drug.
       await client.query(`DELETE FROM medguard.drug_legal_status WHERE country_code = 'SG' AND source = 'hsa'`);
       const statusRes = await client.query(
         `INSERT INTO medguard.drug_legal_status (drug_id, country_code, status, source)

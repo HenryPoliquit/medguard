@@ -1,15 +1,6 @@
--- ============================================================
--- Retire the old brand pair: medguard.drug_brands and medguard.drugs.brand_names.
--- Products (medguard.products, medguard.product_ingredients) are the only brand store
--- now (docs/audit/2026-10-21-combination-products-spec.md).
---
--- The contract half of an expand/contract change, so it is NOT in db/schema.sql, which
--- has no DROP. Run it once per environment, after the API that reads products is
--- deployed: the API before it still reads these two. It refuses to run until US and SG
--- products both exist, so it can never drop the old store before the new one is filled.
---
--- Run: npm run db:contract-brands   (psql with ON_ERROR_STOP, so a refusal drops nothing)
--- ============================================================
+-- Drops the retired brand store (drug_brands, drugs.brand_names); not in schema.sql, which has no
+-- DROP.
+-- Refuses until US and SG products exist. Run once: npm run db:contract-brands
 
 DO $$
 BEGIN

@@ -1,11 +1,5 @@
-// Health check — verifies DB connectivity so Cloud Run doesn't route traffic to an
-// instance whose database is unreachable.
-//
-// A route module rather than a `fastify.get()` in app.js, because that call runs
-// synchronously at module load — before @fastify/swagger's plugin (and its onRoute
-// hook) has loaded — so the endpoint was invisible to the generated spec. Everything
-// registered through `fastify.register` is captured; direct calls on the root instance
-// are not. Keep new routes in modules.
+// Checks the DB so Cloud Run never routes to an instance that cannot reach it. A module, not
+// fastify.get() in app.js, so swagger sees it.
 const healthBody = {
   type: 'object',
   properties: {
@@ -17,8 +11,7 @@ const healthBody = {
 
 async function routes(fastify) {
   fastify.get('/health', {
-    // Exempt from the rate limit: a throttled probe reads as an unhealthy instance
-    // and gets the container killed.
+    // A throttled probe would read as unhealthy and get the container killed.
     config: { rateLimit: false },
     schema: {
       tags: ['System'],

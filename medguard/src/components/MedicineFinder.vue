@@ -1,5 +1,4 @@
 <template>
-  <!-- On a phone, results take the screen down to the tab bar while there are words in the box. -->
   <div class="finder" :class="{ 'is-searching': searching }">
     <label class="field-label" :class="{ 'd-sr-only': compactOnPhone && isPhone }" :for="id">{{ label }}</label>
     <div class="finder-box">
@@ -10,8 +9,6 @@
       <button v-if="isPhone && searching" type="button" class="btn-quiet finder-cancel" @click="query = ''">Cancel</button>
     </div>
 
-    <!-- A medicine by any of its names, a brand (which opens its own page), or a brand MedGuard
-         holds back, with the reason. -->
     <template v-if="searching">
       <LoadingLine v-if="searchLoading" doing="Searching" what="the medicines" />
       <FailedState v-else-if="searchFailure" :error="searchFailure" @retry="runSearch(searching)" />
@@ -46,21 +43,16 @@ import { useIsPhone } from '@/composables/useMedia'
 import FailedState from './FailedState.vue'
 import LoadingLine from './LoadingLine.vue'
 
-// Finding a medicine, the one search that opens a page (page reorganisation, 2026-10-31): Home
-// and the Medicines list both use it. Public, identity only: drug rows and product rows from the
-// drug search, and the brands MedGuard holds back, which have no page and say why.
+// Public, identity only. Held-back brands have no page and say why.
 defineProps({
   id: { type: String, default: 'med-search' },
   label: { type: String, default: 'Find a medicine or a brand' },
-  // On a phone the label moves into the box, where a page has no room to spare above it.
   compactOnPhone: { type: Boolean, default: false },
 })
 const isPhone = useIsPhone()
-// The trimmed query, '' when cleared, so the Medicines list can step aside while it shows.
 const emit = defineEmits(['searching'])
 
-// Why a registered brand is held back, in the words the API gives: only a key whose absence was
-// reviewed is "not in the reference data"; the rest are not claims about DDInter.
+// Only a reviewed key is "not in the reference data"; the rest make no claim about DDInter.
 const HELD_BACK_REASONS = {
   'not-in-ddinter': 'not in the reference data',
   'variants-only': 'DDInter holds it only as route or form variants, and the register does not say which',
@@ -86,7 +78,6 @@ async function runSearch(q) {
       api.get(`/api/public/held-back?q=${enc}&limit=10`),
     ])
     if (mine !== searchSeq) return
-    // A brand opens its own page; a combination name (Co-amoxiclav) its first ingredient's.
     hits.value = drugs.data.map((d, i) => (d.kind === 'product'
       ? { key: `p${d.product_id}`, to: `/brands/${d.product_id}`, title: d.brand, sub: productDetail(d) }
       : d.kind === 'combination'
@@ -106,7 +97,7 @@ async function runSearch(q) {
 }
 const debouncedSearch = debounce(runSearch, 250)
 
-// A kept-alive page would come back still covered by the results that were left.
+// A kept-alive page would come back still covered by the old results.
 onDeactivated(() => { if (isPhone.value) query.value = '' })
 
 watch(query, (v) => {

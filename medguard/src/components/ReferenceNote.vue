@@ -10,13 +10,10 @@
 
 <script setup>
 import { mdiShieldCheckOutline } from '@mdi/js'
-// A disclaimer note, quoted from one place so every surface says the same thing.
-// Defaults to the severity DISCLAIMER; pass `text` (e.g. PUBLIC_DISCLAIMER) to reuse
-// the styling for the public view. `line` = compact footnote; `block` = boxed note.
 import { DISCLAIMER } from '@/config/site'
 
 defineProps({
-  variant: { type: String, default: 'line' }, // 'line' | 'block'
+  variant: { type: String, default: 'line' },
   text: { type: String, default: '' },
 })
 </script>
@@ -43,7 +40,6 @@ defineProps({
   line-height: 1.55;
   color: var(--ink-muted);
 }
-/* Every word stays (owner, 2026-11-04), in a band that runs to the phone's edges. */
 @media (max-width: 599.98px) {
   .reference-block { gap: var(--space-2); margin: var(--space-3) calc(-1*var(--space-4)) 0; padding: var(--space-2) var(--space-4); border-radius: 0; }
   .reference-block p { font-size: var(--step-caption); line-height: 1.4; }

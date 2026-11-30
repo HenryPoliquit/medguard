@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-// US labels from the committed openFDA harvest (db/data/openfda-labels.json, written by
-// db/openfda-harvest.js) into us_labels, and each label onto the US products whose RxNorm
-// branded drugs it covers (product_labels, through product_registrations kind 'rxnorm').
-// Offline, idempotent, part of db:rebuild after the US products. Both tables are replaced in
-// one transaction. A label reaches only a US product, because only RxNorm registrations
+// Offline, idempotent, in db:rebuild. Only US products get a label, since only RxNorm registrations
 // carry RxNorm codes.
 import fs from 'node:fs';
 import path from 'node:path';

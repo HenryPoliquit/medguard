@@ -6,7 +6,6 @@
     />
 
     <LoadingLine v-if="!loaded && !failure" what="the domains" class="domains-body" />
-    <!-- Domains that could not be read are never an empty list. -->
     <FailedState v-else-if="failure" :error="failure" class="domains-body" @retry="load" />
 
     <template v-else>
@@ -14,8 +13,6 @@
         <button type="button" class="btn-primary add-domain" @click="startAdd">Add a domain</button>
       </div>
 
-      <!-- Adding saves a draft, and editing only touches a domain that is not live, so neither
-           changes anyone's access and neither asks first. -->
       <form v-else class="domain-form paper-card domains-body" novalidate @submit.prevent="save">
         <h2 class="form-title">{{ form.id ? `Edit ${form.was}` : 'Add a domain' }}</h2>
         <div class="domain-fields">
@@ -44,7 +41,6 @@
         </div>
       </form>
 
-      <!-- Layout A (owner, 2026-11-06): what is live first, each group with only its own buttons. -->
       <section v-for="g in groups" :key="g.status" class="domain-group">
         <h2 class="section-title">{{ g.title }} <span class="count">{{ g.rows.length }}</span></h2>
         <p v-if="!g.rows.length" class="domain-none">Nothing is published.</p>
@@ -68,7 +64,6 @@
       </section>
     </template>
 
-    <!-- Publish, Unpublish and Delete each ask first, saying what happens to real accounts. -->
     <v-dialog v-model="dialogOpen" max-width="520">
       <div v-if="dialog" class="paper-card confirm-card">
         <h2 class="confirm-title">{{ TITLES[dialog.kind] }} {{ dialog.domain }}?</h2>
@@ -101,16 +96,14 @@ import FailedState from '@/components/FailedState.vue'
 import LoadingLine from '@/components/LoadingLine.vue'
 import PageHeader from '@/components/PageHeader.vue'
 
-// The work-email domains (docs/audit/2026-11-06-email-domains-spec.md): a draft first, then Publish,
-// which gives every verified email on it professional access; Unpublish takes back what it alone
-// gave; Delete removes one that is not live. The API's 403 is the control, and the database
-// refuses public mail and malformed names whatever is sent.
+// The API's 403 is the control; the database refuses public mail and malformed names whatever is
+// sent.
 const TITLES = { publish: 'Publish', unpublish: 'Unpublish', delete: 'Delete' }
 
 const domains = ref([])
-const loaded = ref(false) // the list has been read at least once
+const loaded = ref(false)
 const failure = ref(null)
-const form = ref(null) // { id?, was?, domain, institution, note } while adding or editing
+const form = ref(null)
 const saving = ref(false)
 const fieldError = ref('')
 const formError = ref('')
@@ -143,7 +136,6 @@ const countLine = computed(() => {
   return `${of(d.through, 'person', 'people')} got access only through ${d.domain} and lose it on their next visit.`
 })
 
-// A re-read leaves the list on screen until the new one lands.
 async function load() {
   failure.value = null
   try {
@@ -179,7 +171,6 @@ async function save() {
     form.value = null
     await load()
   } catch (e) {
-    // The server has the last word, beneath the field it names.
     if (e.fields?.domain) fieldError.value = e.fields.domain
     else formError.value = failureWords(e)
   } finally {
@@ -187,7 +178,7 @@ async function save() {
   }
 }
 
-// Opening a dialog reads the list again, so its count is the count now.
+// Re-read on open, so the dialog's count is the count now.
 async function ask(kind, d) {
   dialog.value = { kind, id: d.id, domain: d.domain, accounts: d.accounts, through: d.through_domain, counting: true, countFailed: false, error: '', busy: false }
   dialogOpen.value = true
@@ -250,7 +241,6 @@ async function confirm() {
 .confirm-title { margin: 0; font-family: var(--font-body); font-size: var(--step-section); font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
 .confirm-text { margin: var(--space-3) 0 0; font-size: var(--step-small); color: var(--ink); }
 
-/* A phone: the rows run to the edges, their buttons beneath, side by side. */
 @media (max-width: 599.98px) {
   .domain-group { margin-top: var(--space-5); }
   .domain-form { margin-inline: calc(-1*var(--space-4)); padding: var(--space-4); border-radius: 0; border-width: 1px 0; box-shadow: none; }

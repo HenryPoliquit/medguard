@@ -38,7 +38,6 @@ describe('PasswordField', () => {
     expect(w.find('input').attributes('type')).toBe('password')
   })
 
-  // Inside a form, a button with no type submits it: pressing the eye would sign in.
   it('never submits the form it sits in', () => {
     expect(open().find('button').attributes('type')).toBe('button')
   })

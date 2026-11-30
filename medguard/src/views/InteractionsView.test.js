@@ -43,8 +43,6 @@ async function paste(w, text) {
 }
 
 describe('Check: paste a prescription', () => {
-  // Pasting is a tab beside picking, so it is as easy to find as typing (owner, 2026-10-26:
-  // the old fold under the slots went unnoticed).
   it('fills the slots, returns to them, and shows the text with what was read marked', async () => {
     api.post.mockResolvedValue({ data: ROWS })
     const w = mountView()
@@ -57,13 +55,10 @@ describe('Check: paste a prescription', () => {
     const marks = w.findAll('.readback mark')
     expect(marks.map((m) => m.text())).toEqual(['Warfarin', 'Voltaren', 'Alaxan'])
     expect(marks.map((m) => m.classes().includes('is-pick'))).toEqual([false, true, false])
-    // Recognised names take the highlighter; one matching several products stays amber.
     expect(marks.map((m) => m.classes().includes('hl'))).toEqual([true, false, true])
     expect(w.find('.readback').text()).toContain('25mg BD')
   })
 
-  // A paste replaces the list, so one that reads nothing leaves nothing behind: the slots
-  // the last paste filled would otherwise read as this prescription's (owner, 2026-10-26).
   it('clears the slots, stays on the paste tab and says so when nothing is recognised', async () => {
     api.post.mockResolvedValue({ data: ROWS })
     const w = mountView()
@@ -84,12 +79,10 @@ describe('Check: paste a prescription', () => {
     expect(w.find('.empty').text()).toBe('Warfarin is on the list. Add one more and MedGuard checks them together.')
   })
 
-  // On a phone the findings sit below the medicines, not beside them.
   it('never points left or right, which a phone layout makes false', () => {
     expect(mountView().find('.empty').text()).not.toMatch(/on the (left|right)/)
   })
 
-  // Owner, 2026-10-26: "Voltaren 25mg" asked which Voltaren though only one comes as 25 mg.
   it('fills a name the dose beside it settles, and says so', async () => {
     const pres = (strength) => [{ country: 'SG', label: `${strength} suppository`, dosage_form: 'suppository', strengths: [{ ingredient: 'diclofenac', strength }] }]
     api.post.mockResolvedValue({ data: [{
@@ -104,7 +97,6 @@ describe('Check: paste a prescription', () => {
     expect(w.find('.readback mark').classes()).not.toContain('is-pick')
   })
 
-  // Any layout reads; what does not is said before the paste, not discovered after it.
   it('says before the paste that any layout reads, and what does not', async () => {
     const w = mountView()
     await w.findAll('[role="tab"]')[1].trigger('click')
@@ -120,7 +112,6 @@ describe('Check: paste a prescription', () => {
     expect(w.find('.paste-hint').text()).toContain('Too many lookups from this network')
   })
 
-  // Owner, 2026-11-03: an icon, with its words in a tooltip.
   it('adds another medicine with an icon that still names itself', async () => {
     const w = mountView()
     const add = w.find('.add-slot')
@@ -144,7 +135,6 @@ describe('Check: paste a prescription', () => {
   })
 })
 
-// Owner, 2026-10-27: Alaxan alone checked nothing, though its maker combined two ingredients.
 describe('Check: one combination on its own', () => {
   const store = useInteractionsStore()
   const alaxanRow = { kind: 'product', product_id: 7, brand: 'Alaxan', ingredients: ['Ibuprofen', 'Acetaminophen'], matched_text: 'alaxan' }
@@ -186,8 +176,6 @@ describe('Check: one combination on its own', () => {
   })
 })
 
-// Combination names (docs/audit/2026-10-27-combination-names-spec.md §4): "Co-amoxiclav 625mg TID"
-// fills one slot by the name, marked read, and on its own it is checked as a combination.
 describe('Check: a combination name', () => {
   const store = useInteractionsStore()
   const row = {
@@ -230,7 +218,6 @@ describe('Check: the list and its states', () => {
   })
 })
 
-// Owner, 2026-11-04: on a phone the next box is simply there, in place of the add button.
 describe('Check on a phone', () => {
   afterEach(() => {
     delete window.matchMedia
@@ -250,7 +237,6 @@ describe('Check on a phone', () => {
     expect(w.findAll('.slot-stub')).toHaveLength(3)
   })
 
-  // Beside the findings the counts would say the same thing twice.
   it('shows the counts above the tab bar only while the findings are out of view', async () => {
     window.matchMedia = () => ({ matches: true })
     let report

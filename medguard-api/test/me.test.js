@@ -1,19 +1,8 @@
-// The two-tier account model and the personal medicine shelf.
-//
-// These are the first routes in MedGuard that write, and the first place where a
-// valid credential is not enough. Two things are worth pinning hard:
-//
-//   - a patient token must NOT reach the pharmacist surfaces, and must get 403
-//     rather than 401 — retrying with a fresher token will not help;
-//   - the shelf is scoped to the authenticated account. No route takes a patient id
-//     from the caller, so there is nothing to tamper with.
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { buildApp, AUTH } from './helper.js';
 
-// Routes as SQL-text dispatch: the mock answers on what the query is asking for
-// rather than on call order, so adding a query does not silently shift every
-// expectation down by one.
+// Dispatch on the SQL text, not call order, so a new query does not shift every expectation.
 function mockQuery(handlers) {
   return async (text, params) => {
     for (const [needle, fn] of handlers) {
@@ -24,7 +13,6 @@ function mockQuery(handlers) {
 }
 
 const PATIENT_ROW = [['FROM medguard.patients', () => ({ rows: [{ patient_id: 7 }], rowCount: 1 })]];
-// addMedication counts the shelf before inserting, to enforce the 25-drug ceiling.
 // Listed first so it matches before the broader patient_medications handlers.
 const shelfCount = (n) => ['count(*)', () => ({ rows: [{ n }], rowCount: 1 })];
 
@@ -75,10 +63,6 @@ describe('tier separation', () => {
 
 describe('the medicine shelf', () => {
   test('an account with no patient profile is told so, not given an empty list', async () => {
-    // getPatientId returns nothing when the account was never provisioned as a
-    // patient. An empty list would read as "you have no medicines", which is a
-    // different and wrong answer. Note a PROMOTED account keeps its shelf: it has a
-    // patients row from before, and dropping it would destroy their medicines.
     const app = buildApp(mockQuery([]));
     const res = await app.inject({ method: 'GET', url: '/api/me/medications', headers: AUTH });
     assert.strictEqual(res.statusCode, 403);
@@ -98,7 +82,6 @@ describe('the medicine shelf', () => {
     assert.strictEqual(res.statusCode, 200);
     assert.strictEqual(body.count, 1);
     assert.strictEqual(body.data[0].drug_name, 'Warfarin');
-    // The name it was picked by survives the response schema, which drops unknown fields.
     assert.strictEqual(body.data[0].label, 'Coumadin');
     await app.close();
   });
@@ -108,7 +91,6 @@ describe('the medicine shelf', () => {
     const app = buildApp(mockQuery([
       shelfCount(0),
       ...PATIENT_ROW,
-      // The resolver's drug-name pass (src/services/resolve.js), then the label check.
       ['AS q(name)', () => ({ rows: [{ name: 'warfarin', drug_id: 42, drug_name: 'Warfarin' }], rowCount: 1 })],
       ['WHERE d.drug_id = $1', () => ({ rows: [{ ok: false }], rowCount: 1 })],
       ['INSERT INTO medguard.patient_medications', () => { inserted = true; return { rows: [], rowCount: 1 }; }],
@@ -124,8 +106,6 @@ describe('the medicine shelf', () => {
   });
 
   test('an unresolved name is refused, never stored as free text', async () => {
-    // The whole point: a shelf holding a drug the reference data has never heard of
-    // would produce an interaction check that looks complete and is not.
     const app = buildApp(mockQuery([
       shelfCount(0),
       ...PATIENT_ROW,
@@ -137,7 +117,6 @@ describe('the medicine shelf', () => {
     assert.strictEqual(res.statusCode, 404);
     const body = JSON.parse(res.payload);
     assert.match(body.error, /not in the reference data/i);
-    // Never phrased as reassurance.
     assert.doesNotMatch(body.error, /compatible|safe/i);
     await app.close();
   });
@@ -158,8 +137,6 @@ describe('the medicine shelf', () => {
   });
 
   test('adding a brand saves its product, with the ingredients it holds', async () => {
-    // A brand is a product now (docs/audit/2026-10-21-combination-products-spec.md): no
-    // drug is named "coumadin", so the brand pass finds the product.
     const app = buildApp(mockQuery([
       shelfCount(0),
       ...PATIENT_ROW,
@@ -183,8 +160,6 @@ describe('the medicine shelf', () => {
   });
 
   test('a full shelf refuses the next medicine with 409, not a silent drop', async () => {
-    // The cap exists because GET /api/me/medications/check feeds the whole shelf into
-    // the same checkInteractions() the pharmacist route caps at 25.
     const app = buildApp(mockQuery([shelfCount(25), ...PATIENT_ROW]), {}, 'patient');
     const res = await app.inject({
       method: 'POST', url: '/api/me/medications', headers: AUTH, payload: { drug: 'Warfarin' },
@@ -217,8 +192,6 @@ describe('the medicine shelf', () => {
     await app.close();
   });
 
-  // A combination on its own is still checked: its maker combined its ingredients. Answered
-  // empty, the website would show an all-clear for pairs nobody looked up (2026-10-27).
   test('a shelf of one combination is checked, never answered empty', async () => {
     const app = buildApp(mockQuery([
       ...PATIENT_ROW,
@@ -240,7 +213,6 @@ describe('the medicine shelf', () => {
     await app.close();
   });
 
-  // A combination name on the shelf is checked by its name, alone too: it is a combination.
   test('a shelf of one combination name is checked by its name', async () => {
     const asked = [];
     const app = buildApp(mockQuery([
@@ -276,7 +248,6 @@ describe('the medicine shelf', () => {
     await app.close();
   });
 
-  // Doctors, nurses and pharmacists apply, each saying which (professional-access spec §4).
   test('an application must name its profession, one of the three', async () => {
     const app = buildApp(mockQuery([]), {}, 'patient');
     const post = (payload) => app.inject({ method: 'POST', url: '/api/me/pharmacist-application', headers: AUTH, payload });
@@ -296,9 +267,6 @@ describe('the medicine shelf', () => {
   });
 
   test('applying from a Google account is refused, not queued', async () => {
-    // An approved Google account would still be a patient, so queueing the
-    // application would waste the reviewer's time and leave the applicant waiting
-    // for access that could never arrive.
     const app = buildApp(mockQuery([]), {}, 'patient', 'google.com');
     const res = await app.inject({
       method: 'POST', url: '/api/me/pharmacist-application', headers: AUTH,
@@ -306,7 +274,6 @@ describe('the medicine shelf', () => {
     });
     assert.strictEqual(res.statusCode, 403);
     assert.match(JSON.parse(res.payload).error, /email address and password/i);
-    // Doctors, nurses and pharmacists apply (professional-access spec §9): the words say so.
     assert.match(JSON.parse(res.payload).error, /^Professional access/);
     await app.close();
   });

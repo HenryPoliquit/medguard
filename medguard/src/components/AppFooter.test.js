@@ -26,7 +26,6 @@ describe('the footer', () => {
     expect(w.text()).not.toContain(' · ')
   })
 
-  // Owner, 2026-11-04: the tab bar says the rest, so a phone's footer is what it does not say.
   describe('on a phone', () => {
     afterEach(() => {
       delete window.matchMedia

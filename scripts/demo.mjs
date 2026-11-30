@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-// Demo day for the deployed MedGuard (docs/audit/demo-runbook.md).
-//
-//   node scripts/demo.mjs warmup            wake the three services and prove each answers
-//   node scripts/demo.mjs warm [--dry-run]  keep one instance of each running (demo morning)
-//   node scripts/demo.mjs cold [--dry-run]  back to scale-to-zero (straight after the demo)
-//
-// warmup is free: health checks and one public search, no model call. warm costs money for
-// as long as it is left on, which is why cold exists and the runbook says when to run it.
+// node scripts/demo.mjs warmup | warm [--dry-run] | cold [--dry-run] (docs/audit/demo-runbook.md).
+// warmup is free; warm costs money while left on, hence cold.
 import { execSync } from 'node:child_process';
 
 const PROJECT = 'medguard-501507';
@@ -14,7 +8,7 @@ const REGION = 'asia-southeast1';
 const SERVICES = ['medguard-api', 'medguard-mcp', 'medguard-agent'];
 const url = (service) => `https://${service}-807470056955.${REGION}.run.app`;
 
-// gcloud is a .cmd on Windows, so it runs through a shell. Every argument is a constant above.
+// gcloud is a .cmd on Windows, so it runs through a shell. Every argument is a constant.
 const gcloud = (args) => execSync(['gcloud', ...args].join(' '), { encoding: 'utf8' }).trim();
 
 async function check(name, target, headers = {}) {
@@ -31,8 +25,7 @@ async function check(name, target, headers = {}) {
 }
 
 async function warmup() {
-  // The agent is private (it holds the service key), so its check carries the operator's
-  // identity token; an unauthenticated call would get 403, which is the point.
+  // The agent is private (it holds the service key), so its check carries the operator's token.
   let token = null;
   try {
     token = gcloud(['auth', 'print-identity-token']);

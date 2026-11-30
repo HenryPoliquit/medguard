@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contentSecurityPolicy } from './csp'
 
-// Audit, 2026-11-24: the website had no Content-Security-Policy.
 describe('The content security policy', () => {
   const policy = contentSecurityPolicy('https://medguard-api-ynjp33wwqq-as.a.run.app/', 'medguard-501507.firebaseapp.com')
   const directive = (name) => policy.split('; ').find((d) => d.startsWith(`${name} `))

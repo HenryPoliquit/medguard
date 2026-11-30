@@ -15,11 +15,9 @@
 
     <template v-else-if="medicine">
       <p v-if="otherNamesOf(medicine).length" class="med-aka">Also known as {{ otherNamesOf(medicine).join(', ') }}</p>
-      <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
       <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
       <div class="with-contents">
-        <!-- Jumps down the page: a medicine's lists, or its route sections when it has them. -->
         <nav v-if="jumps.length" ref="strip" class="med-jump" aria-label="On this page">
           <a
             v-for="j in jumps" :key="j.href" :href="j.href"
@@ -29,8 +27,6 @@
 
         <div class="contents-main">
           <section id="summary" class="med-identity med-anchor">
-            <!-- Toggles, not a tab list: there is one page beneath them, re-read for the country.
-                 Above the facts, since the supply class and what is on record are the country's. -->
             <div class="seg med-countries is-wide-on-phone" role="group" aria-label="Country">
               <button
                 v-for="c in COUNTRIES" :key="c"
@@ -43,7 +39,6 @@
               <div v-if="medicine.classes.length">
                 <dt>Class</dt>
                 <dd>
-                  <!-- One class, the display class (the API sends it first); the rest on request. -->
                   <ul class="med-classes">
                     <li v-for="c in shownClasses" :key="c.atc_code ?? c.class_name">
                       {{ c.class_name }} <span v-if="c.atc_code" class="class-code data-token">{{ c.atc_code }}</span>
@@ -54,7 +49,6 @@
                   </ul>
                 </dd>
               </div>
-              <!-- What the documents show about the listing: a dated circular, both editions, or the plain line. -->
               <div v-if="formularyAtTop">
                 <dt>Formulary</dt>
                 <dd class="formulary-line">
@@ -62,22 +56,18 @@
                   <template v-else>Listed in the <RouterLink to="/formulary" class="med-link">Philippine National Drug Formulary</RouterLink>{{ formularyAtTop.kind === 'editions' ? ` ${formularyAtTop.text}.` : '' }}</template>
                 </dd>
               </div>
-              <!-- Once per country, for the whole medicine: the registers record a supply class per
-                   drug, and their importers file a route's class under the plain drug, so a line per
-                   section would put a gel's OTC beside the tablets (review, 2026-10-27). -->
+              <!-- Once per country: per section, a gel's OTC class would sit beside the tablets. -->
               <div v-if="supplyLine" class="med-supply">
                 <dt>Supply class</dt>
                 <dd>{{ supplyLine }}</dd>
               </div>
-              <!-- A medicine DDInter lists by route says this per section instead. -->
               <div v-if="single">
                 <dt>On record</dt>
                 <dd>{{ onRecord }}</dd>
               </div>
             </dl>
 
-            <!-- The latest US label's boxed warning among its single-ingredient US products, for
-                 every country: it is labelled as the US label wherever it is read. -->
+            <!-- Labelled as the US label wherever it is read. -->
             <div v-if="medicine.usBoxedWarning" id="us-label" class="med-anchor">
               <UsLabelNote
                 :text="medicine.usBoxedWarning.text" :set-id="medicine.usBoxedWarning.setId" :effective="medicine.usBoxedWarning.effective"
@@ -192,17 +182,14 @@ import ReferenceNote from '@/components/ReferenceNote.vue'
 import UsLabelNote from '@/components/UsLabelNote.vue'
 import { describePage, hideFromSearch } from '@/util/pageMeta'
 
-// One medicine's page (spec §7.3): identity only, from the public medicines endpoint, which
-// never touches the interaction table. A route entry's address ("Hydrocortisone (topical)")
-// is replaced by its base medicine's, at the route's section.
+// Identity only. A route entry's address is replaced by its base medicine's, at the section.
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
 const COUNTRIES = ['PH', 'SG', 'US']
-const PAGE = 24 // brands shown before "Show all"
+const PAGE = 24
 
-// The words of each route's section, in the reader's terms.
 const SECTION_TITLES = {
   topical: 'On the skin',
   ophthalmic: 'In the eye',
@@ -219,7 +206,6 @@ const loading = ref(false)
 const notFound = ref(false)
 const failure = ref(null)
 const country = ref(COUNTRIES[0])
-// Each section keeps its own brand filter and its own "Show all", for brands and combinations.
 const filters = reactive({})
 const all = reactive({})
 const keyOf = (s) => s.section ?? 'plain'
@@ -230,19 +216,13 @@ const hasProducts = (c) => medicine.value.sections.some((s) => {
   return e && (e.singles || e.combinations)
 })
 
-// The reader's country when the medicine has products there, else the first country that does,
-// else the reader's country (so the page says there is nothing on file where they are).
 function openCountry() {
   const mine = defaultMarket()
   if (COUNTRIES.includes(mine) && hasProducts(mine)) return mine
   return COUNTRIES.find(hasProducts) ?? (COUNTRIES.includes(mine) ? mine : COUNTRIES[0])
 }
 
-// The newest address wins: an earlier medicine's answer that arrives last is dropped before it
-// touches the page or the address (review, 2026-10-27: Back before a page loaded could land on
-// the page left behind).
-// The router retitles the tab on every navigation; the page names the medicine again whenever
-// it is shown, including from the cache (review, 2026-10-27).
+// The newest address wins, before it touches the page or the address.
 const nameTab = () => {
   if (!medicine.value) return
   const name = titleOf(medicine.value)
@@ -250,12 +230,11 @@ const nameTab = () => {
   describePage(`What MedGuard has on record for ${name}: its class, brands, forms and strengths by country.`)
 }
 onActivated(nameTab)
-// A jump down the page changes only the hash, and the router renames the tab on every navigation.
-// Only while this page is the one shown: it is kept alive, and leaving changes the hash too.
+// Only while this page is shown: it is kept alive, and leaving changes the hash too.
 watch(() => route.hash, () => { if (route.params.key && route.params.key === medicine.value?.slug) nameTab() })
 
 async function load(key) {
-  if (medicine.value?.slug === key) { nameTab(); return } // the address was just made canonical
+  if (medicine.value?.slug === key) { nameTab(); return }
   const mine = ++seq
   loading.value = true
   notFound.value = false
@@ -269,7 +248,6 @@ async function load(key) {
     if (data.slug !== key) {
       await router.replace({ path: `/medicines/${data.slug}`, hash: data.requested ? `#${data.requested}` : route.hash })
     }
-    // After the replace: the router sets the title from the route whenever it navigates.
     nameTab()
   } catch (e) {
     if (mine !== seq) return
@@ -292,19 +270,15 @@ function pick(c) {
   for (const k of Object.keys(all)) delete all[k]
 }
 
-// The plain section's own heading only when there are route sections beside it. Never the page's
-// title again, and never a route: the data does not say which route its products take.
+// Never a route: the data does not say which route its products take.
 const PLAIN_TITLE = 'Other forms'
 const single = computed(() => medicine.value.sections.length === 1)
 const sectionTitle = (s) => (s.section ? SECTION_TITLES[s.section] : single.value ? '' : PLAIN_TITLE)
 
-// One class shown until the reader asks for the rest; a new medicine starts folded again.
 const allClasses = ref(false)
 watch(medicine, () => { allClasses.value = false })
 const shownClasses = computed(() => (allClasses.value ? medicine.value.classes : medicine.value.classes.slice(0, 1)))
 
-// The contents: a medicine's route sections when it has them, else the lists this country has.
-// With neither, the page is its summary and there is nothing to jump to.
 const strip = ref(null)
 const here = useSectionSpy(computed(() => (medicine.value ? jumps.value.map((j) => j.href) : [])), strip)
 const jumps = computed(() => {
@@ -324,14 +298,12 @@ const jumps = computed(() => {
     ...rest,
   ]
 })
-// A route section's lists sit under its heading; a plain medicine's are the page's own sections.
 const listHeading = computed(() => (single.value ? 'h2' : 'h3'))
 const formularyAtTop = computed(() => formularyLine(medicine.value))
 const entryOf = (s) => s.countries.find((x) => x.country === country.value)
 const tableOf = (e) => formsTable(e.brands, country.value)
 const forCountry = (b) => b.presentations.filter((p) => p.country === country.value)
 
-// The country's supply codes across every section of the medicine, in its regulator's words.
 const supplyLine = computed(() => {
   const codes = [...new Set(medicine.value.sections.flatMap((s) => entryOf(s)?.supply ?? []))].sort()
   const label = supplyLabel(country.value, codes)
@@ -340,19 +312,16 @@ const supplyLine = computed(() => {
 })
 
 const nothing = (e) => !e.singles && !e.combinations
-// One line for a plain medicine's summary; a route medicine counts in each section.
 const onRecord = computed(() => {
   const e = entryOf(medicine.value.sections[0])
   if (!e || nothing(e)) return noneText(country.value)
   return `${e.singles} with this medicine alone, ${e.combinations} ${e.combinations === 1 ? 'combination' : 'combinations'} containing it`
 })
 
-// A US product is a record of a product sold, not a registration: brands are national.
 const noneText = (c) => (c === 'US'
   ? `No products on file in ${countryName(c)}.`
   : `No registered products on file in ${countryName(c)}.`)
 
-// A section's brands under its own filter. Combinations are not filtered: the box says brands.
 const matching = (list, s) => {
   const q = (filters[keyOf(s)] ?? '').trim().toLowerCase()
   return q ? list.filter((x) => x.brand.toLowerCase().includes(q)) : list
@@ -405,8 +374,6 @@ h3.list-title { font-size: var(--step-body); }
 .med-foot { margin-top: var(--space-7); display: grid; gap: var(--space-4); }
 .med-patient { margin: 0; font-size: var(--step-small); }
 .med-sources { margin: 0; max-width: 64ch; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
-/* A phone: the facts and lists run to the edges, each form its name and count above its strengths,
-   and a brand a row that opens its page, which has Compare. */
 @media (max-width: 599.98px) {
   .med-aka { margin-top: 0; font-size: var(--step-small); color: var(--ink-muted); }
   .med-identity { gap: var(--space-3); padding-top: var(--space-3); }
@@ -420,7 +387,6 @@ h3.list-title { font-size: var(--step-body); }
   .form-row { row-gap: 0; }
   .form-name { flex: 1 1 60%; }
   .form-count { order: 1; margin-left: 0; }
-  /* Ends the first line, so the strengths always start the next. */
   .form-row::after { content: ''; order: 1; flex-basis: 100%; }
   .form-strength { order: 2; }
   .brand-filter { max-width: none; }

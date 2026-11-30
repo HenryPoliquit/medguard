@@ -1,28 +1,7 @@
 #!/usr/bin/env node
-// DDInter's website, every drug's interactions: writes db/data/ddinter/site-*.csv and
-// site-harvest.json, which db/import-ddinter.js adds beside the bulk files.
-//
-// The bulk files leave out ATC categories C, G, J, M, N and S; the website answers for every
-// drug (digoxin: 733 interactions there, 303 in the files). Each drug page loads them from
-// POST /server/interact-with/<DDInterID>/, a DataTables feed that needs the page's CSRF token
-// and cookie. The queue starts from every DDInter id in medguard.drugs, and each answer's
-// partners join it, so drugs the files never name are found too.
-//
-// The site's numeric levels are mapped to DDInter's words only as far as the pairs both
-// sources hold prove it (provenSiteLevels); an unproven mapping writes nothing.
-//
-// Polite, resumable and all or nothing, as db/phfda-harvest.js:
-// - one request at a time, PACE_MS apart, backing off on errors;
-// - each answered drug is appended to db/data/ddinter/site-harvest.progress.jsonl (git-ignored);
-// - three failed attempts at one drug stop the run, keep the progress and write nothing;
-// - the files are written only when every drug has answered.
-// Requests name MedGuard's website, never a person. The site's content is CC BY-NC-SA 4.0,
-// as the files are.
-//
-// It calls the site (about two hours), so it is NOT part of db:rebuild.
-//
-// Usage: node db/ddinter-site-harvest.js     (npm run db:ddinter-site-harvest)
-//   To resume after a stop, run it again. To start over, delete the progress file.
+// DDInter's website covers the ATC letters the bulk files omit; writes db/data/ddinter/site-*.csv.
+// One request at a time, resumable, all or nothing. Not in db:rebuild (about two hours). npm run
+// db:ddinter-site-harvest
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -43,11 +22,7 @@ const ERROR_WAIT_MS = 30000;
 const ATTEMPTS = 3;
 const PAGE = 5000;
 
-/**
- * Fetches every drug in ids, and every partner they name, not yet in the progress file.
- * Resolves with id -> rows (null for a drug the site has no page for, a 404). Rejects,
- * keeping the progress, when one drug fails ATTEMPTS times.
- */
+// Rejects, keeping the progress, when one drug fails ATTEMPTS times.
 async function harvestSite({ ids, fetchDrug, progressFile, wait = sleep, log = console.log }) {
   const byDrug = new Map();
   const queue = [...ids];
@@ -98,10 +73,6 @@ async function harvestSite({ ids, fetchDrug, progressFile, wait = sleep, log = c
   return byDrug;
 }
 
-/**
- * A session on the site: the page's CSRF token, and any cookie it sets. On 2026-10-24 the
- * page set none, and the feed answered with the token alone.
- */
 async function openSession() {
   const res = await fetch(`${SITE}/server/drug-detail/DDInter554/`, {
     headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(120000),
@@ -153,7 +124,6 @@ function siteFetcher() {
   };
 }
 
-// The pairs the site lists at two levels, kept at the worse (db/ddinter-site.js conflictRows).
 const conflictsCsv = (rows) => csvFile('ddinter_id_a,ddinter_id_b,level,levels', rows.map((r) => [r.a, r.b, r.level, r.levels]));
 
 const csv = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
@@ -170,7 +140,6 @@ async function main() {
   try {
     ({ rows: drugs } = await pool.query(
       'SELECT ddinter_id, drug_name FROM medguard.drugs WHERE ddinter_id IS NOT NULL ORDER BY drug_id'));
-    // The files' own rows: once the site's are imported beside them, only source 'file'.
     const { rowCount: hasSource } = await pool.query(
       "SELECT 1 FROM information_schema.columns WHERE table_schema = 'medguard' AND table_name = 'interactions' AND column_name = 'source'");
     ({ rows: filePairs } = await pool.query(`
@@ -187,7 +156,6 @@ async function main() {
   const byDrug = await harvestSite({ ids: drugs.map((d) => d.ddinter_id), fetchDrug: siteFetcher(), progressFile: PROGRESS });
   const { pairs, conflicts, names } = mergeSitePairs(byDrug);
 
-  // The proof: every pair both sources hold, by site level and file word.
   const siteLevel = new Map(pairs.map((p) => [`${p.a}|${p.b}`, p]));
   const counts = new Map();
   const shared = [];

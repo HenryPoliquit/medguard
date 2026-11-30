@@ -22,18 +22,14 @@ import photoRoutes from './routes/photos.js';
 import photoSubmissionRoutes from './routes/photoSubmissions.js';
 import healthRoutes from './routes/health.js';
 
-// trustProxy: see config.server; the rate limits below key on request.ip.
 const fastify = Fastify({ logger: true, trustProxy: config.server.trustProxy, routerOptions: config.server.routerOptions });
 
-// CORS. In production, honor the explicit allowlist (config throws if unset).
-// In development, also accept any localhost/127.0.0.1 origin so the Vite dev
-// server or preview works whatever port it lands on, without editing .env.
+// In development, any localhost port is allowed so Vite works wherever it lands.
 const allowList = config.cors.origin === '*'
   ? '*'
   : config.cors.origin.split(',').map((o) => o.trim());
 
 function corsOrigin(origin, cb) {
-  // No Origin header = same-origin, curl, or server-to-server: allow.
   if (!origin || allowList === '*') return cb(null, true);
   if (allowList.includes(origin)) return cb(null, true);
   if (!config.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
@@ -47,22 +43,12 @@ fastify.register(cors, {
   methods: ['GET', 'POST', 'PUT', 'DELETE']
 });
 
-// Security headers + a global rate limit (see docs/audit/archive/security.md). The public
-// drug routes carry their own per-route limit on top of this (src/routes/public.js).
-// contentSecurityPolicy off: helmet's default CSP blocks the Swagger UI bundle at
-// /docs. Every other header stays on, and this API serves JSON, not a web origin.
+// Helmet's CSP blocks the Swagger UI; this API serves JSON only.
 fastify.register(helmet, { contentSecurityPolicy: false });
-// RATE_LIMIT_MAX exists so the load benchmark (scripts/bench.js) can measure the API
-// rather than the limiter. It is also set on Cloud Run: the limiter keys on client IP
-// (trustProxy is on), so a roomful of pharmacists demoing from one wifi NAT shares a
-// single bucket, and the 100/min default is ~10 requests each before they start seeing
-// 429s. Unset is still the right default for local dev.
+// Raised on Cloud Run: one demo room behind a NAT shares one IP bucket.
 fastify.register(rateLimit, { max: Number(process.env.RATE_LIMIT_MAX || 100), timeWindow: '1 minute' });
 
-// OpenAPI. The spec is GENERATED from the route schemas rather than hand-written, so it
-// cannot drift from the code — which matters here: README has gone stale twice already.
-// Response schemas are enforced by fast-json-stringify, so the documented shape and the
-// served shape are the same object.
+// Generated from the route schemas, so it cannot drift from the code.
 fastify.register(swagger, {
   openapi: {
     info: {
@@ -108,16 +94,11 @@ fastify.register(swagger, {
   },
 });
 
-// The generated spec, always available. This is the part the project actually relies on:
-// it is derived from the route schemas, so the published contract cannot drift from the
-// code. Serving it costs nothing and needs no dependency.
 fastify.register(async (app) => {
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 });
 
-// The browsable UI at /docs is a development convenience and a devDependency, because it
-// pulls ~8 MB of static-file machinery for something no deployed client calls. Loaded only
-// when it is actually installed, so a production install without it still boots.
+// The UI is a devDependency, loaded only when installed.
 if (!config.isProd) {
   try {
     const { default: swaggerUi } = await import('@fastify/swagger-ui');
@@ -130,27 +111,24 @@ if (!config.isProd) {
   }
 }
 
-// Infrastructure plugins
 fastify.register(errorHandler);
 fastify.register(trimBody);
 fastify.register(dbConnector);
 fastify.register(authPlugin);
 
-// Routes
 fastify.register(authRoutes);
-fastify.register(publicRoutes); // unauthenticated: general-public "Compare medicines" view
-fastify.register(medicinesRoutes); // unauthenticated: the Medicines section
-fastify.register(formularyRoutes); // unauthenticated: the Formulary page
+fastify.register(publicRoutes);
+fastify.register(medicinesRoutes);
+fastify.register(formularyRoutes);
 fastify.register(drugsRoutes);
 fastify.register(interactionsRoutes);
 fastify.register(classesRoutes);
 fastify.register(meRoutes);
-fastify.register(adminRoutes); // the site administrator only (authenticateAdmin)
-fastify.register(photoRoutes); // box photos: a public list, and the administrator's writes
-fastify.register(photoSubmissionRoutes); // box photos sent by licensed professionals, and their review
+fastify.register(adminRoutes);
+fastify.register(photoRoutes);
+fastify.register(photoSubmissionRoutes);
 fastify.register(chatRoutes);
 fastify.register(healthRoutes);
 
-// Register every route through `fastify.register`, never a direct fastify.get() here:
-// direct calls run before the swagger plugin loads, so they are missing from the spec.
+// Register routes through fastify.register only: a direct fastify.get() here misses the spec.
 export default fastify;

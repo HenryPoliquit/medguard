@@ -7,13 +7,10 @@
     />
     <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
-    <!-- What most visitors want comes first (page reorganisation, 2026-10-31). A search
-         replaces everything below while it shows. -->
     <MedicineFinder class="meds-finder" compact-on-phone @searching="searching = $event" />
 
     <template v-if="!searching">
       <div class="meds-controls">
-        <!-- A phone's own picker: four choices and their counts would take two rows. -->
         <select v-if="isPhone" class="search-input meds-country" aria-label="Country" :value="country" @change="setCountry($event.target.value)">
           <option v-for="c in chips" :key="c.code" :value="c.code">{{ c.label }}</option>
         </select>
@@ -70,8 +67,6 @@
         </li>
       </ul>
 
-      <!-- A body system pages, a hundred at a time (owner, 2026-10-27): the first and last pages,
-           the pages beside this one, and a gap marked where pages are left out. A letter shows whole. -->
       <nav v-if="pageCount > 1" class="pager" aria-label="Pages">
         <IconButton class="page-step" :icon="mdiChevronLeft" label="Previous page" :disabled="page === 1" @click="goTo(page - 1)" />
         <template v-for="(p, i) in pageItems" :key="`${i}-${p}`">
@@ -104,21 +99,17 @@ import MedicineFinder from '@/components/MedicineFinder.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import ReferenceNote from '@/components/ReferenceNote.vue'
 
-// Browse and search the medicines (spec §7.2): public, identity only, from the public
-// medicines endpoint; the search is MedicineFinder's. One row per base medicine; a route entry
-// is a section of its base's page.
+// Identity only, from the public medicines endpoint.
 const isPhone = useIsPhone()
 const PAGE = 100
-const LETTER_REQUEST = 200 // the endpoint's most in one answer
+const LETTER_REQUEST = 200
 const BROWSE = [{ key: 'letter', label: 'By name' }, { key: 'group', label: 'By body system' }]
 
 const chips = [{ code: ALL_MARKETS, label: 'All countries' }, ...MARKETS.map((m) => ({ code: m.code, label: countryLabel(m.code) }))]
 const number = (n) => (n ?? 0).toLocaleString('en-US')
 
-// The reader's country when MedGuard covers it, else every country.
 const country = ref(defaultMarket())
-// One way in shows at a time, and its filter is the only one sent: a letter the reader can no
-// longer see must never narrow the list.
+// A letter the reader can no longer see must never narrow the list.
 const browseBy = ref('letter')
 const letter = ref('A')
 const group = ref('')
@@ -132,9 +123,7 @@ let seq = 0
 const page = ref(1)
 const listTop = ref(null)
 
-// A whole letter, however many requests it takes (C has 209), or one page of a body system; a
-// filter change asks for page 1. A newer request wins: an older answer that arrives last never
-// replaces the rows for what is chosen now.
+// A newer request wins.
 async function fetchRows(pageNo = 1) {
   const mine = ++seq
   loading.value = true
@@ -160,7 +149,6 @@ async function fetchRows(pageNo = 1) {
     page.value = pageNo
   } catch (e) {
     if (mine !== seq) return
-    // The rows on screen answer the choice before this one, under a heading that no longer says so.
     rows.value = []
     failure.value = e
   } finally {
@@ -181,14 +169,11 @@ function setBrowseBy(b) {
 }
 
 const heading = computed(() => (browseBy.value === 'letter' ? letter.value : ATC_GROUPS[group.value] ?? 'All body systems'))
-// The endpoint's count answers only the letter asked for, so an empty one says so when opened.
 const emptyLine = computed(() => {
   const where = country.value === ALL_MARKETS ? '' : ` in ${countryName(country.value)}`
   return browseBy.value === 'letter' ? `No medicines under ${letter.value}${where}.` : `No medicines in this body system${where}.`
 })
 
-// Pages: the first, the last, this one and its neighbours; a single page left out is shown
-// rather than a gap standing for it.
 const GAP = '…'
 const pageCount = computed(() => (browseBy.value === 'letter' ? 1 : Math.ceil(total.value / PAGE)))
 const firstShown = computed(() => (page.value - 1) * PAGE + 1)
@@ -210,7 +195,6 @@ async function goTo(p) {
   listTop.value?.scrollIntoView?.({ block: 'start' })
 }
 
-// "416 products + 370 combinations", for the chosen country (every country's when none).
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 const countsText = (r) => {
   if (!r.singles && !r.combinations) return 'No products on file'
@@ -218,7 +202,6 @@ const countsText = (r) => {
     .filter(Boolean).join(' + ')
 }
 
-// The search's query while it shows results, '' otherwise (from MedicineFinder).
 const searching = ref('')
 
 </script>
@@ -236,7 +219,6 @@ const searching = ref('')
 
 .med-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); transition: opacity var(--dur-fast) var(--ease-out); }
 .med-list:empty { border-top: none; }
-/* As Check's re-check: the list being replaced stays readable but reads as old. */
 .med-list.is-updating { opacity: 0.55; }
 .med-row {
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); gap: var(--space-1) var(--space-4);
@@ -265,7 +247,6 @@ const searching = ref('')
   .page-item[aria-current="page"]:hover { background: var(--mark-tint); }
 }
 .page-gap { cursor: default; color: var(--ink-muted); text-align: center; }
-/* A phone: the list begins on the first screen. The strip of letters says which one is shown. */
 @media (max-width: 599.98px) {
   .meds-finder { margin-top: var(--space-3); }
   .meds-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); margin-top: var(--space-2); }

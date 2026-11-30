@@ -1,27 +1,19 @@
 import { isModifiedRelease, productDetail } from '@/util/presentation'
 
-// What a Check slot holds: a drug's canonical name, or `product:<id>` for a product the user
-// picked. One brand can be several products, so only the id says which one was meant
-// (docs/audit/2026-10-21-combination-products-spec.md).
+// `product:<id>`: one brand can be several products, so only the id says which.
 const PRODUCT = /^product:(\d+)$/
 
 export const productToken = (id) => `product:${id}`
-// The product id a value names, or null for a drug name.
 export const productIdOf = (value) => {
   const m = PRODUCT.exec(value ?? '')
   return m ? Number(m[1]) : null
 }
 
-// Or `combination:<name>` for a combination name (co-amoxiclav: its ingredients, whoever makes
-// them; docs/audit/2026-10-27-combination-names-spec.md). It is sent by its name, which the API
-// resolves to its ingredient set; it has no product id.
+// `combination:<name>`, sent by name; it has no product id.
 const COMBINATION = /^combination:(.+)$/
 export const combinationToken = (name) => `combination:${name}`
-// The combination name a value names, or null.
 export const combinationNameOf = (value) => COMBINATION.exec(value ?? '')?.[1] ?? null
 
-// Values -> the check's request body: names as names (a combination name by its name), picked
-// products as ids.
 export function splitSelection(values = []) {
   const drugs = []
   const products = []
@@ -33,9 +25,7 @@ export function splitSelection(values = []) {
   return { drugs, products }
 }
 
-// One row from POST /api/drugs/parse, as a slot. A product is filled by its id, under its
-// brand, described as the search list describes it (productDetail); a name that matches several products is left in the search box, so the list
-// offers them and the pharmacist picks.
+// A name matching several products stays in the search box for the pharmacist to pick.
 export function slotFromParsed(row) {
   if (row.kind === 'product') {
     return {
@@ -43,13 +33,10 @@ export function slotFromParsed(row) {
       note: row.picked_by ? `Picked by the ${row.picked_by} in the prescription.` : null,
     }
   }
-  // A combination name is one entry, under its name: a dose beside it picks nothing.
   if (row.kind === 'combination') {
     return { name: combinationToken(row.name), label: row.name, detail: productDetail(row), query: null, note: null }
   }
   if (row.kind === 'ambiguous') return { name: null, label: null, detail: null, query: row.matched_text, note: null }
-  // Found by another of its names ("aspirin" for Acetylsalicylic acid): shown by that name, the
-  // reference name beneath, as a pick from the list is (A3). The parser lowers the text.
   const text = row.matched_text ?? ''
   if (text && text.toLowerCase() !== row.drug_name.toLowerCase()) {
     return { name: row.drug_name, label: text[0].toUpperCase() + text.slice(1), detail: row.drug_name, query: null, note: null }
@@ -57,9 +44,6 @@ export function slotFromParsed(row) {
   return { name: row.drug_name, label: null, detail: null, query: null, note: null }
 }
 
-// A dose as written ("25mg", "25 MG", "250 mg/5 mL"), and its text in the API's form
-// ("25 mg", "250 mg/5 ml", lowered for comparison). Only the prescription's text is read here;
-// the register's strengths stay as the API paired them.
 const DOSE = /(\d+(?:\.\d+)?)\s*(mcg|mg|g|ml|iu|units?)\b(?:\s*\/\s*(\d+(?:\.\d+)?)?\s*(ml|g)\b)?/i
 function doseIn(text) {
   const m = DOSE.exec(text)
@@ -69,12 +53,7 @@ function doseIn(text) {
   return { written, strength: strength.toLowerCase().replace(/\bunit\b/, 'units') }
 }
 
-// A name that matches several products, picked by the dose written beside it when exactly one
-// of them comes at that strength (owner, 2026-10-26: "Voltaren 25mg"). The dose must follow the
-// name on its line, before any other name read there; a presentation counts only with one
-// paired strength and never when modified release (a 25 mg sustained-release tablet is not a
-// 25 mg tablet). The pick says what picked it (`picked_by`); otherwise the row is unchanged and
-// the pharmacist picks.
+// Only when exactly one product comes at the dose written after the name; never a modified release.
 export function pickByDose(text, rows = []) {
   const segs = readBack(text, rows)
   const key = (s) => s.toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter(Boolean).join(' ')
@@ -102,18 +81,11 @@ export function pickByDose(text, rows = []) {
   })
 }
 
-// The pasted text in pieces, each name the parser read marked where it stands: 'pick' for a
-// name matching several products, 'read' otherwise, null for the rest, kept as written. The
-// parser splits on anything but letters, digits and hyphens and matches the lowered words, so
-// a match is those words with any such run between them, never part of a longer word. A
-// longer name is placed first and a shorter one never inside it.
 const WORD = '\\p{L}\\p{N}-'
 export function readBack(text, rows = []) {
   const spans = []
   for (const r of [...rows].sort((a, b) => b.matched_text.length - a.matched_text.length)) {
     const words = r.matched_text.split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    // A name ending in a word of four letters or more may run straight into digits, as the parser
-    // reads "Paracetamol500mg"; any other name ends where letters, digits and hyphens do.
     const after = /^\p{L}{4,}$/u.test(words.at(-1)) ? '(?![\\p{L}-])' : `(?![${WORD}])`
     const re = new RegExp(`(?<![${WORD}])${words.join(`[^${WORD}]+`)}${after}`, 'giu')
     for (const m of text.matchAll(re)) {

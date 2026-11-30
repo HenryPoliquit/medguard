@@ -13,7 +13,6 @@ const stubs = {
   'v-icon': true,
   'v-tooltip': { props: ['text', 'disabled'], template: '<span class="tip" :data-text="text" :data-off="String(disabled)" />' },
 }
-// A desktop is 960px up, a phone under 600px, a tablet between (composables/useMedia.js).
 const at = (width) => {
   window.matchMedia = (q) => ({ matches: { desktop: q === '(min-width: 960px)', phone: q === '(max-width: 599.98px)' }[width] ?? false })
 }
@@ -80,8 +79,6 @@ describe('the admin side panel', () => {
     expect(links(w)[3].find('.nav-count').exists()).toBe(false)
   })
 
-  // Owner, 2026-11-06, after the final review: a tablet starts open too, since a tap on an icon
-  // alone may leave its name showing, and the words are what the research says to keep.
   it('starts open on a desktop and on a tablet when nothing is stored', () => {
     for (const width of ['desktop', 'tablet']) {
       at(width)
@@ -109,7 +106,6 @@ describe('the admin side panel', () => {
     await toggle(w).trigger('click')
     expect(toggle(w).attributes('aria-expanded')).toBe('true')
     expect(localStorage.getItem(KEY)).toBe('open')
-    // The choice holds at another width too.
     localStorage.setItem(KEY, 'collapsed')
     at('tablet')
     w = panel()
@@ -122,7 +118,6 @@ describe('the admin side panel', () => {
     expect(toggle(w).attributes('aria-controls')).toBe(nav(w).attributes('id'))
   })
 
-  // NN/g: an icon alone is not enough. Its name stays for a screen reader, a pointer and the keyboard.
   it('keeps every name when collapsed: on the link and in a tooltip', async () => {
     const w = panel()
     expect(tips(w).every((t) => t.attributes('data-off') === 'true')).toBe(true)

@@ -35,8 +35,7 @@
         </v-form>
       </template>
 
-      <!-- The same words whether or not the address has an account, so the page never tells
-           anyone which addresses do (spec docs/audit/2026-11-28-sign-in-pages-spec.md). -->
+      <!-- The same words whether or not the address has an account, so the page reveals none. -->
       <template v-else>
         <PageHeader title="Check your inbox" />
         <p class="verify-note">
@@ -95,7 +94,6 @@ const send = async () => {
     await sendPasswordResetEmail(auth, email.value.trim())
     sent.value = true
   } catch (error) {
-    // No account is answered as a sent link; an address Firebase refuses is marked on the field.
     if (error.code === 'auth/user-not-found') sent.value = true
     else if (error.code === 'auth/invalid-email') fieldError.value = 'That does not look like an email address.'
     else errorMessage.value = RESET_ERRORS[error.code] || 'The link could not be sent. Try again.'

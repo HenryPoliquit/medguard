@@ -1,14 +1,5 @@
-// Load benchmark for the report's evaluation chapter.
-//
-// Measures the four lookups a pharmacist actually waits on, at rising concurrency,
-// against a running API and a populated database. It measures the API and Postgres,
-// not the network: everything is local, so the numbers are a floor for a deployed
-// instance rather than a prediction of one.
-//
-//   node scripts/bench.js > ../docs/report/evidence/benchmark.json
-//
-// Start the API with RATE_LIMIT_MAX high enough that the limiter is not what is being
-// measured, and MEDGUARD_SERVICE_KEY set to whatever BENCH_KEY is below.
+// Load benchmark for the report: node scripts/bench.js > ../docs/report/evidence/benchmark.json
+// Start the API with RATE_LIMIT_MAX raised and MEDGUARD_SERVICE_KEY set to BENCH_KEY.
 import autocannon from 'autocannon';
 
 const URL = process.env.BENCH_URL || 'http://localhost:3100';

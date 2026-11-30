@@ -1,8 +1,5 @@
-# Lint for errors that hide (docs/audit/2026-11-28-lint-and-error-handling-spec.md). `ruff check .`
 # Ruff is not in requirements.txt: deploy.py parses that file and Agent Engine must match it.
 target-version = "py312"
 
 [lint]
-# Pyflakes and pycodestyle errors, bugbear, a bare `except Exception`, `except: pass` or
-# `continue`, an asyncio task nobody keeps, and blocking calls in async code.
 select = ["E4", "E7", "E9", "F", "B", "BLE", "S110", "S112", "RUF006", "ASYNC"]

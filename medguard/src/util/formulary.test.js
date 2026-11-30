@@ -6,7 +6,6 @@ const SEPT = { source: 'pndf', label: 'September 2026' }
 const NOV = { source: 'pndf-2022-11', label: 'November 2022' }
 const listed = (formularyRecord, sections = [{ section: null }]) => ({ formulary: true, sections, formularyRecord })
 
-// The medicine page's formulary line (docs/audit/2026-10-31-formulary-record-spec.md §1).
 describe('formularyLine', () => {
   it('says nothing when the September 2026 list does not list the medicine', () => {
     expect(formularyLine({ formulary: false, sections: [{ section: null }], formularyRecord: { editions: [NOV], added: null } })).toBeNull()
@@ -30,7 +29,6 @@ describe('formularyLine', () => {
 
   it('keeps the plain line when the documents show nothing more', () => {
     expect(formularyLine(listed({ editions: [SEPT], added: null }))).toEqual({ kind: 'plain' })
-    // An API from before the record: still the plain line.
     expect(formularyLine(listed(undefined))).toEqual({ kind: 'plain' })
   })
 })

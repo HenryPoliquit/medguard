@@ -82,7 +82,6 @@ describe('Applying for professional access', () => {
       expect.objectContaining({ profession: 'nurse', fullName: 'Ana Reyes', licenceNo: '0123456' }))
   })
 
-  // Owner, 2026-11-02: a button left grey says nothing about what it is waiting for.
   it('can be pressed before it is filled in, says what is missing, and sends nothing', async () => {
     const w = await mountPage()
     await w.find('.access-block button').trigger('click')
@@ -169,7 +168,6 @@ describe('Applying for professional access', () => {
 })
 
 describe('Deleting the account', () => {
-  // The page is kept alive, so a dialog left open after the delete followed the reader home.
   it('closes the confirmation once everything is deleted', async () => {
     stores.auth.deleteAccount = vi.fn(async () => {})
     const dialog = { props: ['modelValue'], template: '<div v-if="modelValue" class="dialog"><slot /></div>' }
@@ -184,7 +182,6 @@ describe('Deleting the account', () => {
   })
 })
 
-// Owner, 2026-11-04: a phone has no account menu and no long footer, so this page holds them.
 describe('Account on a phone', () => {
   const phonePage = async () => {
     window.matchMedia = () => ({ matches: true })
@@ -224,7 +221,7 @@ describe('Account on a phone', () => {
   })
 })
 
-// The page is kept alive, so it reads the list each time it is shown: onActivated runs only inside KeepAlive.
+// onActivated runs only inside KeepAlive.
 describe('Photos you have sent', () => {
   const shown = ref(true)
   const Host = { setup: () => () => h(KeepAlive, null, [shown.value ? h(AccountView) : null]) }
@@ -265,7 +262,6 @@ describe('Photos you have sent', () => {
     expect(rows[2].find('.sent-status').text()).toBe('Not approved')
     expect(rows[2].find('.decision-reason').text()).toBe('The number was not on the box.')
     expect(rows[3].find('.decision-reason').exists()).toBe(false)
-    // A registration that has left the register still names its number.
     expect(rows[4].text()).toContain('No longer on the register')
     expect(rows[4].text()).toContain('DR-5')
   })
@@ -277,7 +273,6 @@ describe('Photos you have sent', () => {
     expect(w.text()).toContain('Delete your account')
   })
 
-  // An extra, like the photos on a Brand page: it claims nothing when it cannot be read.
   it('says nothing, and breaks nothing, when the list cannot be read', async () => {
     api.get.mockRejectedValue(Object.assign(new Error('down'), { kind: 'failed' }))
     const w = mount(Host, { global: { stubs: { ...stubs, 'v-icon': true } } })
@@ -299,15 +294,12 @@ describe('Photos you have sent', () => {
     expect(w.find('.sent-status').text()).toBe('Approved')
   })
 
-  // A read still in flight at sign-out must not refill the list the sign-out has just emptied: the
-  // page is kept alive, so the next account would see it until its own read landed.
   it('a read that lands after sign-out leaves the list empty', async () => {
     stores.auth.user = { uid: 'ana', email: 'ana@example.com' }
     let land
     api.get.mockImplementation(() => new Promise((resolve) => { land = resolve }))
     const w = mount(Host, { global: { stubs: { ...stubs, 'v-icon': true } } })
     await flushPromises()
-    // As the store's setSession does at sign-out.
     stores.auth.isAuthenticated = false
     stores.auth.user = null
     await nextTick()
@@ -324,8 +316,6 @@ describe('Photos you have sent', () => {
     expect(w.find('.sent-photo').exists()).toBe(false)
   })
 
-  // Owner, 2026-11-14: a sender takes back a photo that is still waiting. It asks first, in place,
-  // as Remove does on Box photos, and one question at a time.
   describe('withdrawing a waiting photo', () => {
     const two = [
       sentPhoto(),
@@ -349,7 +339,6 @@ describe('Photos you have sent', () => {
       expect(rows[0].find('.withdraw').text()).toBe('Withdraw the photo of Biogesic, 500 mg Tablet DR-1')
       expect(rows[1].find('.withdraw').text()).toContain('Tempra')
       expect(w.find('.withdraw-confirm').exists()).toBe(false)
-      // A 44px target: the shared button height, not the small one a list's row may use.
       for (const b of w.findAll('.withdraw')) expect(b.classes()).not.toContain('btn-small')
     })
 

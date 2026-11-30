@@ -47,7 +47,6 @@ describe('My list', () => {
     expect(document.activeElement).toBe(document.body)
   })
 
-  // Found on live, 2026-11-05: an account with no list was told MedGuard could not reach its data.
   it('gives the API\'s reason when it refuses the list, not a failure to reach it', async () => {
     const reason = 'This is a personal medicine list, available on patient accounts.'
     stores.meds.load = vi.fn(async () => { throw Object.assign(new Error(reason), { status: 403, kind: 'denied' }) })
@@ -95,7 +94,6 @@ describe('My list', () => {
     expect(w.find('.shelf-item').exists()).toBe(true)
   })
 
-  // "Nothing on your list" would be false when the list could not be read.
   it('says a failed load failed, never that the list is empty, and Try again asks again', async () => {
     stores.meds.load = vi.fn(async () => { throw Object.assign(new Error('down'), { status: 503, kind: 'failed' }) })
     const w = await mountPage()

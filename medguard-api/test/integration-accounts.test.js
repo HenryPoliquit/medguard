@@ -1,17 +1,6 @@
-// Account provisioning and the medicine shelf, against the real database.
-//
-// Separate from integration.test.js because that file guards on the reference data
-// being loaded, and because these are the only tests in the project that WRITE.
-// Everything created here uses the ITEST_PREFIX uid namespace and is deleted in
-// after(), so a failed run leaves at most a handful of rows behind that the next run
-// cleans up.
-//
-// Skips itself when DB_NAME is unset, exactly like the other integration suite, so
-// CI stays database-free.
-//
-// The code under test runs on the API's own login (DB_USER). Fixtures that stand in for
-// an operator (allowlisting a domain, approving a licence) use the admin login
-// (DB_ADMIN_USER), because the API login is deliberately unable to do either.
+// The only tests that WRITE; ITEST_PREFIX rows are deleted in after(). Skips when DB_NAME is unset.
+// Code under test uses the API login; operator fixtures use the admin login, which the API login
+// cannot replace.
 import '../src/config/env.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert';
@@ -108,7 +97,6 @@ describe('account provisioning', () => {
     assert.strictEqual(rows[0].n, 1);
   });
 
-  // Audit, 2026-11-24: every request rewrote the account row. Now only a change, or an hour, writes it.
   test('a request that changes nothing does not rewrite the account, and an email change does', async (t) => {
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}quiet`;
@@ -142,9 +130,7 @@ describe('account provisioning', () => {
   });
 
   test('AN UNVERIFIED EMAIL ON AN ALLOWLISTED DOMAIN IS STILL A PATIENT', async (t) => {
-    // The load-bearing test in this file. Without the email_verified requirement,
-    // anyone could type an institutional address at signup and promote themselves,
-    // which is the entire access-control problem this design exists to solve.
+    // Without email_verified anyone could type an institutional address and promote themselves.
     if (!guard(t)) return;
     await admin.query(
       `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
@@ -176,9 +162,6 @@ describe('account provisioning', () => {
   });
 });
 
-// Email domains from the website (docs/audit/2026-11-06-email-domains-spec.md): only a published
-// domain grants access, and the role rule marks each approval it grants with that domain, so an
-// unpublish can take back exactly those.
 describe('published domains and the mark', () => {
   const publish = (domain, status = 'published') => admin.query(
     `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, $2)
@@ -233,8 +216,6 @@ describe('published domains and the mark', () => {
     assert.strictEqual((await markOf(user.user_id)).via_domain, ITEST_DOMAIN);
   });
 
-  // A sign-in that reads the domain as published just before an unpublish commits must not approve
-  // the person after it: the provisioning transaction checks the domain again, FOR SHARE, and waits.
   test('a sign-in during an unpublish does not approve again', async (t) => {
     if (!guard(t)) return;
     const domain = 'itest-race.example';
@@ -254,8 +235,7 @@ describe('published domains and the mark', () => {
       assert.strictEqual(user.role, 'patient');
       assert.strictEqual(await markOf(user.user_id), undefined, 'no approval was written');
     } finally {
-      // Never hand the connection back mid-transaction: a later test would borrow it and its writes
-      // would stay invisible to everyone else. After a COMMIT this ROLLBACK is a no-op.
+      // Never hand the connection back mid-transaction; after a COMMIT this ROLLBACK is a no-op.
       await holder.query('ROLLBACK').catch(() => {});
       holder.release();
       await admin.query('DELETE FROM medguard.pharmacist_domains WHERE domain = $1', [domain]);
@@ -263,9 +243,6 @@ describe('published domains and the mark', () => {
   });
 });
 
-// Unpublishing takes back exactly what the domain gave (docs/audit/2026-11-06-email-domains-spec.md):
-// a person the administrator approved keeps access, and so does an approval with a licence and no
-// decision date, which may be a human one from before decided_at existed.
 describe('unpublishing a domain', () => {
   const DOMAIN = 'itest-unpub.example';
   const claims = (name, emailVerified = true, email = `${name}@${DOMAIN}`) => ({
@@ -317,10 +294,6 @@ describe('unpublishing a domain', () => {
     }
   });
 
-  // Final review, 2026-11-06: a person who already holds a domain approval goes through roleFor's
-  // approved-row branch, with no re-check of the domain. If their sign-in lands while an unpublish is
-  // taking that approval back, it must not write it again: not a fresh approval for someone with no
-  // application, and not an approval of an application nobody decided.
   test('a returning sign-in during an unpublish does not approve them again', async (t) => {
     if (!guard(t)) return;
     const raced = 'itest-unpub-race.example';
@@ -365,7 +338,7 @@ describe('unpublishing a domain', () => {
 
   test('the counts match what a dialog promises', async (t) => {
     if (!guard(t)) return;
-    // A domain of its own: the test above leaves its accounts on DOMAIN until the file's clean-up.
+    // A domain of its own: the test above leaves its accounts on DOMAIN until clean-up.
     const counted = 'itest-count.example';
     await admin.query(
       `INSERT INTO medguard.pharmacist_domains (domain, status) VALUES ($1, 'published')
@@ -386,10 +359,6 @@ describe('unpublishing a domain', () => {
 
 describe('pharmacist applications', () => {
   test('A PERSONAL EMAIL PLUS AN APPROVED LICENCE GRANTS THE TIER', async (t) => {
-    // The case the domain allowlist cannot serve, and the reason approval exists:
-    // most community pharmacists have no institutional address. gmail.com is not and
-    // must never be allowlisted, so this account can only become a pharmacist by a
-    // human approving the PRC licence behind it.
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}licensed`;
     const email = `${uid}@gmail.com`;
@@ -402,7 +371,6 @@ describe('pharmacist applications', () => {
     });
     assert.strictEqual(status, 'pending');
 
-    // Applying must NOT grant anything on its own.
     const stillPatient = await getOrProvisionUser(db, { uid, email, emailVerified: true, signInProvider: 'password' });
     assert.strictEqual(stillPatient.role, 'patient', 'applying is not approving');
 
@@ -415,9 +383,6 @@ describe('pharmacist applications', () => {
   });
 
   test('A GOOGLE ACCOUNT CANNOT HOLD THE TIER, EVEN ONCE APPROVED', async (t) => {
-    // Product rule, not a security one: approving a PRC licence is what establishes
-    // who someone is. Google sign-in is the general-public route, so the tier is
-    // withheld however the account was approved.
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}google`;
     const email = `${uid}@gmail.com`;
@@ -466,15 +431,12 @@ describe('pharmacist applications', () => {
   });
 
   test('an approved licence survives losing the allowlisted domain', async (t) => {
-    // Approval is a decision about a named licence. An email change, or a domain
-    // being removed from the allowlist, must not quietly revoke it.
     if (!guard(t)) return;
     const uid = `${ITEST_PREFIX}survives`;
     const user = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: true, signInProvider: 'password' });
     await applyForPharmacist(db, user.user_id, { fullName: 'Z', licenceNo: '3' });
     await decide(db, { userId: user.user_id, decision: 'approve', adminUid: 'itest-admin' });
 
-    // Unverified email, no domain anywhere: still a pharmacist.
     const after = await getOrProvisionUser(db, { uid, email: `${uid}@gmail.com`, emailVerified: false, signInProvider: 'password' });
     assert.strictEqual(after.role, 'pharmacist');
   });
@@ -513,9 +475,6 @@ describe('the medicine shelf', () => {
   });
 
   test('A LABEL IS STORED ONLY IF IT NAMES THE SAME MEDICINE — NEVER FREE TEXT', async (t) => {
-    // The shelf holds references to the reference data, never text a user typed: the
-    // privacy page says so. A label passes only if it resolves to the very drug being
-    // added, so a note, or another medicine's real name, is refused and nothing is stored.
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}label2`);
     const note = await addMedication(db, patientId, { drug: 'Warfarin', label: 'my blood thinner' });
@@ -562,9 +521,6 @@ describe('the medicine shelf', () => {
   });
 
   test('the shelf is capped, so the uncapped check path cannot be reached', async (t) => {
-    // GET /api/me/medications/check feeds the whole shelf into checkInteractions(),
-    // which the pharmacist route caps at 25 for the same reason. Without a ceiling
-    // here, a patient account could add hundreds of drugs and then call it.
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}cap`);
     const { rows } = await pool.query(
@@ -579,9 +535,6 @@ describe('the medicine shelf', () => {
     assert.strictEqual(refusals, 3, 'the extras are refused, and say why');
   });
 
-  // Products on the shelf (docs/audit/2026-10-21-combination-products-spec.md §6.3).
-  // As GET /api/me/medications/check composes it: drugs and combination names by name,
-  // products by id.
   const checkShelf = async (patientId) => {
     const meds = await listMedications(db, patientId);
     return checkInteractions(
@@ -591,8 +544,6 @@ describe('the medicine shelf', () => {
     );
   };
 
-  // Combination names (docs/audit/2026-10-27-combination-names-spec.md §6.1): a third kind of
-  // shelf row, by its name, never free text.
   test('the shelf holds a combination name as one row with its ingredients', async (t) => {
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}combo-shelf`);
@@ -707,9 +658,6 @@ describe('the medicine shelf', () => {
   });
 
   test('a product its source stops listing is retired: kept for its shelf, found by no one else', async (t) => {
-    // Security review, 2026-10-22: keeping such a product fully live let any account pin
-    // reference data. Adding a product to a shelf must never keep a deregistered brand
-    // searchable for everyone else.
     if (!guard(t)) return;
     const { patientId } = await freshPatient(`${ITEST_PREFIX}retired`);
     const other = await freshPatient(`${ITEST_PREFIX}retired2`);
@@ -784,9 +732,7 @@ describe('the chat quota', () => {
     assert.strictEqual(over.remaining, 0);
   });
 
-  // A refusal must not increment. If it did, an account that hit the wall once would
-  // stay one turn further over it every time it retried, and lowering the limit could
-  // never let anybody back in.
+  // If a refusal counted, lowering the limit could never let anybody back in.
   test('a refused turn is not counted', async (t) => {
     if (!guard(t)) return;
     const user = await freshUser(`${ITEST_PREFIX}quota2`);
@@ -800,8 +746,7 @@ describe('the chat quota', () => {
     assert.strictEqual(rows[0].turns, 1, 'refusals must not push the counter past the limit');
   });
 
-  // Concurrency is the reason the reservation is one statement rather than a SELECT and
-  // an UPDATE. Fired together against a limit of 5, exactly 5 may come back allowed.
+  // Fired together against a limit of 5, exactly 5 may pass.
   test('concurrent turns cannot both pass the last slot', async (t) => {
     if (!guard(t)) return;
     const user = await freshUser(`${ITEST_PREFIX}quota3`);
@@ -835,11 +780,7 @@ describe('the chat quota', () => {
 });
 
 describe('least privilege', () => {
-  // db/grants.sql. Only meaningful when the API and the operator use different logins;
-  // with one login for both there is nothing to separate, so it skips.
-  // Owner, 2026-11-06 (docs/audit/2026-11-06-email-domains-spec.md): the API may now write the work-email
-  // domains, so the wall moved into the table itself. It still refuses public mail and any malformed
-  // name, whatever the API asks.
+  // Skips with one login for both. The wall for domains is the table's own CHECKs.
   test('THE API LOGIN CANNOT WRITE REFERENCE DATA OR LIST A PUBLIC MAIL DOMAIN', async (t) => {
     if (!guard(t)) return;
     if (!separateLogins()) { t.skip('API and admin share a login'); return; }
@@ -877,8 +818,6 @@ describe('least privilege', () => {
     }
   });
 
-  // Builder check, 2026-11-06: with ON CONFLICT DO NOTHING, every db:schema would put a deleted demo
-  // domain back, live. It is seeded only where no domain exists at all: a fresh clone.
   test('the seed adds the demo domain only to an empty table, as published', async (t) => {
     if (!guard(t)) return;
     const sql = fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
@@ -916,9 +855,6 @@ describe('least privilege', () => {
     }
   });
 
-  // Final review, 2026-10-28: combination_names was left out of db/fingerprint.sql, so the local
-  // against Cloud SQL comparison would have passed with it empty. Every table the API may only
-  // read is rebuilt from committed inputs, and the fingerprint must hash it.
   test('the fingerprint hashes every table the API login may only read', async (t) => {
     if (!guard(t)) return;
     const { rows } = await admin.query(
@@ -928,8 +864,7 @@ describe('least privilege', () => {
           AND NOT has_table_privilege('medguard_app', c.oid, 'INSERT')`
     );
     const sql = fs.readFileSync(new URL('../db/fingerprint.sql', import.meta.url), 'utf8');
-    // product_ingredients is hashed inside products; pharmacist_domains is the operator's list,
-    // not rebuilt from committed inputs.
+    // product_ingredients is hashed inside products; pharmacist_domains is not rebuilt from inputs.
     const exempt = new Set(['product_ingredients', 'pharmacist_domains']);
     const missing = rows.map((r) => r.relname).filter((name) => !exempt.has(name) && !sql.includes(`'${name}'`));
     assert.deepStrictEqual(missing, [], 'add these tables to db/fingerprint.sql');
@@ -955,8 +890,7 @@ describe('least privilege', () => {
   });
 
   test('every table has a privilege decision for the API login', async (t) => {
-    // A table added to schema.sql but not to grants.sql would only surface as a 500 on
-    // the first request that touched it.
+    // A table missing from grants.sql would surface only as a 500.
     if (!guard(t)) return;
     const { rows } = await pool.query(
       `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -964,8 +898,6 @@ describe('least privilege', () => {
           AND NOT has_table_privilege(current_user, c.oid, 'SELECT')`
     );
     assert.deepStrictEqual(rows.map((r) => r.relname), [], 'add these tables to db/grants.sql');
-    // The senders' photos (2026-11-14): written by the API login, and its BIGSERIAL needs the
-    // sequence too, which no IDENTITY table here does.
     const { rows: [own] } = await pool.query(
       `SELECT bool_and(has_table_privilege(current_user, 'medguard.photo_submissions', p)) AS table_ok,
               has_sequence_privilege(current_user, 'medguard.photo_submissions_submission_id_seq', 'USAGE') AS sequence_ok
@@ -975,8 +907,6 @@ describe('least privilege', () => {
   });
 });
 
-// Box photos sent by licensed professionals (docs/audit/2026-11-14-photo-contributions-plan.md).
-// The account's own rows, so the API login writes them, and they go with the account.
 describe('photo submissions', () => {
   const quiet = { warn() {} };
   const stubBucket = () => {
@@ -999,8 +929,7 @@ describe('photo submissions', () => {
 
   test('medguard_app can write photo_submissions, through every statement the routes run', async (t) => {
     if (!guard(t)) return;
-    // A real box with no photo and none waiting; a registration on two products if the register
-    // has one, so the lists are seen to give one row per photo.
+    // A registration on two products if the register has one, so one row per photo is seen.
     const { rows: [box] } = await pool.query(
       `SELECT r.ref, count(DISTINCT r.product_id)::int AS products FROM medguard.product_registrations r
         WHERE r.kind IN ('fda-ph', 'hsa')
@@ -1030,7 +959,6 @@ describe('photo submissions', () => {
       assert.deepStrictEqual((await listOwnSubmissions(db, user.user_id)).map((r) => r.status), ['approved', 'rejected']);
       assert.deepStrictEqual(await privateObjectsOf(db, user.user_id), []);
 
-      // The day's allowance counts every row of the last day, whatever became of it.
       await assert.rejects(
         submitPhoto(db, bucket, { ref: box.ref, userId: user.user_id, image: Buffer.from('jpeg'), dailyMax: 2, log: quiet }),
         { statusCode: 409 }, 'the box has a photo now');
@@ -1044,9 +972,6 @@ describe('photo submissions', () => {
     }
   });
 
-  // Security review, 2026-11-14: an application with a licence that a published domain then approved
-  // holds a number nobody checked, and before 2026-11-06 such an approval carried no domain mark
-  // either. Only the date the administrator's decision stamps is proof, read as the routes read it.
   test('only a licence the administrator decided on can send, as the routes read the application', async (t) => {
     if (!guard(t)) return;
     await admin.query(
@@ -1074,8 +999,7 @@ describe('photo submissions', () => {
     assert.ok(human.decided_at, 'selected, and stamped by the decision');
     assert.strictEqual(canSendPhotos(human, 'photo-checked@gmail.com', []), true);
 
-    // Approved by the domain, revoked, then approved by the administrator: the mark stays, and so
-    // does the decision.
+    // Approved by the domain, revoked, then approved by the administrator.
     const back = await getOrProvisionUser(db, onDomain('photo-back', true));
     await decide(db, { userId: back.user_id, decision: 'revoke', adminUid: 'itest-admin' });
     await applyForPharmacist(db, back.user_id, { fullName: 'Dr Back', licenceNo: '7770003', profession: 'pharmacist' });
@@ -1097,8 +1021,6 @@ describe('photo submissions', () => {
     }
   });
 
-  // Owner, 2026-11-14: a sender takes back a waiting photo, and ending a professional's access
-  // rejects theirs. The SQL is the point: the lock names the owner, and the row goes outright.
   test('a sender withdraws a waiting photo, and ended access rejects the rest', async (t) => {
     if (!guard(t)) return;
     const user = await sender('photo-withdraw');
@@ -1113,19 +1035,16 @@ describe('photo submissions', () => {
       await insert(other.user_id, box('w-theirs'));
       await insert(user.user_id, box('w-reviewed'), 'rejected');
 
-      // Someone else's photo is a 404, whatever its state, and is left as it was.
       await assert.rejects(
         withdrawSubmission(db, bucket, { submissionId: await idOf(box('w-theirs')), userId: user.user_id, log: quiet }),
         { statusCode: 404, message: 'Photo not found' });
       assert.strictEqual((await rowOf(box('w-theirs'))).status, 'pending');
-      // A reviewed one is a 409 and stays.
       await assert.rejects(
         withdrawSubmission(db, bucket, { submissionId: await idOf(box('w-reviewed')), userId: user.user_id, log: quiet }),
         { statusCode: 409 });
       assert.ok(await rowOf(box('w-reviewed')));
       assert.deepStrictEqual(bucket.ops, [], 'nothing was deleted from storage');
 
-      // Their own waiting one goes, object and row, and the box can be sent again.
       await withdrawSubmission(db, bucket, { submissionId: await idOf(box('w-mine')), userId: user.user_id, log: quiet });
       assert.deepStrictEqual(bucket.ops, [['delete', 'photo-submissions/x.jpg']]);
       assert.strictEqual(await rowOf(box('w-mine')), undefined);
@@ -1133,8 +1052,6 @@ describe('photo submissions', () => {
       assert.strictEqual((await listWaitingSubmissions(db)).some((r) => r.ref === box('w-mine')), false);
       await insert(user.user_id, box('w-mine'));
 
-      // Access ends: the sender's two waiting photos are rejected, another sender's and the
-      // sender's own reviewed one are not.
       await insert(user.user_id, box('w-second'));
       assert.strictEqual(await rejectWaitingOf(db, bucket, { userId: user.user_id, adminUid: 'itest-admin', log: quiet }), 2);
       for (const name of ['w-mine', 'w-second']) {
@@ -1161,8 +1078,6 @@ describe('photo submissions', () => {
   });
 });
 
-// Professional access (docs/audit/2026-10-27-professional-access-spec.md): doctors, nurses and
-// pharmacists apply with their profession, and the owner's decision outranks a domain.
 describe('applications and decisions', () => {
   const onDomain = (name) => ({
     uid: `${ITEST_PREFIX}${name}`, email: `${name}@${ITEST_DOMAIN}`, emailVerified: true, signInProvider: 'password',
@@ -1184,8 +1099,6 @@ describe('applications and decisions', () => {
     assert.strictEqual(row.status, 'rejected');
   });
 
-  // Security review, 2026-10-27: re-applying cleared the decision, so the domain re-approved a
-  // revoked person on their next visit. A decided row stays decided until the administrator acts.
   test('A REVOKED PROFESSIONAL WHO APPLIES AGAIN IS NOT RE-APPROVED BY THE DOMAIN', async (t) => {
     if (!guard(t)) return;
     await allowDomain();
@@ -1205,9 +1118,6 @@ describe('applications and decisions', () => {
     assert.deepStrictEqual([row.status, row.decided], ['pending', true]);
   });
 
-  // Security review, 2026-10-27: deleting the account erased the decision, so signing up again with
-  // the same work email was approved by the domain. A decision's block on domain approval is kept
-  // apart from the account, as a fingerprint of the email, and survives its deletion.
   test('A REVOKED PROFESSIONAL WHO DELETES THE ACCOUNT AND SIGNS UP AGAIN STAYS OUT', async (t) => {
     if (!guard(t)) return;
     await allowDomain();
@@ -1223,10 +1133,6 @@ describe('applications and decisions', () => {
     assert.strictEqual(rows[0].n, 0, 'the block holds a fingerprint, never the address');
   });
 
-  // Security review, 2026-10-27: a block on name@domain did not cover name+anything@domain, the same
-  // mailbox to most mail systems, which the domain would still approve. The fingerprint drops a
-  // +tag. A different mailbox on the domain is one the institution issued, which is what the
-  // allowlist trusts.
   test('A BLOCK COVERS THE SAME MAILBOX WRITTEN WITH A +TAG', async (t) => {
     if (!guard(t)) return;
     await allowDomain();
@@ -1248,7 +1154,6 @@ describe('applications and decisions', () => {
     assert.strictEqual(onIt.role, 'pharmacist');
   });
 
-  // Audit, 2026-11-24: the domain's name replaced the workplace the applicant typed.
   test('a domain approval keeps the workplace the applicant typed', async (t) => {
     if (!guard(t)) return;
     await allowDomain();
@@ -1284,8 +1189,6 @@ describe('applications and decisions', () => {
       await applyForPharmacist(db, user.user_id, { fullName: 'Dr Re Apply', licenceNo: '0011224', profession: 'doctor' }),
       'pending');
     app = await getPharmacistApplication(db, user.user_id);
-    // Final review, 2026-10-27: re-applying keeps the earlier reason, so the administrator sees why
-    // they said no before; the applicant is not shown it while pending (/api/auth/me).
     assert.deepStrictEqual([app.status, app.decision_reason, app.licence_no], ['pending', 'Licence number not on the PRC register', '0011224']);
   });
 
@@ -1300,8 +1203,6 @@ describe('applications and decisions', () => {
   });
 });
 
-// The administrator's decisions (professional-access spec §6): approve, reject with a reason the
-// applicant sees, revoke; each records who decided and when, and takes effect on the next request.
 describe('the administrator', () => {
   const ADMIN = 'admin-uid-itest';
   const applicant = async (name, profession = 'doctor') => {
@@ -1324,7 +1225,6 @@ describe('the administrator', () => {
     assert.strictEqual(await roleOf('adm-approve'), 'pharmacist');
   });
 
-  // Audit, 2026-11-24: a decision lands only on the application the page showed.
   test('a decision on an application re-sent with another licence is refused, and nothing changes', async (t) => {
     if (!guard(t)) return;
     const user = await applicant('adm-changed');
@@ -1334,7 +1234,6 @@ describe('the administrator', () => {
       (err) => err.statusCode === 409,
     );
     assert.strictEqual(await roleOf('adm-changed'), 'patient');
-    // The register is checked by name and licence together: another name on the same licence is a change too.
     await assert.rejects(
       () => decide(db, { userId: user.user_id, decision: 'approve', adminUid: ADMIN, seen: { status: 'pending', licenceNo: '9998887', fullName: 'Dr Someone Else', profession: 'doctor' } }),
       (err) => err.statusCode === 409,
@@ -1410,11 +1309,6 @@ describe('the administrator', () => {
   });
 });
 
-// Final review, 2026-10-28: a combination name hides any brand spelt like it, and a drug name or
-// alias spelt like it hides the combination. Either would change what the name means without a
-// word: a brand "Co-Trimoxazole" of another ingredient set, or an alias that drops trimethoprim.
-// So nothing may share a combination name's spelling (spaces and hyphens aside) unless it means
-// the same ingredients.
 const SQUEEZE = (col) => `regexp_replace(lower(${col}), '[[:space:]–—-]', '', 'g')`;
 const COLLISIONS = `
   WITH c AS (SELECT name, ingredient_key, ${SQUEEZE('name')} AS sq FROM medguard.combination_names)
@@ -1432,7 +1326,6 @@ describe('combination names', () => {
   test('NO BRAND, DRUG NAME OR ALIAS IS SPELT LIKE A COMBINATION NAME AND MEANS SOMETHING ELSE', async (t) => {
     if (!guard(t)) return;
     assert.deepStrictEqual((await admin.query(COLLISIONS)).rows, []);
-    // The check catches one: an alias that would make Co-trimoxazole sulfamethoxazole alone.
     const client = await admin.connect();
     try {
       await client.query('BEGIN');
@@ -1446,7 +1339,6 @@ describe('combination names', () => {
   });
 });
 
-// Spec §3: the names left out are reported with the reason, not only kept in a file comment.
 test('seeding reports each combination name it leaves out, with the reason, and seeds the eleven', async (t) => {
   if (!guard(t)) return;
   const run = spawnSync(process.execPath, ['db/seed-aliases.js'], { encoding: 'utf8' });
@@ -1462,8 +1354,6 @@ test('seeding reports each combination name it leaves out, with the reason, and 
   assert.strictEqual(rows[0].n, 11);
 });
 
-// Final review of professional access, 2026-10-27: a second block (approve, revoke, approve,
-// revoke) kept the first decider and date, so the record named the oldest decision.
 test('a repeated domain block records the latest decision', async (t) => {
   if (!guard(t)) return;
   const email = `twice-blocked@${ITEST_DOMAIN}`;

@@ -1,8 +1,5 @@
 <template>
-  <!-- A professional's questions, from any page (owner, 2026-11-03), laid out as the chatbot most
-       people already know. The conversation lives in this component and nowhere else, so it goes
-       when the tab closes or reloads, or on sign-out, which unmounts this: a question describes the
-       person at the counter, and nothing keeps it. -->
+  <!-- Kept only here, gone on reload or sign-out: a question describes the person at the counter. -->
   <div class="no-print">
     <button
       v-show="!open"
@@ -25,7 +22,6 @@
           <button v-if="turns.length" type="button" class="btn-quiet chat-clear" @click="clear">Clear</button>
           <IconButton class="chat-close" :icon="mdiClose" label="Close Reference chat" tip="Close" @click="close" />
         </div>
-        <!-- Pinned, not in the log: every answer on screen sits under it, however far it has scrolled. -->
         <ReferenceNote class="chat-note" />
 
         <div ref="log" class="chat-log" role="log">
@@ -45,15 +41,11 @@
             <div class="chat-reply">
               <BrandMark :size="24" />
               <div class="chat-reply-body">
-                <!-- A 3–8 second wait on the model, so say what is happening. The dots stop for a
-                     reader who asks for reduced motion, and the words stay. -->
                 <div v-if="turn.pending" class="chat-bubble chat-typing">
                   <span class="chat-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                   Looking up the reference data…
                 </div>
                 <div v-if="turn.answer" class="chat-bubble answer-block"><AnswerText :text="turn.answer" /></div>
-                <!-- An answer with no lookup behind it is a caution about the answer; a request that
-                     did not work is a failure. Two states, two strips, each kept with its own question. -->
                 <p v-if="turn.unverified" class="warn-strip chat-strip" role="status">
                   MedGuard looked nothing up for this answer. Treat it as unverified.
                 </p>
@@ -117,20 +109,19 @@ import ReferenceNote from '@/components/ReferenceNote.vue'
 const open = ref(false)
 const launcher = ref(null)
 const log = ref(null)
-const turns = ref([]) // each { id, question, pending, answer, unverified, failure, failureWords }
+const turns = ref([])
 let nextId = 0
 const question = ref('')
-const refused = ref('') // what the API said of the question itself, gone once it changes
+const refused = ref('')
 watch(question, () => { refused.value = '' })
-const remaining = ref(null) // today's allowance, as the API last reported it
+const remaining = ref(null)
 const loading = ref(false)
 
-// What the API accepts: it refuses more, since this is paid for on every model call in the turn.
+// The API refuses more: every earlier turn is paid for on each model call.
 const EARLIER_TURNS = 3
 const EARLIER_ANSWER = 2000
 
-// The turns before this one, so a follow-up can be understood. A failed turn has nothing to give,
-// and an unverified answer must not become what the next one builds on, so only its question goes.
+// An unverified answer must not become what the next one builds on, so only its question goes.
 function earlierTurns(turn) {
   return turns.value.slice(0, turns.value.indexOf(turn))
     .filter((t) => t.answer)
@@ -158,7 +149,6 @@ function clear() {
   focusBox()
 }
 
-// The newest question at the top of the log, so a long answer reads from its start.
 async function showLatest() {
   await nextTick()
   const latest = log.value?.querySelector('.chat-turn:last-of-type')
@@ -182,9 +172,7 @@ async function send(again) {
     const res = await api.post('/api/chat', history.length ? { message: turn.question, history } : { message: turn.question })
     turn.answer = res.data?.answer || ''
     remaining.value = res.data?.remaining ?? null
-    // An answer with no lookup behind it is the one thing this tool must never present
-    // as reference data, so say so rather than rendering it like any other result. The agent's
-    // fixed refusal has no lookup behind it either, rightly, and states nothing to verify.
+    // An answer with no lookup behind it must never be presented as reference data.
     turn.unverified = !!turn.answer && !res.data?.grounded && !res.data?.refused
     if (!turn.answer) {
       turn.failure = new Error('No answer')
@@ -192,8 +180,7 @@ async function send(again) {
     }
   } catch (e) {
     if (e.fields?.message) {
-      // The server has the last word. The question goes back in the box to be changed; the
-      // refusal waits a tick, or the watcher above would take it away with the old text.
+      // The refusal waits a tick, or the watcher would clear it with the old text.
       turns.value = turns.value.filter((t) => t !== turn)
       question.value = turn.question
       await nextTick()
@@ -202,10 +189,8 @@ async function send(again) {
       focusBox()
       return
     }
-    // 501 until MEDGUARD_AGENT_URL is configured; 502 if the agent is unreachable; 429 at the
-    // burst limit or once today's questions are spent. The API's words say what a failure meant
-    // ("No lookup was performed"), but a burst limit or no answer at all reads as on every page,
-    // and the shared words would be false of a spent day: waiting a moment brings nothing back.
+    // 501 no agent, 502 unreachable, 429 burst or spent day; the shared words would be false of a
+    // spent day.
     const shared = e.status === undefined || (e.status === 429 && !e.message.startsWith('Daily'))
     turn.failure = e
     turn.failureWords = shared ? failureMessage(e) : e.message
@@ -216,15 +201,12 @@ async function send(again) {
   }
 }
 
-// A tooltip is for a pointer: closing the chat hands focus back, and it would stay up on a phone.
 const isPhone = useIsPhone()
 </script>
 
 <style scoped>
-/* Under the app bar and the phone menu, which are the framework's, from 1001 up. */
 .chat-launcher, .chat-panel { position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 1000; }
 
-/* The accent, with ink on it as on any primary button (owner, 2026-11-04). */
 .chat-launcher {
   display: inline-flex; align-items: center; justify-content: center;
   width: calc(var(--control-height) + var(--space-3)); height: calc(var(--control-height) + var(--space-3));
@@ -241,12 +223,9 @@ const isPhone = useIsPhone()
   background: var(--surface-card); border: 1px solid var(--rule); border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lift); overflow: hidden; transform-origin: bottom right;
 }
-/* It opens from the button, and leaves the same way. */
 .chat-enter-active, .chat-leave-active { transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
 .chat-enter-from, .chat-leave-to { opacity: 0; transform: scale(0.97); }
 
-/* A phone has no room beside the page, so it takes the whole screen, over the app bar and the tab
-   bar. The button sits just above the tab bar, over the page. */
 @media (max-width: 599.98px) {
   .chat-launcher { right: var(--space-4); bottom: calc(var(--tabbar-height) + var(--space-3)); }
   .chat-panel { inset: 0; width: 100%; height: 100dvh; border: none; border-radius: 0; z-index: 1010; }
@@ -261,8 +240,7 @@ const isPhone = useIsPhone()
 .chat-log { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-4); }
 .chat-turn { margin-top: var(--space-4); }
 
-/* The reader on the right, in the brand; MedGuard on the left, beside its mark. A finding inside
-   an answer is words, so no severity colour and no accent reach a bubble. */
+/* A finding inside an answer is words: no severity colour and no accent reach a bubble. */
 .chat-question {
   width: fit-content; max-width: 85%; margin: 0 0 var(--space-3) auto; padding: var(--space-2) var(--space-3);
   background: var(--brand); color: var(--surface-card);
@@ -279,7 +257,6 @@ const isPhone = useIsPhone()
 }
 .chat-bubble p { margin: 0; }
 .chat-bubble p + p { margin-top: var(--space-2); }
-/* An answer's elements come from util/answerText.js, so these reach into them. */
 .answer-block :deep(p), .answer-block :deep(ul), .answer-block :deep(ol) { margin: 0; }
 .answer-block :deep(* + p), .answer-block :deep(* + ul), .answer-block :deep(* + ol) { margin-top: var(--space-2); }
 .answer-block :deep(p) { white-space: pre-line; }
@@ -301,7 +278,6 @@ const isPhone = useIsPhone()
 .chat-compose { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--rule); }
 .chat-box { display: flex; align-items: flex-start; gap: var(--space-2); }
 .chat-box .field-input { flex: 1; min-width: 0; }
-/* The page's one primary action inside the panel, so the accent, with ink on it as on any other. */
 .chat-send { width: var(--control-height); height: var(--control-height); background: var(--mark); color: var(--ink); border-radius: var(--radius-full); }
 .remaining { margin: var(--space-2) 0 0; font-size: var(--step-caption); color: var(--ink-muted); }
 

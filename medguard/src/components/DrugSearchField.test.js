@@ -20,8 +20,6 @@ async function typeAndEnter(props) {
 }
 
 describe('DrugSearchField', () => {
-  // The rows on screen while a search is loading answer the last search, not the text in
-  // the box: Enter must not pick the first of them (2026-10-26: "Xyzzy" picked Abacavir).
   it('picks nothing on Enter while its search is loading', async () => {
     const w = await typeAndEnter({ items: STALE, loading: true })
     expect(w.emitted('update:modelValue')).toBeUndefined()
@@ -34,7 +32,6 @@ describe('DrugSearchField', () => {
     w.unmount()
   })
 
-  // An empty list after a failed search is not "no match": that would read as not in the data.
   it('says the search failed, rather than that nothing matched', () => {
     const vuetify = createVuetify({ components })
     const failed = mount(DrugSearchField, { props: { items: [], failed: true }, global: { plugins: [vuetify] } })
@@ -43,8 +40,6 @@ describe('DrugSearchField', () => {
     expect(fine.findComponent(components.VAutocomplete).props('noDataText')).not.toMatch(/did not work/)
   })
 
-  // Audit, 2026-11-24: a misspelling (Amiodipine) left the list saying "Type to search…", so nothing
-  // said the name is outside the data. It says so once the answer for what is typed is in, never sooner.
   it('says a typed name with no match is not in the reference data, only once its search has answered', () => {
     const vuetify = createVuetify({ components })
     const field = (props) => mount(DrugSearchField, { props: { items: [], ...props }, global: { plugins: [vuetify] } })

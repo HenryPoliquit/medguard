@@ -11,17 +11,13 @@ vi.mock('../views/InteractionsView.vue', () => ({ default: {} }))
 import router from './index'
 
 const meta = (name) => router.getRoutes().find((r) => r.name === name).meta
-// What a page reads: a nested route's own meta merged over its parent's.
 const resolved = (path) => router.resolve(path).meta
 const ADMIN = ['/admin', '/admin/applications', '/admin/domains', '/admin/photos']
 
-// Owner, 2026-11-04: a phone's top bar carries the way back, and the tab bar keeps the section
-// marked, so these are what a phone has in place of the crumb and the menu.
 describe('what a phone reads from the routes', () => {
   it('goes back to the section a page sits in', () => {
     expect(meta('medicine').back).toEqual({ to: '/medicines', label: 'Medicines' })
     expect(meta('brand').back).toEqual({ to: '/medicines', label: 'Medicines' })
-    // The admin pages' own row moves between them, so each one goes back to Account.
     for (const p of ADMIN) expect(resolved(p).back, p).toEqual({ to: '/account', label: 'Account' })
     expect(meta('signup').back).toEqual({ to: '/login', label: 'Sign in' })
   })
@@ -68,13 +64,11 @@ describe("the administrator's pages", () => {
       .toEqual(['Admin · MedGuard', 'Applications · MedGuard', 'Work-email domains · MedGuard', 'Box photos · MedGuard'])
   })
 
-  // The panel marks a page by its route's name, so a bookmark ending in a slash is still marked.
   it('finds an admin page at an address ending in a slash', () => {
     expect(router.resolve('/admin/domains/').name).toBe('admin-domains')
   })
 })
 
-// Google runs the JavaScript, so each page it finds can say what it is. Home uses the site's own.
 describe('what each page says of itself in a search result', () => {
   const sitemap = readFileSync('public/sitemap.xml', 'utf8')
   const paths = [...sitemap.matchAll(/<loc>https:\/\/[^/]+(\/[^<]*)<\/loc>/g)].map((m) => m[1])

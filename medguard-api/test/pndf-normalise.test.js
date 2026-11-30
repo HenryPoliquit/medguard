@@ -6,12 +6,10 @@ import {
 } from '../db/pndf-normalise.js';
 
 test("a preparation's ATC group names the route DDInter's variants are named for", () => {
-  // Betamethasone cream D07AC01, Latanoprost + Timolol eye drops S01ED51, codes from the release.
   assert.strictEqual(routeOfAtc('D07AC01'), 'topical');
   assert.strictEqual(routeOfAtc('S01ED51'), 'ophthalmic');
   assert.strictEqual(routeOfAtc('S02AA01'), 'otic');
   assert.strictEqual(routeOfAtc('R01AD08'), 'nasal');
-  // Systemic groups, and S03 (eye and ear together), name no single route.
   assert.strictEqual(routeOfAtc('H02AB01'), null);
   assert.strictEqual(routeOfAtc('S03CA01'), null);
   assert.strictEqual(routeOfAtc('R03BA05'), null);
@@ -19,7 +17,6 @@ test("a preparation's ATC group names the route DDInter's variants are named for
 });
 
 test("a preparation's route is its ATC group's, else its dosage form's", () => {
-  // The release codes fluticasone's "Nasal Aqueous Solution" R03BA05, the inhaled group.
   assert.strictEqual(routeOfPreparation({ ATC: 'R03BA05', 'Dosage Form': 'Nasal Aqueous Solution' }), 'nasal');
   assert.strictEqual(routeOfPreparation({ ATC: 'D07AC01', 'Dosage Form': 'Cream' }), 'topical');
   assert.strictEqual(routeOfPreparation({ ATC: 'R03BA02', 'Dosage Form': 'Respiratory Solution' }), null);
@@ -65,8 +62,6 @@ test('a generic code splits into its ingredients and their salts', () => {
 });
 
 test('only a generic listed on its own is returned, never the ingredients of a combination', () => {
-  // The formulary lists co-amoxiclav, not clavulanic acid. Flagging clavulanic acid as
-  // listed would say something the formulary does not.
   const singles = singleGenerics({
     masterlist: [
       preparation('SM0056-01', 'J01CA04', 'Amoxicillin (as Trihydrate)'),
@@ -76,7 +71,6 @@ test('only a generic listed on its own is returned, never the ingredients of a c
     generics: [
       generic('SM0056', '0031000066x', 'Amoxicillin (as Trihydrate)'),
       generic('CM0658', '00310000660126000055x', 'Amoxicillin (as Trihydrate) + Clavulanic Acid (as Potassium Clavulanate) (Co-Amoxiclav)'),
-      // In genlvl2 but with no preparation in the Masterlist: not listed.
       generic('SM0553', '0553000000x', 'Suxamethonium (Succinylcholine)'),
     ],
     ingredients: [amoxicillin, clavulanic, suxamethonium],
@@ -87,7 +81,6 @@ test('only a generic listed on its own is returned, never the ingredients of a c
   }]);
 });
 
-// Release rows that carry a misspelling in each field the import reads.
 const propylthiouracyl = { s_genID: '474', s_genname: 'Propylthiouracyl', s_othname: '', so_genname: 'Propylthiouracyl' };
 const ceftazidime = { s_genID: '109', s_genname: 'Ceftazidime', s_othname: 'Ceftaxidime', so_genname: 'Ceftazidime (Ceftaxidime)' };
 const ketorolac = { s_genID: '324', s_genname: 'Ketorolac', s_othname: '', so_genname: 'Ketorolac' };
@@ -114,7 +107,6 @@ test('every name a generic carries is corrected as the release is read', () => {
   assert.deepEqual(entries[1].otherNames, ['Ceftazidime']);
   assert.equal(entries[2].salt, 'Trometamol');
   assert.deepEqual(entries[3].otherNames, ['Petroleum Jelly']);
-  // Whole values, not substrings: "Petroleum Jelly" rightly contains "Petroleum".
   const values = entries.flatMap((e) => [e.name, e.salt, ...e.otherNames]);
   for (const wrong of Object.keys(CORRECTIONS)) assert.ok(!values.includes(wrong), `"${wrong}" survived`);
 });
@@ -127,7 +119,6 @@ test('a correction the release no longer needs is reported', () => {
 });
 
 test('a correction the November 2022 list needs is not stale', () => {
-  // Its own misspellings, each checked against RxNorm and WHO's ATC index.
   for (const [wrong, right] of [['Anastrazole', 'Anastrozole'], ['Latanoporst', 'Latanoprost'], ['Polymixin B', 'Polymyxin B'], ['benyzylpenicillin', 'benzylpenicillin'], ['tromethamol', 'trometamol']]) {
     assert.equal(CORRECTIONS[wrong], right);
   }
@@ -141,8 +132,7 @@ test('a preparation whose generic is missing from genlvl2 stops the import', () 
   }), /SM9999/);
 });
 
-// MedGuard rows, shaped as the importer reads them. The route variant has the LOWER id,
-// so only the name rule, not row order, can choose the base drug.
+// The route variant has the LOWER id, so only the name rule can choose the base drug.
 const drugs = [
   { drug_id: 1, drug_name: 'Acetaminophen', generic_name: 'acetaminophen', alt_names: ['Paracetamol'] },
   { drug_id: 2, drug_name: 'Dexamethasone (nasal)', generic_name: 'dexamethasone', alt_names: null },
@@ -176,8 +166,6 @@ test('a salted entry is matched to its salt form first', () => {
 });
 
 test('the bare moiety is not used when another salt form of it is a drug of its own', () => {
-  // "Isosorbide 5-Mononitrate" is not spelled the way the reference data spells it, and
-  // Isosorbide on its own is another DDInter drug: falling back would flag the wrong drug.
   assert.equal(match(entry('Isosorbide', { salt: '5-Mononitrate' })), null);
 });
 
@@ -199,10 +187,10 @@ test('a class is added only to a drug with none, at level 4, under the name the 
   const classNames = new Map([['L04AA', 'Selective immunosuppressants'], ['N05AN', 'Lithium']]);
   const { rows, unnamed } = classesToAdd([
     { drugId: 20, atc: ['L04AA06'] },
-    { drugId: 20, atc: ['L04AA06'] }, // a second PNDF entry for the same drug adds nothing
-    { drugId: 21, atc: ['N05AN01'] }, // already classed
-    { drugId: 22, atc: ['J05AR', 'B05A'] }, // level 4 kept as is; level 3 cannot give a level-4 class
-    { drugId: 23, atc: ['V08CA02'] }, // no name on file for the code
+    { drugId: 20, atc: ['L04AA06'] },
+    { drugId: 21, atc: ['N05AN01'] },
+    { drugId: 22, atc: ['J05AR', 'B05A'] },
+    { drugId: 23, atc: ['V08CA02'] },
   ], new Set([21]), new Map([...classNames, ['J05AR', 'Antivirals for treatment of HIV infections, combinations']]));
   assert.deepEqual(rows, [
     { drugId: 20, code: 'L04AA', name: 'Selective immunosuppressants' },
@@ -212,8 +200,6 @@ test('a class is added only to a drug with none, at level 4, under the name the 
 });
 
 test('a combination generic keeps its parts, corrected, and is named from them', async () => {
-  // On the committed release: CM0658 is co-amoxiclav. The stored name is built from the
-  // corrected parts rather than copied from co_genname, which is uncorrected text.
   const { readWorkbook } = await import('../db/xlsx.js');
   const { pndfTables, combinationGenerics, PNDF_FILE } = await import('../db/pndf-normalise.js');
   const tables = pndfTables(readWorkbook(new URL(`../db/data/${PNDF_FILE}`, import.meta.url)));
@@ -224,7 +210,6 @@ test('a combination generic keeps its parts, corrected, and is named from them',
   assert.ok(combos.every((c) => c.parts.length > 1));
 });
 
-// Each edition's names, as the Formulary page lists them (docs/audit/2026-10-31-formulary-record-spec.md §2).
 test('an edition writes a name with its suffix and salt, a combination by its parts', () => {
   assert.strictEqual(editionName({ name: 'Alendronate', salt: 'Sodium', suffix: null }), 'Alendronate (as Sodium)');
   assert.strictEqual(editionName({ name: 'Hepatitis A', salt: null, suffix: 'Vaccine' }), 'Hepatitis A Vaccine');
@@ -251,8 +236,6 @@ test("an edition lists a name once, and a combination with each part's own drug"
   ]);
 });
 
-// The circulars' additions (db/data/pndf-changes.json): each must be a name the edition writes,
-// and the curator's drug is a check on the drug that name matched, never a second copy.
 const EDITION = new Map([
   ['dapagliflozin', { name: 'Dapagliflozin', drugName: 'Dapagliflozin' }],
   ['dabigatran', { name: 'Dabigatran', drugName: null }],

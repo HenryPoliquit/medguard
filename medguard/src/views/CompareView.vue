@@ -36,8 +36,7 @@
       </div>
     </div>
 
-    <!-- Amber when the name was not looked up (several products, or none on file); a failed
-         lookup says so in red, and is never worded as "couldn't find". -->
+    <!-- A failed lookup is red and never worded as "couldn't find". -->
     <div v-if="warning" class="warn-strip cmp-state" role="alert">
       <p class="cmp-warn-say">{{ warning.text }}</p>
       <ul v-if="warning.choices.length" class="cmp-choices">
@@ -50,22 +49,19 @@
     </div>
     <FailedState v-if="failure" :error="failure" class="cmp-state" @retry="retryFailed" />
 
-    <!-- The answer in words, above the table it comes from. About identity, not safety, so it
-         never borrows a severity colour. -->
+    <!-- About identity, not safety, so never a severity colour. -->
     <div v-if="verdict" class="verdict" role="status">
       <p class="verdict-label">{{ verdict.label }}</p>
       <p class="verdict-detail">{{ verdict.detail }}</p>
       <p v-if="verdict.sources" class="verdict-sources">{{ verdict.sources }}</p>
-      <!-- Omitted when either was looked up by name: a drug has no forms of its own to compare. -->
       <p v-if="strengthLine" class="verdict-detail strength-line">{{ strengthLine }}</p>
     </div>
 
     <LoadingLine v-if="loadingA || loadingB" what="the medicine" class="cmp-state" />
-    <!-- Compare is for two: one medicine alone is half a comparison. -->
     <p v-else-if="askForSecond" class="cmp-ask" role="status">Add a second medicine to compare them.</p>
 
     <template v-if="columns.length">
-      <!-- The roles keep it a table for a screen reader once a phone's CSS stacks its rows. -->
+      <!-- The roles keep it a table for a screen reader once a phone stacks its rows. -->
       <table class="cmp-table" :class="{ 'is-one': columns.length === 1 }" role="table" aria-label="The medicines compared">
         <thead role="rowgroup">
           <tr role="row">
@@ -73,7 +69,6 @@
             <th v-for="({ p }, i) in columns" :key="i" class="cmp-col" scope="col" role="columnheader">
               <span class="cmp-name">{{ p.lookedUp || p.brand || p.name || p.drugName }}</span>
               <RouterLink v-if="p.productId" :to="`/brands/${p.productId}`" class="cmp-link">Brand details</RouterLink>
-              <!-- A medicine looked up by its own name has a page of its own too. -->
               <RouterLink v-else-if="p.drugName && !p.brand && p.kind !== 'combination'" :to="medicineLink(p.drugName)" class="cmp-link">Medicine details</RouterLink>
             </th>
           </tr>
@@ -84,8 +79,6 @@
             <td v-for="({ p }, i) in columns" :key="i" role="cell">{{ p.countryCodes?.length ? registeredIn(p.countryCodes) : '' }}</td>
           </tr>
 
-          <!-- The answer: what each one actually is. A combination lists each active ingredient
-               with the class it belongs to, and so does a combination name (Co-amoxiclav). -->
           <tr role="row">
             <th scope="row" role="rowheader">{{ filled(isCombination) ? 'Active ingredients' : 'Active ingredient' }}</th>
             <td v-for="({ p, shared }, i) in columns" :key="i" role="cell">
@@ -106,8 +99,7 @@
             <td v-for="({ p }, i) in columns" :key="i" role="cell">{{ isCombination(p) ? '' : p.className }}</td>
           </tr>
 
-          <!-- What each product comes as, by country then form. The mark is the strength match's
-               own finding, never a comparison of the two columns' text. -->
+          <!-- The mark is the strength match's own finding, never a comparison of the columns' text. -->
           <tr v-if="columns.some((c) => c.groups.length)" role="row">
             <th scope="row" role="rowheader">Forms and strengths</th>
             <td v-for="({ p, groups, mark }, i) in columns" :key="i" role="cell">
@@ -126,8 +118,7 @@
             </td>
           </tr>
 
-          <!-- Only when a listing was matched. A blank is not "unlisted": a formulary name that
-               matched no medicine leaves no listing either. -->
+          <!-- A blank is not "unlisted". -->
           <tr v-if="filled((p) => p.formularies?.includes('pndf'))" role="row">
             <th scope="row" role="rowheader">Formulary</th>
             <td v-for="({ p }, i) in columns" :key="i" role="cell">{{ p.formularies?.includes('pndf') ? 'Listed in the Philippine National Drug Formulary' : '' }}</td>
@@ -186,10 +177,8 @@ const {
 
 const warning = computed(() => (errorA.value ? { text: errorA.value, choices: choicesA.value, field: nameA }
   : errorB.value ? { text: errorB.value, choices: choicesB.value, field: nameB } : null))
-// A name that matches several products: the one chosen is looked up by its id.
 const pick = (c) => { warning.value.field.value = { title: c.brand, value: productToken(c.productId) } }
 
-// A link's product that could not be read for an outage, as against one that is not found.
 const preselectFailure = ref(null)
 const failure = computed(() => failureA.value ?? failureB.value ?? preselectFailure.value)
 function retryFailed() {
@@ -198,11 +187,9 @@ function retryFailed() {
   if (preselectFailure.value) preselectBoth(route.query.a, route.query.b)
 }
 
-// The medicine pages link here with what to start from: /compare?a=product:28928&b=Warfarin.
-// A product token is picked under its brand (the field shows the brand, as a pick from the
-// list does); a plain name is typed as it is. A product that is not found leaves the field empty.
+// /compare?a=product:28928&b=Warfarin from the medicine pages.
 const route = useRoute()
-// The brand arrives after a request; a reader who typed or picked in the meantime keeps it.
+// A reader who typed or picked meanwhile keeps it.
 async function preselect(token, field) {
   if (typeof token !== 'string' || !token.trim()) return
   const id = productIdOf(token)
@@ -212,7 +199,7 @@ async function preselect(token, field) {
     const { data } = await api.get(`/api/public/products/${id}`)
     if (field.value === before) field.value = { title: data.brand ?? token, value: token }
   } catch (e) {
-    // Not found leaves the pick empty; anything else is a failure, said as one, never a missing medicine.
+    // Not found leaves the pick empty; anything else is a failure, never a missing medicine.
     if (e.kind !== 'not-found') preselectFailure.value = e
   }
 }
@@ -221,48 +208,36 @@ function preselectBoth(a, b) {
   void preselect(a, nameA)
   void preselect(b, nameB)
 }
-// Watched, not read once: the page is kept alive between visits, so a second Compare link from
-// a medicine page reuses it with a new address (review, 2026-10-27).
+// Watched: the page is kept alive, so a second link reuses it with a new address.
 watch(() => [route.query.a, route.query.b], ([a, b]) => preselectBoth(a, b), { immediate: true })
 
-// Hide the medicine chosen in the other field so the same one can't be picked twice.
 const optionsA = computed(() => itemsA.value.filter((i) => i.value !== nameOf(nameB.value)))
 const optionsB = computed(() => itemsB.value.filter((i) => i.value !== nameOf(nameA.value)))
 
-// Pairs of recognisable brands (confirmed to resolve) so a first-time visitor sees a comparison
-// with one click: the same medicine, the same drug class, and a shared ingredient (ibuprofen).
-// Each must be one product everywhere: Zovirax stopped being one when its cream became the
-// topical form of acyclovir (route-aware matching, 2026-10-25). Checked on 2026-10-31.
+// Each must be one product everywhere (checked 2026-10-31).
 const examples = [['Panadol', 'Biogesic'], ['Lipitor', 'Crestor'], ['Alaxan', 'Medicol']]
 
-// Fill both boxes from an example pair; the watchers do the lookups.
 function tryExample([a, b]) {
   nameA.value = a
   nameB.value = b
 }
 
-// One medicine on its own, with the other field empty: ask for the second.
 const askForSecond = computed(() => columns.value.length === 1 && !(nameOf(nameA.value) && nameOf(nameB.value)))
 
-// One column per loaded pick: its forms by country, and which of its strengths and ingredients
-// the other pick also has (none while only one is loaded).
 const columns = computed(() => {
   const both = [profileA.value, profileB.value]
   return both.flatMap((p, i) => (p
     ? [{ p, groups: groupForms(p.presentations, { brand: p.brand }), mark: inBoth(p, both[1 - i]), shared: sharedWith(both[1 - i]) }]
     : []))
 })
-// A brand of one medicine carries a one-item ingredient list, so a combination is more than one.
 const isCombination = (p) => p.ingredients?.length > 1
-// A row shows when at least one column has something for it.
 const filled = (has) => columns.value.some(({ p }) => has(p))
-// Colour never says it alone: anything marked gets the key beneath the table.
+// Colour never says it alone: anything marked gets the key.
 const anyMarked = computed(() => columns.value.length === 2 && (
   columns.value.some(({ p, shared }) => partsOf(p).some(shared))
   || strengthMatch(profileA.value, profileB.value).shared.length > 0))
 
-// Same active ingredient = same medicine; else same class = related; else different.
-// The decision itself lives in verdictFor (pure, unit-tested); this only reacts to it.
+// The decision lives in verdictFor (pure, unit-tested).
 const verdict = computed(() => verdictFor(profileA.value, profileB.value))
 const strengthLine = computed(() => (verdict.value ? strengthMatch(profileA.value, profileB.value).line : null))
 
@@ -314,12 +289,9 @@ const isPhone = useIsPhone()
 .examples-label { display: block; margin-bottom: var(--space-2); font-size: var(--step-small); color: var(--ink-muted); }
 .example-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
-/* A finger needs more than the words' own height, below the desktop. */
 @media (max-width: 959.98px) {
   .cmp-link, .ingredient-part :deep(.med-link) { display: inline-flex; align-items: center; min-height: 1.5rem; }
 }
-/* A phone: the answer first, in a band. Below it two columns under names that stay in view, each
-   row's label above its values, and the name itself the link to its details. */
 @media (max-width: 599.98px) {
   .cmp-fields { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-3); }
   .verdict {

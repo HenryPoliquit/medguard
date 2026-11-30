@@ -1,17 +1,7 @@
 #!/usr/bin/env node
-// One-shot import of the DDInter 2.0 dataset (db/data/ddinter/*.csv) into the
-// medguard schema. Turns the 5 raw CSVs (~173k interaction rows) into normalized
-// drugs + interactions tables.
-//
-// Design (ponytail): no JS CSV parser and no new dependency — Postgres `\copy`
-// parses the quoted CSVs natively into a staging table, then set-based INSERTs
-// normalize it. Severity is derived in exactly ONE place: severityFromLevel()
-// in src/util/severity.js. Because there are only 4 distinct DDInter levels, we
-// call that function here and emit the equivalent SQL CASE, so the SQL is a
-// generated projection of the JS function, not a second definition.
-//
-// Usage:  node db/import-ddinter.js   (requires the schema to exist first)
-// Idempotent: drugs upsert-on-conflict, interactions rebuilt each run.
+// Postgres \copy parses the CSVs; severity CASE arms are generated from severityFromLevel(), not a
+// second definition.
+// Idempotent; needs the schema first.
 
 import path from 'node:path';
 import fs from 'node:fs';
@@ -21,17 +11,12 @@ import { severityFromLevel } from '../src/util/severity.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data', 'ddinter');
-// Every category DDInter 2.0 publishes as a bulk download: A (alimentary tract and
-// metabolism), B (blood), D (dermatologicals), H (systemic hormonal), L (antineoplastic
-// and immunomodulating), P (antiparasitic), R (respiratory), V (various). DDInter offers
-// no download for C, G, J, M, N or S; its website answers for those drugs, and the pairs
-// the files lack come from there (SITE_FILES, written by db/ddinter-site-harvest.js).
+// DDInter has no bulk file for C, G, J, M, N or S; those pairs come from its website (SITE_FILES).
 const CSV_FILES = ['A.csv', 'B.csv', 'D.csv', 'H.csv', 'L.csv', 'P.csv', 'R.csv', 'V.csv'];
 const SITE_FILES = ['site-drugs.csv', 'site-pairs.csv', 'site-conflicts.csv'];
 const copyFrom = (table, file) => `\\copy ${table} FROM '${path.join(DATA_DIR, file).replace(/\\/g, '/')}' WITH (FORMAT csv, HEADER true)`;
 const DDINTER_LEVELS = ['Major', 'Moderate', 'Minor', 'Unknown'];
 
-// Severity CASE arms generated from the single JS source of truth.
 function severityCaseSql(levelCol) {
   const arms = DDINTER_LEVELS
     .map((lvl) => `    WHEN '${lvl}' THEN '${severityFromLevel(lvl)}'`)
@@ -39,7 +24,6 @@ function severityCaseSql(levelCol) {
   return `CASE ${levelCol}\n${arms}\n    ELSE '${severityFromLevel('__other__')}'\n  END`;
 }
 
-// Rank levels most-severe-first so a pair listed at several levels keeps the worst.
 function levelRankSql(levelCol) {
   const arms = DDINTER_LEVELS
     .map((lvl, i) => `    WHEN '${lvl}' THEN ${DDINTER_LEVELS.length - i}`)
@@ -180,12 +164,7 @@ function run() {
   console.log('DDInter import complete.');
 }
 
-// Run only when invoked directly, not when db/setup.js imports run(). ESM has no
-// `require.main`, so compare this module's URL with the entry script's — without the
-// guard, importing this file would trigger a full re-import of the dataset.
-//
-// argv[1] is undefined when Node is given code rather than a file (`node -e`, some
-// embedders), and pathToFileURL throws on undefined — so check before converting.
+// Only when run directly, not when db/setup.js imports run(); argv[1] is undefined under node -e.
 const entry = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 if (entry && import.meta.url === entry) run();
 

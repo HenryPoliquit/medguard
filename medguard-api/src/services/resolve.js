@@ -1,24 +1,7 @@
-// What the user entered, resolved: a drug, a product, or an ambiguity
-// (docs/audit/2026-10-21-combination-products-spec.md §6.10).
-//
-// A name is tried against the DRUG names first: DDInter's own label, the generic and the
-// INN/BAN aliases (drugNameMatches). A generic is not a trade name, so a name that is a
-// drug's name is that drug, whatever brands share it. Only a name that is no drug's name
-// is tried against product brands, across every country. One ingredient set makes a
-// product entry. Two or more are AMBIGUOUS and come back with their candidates: never a
-// union of them, never a silent pick. A product id, which is what the website sends for
-// the product the user picked, resolves to exactly that product.
-//
-// Entries are de-duplicated by what they are, not by how they were spelled. One drug is one
-// entry, and one brand with one ingredient set is one entry whichever country listed it.
-// An entry's `name` is the canonical one: the DDInter drug name, or the product's brand.
-//
-// Between the two comes a COMBINATION NAME (docs/audit/2026-10-27-combination-names-spec.md):
-// an approved generic name for a fixed set of ingredients ("Co-amoxiclav"), from
-// medguard.combination_names. It ranks with generic names, above brands, and becomes one entry
-// of kind 'combination' holding its ingredients, checked as a combination product is. Its
-// spelling is forgiving of spaces, hyphens and dashes ("co amoxiclav", "Coamoxiclav", "Co–amoxiclav",
-// as text copied from the BNF writes it).
+// Drug names first (a name that is a drug's is that drug); only then product brands. Two or more
+// ingredient sets are AMBIGUOUS, never a union, never a silent pick.
+// A combination name ("Co-amoxiclav") ranks with generics, above brands; spaces and dashes are
+// forgiven.
 import { drugNameMatches } from './nameMatch.js';
 
 async function ingredientsOf(pg, productIds) {
@@ -39,8 +22,6 @@ async function ingredientsOf(pg, productIds) {
   return out;
 }
 
-// Rows of one brand, grouped by ingredient set. Rows arrive ordered by product_id, so the
-// first of each set is its lowest id, which stands for the set.
 function bySet(rows) {
   const sets = new Map();
   for (const r of rows) {
@@ -56,7 +37,6 @@ function bySet(rows) {
   return [...sets.values()];
 }
 
-// The drugs of an ingredient key ('12+34'), by DDInter name.
 async function drugsOfKeys(pg, keys) {
   const out = new Map();
   const ids = [...new Set(keys.flatMap((k) => k.split('+').map(Number)))];
@@ -79,7 +59,7 @@ async function drugsOfKeys(pg, keys) {
  * @param {string[]} wanted lowered, trimmed names
  */
 async function lookupNames(pg, wanted) {
-  const drugHits = new Map(); // lowered name -> drugs
+  const drugHits = new Map();
   if (wanted.length) {
     const { rows } = await pg.query(
       `SELECT q.name, d.drug_id, d.drug_name
@@ -94,7 +74,7 @@ async function lookupNames(pg, wanted) {
     }
   }
 
-  const comboHits = new Map(); // lowered name -> { name, key, ingredients }
+  const comboHits = new Map();
   const comboNames = wanted.filter((w) => !drugHits.has(w));
   if (comboNames.length) {
     const { rows } = await pg.query(
@@ -110,7 +90,7 @@ async function lookupNames(pg, wanted) {
     }
   }
 
-  const brandHits = new Map(); // lowered name -> product rows
+  const brandHits = new Map();
   const brandNames = wanted.filter((w) => !drugHits.has(w) && !comboHits.has(w));
   if (brandNames.length) {
     const { rows } = await pg.query(
@@ -138,12 +118,9 @@ async function lookupNames(pg, wanted) {
  *             ambiguous: {name: string, candidates: {productId: number, brand: string,
  *             countryCodes: string[], ingredients: string[]}[]}[] }}
  */
-//
-// A retired product (its source no longer lists it) is never found by brand, and a
-// product id resolves to one only with `includeRetired`, which only the shelf's own check
-// passes: the shelf keeps what it holds, and nobody else can pick it up again.
+// A retired product is never found by brand; only the shelf's check passes includeRetired.
 async function resolveEntries(pg, { names = [], productIds = [], includeRetired = false } = {}) {
-  const spelling = new Map(); // lowered name -> the first spelling given
+  const spelling = new Map();
   for (const n of names) {
     const s = String(n ?? '').trim();
     if (s && !spelling.has(s.toLowerCase())) spelling.set(s.toLowerCase(), s);
@@ -169,7 +146,6 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
   const seen = new Set();
   const push = (entry) => {
     if (seen.has(entry.key)) {
-      // Reached by a second name too: no longer one name's route variant alone (attributePairs).
       const kept = entries.find((e) => e.key === entry.key);
       if (kept.asked !== entry.asked) kept.asked = null;
       return;
@@ -190,9 +166,8 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
   for (const name of wanted) {
     if (drugHits.has(name)) {
       for (const d of drugHits.get(name)) {
-        // `asked`: the one name that reached it. DDInter lists a medicine once per route ("Timolol",
-        // "Timolol (ophthalmic)"), so one typed name can reach several drugs: one medicine, never
-        // paired with itself.
+        // One typed name can reach several route variants ("Timolol (ophthalmic)"): one medicine,
+        // never paired with itself.
         push({
           key: `drug:${d.drug_id}`, name: d.drug_name, kind: 'drug', productId: null,
           ingredients: [{ drugId: d.drug_id, drugName: d.drug_name }], asked: name,
@@ -223,9 +198,7 @@ async function resolveEntries(pg, { names = [], productIds = [], includeRetired 
     if (r) push(productEntry(r.product_id, r.brand, r.ingredient_key));
     else unresolved.push(`#${id}`);
   }
-  // Two products under one brand string (the US and the Singapore Norgesic, both picked
-  // from the list) are two entries; each is named with what it contains, so no answer
-  // that names its sources can make them one.
+  // Two products under one brand string are two entries.
   const uses = new Map();
   for (const e of entries) uses.set(e.name.toLowerCase(), (uses.get(e.name.toLowerCase()) ?? 0) + 1);
   for (const e of entries) {

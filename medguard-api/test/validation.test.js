@@ -1,6 +1,3 @@
-// The server decides what it accepts (owner, 2026-11-03), whatever a client checked first, and a
-// refusal says why in words a reader can act on: the validator's own ("body/licenceNo must NOT have
-// more than 20 characters") reached the page until now.
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { buildApp, AUTH } from './helper.js';
@@ -8,7 +5,6 @@ import { buildApp, AUTH } from './helper.js';
 const APPLY = '/api/me/pharmacist-application';
 const application = (over) => ({ fullName: 'Ana Dela Cruz', licenceNo: '0012345', profession: 'nurse', ...over });
 
-// A query log, so a test can say nothing reached the database, and what did.
 function logged(answer = { rows: [{ status: 'pending' }], rowCount: 1 }) {
   const calls = [];
   const query = async (text, params) => { calls.push({ text, params }); return answer; };
@@ -77,7 +73,6 @@ describe('An application for professional access', () => {
 describe('The other boxes a reader writes in', () => {
   const notAsked = async () => { throw new Error('reached the database'); };
 
-  // Spaces used to pass minLength, reach the model and spend a billed turn.
   test('a question of spaces never reaches the agent or spends a turn', async () => {
     const { calls, query } = logged();
     const app = buildApp(query);
@@ -113,7 +108,6 @@ describe('The other boxes a reader writes in', () => {
 });
 
 describe('What no form sends', () => {
-  // The MCP relays these to a model, for which the validator's words are the useful ones.
   test('keeps the validator\'s words and names no field', async () => {
     const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
     const res = await post(app, '/api/interactions/check', { drugs: Array(26).fill('Warfarin') });
@@ -124,7 +118,6 @@ describe('What no form sends', () => {
     await app.close();
   });
 
-  // Text and numbers a schema lets through and the database cannot hold: the request was at fault.
   for (const [code, name] of [['22021', 'a NUL byte in text'], ['22003', 'a number too large for its column']]) {
     test(`${name} (Postgres ${code}) is a 400, not a 500`, async () => {
       const app = buildApp(async () => { throw Object.assign(new Error('from Postgres, value 99999'), { code }); });
@@ -145,8 +138,6 @@ describe('What no form sends', () => {
   });
 });
 
-// A number past Postgres's integer reaches it as "1e+300", which it cannot read: a 500 until
-// 2026-11-24. Every integer a request carries is bounded, so the schema refuses it first.
 test('an integer too large for the database is refused, not a 500', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }), {}, 'pharmacist', 'password', { admin: true });
   const asks = [
@@ -170,8 +161,6 @@ test('an integer too large for the database is refused, not a 500', async () => 
   }
 });
 
-// The router cut a name off at 100 characters with a bare 414, outside the envelope, so a client
-// could not read it. A name the schema allows is looked up; a longer one is the schema's 400.
 test('a long name is looked up, and one past the limit is refused in the envelope', async () => {
   const app = buildApp(async () => ({ rows: [], rowCount: 0 }));
   const ok = await app.inject({ method: 'GET', url: `/api/drugs/${'a'.repeat(150)}`, headers: AUTH });

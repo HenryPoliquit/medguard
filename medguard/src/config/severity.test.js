@@ -25,7 +25,6 @@ describe('severity display map', () => {
       (a, b) => severityRank(a) - severityRank(b),
     )
     expect(order).toEqual(['critical', 'caution', 'compatible'])
-    // unknown ranks with caution (its fallback), never as reassuring
     expect(severityRank('nonsense')).toBe(severityRank('caution'))
   })
 
@@ -35,7 +34,7 @@ describe('severity display map', () => {
       { severity: 'caution' },
       { severity: 'caution' },
       { severity: 'compatible' },
-      { severity: 'nonsense' }, // unknown counted as caution
+      { severity: 'nonsense' },
     ])
     expect(s).toEqual({ critical: 1, caution: 3, notGraded: 0, compatible: 1, total: 5 })
     expect(severitySummary()).toEqual({ critical: 0, caution: 0, notGraded: 0, compatible: 0, total: 0 })
@@ -75,13 +74,11 @@ describe('severity display map', () => {
     const a = { drug_1: 'Warfarin', drug_2: 'Aspirin' }
     const b = { drug_1: 'Warfarin', drug_2: 'Simvastatin' }
     expect([...freshPairs([a], [b, a])]).toEqual([pairKey(b)])
-    expect(freshPairs([a, b], [a]).size).toBe(0) // removing a medicine adds nothing
+    expect(freshPairs([a, b], [a]).size).toBe(0)
     expect(freshPairs([a], [a]).size).toBe(0)
   })
 })
 
-// One medicine can still be checked when it is a combination: its maker combined its ingredients
-// (owner, 2026-10-27: Alaxan alone checked nothing).
 describe('loneCombination', () => {
   it('is one entry holding two or more ingredients', () => {
     expect(loneCombination([{ ingredients: ['Acetaminophen', 'Ibuprofen'] }])).toBe(true)

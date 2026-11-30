@@ -8,8 +8,6 @@ import AdminDomainsView from './AdminDomainsView.vue'
 
 enableAutoUnmount(afterEach)
 
-// docs/audit/2026-11-06-email-domains-spec.md: a draft first, Publish and Unpublish behind a dialog,
-// Delete separate, grouped Published, Drafts, Unpublished (the owner's layout A).
 const global = {
   stubs: {
     'v-icon': true,
@@ -90,7 +88,6 @@ describe('Work-email domains page', () => {
     expect(w.find('form.domain-form').exists()).toBe(false)
   })
 
-  // The server has the last word (owner, 2026-11-03): its reason reads beneath the field it names.
   it("shows the server's reason beneath the field, and keeps what was typed", async () => {
     const w = await open()
     const words = 'This is a public mail domain, so it can never give access.'
@@ -183,7 +180,6 @@ describe('Work-email domains page', () => {
     expect(api.get.mock.calls.length).toBe(reads + 1)
   })
 
-  // "Nothing is published." would be false when the domains could not be read.
   it('a list that could not be read is a failure, never Nothing is published', async () => {
     api.get.mockRejectedValueOnce(down())
     const w = mount(AdminDomainsView, { global })

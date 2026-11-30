@@ -14,8 +14,6 @@ const ROWS = [
 ]
 
 describe('MedicineSlot', () => {
-  // A plain list row (docs/audit/2026-11-02-ui-redesign-spec.md, Check): no letter, an empty
-  // slot is the field to add a medicine, a filled one its name, what it is, and Remove.
   it('has no letter, and an empty slot is the field labelled Add a medicine', () => {
     const w = mount(MedicineSlot, { props: { index: 0 }, global: { plugins: [createVuetify()] } })
     expect(w.find('.slot-letter').exists()).toBe(false)
@@ -36,7 +34,6 @@ describe('MedicineSlot', () => {
     expect(w.emitted('remove')).toHaveLength(1)
   })
 
-  // A pasted drug has no label of its own (found on live, 2026-11-05: "Remove this medicine").
   it('names a drug on its Remove by the drug, and never reads out a token', () => {
     const remove = (modelValue) => mount(MedicineSlot, {
       props: { index: 0, modelValue },
@@ -47,9 +44,6 @@ describe('MedicineSlot', () => {
     expect(remove('combination:Co-amoxiclav')).toBe('Remove this medicine')
   })
 
-  // A pasted name that matches several products arrives as `query`: it must stay in the box,
-  // and the list must hold what it matches, for the pharmacist to pick (2026-10-26: pasting
-  // "Voltaren 25mg BD" left slot B empty).
   it('keeps a pasted ambiguous name and its products in the list until one is picked', async () => {
     vi.useFakeTimers()
     try {
@@ -64,8 +58,6 @@ describe('MedicineSlot', () => {
       expect(w.find('input').element.value).toBe('voltaren')
       expect(api.get).toHaveBeenCalledWith(expect.stringContaining('q=voltaren'))
       expect(w.find('.slot-pick').text()).toContain('voltaren')
-      // Clicking into the box to see the list resets Vuetify's search text; the list must
-      // still hold the pasted name's products, and the note must still say what to pick.
       await w.find('input').trigger('focus')
       await vi.advanceTimersByTimeAsync(300)
       await flushPromises()

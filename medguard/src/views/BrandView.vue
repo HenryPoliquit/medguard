@@ -14,7 +14,6 @@
     <FailedState v-else-if="failure" :error="failure" class="brand-state" @retry="load(route.params.id)" />
 
     <template v-else-if="product">
-      <!-- The safety note sits under the heading on every page (owner, 2026-11-01). -->
       <ReferenceNote variant="block" :text="PUBLIC_DISCLAIMER" class="page-note" />
 
       <div class="with-contents">
@@ -43,15 +42,14 @@
                   </ul>
                 </dd>
               </div>
-              <!-- Shown only when a listing was matched: no line is not "unlisted". -->
+              <!-- No line is not "unlisted". -->
               <div v-if="product.formularies?.includes('pndf')">
                 <dt>Formulary</dt>
                 <dd class="formulary-line">Listed in the Philippine National Drug Formulary</dd>
               </div>
             </dl>
 
-            <!-- A US product's own label, as published. The API sends one only for a US product,
-                 never for a box registered elsewhere. -->
+            <!-- The API sends a label only for a US product, never for a box registered elsewhere. -->
             <div v-if="usLabel?.boxedWarning" id="us-label" class="med-anchor">
               <UsLabelNote :text="usLabel.boxedWarning" :set-id="usLabel.setId" :effective="usLabel.effective" />
             </div>
@@ -76,29 +74,24 @@
             <FoldedText :text="usLabel.storage" more="Show all of it" class="us-storage-text" />
             <p class="reg-caption">
               {{ US_LABEL_NOTE }}
-              <!-- The box links the label; with no box, the storage line does. -->
               <a v-if="!usLabel.boxedWarning" :href="dailyMedUrl(usLabel.setId)" target="_blank" rel="noopener noreferrer">The label of {{ inWords(usLabel.effective) }} on DailyMed</a>
             </p>
           </section>
 
-          <!-- Each register's own record, as it wrote it; a field it does not state is left out.
-               "On record", not "registered": a US product is a record of a product sold. -->
+          <!-- "On record", not "registered": a US product is a record of a product sold. -->
           <section v-if="registers.length || rxnorm.length" id="on-record" class="brand-section med-anchor">
             <h2 class="section-title">On record</h2>
             <div v-for="r in registers" :key="r.ref" class="reg">
-              <!-- Which box it is, then its number, so a registration matches the box in hand. -->
               <p class="reg-head"><strong v-if="r.presentation" class="reg-what">{{ asWritten(r.presentation) }}</strong> <span class="reg-ref">{{ REF_LABEL[r.kind] }} <span class="data-token">{{ r.ref }}</span></span></p>
               <BoxPhoto v-if="photos.has(r.ref)" v-bind="photos.get(r.ref)" :name="boxName(r)" class="reg-photo" />
-              <!-- Where its photo would be, for a professional the administrator has approved. Not
-                   before the photo list is read: a box that has a photo is not offered one. -->
+              <!-- Not before the photo list is read: a box with a photo is not offered one. -->
               <SendBoxPhoto v-else-if="auth.canSendPhotos && photosRead" :reference="r.ref" :name="boxName(r)" />
-              <!-- The FDA's own documents for this registration, linked, never read. -->
+              <!-- Linked, never read. -->
               <ul v-if="documentsOf(r).length" class="reg-docs">
                 <li v-for="d in documentsOf(r)" :key="d.link">
                   <a :href="d.link" target="_blank" rel="noopener noreferrer">{{ d.text }}</a>
                 </li>
               </ul>
-              <!-- The rest of its record, folded when the brand has several registrations. -->
               <button
                 v-if="folded" type="button" class="reg-more btn-quiet"
                 :aria-expanded="String(opened.has(r.ref))" @click="toggle(r.ref)"
@@ -164,8 +157,7 @@ import SendBoxPhoto from '@/components/SendBoxPhoto.vue'
 import { useAuthStore } from '@/stores/store'
 import { describePage, hideFromSearch } from '@/util/pageMeta'
 
-// One product's page (docs/audit/2026-10-29-brand-page-and-history-spec.md): identity only, from
-// the public product endpoint, which never touches the interaction table.
+// Identity only, from the public product endpoint, which never touches the interaction table.
 const route = useRoute()
 const auth = useAuthStore()
 
@@ -175,7 +167,6 @@ const notFound = ref(false)
 const failure = ref(null)
 let seq = 0
 
-// The router retitles the tab on every navigation; the page names the brand whenever it is shown.
 const nameTab = () => {
   if (!product.value) return
   document.title = `${product.value.brand} · ${site.name}`
@@ -183,11 +174,10 @@ const nameTab = () => {
 }
 onActivated(() => {
   nameTab()
-  // Kept alive: a page come back to reads the list again, so a photo just changed shows.
   if (product.value) void loadPhotos()
 })
 
-// Which boxes have a photo. An extra, so it is never waited for and a failure says nothing.
+// An extra: never waited for, and a failure says nothing.
 const photos = ref(new Map())
 const photosRead = ref(false)
 async function loadPhotos() {
@@ -199,7 +189,7 @@ async function loadPhotos() {
 }
 const boxName = (r) => [product.value.brand, asWritten(r.presentation)].filter(Boolean).join(', ')
 
-// The newest address wins: an earlier product's answer that arrives last is dropped.
+// The newest address wins.
 async function load(id) {
   const mine = ++seq
   product.value = null
@@ -224,14 +214,12 @@ async function load(id) {
 
 watch(() => route.params.id, (id) => { if (id) void load(id) }, { immediate: true })
 
-// A one-ingredient product's profile is its drug's; a combination's lists its ingredients.
 const ingredients = computed(() => (product.value.kind === 'drug'
   ? [{ drugName: product.value.drugName, genericName: product.value.genericName, phName: product.value.phName, className: product.value.className }]
   : product.value.ingredients))
 const groups = computed(() => groupForms(product.value.presentations, { brand: product.value.brand }))
 const usLabel = computed(() => product.value.usLabel)
 
-// The contents, when the page has more than its summary.
 const strip = ref(null)
 const here = useSectionSpy(computed(() => (product.value ? jumps.value.map((j) => j.href) : [])), strip)
 const jumps = computed(() => {
@@ -245,7 +233,6 @@ const jumps = computed(() => {
   return rest.length ? [{ label: 'Summary', href: '#summary' }, ...rest] : []
 })
 
-// Each register's fields in its own words, in the order a reader looks for them.
 const REF_LABEL = { 'fda-ph': 'FDA registration number', hsa: 'Licence number' }
 const FIELDS = {
   'fda-ph': [['issued', 'Issued'], ['expires', 'Valid until'],
@@ -258,17 +245,14 @@ const DATES = new Set(['issued', 'expires'])
 const rowsOf = (r) => FIELDS[r.kind].filter(([k]) => r[k])
   .map(([k, label]) => ({ label, value: DATES.has(k) ? inWords(r[k]) : r[k] }))
 
-// The Philippines first, then Singapore; the US is one line of RxNorm codes.
 const registers = computed(() => ['fda-ph', 'hsa']
   .flatMap((kind) => (product.value.registrations ?? []).filter((r) => r.kind === kind)))
-// Several registrations read as a list of boxes, each record opened on request; one is shown whole.
 const folded = computed(() => registers.value.length > 1)
 const opened = reactive(new Set())
 const toggle = (ref) => (opened.has(ref) ? opened.delete(ref) : opened.add(ref))
 const rxnorm = computed(() => (product.value.registrations ?? []).filter((r) => r.kind === 'rxnorm').map((r) => r.ref))
 
-// A registration's documents, https only (they come from an outside feed), numbered within a
-// kind when it has several: "Package insert", "Package insert 2".
+// https only: they come from an outside feed.
 function documentsOf(r) {
   const seen = {}
   return (r.leaflets ?? []).filter((l) => typeof l.link === 'string' && l.link.startsWith('https://')).map((l) => {
@@ -310,11 +294,8 @@ function documentsOf(r) {
 .reg { margin: 0 0 var(--space-5); }
 .reg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); font-size: var(--step-body); color: var(--ink); }
 .reg-ref { font-size: var(--step-small); color: var(--ink-muted); }
-/* A brand can have a dozen boxes, so a photo here is smaller than on the admin page, its caption
-   beside it. On a wide screen it sits to the right of the record, adding almost no height. */
 .reg .reg-photo { --box-photo: 120px; grid-template-columns: var(--box-photo) minmax(0, 1fr); align-items: end; gap: var(--space-3); margin-bottom: var(--space-2); }
 @media (min-width: 960px) {
-  /* The photo spans every row, and the last, flexible one takes what it adds, so the words keep their spacing. */
   .reg:has(> .reg-photo) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto 1fr; column-gap: var(--space-5); }
   .reg:has(> .reg-photo) > * { grid-column: 1; }
   .reg:has(> .reg-photo) > .reg-more { justify-self: start; }
@@ -323,7 +304,6 @@ function documentsOf(r) {
 .reg-docs { margin-bottom: var(--space-2); font-size: var(--step-small); font-weight: 700; }
 .reg-more { display: block; margin-bottom: var(--space-2); }
 .reg-caption { margin: 0; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
-/* A folded record prints whole. */
 @media print {
   .reg-fields { display: grid !important; }
   .reg-more { display: none; }
@@ -335,7 +315,6 @@ function documentsOf(r) {
 .brand-compare { margin: var(--space-6) 0 0; font-size: var(--step-small); font-weight: 700; }
 .brand-foot { margin-top: var(--space-7); }
 .brand-sources { margin: 0; max-width: 64ch; font-size: var(--step-caption); line-height: 1.6; color: var(--ink-muted); }
-/* A phone: everything runs to the edges, and Compare is in the top bar. */
 @media (max-width: 599.98px) {
   .brand-compare { display: none; }
   .form-list, .same-list { margin-inline: calc(-1*var(--space-4)); }

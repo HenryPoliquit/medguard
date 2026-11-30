@@ -1,6 +1,4 @@
 <template>
-  <!-- The tab bar says the rest, so a phone's footer is what it does not say. Account lists these
-       as rows of its own. -->
   <footer v-if="isPhone && route.name !== 'account'" class="phone-footer no-print">
     <nav class="phone-footer-links" aria-label="More">
       <router-link v-for="l in phoneLinks" :key="l.to" :to="l.to">{{ l.label }}</router-link>

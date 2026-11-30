@@ -89,14 +89,12 @@ import PageHeader from '@/components/PageHeader.vue'
 import { site, socials } from '@/config/site'
 import { focusFirstError } from '@/util/forms'
 
-// The address has its own row above.
 const elsewhere = socials.filter((s) => !s.href.startsWith('mailto:'))
 
 const name = ref('')
 const subject = ref('')
 const message = ref('')
 
-// Said once the form has been sent, and gone as soon as the field is filled. The name is optional.
 const tried = ref(false)
 const subjectError = computed(() => (tried.value && !subject.value.trim() ? 'Add a subject.' : undefined))
 const messageError = computed(() => (tried.value && !message.value.trim() ? 'Write your message.' : undefined))

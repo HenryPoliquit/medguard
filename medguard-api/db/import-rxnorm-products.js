@@ -1,18 +1,6 @@
 #!/usr/bin/env node
-// US products from RxNorm's own product records: db/data/rxnorm-products.json, written by
-// db/rxnorm-products.js. Offline, idempotent, and part of db:rebuild.
-//
-// Each RxNorm ingredient becomes a DDInter drug through the committed enrichment cache:
-//   1. the precise ingredient, when a drug was enriched as exactly that concept (Locoid's
-//      hydrocortisone butyrate is the DDInter drug of that name);
-//   2. otherwise the ingredient, through the ingredient each cached concept belongs to
-//      (db/data/rxnorm-ingredient-of.json). Clavulanic acid was enriched as "clavulanic
-//      acid", whose ingredient is the clavulanate Augmentin names.
-// Among the drugs found, chooseDrug() (db/products.js) takes a plain drug before any
-// bracketed variant ("Dexamethasone", never "Dexamethasone (nasal)"), and holds an
-// ingredient back when DDInter has it only as several variants. A product with any
-// ingredient that maps to no drug is held back whole, and the ingredient listed
-// (docs/audit/2026-10-21-combination-products-spec.md §5.1).
+// US products from db/data/rxnorm-products.json, offline. Ingredients map through the enrichment
+// cache; a product with an unmapped ingredient is held back whole.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,22 +18,17 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(here, '..', '.env'));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(here, 'data', file), 'utf8'));
 
-// The key an ingredient is matched and listed under: its name, plus the precise form when
-// RxNorm records one, so two forms of one ingredient never share a key.
 const keyOf = (i) => (i.pin ? `${i.name} (precise form ${i.pin})` : i.name);
 
-// Two RxNorm precise forms of one substance, where products name one and enrichment cached the
-// other. Without this, the product's form misses the cache and falls back to the ingredient,
-// which lands on the plain drug: US Enhertu became Trastuzumab, a different medicine.
+// Without this, US Enhertu became Trastuzumab.
 const SAME_PRECISE_FORM = {
-  2267574: '2267582', // fam-trastuzumab deruxtecan-nxki (FDA's suffixed name) -> trastuzumab deruxtecan
+  2267574: '2267582',
 };
 
 async function main() {
   const brands = read('rxnorm-products.json');
   const cache = read('rxnorm-cache.json');
   const ingredientOf = read('rxnorm-ingredient-of.json');
-  // Each branded drug's name (db/rxnorm-presentations.js), its "[Brand]" removed.
   const names = read('rxnorm-presentations.json');
   const presentationsOf = (sbds, ingredients) => sbds.map((c) => {
     if (!names[c]) throw new Error(`rxnorm-presentations.json has no name for ${c}; run npm run db:rxnorm-presentations`);
@@ -58,23 +41,21 @@ async function main() {
     const { rows } = await client.query(`SELECT d.drug_id AS id, d.drug_name AS name, ${FILE_NAMED_SQL} AS file_named FROM medguard.drugs d`);
     const idOf = new Map(rows.map((d) => [d.name, d.id]));
     const fileNamed = new Set(rows.filter((d) => d.file_named).map((d) => d.id));
-    const byConcept = new Map(); // cached rxcui -> drugs enriched as exactly that concept
-    const byIngredient = new Map(); // ingredient rxcui -> drugs enriched as it or a form of it
+    const byConcept = new Map();
+    const byIngredient = new Map();
     const add = (map, k, v) => (map.has(k) ? map.get(k).push(v) : map.set(k, [v]));
     for (const [name, e] of Object.entries(cache)) {
       const id = idOf.get(name);
       if (!id || !e.rxcui) continue;
       const drug = { id, name, rxcui: e.rxcui, fileNamed: fileNamed.has(id) };
       add(byConcept, e.rxcui, drug);
-      // An ingredient-type concept is its own ingredient. rxnorm-ingredient-of.json predates
-      // the drugs DDInter's website added, so without this Tazobactam was unreachable.
+      // Otherwise Tazobactam is unreachable (the cache predates it).
       const ingredient = e.ingredient_rxcui ?? ingredientOf[e.rxcui] ?? (e.tty === 'IN' ? e.rxcui : undefined);
       if (ingredient) add(byIngredient, ingredient, drug);
     }
-    // A precise ingredient found but undecided is not retried as its parent: a liposomal
-    // product must never become the plain drug.
-    const variants = new Map(); // ingredient key -> the variants it could not choose between
-    const matches = new Map(); // ingredient key -> its candidate drugs, for route-aware matching
+    // A liposomal product must never become the plain drug.
+    const variants = new Map();
+    const matches = new Map();
     const drugOf = (i, k) => {
       const pin = SAME_PRECISE_FORM[i.pin] ?? i.pin;
       const found = pin && byConcept.has(pin) ? [byConcept.get(pin), pin] : [byIngredient.get(i.in), i.in];
@@ -103,14 +84,12 @@ async function main() {
     }
     const partition = partitionProducts(candidates, drugFor, withRouteVariants(matches, rows));
     const { complete } = partition;
-    // Held back with a truthful reason each (db/held-back.js), stored for the API to serve.
     const reviewedAbsent = readReviewedAbsent();
     const heldBack = partition.heldBack.map((h) => ({
       brand: h.brand,
       presentDrugIds: h.presentDrugIds,
       missing: h.missingKeys.map((k) => classifyMissing(k, { reviewedAbsent, variants: variants })),
     }));
-    // Listed with the reason, so an ingredient DDInter does hold is not read as one it lacks.
     const missing = partition.missing.map((m) => (variants.has(m.ingredient)
       ? { ...m, ingredient: `${m.ingredient}, held back: DDInter holds it only as route or form variants (${variants.get(m.ingredient).join('; ')}), and the ingredient does not say which` }
       : m));

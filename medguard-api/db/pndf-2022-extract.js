@@ -1,17 +1,7 @@
 #!/usr/bin/env node
-// The November 2022 Essential Medicines List's names: reads db/data/pndf-2022-11.pdf and
-// writes db/data/pndf-2022-11.json, which db:pndf imports as the source pndf-2022-11.
-//
-// A development tool, run once: db:rebuild reads only the committed JSON. Review the JSON
-// against the PDF before committing it, page by page; a row the rules read wrongly goes in
-// CORRECTIONS_2022 in db/pndf-pdf.js, never into the JSON by hand. The rules are there.
-//
-// The PDF is read by pypdf's layout mode (Python, `pip install pypdf`), which keeps the
-// table's columns; nothing that runs MedGuard needs it. The PDF is checked against its
-// SHA-256 first, so a different file is never read as this one.
-//
-// Usage:    node db/pndf-2022-extract.js   (npm run db:pndf-2022-extract)
-// Requires: python on PATH with pypdf.
+// Reads db/data/pndf-2022-11.pdf (checked by SHA-256) into db/data/pndf-2022-11.json; run once,
+// needs Python pypdf.
+// Fix misreads in CORRECTIONS_2022 (db/pndf-pdf.js), never the JSON by hand.
 
 import path from 'node:path';
 import fs from 'node:fs';

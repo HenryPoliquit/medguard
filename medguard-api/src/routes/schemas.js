@@ -1,16 +1,7 @@
-// Shared route-schema fragments so the routes can't drift — and, since @fastify/swagger
-// generates the OpenAPI spec from exactly these, so the published docs can't drift from
-// the code either.
-//
-// IMPORTANT: `response` schemas are ENFORCED, not just documentation. Fastify serializes
-// through fast-json-stringify, which DROPS any property not declared here. Adding a field
-// to a service without adding it below means the field silently disappears from the API.
-// The trade is deliberate: it also guarantees the public routes can never leak an
-// interaction field, whatever a future service change returns.
+// Response schemas are enforced: fast-json-stringify drops any undeclared field, which also keeps
+// interaction fields off public routes.
 
-// ---------- request fragments ----------
 
-// :name path param — identical across GET /api/drugs/:name and /api/public/drugs/:name.
 const nameParams = {
   params: {
     type: 'object',
@@ -19,8 +10,6 @@ const nameParams = {
   },
 };
 
-// Drug-search querystring. The authenticated and public routes differ only in the
-// limit ceiling/default and whether the query string is length-capped.
 function searchSchema({ maxLimit, defaultLimit, qMaxLength } = {}) {
   const q = { type: 'string', description: 'Substring match on name, generic, or brand' };
   if (qMaxLength) q.maxLength = qMaxLength;
@@ -35,14 +24,11 @@ function searchSchema({ maxLimit, defaultLimit, qMaxLength } = {}) {
   };
 }
 
-// ---------- response fragments ----------
 
-// Enrichment is best-effort (RxNorm resolves ~96.6% of drugs), so every enriched column
-// is genuinely nullable. Declaring them as a plain string would make fast-json-stringify
-// coerce NULL to "" — silently inventing data.
+// Enrichment is best-effort, so enriched columns are nullable; a plain string would turn NULL into
+// "".
 const nullableString = { type: ['string', 'null'] };
 
-// The one error envelope, produced by src/plugins/errorHandler.js for every failure.
 const errorResponse = {
   type: 'object',
   properties: {
@@ -56,10 +42,8 @@ const errorResponse = {
   },
 };
 
-// A form field the schema refused: `fields` says which, in words for a reader.
 const refused = { ...errorResponse, description: 'A field was refused; `fields` says which and why' };
 
-// 401 is possible on every authenticated route; 500 on every route at all.
 const commonErrors = {
   401: { ...errorResponse, description: 'Missing or invalid credentials' },
   500: { ...errorResponse, description: 'Internal server error' },
@@ -67,8 +51,7 @@ const commonErrors = {
 
 const notFound = { ...errorResponse, description: 'Not found' };
 
-// A registered product MedGuard cannot check, because an ingredient is not a DDInter drug.
-// Never a finding: nothing was checked for it (spec §6.3).
+// Never a finding: nothing was checked for it.
 const heldBackRow = {
   type: 'object',
   properties: {
@@ -92,16 +75,13 @@ const heldBackRow = {
   },
 };
 
-// 404 for a name not in the reference data, with the registered products of that name
-// MedGuard holds back, if any: still not found, but now saying why.
 const heldBackNotFound = {
   ...errorResponse,
   description: 'Not in the reference data. held_back lists registered products of this name that cannot be checked, and why.',
   properties: { ...errorResponse.properties, held_back: { type: 'array', items: heldBackRow } },
 };
 
-// What a product comes as, per registration: the register's own strength and form text, and
-// the dosage form and route read from it. Null is unknown, never a guess. Identity only.
+// Null is unknown, never a guess.
 const presentations = {
   type: 'array',
   description: "A product's presentations: the register's strength and form, the form and route read from it, the country, and the strength of each ingredient",
@@ -127,10 +107,7 @@ const presentations = {
   },
 };
 
-// A row from GET /api/drugs. `matched_brand` appears only when the query matched a brand
-// rather than the drug/generic name, so it is present-but-null or absent.
-// A drug row is found by the drug's own names; a product row by its brand
-// (docs/audit/2026-10-21-combination-products-spec.md). Drug rows come first.
+// matched_brand appears only when the query matched a brand. Drug rows come first.
 const drugSearchRow = {
   type: 'object',
   properties: {
@@ -148,7 +125,6 @@ const drugSearchRow = {
   },
 };
 
-// One of the products a name could mean, when it means several.
 const ambiguousCandidate = {
   type: 'object',
   properties: {
@@ -159,8 +135,6 @@ const ambiguousCandidate = {
   },
 };
 
-// 409: the name matches several products with different ingredients. Nothing was looked
-// up; name one, by its product id.
 const ambiguousResponse = {
   type: 'object',
   description: 'The name matches several products with different ingredients. Name one by its product id.',
@@ -171,10 +145,7 @@ const ambiguousResponse = {
   },
 };
 
-// A pair row from POST /api/interactions/check — both sides, with ATC class for each.
-// The SPA renders every field here (SeverityBlock.vue).
-// Which entered medicines a pair came through (src/services/attribution.js). Not a
-// severity: `between` is what the user combined, `inside` what a product's maker did.
+// `between` is what the user combined, `inside` what a product's maker did; neither is a severity.
 const pairSources = {
   between: {
     type: 'array',
@@ -204,8 +175,7 @@ const interactionPairRow = {
   },
 };
 
-// A row from GET /api/interactions/:drug. Names only the OTHER drug — the queried one is
-// implicit, and repeating it per row was ~37% of the payload.
+// Names only the other drug; repeating the queried one was ~37% of the payload.
 const interactionListRow = {
   type: 'object',
   properties: {
@@ -226,7 +196,6 @@ const severityCounts = {
   },
 };
 
-// Wraps a list payload in the standard envelope.
 function listResponse(itemSchema, extra = {}) {
   return {
     type: 'object',
@@ -239,11 +208,9 @@ function listResponse(itemSchema, extra = {}) {
   };
 }
 
-// 403 is new with the two-tier account model: the credential is valid, the tier is
-// not. Distinct from 401 on purpose — retrying with a fresh token will not help.
+// Valid credential, wrong tier: a fresh token will not help.
 const forbidden = { ...errorResponse, description: 'Valid credential, wrong account tier' };
 
-// Wraps a single-object payload in the standard envelope.
 function objectResponse(dataSchema) {
   return {
     type: 'object',
@@ -254,9 +221,7 @@ function objectResponse(dataSchema) {
   };
 }
 
-// The parts of a check's answer beside its interactions, shared by POST
-// /api/interactions/check and the shelf check so the two cannot drift. Two say what was NOT
-// looked up (unresolved, ambiguous); the rest are findings that carry no severity.
+// Shared by both checks so they cannot drift. unresolved and ambiguous were NOT looked up.
 const checkExtras = {
   unresolved: {
     type: 'array',
@@ -344,7 +309,6 @@ const checkExtras = {
   },
 };
 
-// The service's entries without the internal drug ids, which no caller needs.
 const publicEntries = (entries) => entries.map((e) => ({
   name: e.name, kind: e.kind, productId: e.productId, ingredients: e.ingredients.map((i) => i.drugName),
 }));

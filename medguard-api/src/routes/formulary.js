@@ -1,10 +1,6 @@
 import { getFormulary } from '../services/formulary.js';
 import { nullableString, errorResponse, notFound, objectResponse } from './schemas.js';
 
-// The Formulary page's endpoint (docs/audit/2026-10-31-formulary-record-spec.md §2-3):
-// public, UNAUTHENTICATED and identity only, served by src/services/formulary.js, which never
-// reads the interaction table. Its own per-route limit, as the other public routes; the
-// response schema is enforced, which strips anything a future service change might add.
 const publicRateLimit = { rateLimit: { max: 120, timeWindow: '1 minute' } };
 
 const publicErrors = {

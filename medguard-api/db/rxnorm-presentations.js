@@ -1,14 +1,6 @@
 #!/usr/bin/env node
-// The name of every branded drug and pack in db/data/rxnorm-products.json ("Acetaminophen
-// 500 MG Oral Tablet [Tylenol]"), written to db/data/rxnorm-presentations.json as
-// { rxcui: name }. db/import-rxnorm-products.js reads it offline for each US product's
-// strengths and forms.
-//
-// About 7,300 RxNav requests, six at a time, so it is NOT part of db:rebuild. It writes
-// only when every lookup answered. Run it whenever rxnorm-products.json changes, and read
-// the diff before committing.
-//
-// Usage: node db/rxnorm-presentations.js     (npm run db:rxnorm-presentations)
+// Writes db/data/rxnorm-presentations.json (~7,300 RxNav requests, so not in db:rebuild).
+// npm run db:rxnorm-presentations
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

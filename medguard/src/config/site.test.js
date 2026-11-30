@@ -14,8 +14,6 @@ describe('marketForTimeZone', () => {
   })
 
   it('shows every country to a reader elsewhere, or whose zone is unknown', () => {
-    // America/Toronto and America/Mexico_City are not the US: a zone name's continent is
-    // not a country.
     for (const tz of ['Europe/London', 'Asia/Kuala_Lumpur', 'Asia/Tokyo', 'America/Toronto',
       'America/Mexico_City', 'UTC', '', undefined]) {
       expect(marketForTimeZone(tz), String(tz)).toBe(ALL_MARKETS)
@@ -26,10 +24,8 @@ describe('marketForTimeZone', () => {
 describe('the menu', () => {
   const labels = (group) => group.map((l) => l.label)
 
-  // In groups, what you came to do first (page reorganisation spec, 2026-10-31).
   it('groups the menu: tools first, then reference, then the account', () => {
     const pro = menuFor({ isAuthenticated: true, role: 'pharmacist', isAdmin: false })
-    // Reference chat is the round button on every page, not a page in the menu (owner, 2026-11-03).
     expect(labels(pro.tools)).toEqual(['Check'])
     expect(labels(pro.reference)).toEqual(['Medicines', 'Formulary', 'Compare'])
     expect(labels(pro.account)).toEqual(['Account', 'Sign out'])
@@ -42,7 +38,6 @@ describe('the menu', () => {
     expect(labels(menuFor({ isAuthenticated: true, role: 'pharmacist', isAdmin: true }).account)).toEqual(['Account', 'Admin', 'Sign out'])
   })
 
-  // Role is null until the profile call lands: a patient must never see the professional's tools.
   it('shows no tools while the role is unknown', () => {
     const m = menuFor({ isAuthenticated: true, role: null, isAdmin: false })
     expect(m.tools).toEqual([])
@@ -55,7 +50,6 @@ describe('the menu', () => {
   })
 
   it('names the patient\'s own list "My list", and keeps the footer\'s order', () => {
-    // So it never reads as part of the public Medicines section beside it (owner, 2026-10-27).
     expect(navLinks.map((l) => l.label)).not.toContain('My medicines')
     expect(navLinks.find((l) => l.to === '/dashboard')).toMatchObject({ label: 'My list', auth: true, role: 'patient' })
     const footer = footerLinks[0].links.map((l) => l.label)
@@ -64,7 +58,6 @@ describe('the menu', () => {
 })
 
 describe('the admin link', () => {
-  // Shown only to the site administrator (NavBar reads `admin`); the API refuses everyone else.
   it('is marked for the administrator, not for a tier', () => {
     const link = navLinks.find((l) => l.to === '/admin')
     expect(link).toMatchObject({ label: 'Admin', admin: true, auth: true })
@@ -72,8 +65,6 @@ describe('the admin link', () => {
   })
 })
 
-// medguard.app is another product's domain, not MedGuard's: mail sent there, data requests
-// from the Privacy page included, would never reach the owner (2026-10-26).
 describe('where the site sends people', () => {
   it('never names medguard.app, in the contact address or the sitemap', () => {
     expect(site.contactEmail).not.toMatch(/medguard\.app/)

@@ -5,7 +5,7 @@
     "",
     "Each name is the PNDF's own, misspellings corrected (CORRECTIONS in db/pndf-normalise.js),",
     "added only where RxNorm's exact match lands it on that drug and the PNDF's ATC class agrees",
-    "with the drug's. Rules: db/pndf-names.js. Why: docs/audit/2026-10-21-pndf-names-spec.md.",
+    "with the drug's. Rules: db/pndf-names.js.",
     "",
     "db/seed-aliases.js loads this file beside inn-aliases.json."
   ],

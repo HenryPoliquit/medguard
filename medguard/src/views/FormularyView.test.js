@@ -12,8 +12,6 @@ import FormularyView from './FormularyView.vue'
 
 enableAutoUnmount(afterEach)
 
-// The Formulary page (docs/audit/2026-10-31-formulary-record-spec.md §2), on the shape
-// GET /api/public/formulary answers with.
 const SEPT = { source: 'pndf', label: 'September 2026', title: 'PNDF Data Release (September 2026)', url: null }
 const NOV = {
   source: 'pndf-2022-11', label: 'November 2022',
@@ -116,7 +114,6 @@ describe('Formulary page', () => {
     expect(w.find('.frm-letter-heading').text()).toBe('D')
   })
 
-  // The release has none today, but a name must never be out of reach for starting with a digit.
   it('files a name that does not start with a letter under its own button', async () => {
     const w = await show(latest)
     await jump(w, '#')
@@ -284,7 +281,6 @@ describe('Formulary page', () => {
   })
 })
 
-// Owner, 2026-11-04: on a phone the names came after a page of circulars.
 describe('the Formulary on a phone', () => {
   const phonePage = async () => {
     window.matchMedia = () => ({ matches: true })

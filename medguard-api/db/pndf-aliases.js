@@ -1,22 +1,8 @@
 #!/usr/bin/env node
-// The PNDF's own names, misspellings corrected, as names search finds: writes
-// db/data/pndf-aliases.json, which db/seed-aliases.js loads beside the curated
-// inn-aliases.json. db:pndf then matches through them like any other alias.
-//
-// Run once per DOH release and read the diff before committing it. It calls RxNav, so it
-// is NOT part of db:rebuild: the committed file is what keeps the rebuild offline and
-// reproducible. The rules are in db/pndf-names.js; the reasons, and the cases that forced
-// them, in docs/audit/2026-10-21-pndf-names-spec.md.
-//
-// It also prints every name in the release that RxNorm does not know, with RxNav's
-// spelling suggestions. That is how the September 2026 release's misspellings were found,
-// and how the next release's will be: each goes into CORRECTIONS in db/pndf-normalise.js.
-//
-// Nothing is written unless every lookup succeeded and the self-check passed: with the new
-// names added, the exact matcher must still send every generic where it was meant to go.
-//
-// Usage:    node db/pndf-aliases.js   (npm run db:pndf-aliases)
-// Requires: DB_* in .env, a built database (drugs and their classes), and the network.
+// Writes db/data/pndf-aliases.json once per DOH release (calls RxNav, so not in db:rebuild); rules
+// in db/pndf-names.js.
+// Prints names RxNorm does not know, for CORRECTIONS. Writes only if every lookup succeeded and the
+// self-check passed.
 
 import path from 'node:path';
 import fs from 'node:fs';
@@ -47,8 +33,6 @@ const q = (s) => encodeURIComponent(s.toLowerCase());
 const related = async (rxcui, tty) => ((await rxnav(`/rxcui/${rxcui}/related.json?tty=${tty}`))
   .relatedGroup?.conceptGroup ?? []).flatMap((g) => g.conceptProperties ?? []).map((c) => c.rxcui);
 
-// RxNorm's exact match for a name (search=0), with each concept's term type and, for a
-// precise ingredient, the ingredient it is a form of.
 async function conceptsOf(name) {
   const ids = (await rxnav(`/rxcui.json?name=${q(name)}&search=0`)).idGroup?.rxnormId ?? [];
   return Promise.all(ids.map(async (rxcui) => {
@@ -76,8 +60,7 @@ async function main() {
     ({ rows: drugs } = await pool.query(
       'SELECT drug_id, drug_name, generic_name FROM medguard.drugs'
     ));
-    // Every live product's brand, against each drug it contains: a name already in use,
-    // which a new search name must not take over.
+    // A name already in use, which a new search name must not take over.
     ({ rows: brandRows } = await pool.query(
       `SELECT pi.drug_id, p.brand FROM medguard.products p
          JOIN medguard.product_ingredients pi ON pi.product_id = p.product_id
@@ -91,12 +74,9 @@ async function main() {
   }
   const nameOf = new Map(drugs.map((d) => [d.drug_id, d.drug_name]));
 
-  // The curated aliases come from the file, never from drugs.alt_names: that column also
-  // holds this script's last output, which would hide the names it should write again.
+  // From the file, never alt_names, which also holds this script's last output.
   const withCurated = drugs.map((d) => ({ ...d, alt_names: curated[d.drug_name] ?? null }));
 
-  // Every lookup first. The spelling check covers each name the release holds: ingredient
-  // names, other names, salt forms and the combinations' other names.
   const spelling = new Set([
     ...tables.ingredients.flatMap((r) => [fix(r.s_genname), ...split(r.s_othname).map(fix)]),
     ...singles.filter((e) => e.salt).map(fullName),
@@ -132,7 +112,6 @@ async function main() {
     families,
   });
 
-  // Which drug each generic is: by exact name first, as db:pndf matches, then by RxNorm.
   const exact = matcher(withCurated);
   const intended = new Map();
   const matches = [];
@@ -193,7 +172,7 @@ async function main() {
     '',
     "Each name is the PNDF's own, misspellings corrected (CORRECTIONS in db/pndf-normalise.js),",
     "added only where RxNorm's exact match lands it on that drug and the PNDF's ATC class agrees",
-    "with the drug's. Rules: db/pndf-names.js. Why: docs/audit/2026-10-21-pndf-names-spec.md.",
+    "with the drug's. Rules: db/pndf-names.js.",
     '',
     'db/seed-aliases.js loads this file beside inn-aliases.json.',
   ];
@@ -203,7 +182,7 @@ async function main() {
     .map(([drug, list]) => `  ${JSON.stringify(drug)}: ${JSON.stringify(list).replaceAll('","', '", "')}`);
   const text = `{\n  "_comment": [\n${comment.map((c) => `    ${JSON.stringify(c)}`).join(',\n')}\n  ],\n\n`
     + `${lines.join(',\n')}\n}\n`;
-  JSON.parse(text); // the file must stay valid JSON
+  JSON.parse(text);
   fs.writeFileSync(`${OUT}.tmp`, text);
   fs.renameSync(`${OUT}.tmp`, OUT);
   const total = [...names.values()].reduce((n, list) => n + list.length, 0);

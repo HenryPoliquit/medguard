@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { failureMessage, failureWords } from './states'
 
-// One wording per failure, for every page (docs/audit/2026-11-02-ui-redesign-spec.md, States).
 describe('failureMessage', () => {
   it('says the data could not be reached when a request failed', () => {
     expect(failureMessage({ kind: 'failed' })).toBe('MedGuard could not reach its data.')
@@ -22,7 +21,6 @@ describe('failureMessage', () => {
   })
 })
 
-// An action's failure: the API's reason when it refused something, the shared words otherwise.
 describe('failureWords', () => {
   it('keeps what the API says when it refused the request', () => {
     expect(failureWords({ kind: 'invalid', message: 'That name is not one of its own.' })).toBe('That name is not one of its own.')

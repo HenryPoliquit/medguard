@@ -27,7 +27,6 @@ describe('the tabs each session sees', () => {
     expect(labels(tabsFor({ isAuthenticated: true, role: 'patient' }))).toEqual(['My list', 'Medicines', 'Compare', 'Formulary', 'Account'])
   })
 
-  // The role is null until the profile call lands; neither tier's tool may flash at the other.
   it('shows neither tier its tool until the tier is known', () => {
     expect(labels(tabsFor({ isAuthenticated: true, role: null }))).toEqual(['Home', 'Medicines', 'Compare', 'Formulary', 'Account'])
   })

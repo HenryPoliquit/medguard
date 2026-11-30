@@ -31,9 +31,6 @@ describe('the tags in the page as it is served', () => {
     expect(size).toEqual([1200, 630])
   })
 
-  // Every address serves this one file, so any of these would say the same of every page: a
-  // canonical or og:url would send every shared page to Home, and Google may skip a noindex page
-  // without running the JavaScript that could take it off again.
   it('says nothing that is true of only one page', () => {
     expect(doc.querySelector('link[rel="canonical"]')).toBeNull()
     expect(og('url')).toBeUndefined()
@@ -45,8 +42,6 @@ describe('the tags in the page as it is served', () => {
     expect(css).toContain(`--surface-page:  ${named('theme-color')};`)
   })
 
-  // iOS Safari turns a run of digits into a call link, and these pages are full of licence and
-  // registration numbers.
   it('stops a phone turning a licence number into a call link', () => {
     expect(named('format-detection')).toBe('telephone=no')
   })

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { passwordChecks, validateNewPassword, validatePassword } from './validation'
 
 describe('Signing in', () => {
-  // Accounts made before 2026-11-28 may have a 6-character password; Firebase still takes it.
   it('asks only that a password is there', () => {
     expect(validatePassword('')).toBe('Enter your password.')
     expect(validatePassword('abcdef')).toBe(true)

@@ -16,7 +16,6 @@ describe('IconButton', () => {
     expect(b.find('[data-icon]').attributes('data-icon')).toBe(mdiClose)
   })
 
-  // A sighted reader with a mouse has only the tooltip to go on.
   it('says the same in its tooltip, on hover or focus of the button', () => {
     const tip = open({ label: 'Add another medicine' }).find('.tip')
     expect(tip.text()).toBe('Add another medicine')
@@ -29,7 +28,6 @@ describe('IconButton', () => {
     expect(w.find('button').attributes('aria-label')).toBe('Remove Alaxan')
   })
 
-  // Inside a form, a button with no type submits it.
   it('never submits the form it sits in', () => {
     expect(open().find('button').attributes('type')).toBe('button')
   })

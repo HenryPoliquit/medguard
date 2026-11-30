@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { asWritten, formLabel, formsLine, formsTable, groupForms, inBoth, isModifiedRelease, productDetail, strengthMatch, strengthsByPosition } from './presentation'
 import { setPhNames } from './phNames'
 
-// A presentation as the public API serves it.
 const pres = (label, dosage_form, route, country, strengths) => ({ label, dosage_form, route, country, strengths })
 const one = (strength, ingredient = 'acetaminophen') => [{ ingredient, strength }]
 
@@ -169,7 +168,6 @@ describe('groupForms', () => {
     expect(groupForms(ALAXAN)[0].forms[0].strengths).toEqual(['acetaminophen 325 mg + ibuprofen 200 mg'])
   })
 
-  // Decolgen's two registrations are "10 mg/2 mg/500 mg" and "2 mg/10 mg/500 mg": one tablet.
   it('lists one combination once when two registrations give its strengths in another order', () => {
     expect(groupForms(REORDERED)[0].forms[0].strengths)
       .toEqual(['acetaminophen 500 mg + chlorpheniramine 2 mg + phenylephrine 10 mg'])
@@ -210,7 +208,6 @@ describe('groupForms', () => {
   })
 
   it('folds a form with no route into the one entry of that form with a known route', () => {
-    // Biogesic: the oral drops suspension is stored oral, the strawberry one with no route.
     const suspensions = [
       pres('100 mg/mL Suspension (Oral Drops)', 'suspension', 'oral', 'PH', one('100 mg/mL')),
       pres('120 mg/5 mL Suspension (Strawberry Flavor)', 'suspension', null, 'PH', one('120 mg/5 mL')),
@@ -218,13 +215,11 @@ describe('groupForms', () => {
     expect(groupForms(suspensions)).toEqual([
       { country: 'PH', forms: [{ dosageForm: 'suspension', route: 'oral', strengths: ['100 mg/mL', '120 mg/5 mL'] }] },
     ])
-    // Whichever comes first.
     expect(groupForms([...suspensions].reverse())[0].forms)
       .toEqual([{ dosageForm: 'suspension', route: 'oral', strengths: ['120 mg/5 mL', '100 mg/mL'] }])
   })
 
   it('keeps a form with no route apart when the label would differ or two known routes compete', () => {
-    // A solution with no route is not known to be an injection.
     const solutions = [
       pres('25 mg/mL Injection', 'solution', 'parenteral', 'PH', one('25 mg/mL')),
       pres('5 mg/mL Solution', 'solution', null, 'PH', one('5 mg/mL')),
@@ -313,7 +308,6 @@ describe('strengthMatch', () => {
   })
 
   it('does not match a release named only in the brand: Tegretol CR against Tegretol', () => {
-    // Singapore's label is the strength and form; the release is in the brand.
     const cr = { brand: 'Tegretol CR 200', presentations: [pres('200 mg tablet, film coated', 'tablet', 'oral', 'SG', one('200 mg', 'carbamazepine'))] }
     const tegretol = { brand: 'Tegretol', presentations: [pres('200 mg Tablet', 'tablet', 'oral', 'PH', one('200 mg', 'carbamazepine'))] }
     for (const [a, b] of [[cr, tegretol], [tegretol, cr]]) {
@@ -321,7 +315,6 @@ describe('strengthMatch', () => {
       expect(shared).toEqual([])
       expect(line).not.toMatch(/^Both come as/)
     }
-    // The brand's side is stated in its own words.
     expect(strengthMatch(cr, tegretol).line).toBe('Tegretol CR 200 is a 200 mg tablet, film coated; Tegretol is a 200 mg tablet.')
   })
 
@@ -468,7 +461,6 @@ describe('inBoth', () => {
     const tylenol = { presentations: TYLENOL }
     const [form] = groupForms(TYLENOL)[0].forms
     expect(inBoth(tylenol, plain)(form, form.strengths[0])).toBe(false)
-    // Nor the plain side's matching strength.
     const [plainForm] = groupForms(plain.presentations)[0].forms
     expect(inBoth(plain, tylenol)(plainForm, plainForm.strengths[0])).toBe(false)
   })
@@ -530,8 +522,6 @@ describe('formsLine', () => {
       .toBe('tablet 500 mg, 25 mg Enteric Coated Tablet, tablet acetaminophen 325 mg + ibuprofen 200 mg + 2 more')
   })
 
-  // A capped line must not hide the form most people mean behind the register's alphabetical
-  // order: Biogesic's suspensions and syrups would otherwise push its 500 mg tablet out.
   it('puts tablets and capsules first', () => {
     expect(formsLine([
       pres('100 mg/mL Suspension', 'suspension', 'oral', 'PH', one('100 mg/mL')),
@@ -556,9 +546,6 @@ describe('formsLine', () => {
   })
 })
 
-// A medicine page's forms table: every brand of one country, each form once with the strengths
-// brands list for it and how many brands come that way (Medicines, spec §7.3). Built here, not
-// on the server, because the modified-release rule is this module's.
 describe('formsTable', () => {
   const pres = (country, label, dosage_form, route, strength) => ({
     label, dosage_form, route, country, strengths: strength ? [{ ingredient: 'diclofenac', strength }] : null,
@@ -584,7 +571,6 @@ describe('formsTable', () => {
     expect(formsTable([brand(1, 'Voltaren', pres('SG', '50 mg suppository', 'suppository', 'rectal', '50 mg'))], 'PH')).toEqual([])
   })
 
-  // Never filed under a plain strength: 100 mg sustained-release is not a 100 mg tablet.
   it('keeps a modified release, and an unpaired strength, by their labels as written', () => {
     const table = formsTable([
       brand(1, 'Cataflam', pres('PH', '100 mg Tablet', 'tablet', 'oral', '100 mg')),
@@ -597,8 +583,6 @@ describe('formsTable', () => {
     expect(table.find((f) => f.dosageForm === 'gel').strengths).toEqual(['1 g/100 g (1%) Emulgel'])
   })
 
-  // Review, 2026-10-27: a suspension with no route in one brand and an oral one in another were
-  // two rows (acetaminophen in the Philippines: 74 brands and 36), splitting the count.
   it('puts a form with no route under its one known route, across brands, as groupForms does within one', () => {
     const table = formsTable([
       brand(1, 'Tempra', pres('PH', '120 mg/5 mL Suspension', 'suspension', 'oral', '120 mg/5 ml')),
@@ -618,7 +602,7 @@ describe('formsTable', () => {
       brand(1, 'A', pres('PH', '10 mg/mL Injection', 'solution', 'parenteral', '10 mg/ml')),
       brand(2, 'B', pres('PH', '5 mg/5 mL Solution', 'solution', null, '5 mg/5 ml')),
     ], 'PH')
-    expect(injection).toHaveLength(2) // a solution is not known to be an injection
+    expect(injection).toHaveLength(2)
   })
 
   it('sorts numbers as numbers, and puts an unknown form last', () => {
@@ -654,10 +638,6 @@ describe('productDetail, with Philippine names', () => {
   })
 })
 
-// A combination's label gives its amounts in the register's order and does not say which ingredient
-// each is, while MedGuard lists the ingredients in its own: Alaxan is ibuprofen 200 mg and
-// paracetamol 325 mg on the register, and "Paracetamol + Ibuprofen; 200 mg/325 mg Tablet" read as
-// the reverse (owner, 2026-11-02).
 describe('a combination whose label gives its amounts by position', () => {
   const UNPAIRED = pres('200 mg/325 mg Tablet', 'tablet', 'oral', 'PH', null)
   const row = (presentations, ingredients = ['Acetaminophen', 'Ibuprofen']) => ({ ingredients, country_codes: ['PH'], presentations })
@@ -709,8 +689,6 @@ describe('a combination whose label gives its amounts by position', () => {
   })
 })
 
-// HSA's data file joins the amounts of one presentation with "&&". That is its delimiter, not
-// part of the strength, so a reader never sees it.
 describe("Singapore's joined amounts", () => {
   const EVRA = pres('600 mcg/patch&&6 mg/patch patch', 'patch', 'transdermal', 'SG', null)
   const PACK = pres('125 mg&&80 mg capsule', 'capsule', 'oral', 'SG', null)

@@ -1,5 +1,4 @@
-// The HSA normalisation rules, tested against rows taken verbatim from the register.
-// No database, no network — these run in CI like the severity tests.
+// Rows taken verbatim from the register. No database, no network.
 import test from 'node:test';
 import assert from 'node:assert';
 import {
@@ -12,7 +11,6 @@ import {
   productCandidates,
 } from '../db/hsa-normalise.js';
 
-// ---------- ingredient normalisation ----------
 
 test('a salt qualifier is stripped from the end', () => {
   assert.equal(normaliseIngredient('Warfarin sodium'), 'warfarin');
@@ -21,8 +19,6 @@ test('a salt qualifier is stripped from the end', () => {
 });
 
 test('a leading qualifier is NOT stripped', () => {
-  // The bug this rule exists for: stripping qualifiers anywhere turned "sodium
-  // chloride" into "chloride" on 24 products. Wrong matches, not missing ones.
   assert.equal(normaliseIngredient('SODIUM CHLORIDE'), 'sodium chloride');
   assert.equal(normaliseIngredient('Potassium Chloride'), 'potassium chloride');
 });
@@ -46,7 +42,6 @@ test('an empty ingredient normalises to empty, never to a match', () => {
   assert.equal(normaliseIngredient('()'), '');
 });
 
-// ---------- combinations and veterinary ----------
 
 test('multi-ingredient products are split on &&', () => {
   const row = { Activeingredients: 'BECLOMETHASONE DIPROPIONATE&&CLOTRIMAZOLE' };
@@ -76,11 +71,8 @@ test('a Singapore strength that cannot be aligned is null, never guessed', () =>
   const strengths = (Activeingredients, Strength) => productCandidates([{
     Productname: 'XYZ TABLET', Activeingredients, Strength, Dosageform: 'TABLET',
   }]).candidates[0].presentations[0].strengths;
-  // Two salts of one ingredient merge into one key.
   assert.equal(strengths('PARACETAMOL&&PARACETAMOL (AS X)', '500 mg&&500 mg'), null);
-  // Fewer strengths than ingredients.
   assert.equal(strengths('CAFFEINE&&PARACETAMOL', '500 mg'), null);
-  // A single ingredient is paired too.
   assert.deepEqual(strengths('PARACETAMOL', '500 mg'), ['500 mg']);
 });
 
@@ -99,7 +91,6 @@ test('a Singapore candidate carries its licence as the register wrote it, empty 
   }]);
 });
 
-// ---------- legal status ----------
 
 test('the three HSA classifications map to the three internal values', () => {
   assert.equal(legalStatus({ Forensicclassification: 'Prescription Only' }), 'rx');
@@ -108,13 +99,11 @@ test('the three HSA classifications map to the three internal values', () => {
 });
 
 test('an unrecognised classification is null, never guessed', () => {
-  // Defaulting would eventually tell someone a prescription medicine is general-sale.
   assert.equal(legalStatus({ Forensicclassification: 'Something New' }), null);
   assert.equal(legalStatus({ Forensicclassification: '' }), null);
   assert.equal(legalStatus({}), null);
 });
 
-// ---------- brand recovery ----------
 
 test('form and strength are stripped to leave the brand', () => {
   assert.equal(brandFrom({
@@ -142,7 +131,6 @@ test('a trailing strength the Strength column spells differently is still stripp
 });
 
 test('a product named after its own ingredient is not a brand', () => {
-  // "CHLORAMPHENICOL EAR DROPS" is a description of a generic, not a trade name.
   assert.equal(brandFrom({
     Productname: 'CHLORAMPHENICOL EAR DROPS 5% w/v',
     Activeingredients: 'CHLORAMPHENICOL',
@@ -168,8 +156,6 @@ test('an empty or form-only product name yields no brand', () => {
 });
 
 test('a multi-word brand keeps its variant suffix', () => {
-  // "L" here is part of the trade name, the way "FR" is in "Alaxan FR" and "Forte" in
-  // "Neozep Forte". Trimming it would name a product that is not on the box.
   assert.equal(brandFrom({
     Productname: 'NEW TONIN TROCHE L',
     Activeingredients: 'NOSCAPINE',
@@ -179,16 +165,12 @@ test('a multi-word brand keeps its variant suffix', () => {
 });
 
 test('a salt-named medicine keeps both words as its ingredient', () => {
-  // Regression guard for the pair that exposed the rule: both words are qualifiers, so
-  // neither may be stripped — "sodium chloride" is the medicine, not a salt form of one.
   assert.equal(normaliseIngredient('SODIUM CHLORIDE'), 'sodium chloride');
   assert.equal(normaliseIngredient('MAGNESIUM SULFATE'), 'magnesium sulfate');
   assert.equal(normaliseIngredient('Benzalkonium Chloride'), 'benzalkonium');
 });
 
 test('a dangling preposition left by form-stripping is removed', () => {
-  // "PARACETAMOL B. BRAUN SOLUTION FOR INFUSION": removing the form words must not
-  // leave a brand that ends in "FOR".
   assert.equal(brandFrom({
     Productname: 'PARACETAMOL B. BRAUN SOLUTION FOR INFUSION',
     Activeingredients: 'PARACETAMOL',
@@ -198,19 +180,15 @@ test('a dangling preposition left by form-stripping is removed', () => {
 });
 
 test('a leading strength, a pharmacopoeia mark and an equivalence never become the drug', () => {
-  // Register texts that held whole products back (docs/audit/2026-10-24-data-completion-spec.md §6.2).
   assert.equal(normaliseIngredient('45 8mg losartan equivalent to losartan potassium 50mg'), 'losartan');
   assert.equal(normaliseIngredient('amiodarone hydrochloride bp'), 'amiodarone');
   assert.equal(normaliseIngredient('Paracetamol USP'), 'paracetamol');
   assert.equal(normaliseIngredient('Ibuprofen Ph. Eur.'), 'ibuprofen');
   assert.equal(normaliseIngredient('amlodipine as besilate'), 'amlodipine');
   assert.equal(normaliseIngredient('0.9% Sodium Chloride'), 'sodium chloride');
-  // Unchanged: a salt-named medicine, and a bracketed salt.
   assert.equal(normaliseIngredient('sodium chloride'), 'sodium chloride');
   assert.equal(normaliseIngredient('Warfarin Sodium (as Clathrate)'), 'warfarin');
-  // An "as" followed by a medicine, not a salt, is not dropped.
   assert.equal(normaliseIngredient('iodine as iohexol'), 'iodine as iohexol');
-  // A trailing strength goes too; a number with no unit, or a unit with no number, stays.
   assert.equal(normaliseIngredient('Amlodipine besilate 13.88 mg equivalent to amlodipine'), 'amlodipine');
   assert.equal(normaliseIngredient('Zoledronic acid monohydrate 4.26mg/5ml'), 'zoledronic acid');
   assert.equal(normaliseIngredient('2,4-Dichlorobenzyl alcohol'), '2 4-dichlorobenzyl alcohol');

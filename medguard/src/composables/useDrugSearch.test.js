@@ -7,10 +7,6 @@ import { useDrugSearch } from './useDrugSearch'
 
 beforeEach(() => vi.clearAllMocks())
 
-// The row -> suggestion mapping is the only logic here worth pinning: it decides
-// which name the pharmacist reads in the dropdown while keeping `value` on the
-// canonical name the interactions table is keyed on. Getting that backwards would
-// send a brand name to an endpoint that only knows canonical names.
 describe('suggestion shape', () => {
   const load = async (rows) => {
     api.get.mockResolvedValue({ data: rows })
@@ -23,20 +19,13 @@ describe('suggestion shape', () => {
     const [item] = await load([
       { kind: 'product', product_id: 7, brand: 'Panadol', country_codes: ['SG'], ingredients: ['Acetaminophen'] },
     ])
-    // The list row leads with the brand, with where it is on record and what it contains
-    // beneath (owner, 2026-10-26: headed by the ingredient, a brand family read as a stack of
-    // identical "Diclofenac" rows)...
     expect(item.heading).toBe('Panadol')
     expect(item.subtitle).toBe('Acetaminophen; Singapore')
-    // ...and the field, once it is picked, shows the brand with the same line beneath. The
-    // value is the product: one brand can be several.
     expect(item.title).toBe('Panadol')
     expect(item.detail).toBe('Acetaminophen; Singapore')
     expect(item.value).toBe('product:7')
   })
 
-  // A combination name (Co-amoxiclav) is its ingredients, whoever makes them: picked by its name,
-  // described by where products of it are on record and what it contains.
   it('heads a combination name with its name, and keeps the name once it is picked', async () => {
     const [item] = await load([
       { kind: 'combination', name: 'Co-amoxiclav', ingredients: ['Amoxicillin', 'Clavulanic acid'], country_codes: ['PH'] },
@@ -59,8 +48,6 @@ describe('suggestion shape', () => {
     expect(item.value).toBe('product:9')
   })
 
-  // Spec §6: every product row and picked slot says its country, ingredients and forms, so the
-  // Voltarens read as plain choices. The row's line beneath is the picked slot's.
   const pres = (label, dosage_form, route, country, strength, ingredient = 'diclofenac') => ({
     label, dosage_form, route, country, strengths: strength ? [{ ingredient, strength }] : null,
   })
@@ -80,9 +67,6 @@ describe('suggestion shape', () => {
     expect(item.title).toBe('Voltaren')
   })
 
-  // The real shape: search returns one row per brand and ingredient set, so Voltaren's
-  // Philippine and Singapore products are one row, and the US gel (a different ingredient) is
-  // another. A form only one country registers is listed under that country, never beside both.
   it('a brand on record in two countries lists each country with its own forms', async () => {
     const [both, us] = await load([
       { ...voltarenPH, country_codes: ['PH', 'SG'], presentations: [
@@ -137,7 +121,6 @@ describe('suggestion shape', () => {
     expect(item.heading).toBe('Paracetamol')
     expect(item.value).toBe('Acetaminophen')
     expect(item.subtitle).toBe('acetaminophen')
-    // Picked by another name, so the reference name shows beneath it.
     expect(item.detail).toBe('Acetaminophen')
   })
 
@@ -148,7 +131,6 @@ describe('suggestion shape', () => {
     expect(item.title).toBe('Warfarin')
     expect(item.heading).toBe('Warfarin')
     expect(item.value).toBe('Warfarin')
-    // Subtitle would only repeat the title, so it's dropped, and so is the line beneath.
     expect(item.subtitle).toBeNull()
     expect(item.detail).toBeNull()
   })
@@ -159,8 +141,6 @@ describe('suggestion shape', () => {
   })
 
   it('keeps a medicine found through its generic under that name', async () => {
-    // "Aspirin" finds the row DDInter files as "Acetylsalicylic acid" through RxNorm's
-    // generic. Once picked it must stay "Aspirin", or the answer renames what was typed.
     vi.useFakeTimers()
     try {
       api.get.mockResolvedValue({
@@ -176,7 +156,6 @@ describe('suggestion shape', () => {
       expect(viaGeneric.heading).toBe('Acetylsalicylic acid')
       expect(viaGeneric.title).toBe('Aspirin')
       expect(viaGeneric.value).toBe('Acetylsalicylic acid')
-      // The reference name itself matched, so it is the name it was found by.
       expect(viaName.title).toBe('Aspirin and dipyridamole')
     } finally {
       vi.useRealTimers()
@@ -219,9 +198,6 @@ describe('search behaviour', () => {
     expect(search.loading.value).toBe(false)
   })
 
-  // The field picks the first row on Enter. While a search waits to run, the rows are the
-  // last search's, so it must read as loading from the keystroke: typing "Xyzzy" and Enter
-  // picked Abacavir, the first of the browse list (2026-10-26).
   it('is loading from the keystroke until its own answer arrives', async () => {
     vi.useFakeTimers()
     try {
@@ -261,7 +237,6 @@ describe('search behaviour', () => {
   })
 })
 
-// A search that failed must not read as a name with no match: that is "not in the data".
 describe('a failed search', () => {
   it('says it failed, and a later answer clears that', async () => {
     api.get.mockRejectedValueOnce(new Error('down'))
